@@ -243,6 +243,16 @@
 .halo-wide::before { inset: 4% -6%; }
 .halo-dark::before { background: radial-gradient(closest-side, rgb(var(--ink-deep) / .78), rgb(var(--ink-deep) / .45) 55%, rgb(var(--ink-deep) / 0)); }
 
+/* Ana sayfa 3D yedeği: animasyon başlarsa gizlenir; başlamazsa (ya da JS yoksa) sabit kapsül görseli kalır */
+.hero-still { transition: opacity .6s ease; }
+.js .hero-still { opacity: 0; animation: still-in .6s ease 3.5s forwards; }
+.js.no-3d .hero-still { opacity: 1; animation: none; }
+.js.has-3d .hero-still { opacity: 0; animation: none; }
+@keyframes still-in { to { opacity: 1; } }
+/* 3D yoksa hikâye bölümleri ekran boyu boşluk bırakmaz */
+.no-3d [data-story] > section:not(:first-child) { min-height: 0; }
+.no-3d [data-capsules] { display: none; }
+
 /* Yukarı çık */
 .to-top { opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .3s ease, transform .3s ease, visibility .3s, border-color .2s ease; }
 .to-top.show { opacity: 1; visibility: visible; transform: none; }

@@ -70,6 +70,7 @@ KEEP_IMAGES = [
     "assets/images/favicon-32.png", "assets/images/fav-icon.png", "assets/images/apple-touch-icon.png",
     "assets/images/og-image.jpg", "assets/images/og-tr.jpg", "assets/images/og-en.jpg",
     "assets/images/chairman-fevzi-aydin.webp",
+    "assets/images/hero-capsules.webp", "assets/images/hero-capsules-sm.webp",
     "assets/images/bg/hero-medicines.webp", "assets/images/bg/hero-medicines-sm.webp",
 ]
 
@@ -96,11 +97,11 @@ UI = {
     "tr": {
         "home": "Ana Sayfa", "company": "Kurumsal", "about": "Hakkımızda", "chairman": "Başkanın Mesajı",
         "mission": "Misyon ve Vizyon", "hr": "İnsan Kaynakları", "services": "Hizmetlerimiz",
-        "events": "Etkinlikler", "partners": "Partnerler", "partners_page": "Partnerlerimiz",
-        "portfolio": "Ürün Portföyümüz", "contact": "İletişim", "cta": "Bizimle Çalışın",
+        "events": "Etkinlikler", "partners": "Ortaklıklar", "partners_page": "Ortaklıklar",
+        "portfolio": "Ürün ve Tedarik Talepleri", "contact": "İletişim", "cta": "Bizimle Çalışın",
         "skip": "İçeriğe geç", "menu": "Menü", "lang": "Dil seçimi",
         "whatsapp": "WhatsApp ile yazın", "email": "E-posta", "phone": "Telefon", "hours": "Çalışma saatleri",
-        "hours_v": "Pazartesi–Cuma, 09.00–18.00",
+        "hours_v": "Pazartesi–Cuma, 09.00–18.00 — Türkiye saati, UTC+3",
         "rights": "Tüm hakları saklıdır.", "privacy": "KVKK Aydınlatma Metni", "cookies": "Çerez ayarları",
         "cookie_text": ("Bu sitede yalnızca dil ve çerez tercihinizi hatırlamak için tarayıcınızda zorunlu kayıtlar "
                         "tutulur. İzin verirseniz ziyaret istatistikleri için analitik çerezler de kullanılır. "
@@ -113,11 +114,11 @@ UI = {
     "en": {
         "home": "Home", "company": "Company", "about": "About Us", "chairman": "Chairman's Message",
         "mission": "Mission & Vision", "hr": "Careers", "services": "Capabilities",
-        "events": "Events", "partners": "Partners", "partners_page": "Our Partners",
-        "portfolio": "Product Portfolio", "contact": "Contact", "cta": "Partner With Us",
+        "events": "Events", "partners": "Partnerships", "partners_page": "Partnerships",
+        "portfolio": "Product & Supply Inquiries", "contact": "Contact", "cta": "Partner With Us",
         "skip": "Skip to content", "menu": "Menu", "lang": "Language",
         "whatsapp": "Chat on WhatsApp", "email": "Email", "phone": "Phone", "hours": "Working hours",
-        "hours_v": "Monday–Friday, 09:00–18:00",
+        "hours_v": "Monday–Friday, 09:00–18:00 — Türkiye time, UTC+3",
         "rights": "All rights reserved.", "privacy": "Privacy Notice", "cookies": "Cookie settings",
         "cookie_text": ("This site only stores your language and cookie preferences in your browser. With your "
                         "permission we also use analytics cookies to measure visits. "
@@ -165,6 +166,8 @@ ICON_PATHS = {
     "truck": ('<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/>'
               '<path d="M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/>'
               '<circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>'),
+    "file": ('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>'
+             '<path d="M8 13h8"/><path d="M8 17h5"/>'),
     "shield": '<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1Z"/><path d="m9 12 2 2 4-4"/>',
     "check": '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
     "eye": '<path d="M2.1 12.3a1 1 0 0 1 0-.6 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.8 10.8 0 0 1-19.8 0"/><circle cx="12" cy="12" r="3"/>',
@@ -173,7 +176,7 @@ ICON_PATHS = {
 }
 FA_TO_ICON = {
     "fa-user-doctor": "stethoscope", "fa-building-columns": "landmark", "fa-chart-line": "chart",
-    "fa-clipboard-check": "clipboard", "fa-handshake": "handshake", "fa-dna": "dna", "fa-truck-medical": "truck",
+    "fa-clipboard-check": "clipboard", "fa-handshake": "handshake", "fa-dna": "dna", "fa-truck-medical": "truck", "fa-file-signature": "file",
 }
 
 
@@ -270,6 +273,7 @@ def globe(lang):
                     for k, l, kind in SOURCES],
     }
     return (f'<div class="globe aspect-square w-full" data-globe="{esc(json.dumps(cfg, ensure_ascii=False))}" '
+            f'data-module="assets/js/globe.js?v=__HASH_GLOBE_JS__" '
             f'role="img" aria-label="{esc(UI[lang]["drag"])}">{fallback_map(lang)}</div>')
 
 
@@ -353,9 +357,16 @@ def maps_link(o):
     return "https://www.google.com/maps/search/?api=1&query=" + quote_plus(o["maps_query"])
 
 
-def offices_html(lang, dark=False, cols=3):
+def offices_html(lang, dark=False, cols=3, compact=False):
     out = []
     for i, o in enumerate(s.OFFICES):
+        if compact and o.get("footer"):
+            top = "border-white/20"
+            out.append(f"""
+      <li class="border-t-2 {top} pt-5">
+        <h3 class="m-0 text-lg text-white">{esc(o['footer'][lang])}</h3>
+      </li>""")
+            continue
         top = "border-accent" if i == 0 else ("border-white/20" if dark else "border-line")
         title = "text-white" if dark else "text-ink"
         text = "text-on-dark" if dark else "text-body"
@@ -401,7 +412,7 @@ def footer(lang):
         <p><a class="text-on-dark hover:text-white" href="mailto:{C['email']}">{C['email']}</a><br><a class="text-on-dark hover:text-white" href="tel:{C['phone_tel']}">{C['phone_display']}</a></p>
         <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2.5">{links_html}</ul>
       </div>
-      {offices_html(lang, dark=True)}
+      {offices_html(lang, dark=True, compact=True)}
     </div>
     <div class="flex flex-wrap justify-between gap-x-8 gap-y-4 pt-7 text-sm text-on-dark-muted">
       <p>© <span data-current-year>2026</span> {esc(C['name'])}. {u['rights']}</p>
@@ -471,12 +482,11 @@ def head(page, lang, title, desc, extra=""):
     if page == "home" and BRAND_KEY == "rome":
         inline.append(INTRO_ROME)
         globe_js = ('\n<script>' + INTRO_ROME + '</script>'
-                    '\n<script type="module" src="assets/js/rome.js?v=__HASH_ROME_JS__"></script>')
+                    '\n<script type="module" fetchpriority="low" src="assets/js/rome.js?v=__HASH_ROME_JS__"></script>')
     if page == "home" and BRAND_KEY == "orphion":
-        inline.append(INTRO_ORPHION)
-        globe_js = ('\n<script>' + INTRO_ORPHION + '</script>'
-                    '\n<script type="module" src="assets/js/capsules.js?v=__HASH_CAPSULES_JS__"></script>'
-                    '\n<script type="module" src="assets/js/globe.js?v=__HASH_GLOBE_JS__"></script>')
+        inline.append(INTRO_ROME)
+        # 3D betikleri (capsules/globe) sayfa yüklendikten sonra site.js ekler: bkz. data-module
+        globe_js = '\n<script>' + INTRO_ROME + '</script>'
     return f"""<!DOCTYPE html>
 <html lang="{lang}" data-brand="{BRAND_KEY}" data-storage="{BRAND_KEY}"{' data-progress' if page in READING_PAGES or page.startswith('event-') else ''}>
 <head>
@@ -869,6 +879,8 @@ STORY = {
         "loader": "Erişim yolları hazırlanıyor", "loader_done": "Köprü kuruldu",
         "eyebrow": "Dubai merkezli ilaç ve hasta erişim şirketi",
         "aside": "Dünyanın herhangi bir yerinde geliştirilen tedaviyi, Türkiye'de ona ihtiyaç duyan hastaya ulaştırıyoruz.",
+        "lead": ("Uluslararası ilaç ve biyoteknoloji şirketlerine Türkiye'de isimli hasta erişimi, lisanslama ve "
+                 "pazara giriş fırsatlarında destek oluyoruz."),
         "scroll": "Kaydırın",
         "drop_h": "Tedavi var.\nAma hastaya ulaşmıyor.",
         "drop_p": "Ruhsatlandırma süreçleri, geri ödeme sistemleri ve tedarik zincirleri; bilimsel olarak mevcut bir tedaviyi ona ihtiyaç duyan hastadan binlerce kilometre uzakta tutabilir.",
@@ -886,6 +898,8 @@ STORY = {
         "loader": "Preparing access pathways", "loader_done": "Bridge in place",
         "eyebrow": "Dubai-headquartered pharmaceutical and patient-access company",
         "aside": "We bring therapies developed anywhere in the world to the patients in Türkiye who need them.",
+        "lead": ("We support international pharmaceutical and biotechnology companies with named patient access, "
+                 "licensing, and market-entry opportunities in Türkiye."),
         "scroll": "Scroll",
         "drop_h": "The treatment exists.\nThe patient can't reach it.",
         "drop_p": "Regulatory pathways, reimbursement systems and supply chains can leave an effective treatment thousands of miles away from the patient waiting for it.",
@@ -933,16 +947,21 @@ def story_html(lang):
                f'<a class="btn bg-white/60 text-ink shadow-[inset_0_0_0_1.5px_rgb(var(--ink)/.25)] hover:bg-white" href="{href("services", lang)}">{esc(s.HERO[lang]["cta_caps"])}</a>')
     return f"""
 <div class="story-bg pointer-events-none fixed inset-0 -z-10" data-story-bg data-stage="0" aria-hidden="true"></div>
-<div class="pointer-events-none fixed inset-0 z-0 transition-opacity duration-700" data-capsules aria-hidden="true"></div>
+<div class="pointer-events-none fixed inset-0 z-0 transition-opacity duration-700" data-capsules data-module="assets/js/capsules.js?v=__HASH_CAPSULES_JS__" aria-hidden="true"></div>
 <div class="relative z-10" data-story>
-  <section class="pointer-events-none flex min-h-[calc(100svh-72px)] items-end lg:min-h-[calc(100svh-84px)]">
-    <div class="wrap flex flex-col justify-between gap-10 pb-12 md:flex-row md:items-end md:pb-14">
+  <section class="pointer-events-none relative flex min-h-[calc(100svh-72px)] items-end lg:min-h-[min(calc(100svh-84px),820px)]">
+    <picture class="hero-still pointer-events-none absolute left-1/2 top-3 w-[70vw] max-w-[340px] -translate-x-1/2 md:left-auto md:right-[5%] md:top-[8%] md:w-[min(40vw,540px)] md:max-w-none md:translate-x-0" aria-hidden="true">
+      <source media="(max-width: 767px)" srcset="assets/images/hero-capsules-sm.webp">
+      <img class="h-auto w-full" src="assets/images/hero-capsules.webp" alt="" width="795" height="570">
+    </picture>
+    <div class="wrap relative flex flex-col justify-between gap-8 pb-8 pt-[min(52vw,250px)] md:flex-row md:items-end md:pb-12 md:pt-24">
       <div class="pointer-events-auto max-w-[760px]">
-        <p class="mb-5 text-[15px] font-semibold text-accent-ink" data-intro>{esc(st['eyebrow'])}</p>
-        <h1 class="h-display mb-8 max-w-[12ch]"{tagline_attr(lang)} data-intro style="--d:.12s">{esc(tagline(lang))}</h1>
+        <p class="mb-4 text-[15px] font-semibold text-accent-ink" data-intro>{esc(st['eyebrow'])}</p>
+        <h1 class="h-display mb-5 max-w-[12ch]"{tagline_attr(lang)} data-intro style="--d:.12s">{esc(tagline(lang))}</h1>
+        <p class="halo mb-7 max-w-[46ch] text-[clamp(18px,1.5vw,21px)] leading-relaxed text-body" data-intro style="--d:.18s">{esc(st['lead'])}</p>
         <div class="flex flex-wrap gap-3.5" data-intro style="--d:.24s">{actions}</div>
       </div>
-      <div class="pointer-events-auto rounded-2xl border border-white/60 bg-white/85 p-5 shadow-[0_14px_40px_-16px_rgb(var(--ink)/.3)] md:w-[300px]" data-intro style="--d:.36s">
+      <div class="pointer-events-auto hidden rounded-2xl border border-white/60 bg-white/85 p-5 shadow-[0_14px_40px_-16px_rgb(var(--ink)/.3)] md:block md:w-[300px]" data-intro style="--d:.36s">
         <p class="m-0 text-[17px] font-medium leading-snug text-ink">{esc(st['aside'])}</p>
         <p class="mt-5 flex items-center gap-2 text-sm font-semibold text-muted">{icon('chev', 'h-4 w-4 motion-safe:animate-bounce')} {esc(st['scroll'])}</p>
       </div>
@@ -994,7 +1013,7 @@ def orphion_home(lang):
     quote_txt = quote_txt[0].upper() + quote_txt[1:]
     actions = (f'<a class="btn" href="{href("contact", lang, "#contact-form")}">{esc(s.HERO[lang]["cta_partner"])}</a>'
                f'<a class="btn btn-ghost" href="{href("services", lang)}">{esc(s.HERO[lang]["cta_caps"])}</a>')
-    return loader_html(lang) + story_html(lang) + f"""
+    return story_html(lang) + f"""
 <div class="relative z-10 bg-white">
 <section class="section">
   <div class="wrap grid items-start gap-12 lg:grid-cols-[5fr_7fr] lg:gap-24">
@@ -1237,9 +1256,9 @@ def orphion_partners(lang):
         logos = ('<ul class="mb-16 grid grid-cols-2 gap-6 md:grid-cols-4">' + "".join(
             f'<li class="grid aspect-[3/2] place-items-center rounded-lg border border-line p-6"><img src="{p["logo"]}" alt="{esc(p["name"])}" loading="lazy"></li>'
             for p in s.PARTNERS) + "</ul>")
-    subject = quote("Ürün portföyü hakkında bilgi talebi" if tr else "Product portfolio information request")
-    text = ('Partnerlerimizin ürün portföyü ve ürünlerin temin süreçleri hakkında ayrıntılı bilgi için bize yazın; ekibimiz en kısa sürede dönüş yapar.'
-            if tr else 'Write to us for details on our partners’ product portfolio and how products are supplied; our team will get back to you shortly.')
+    subject = quote("Ürün ve tedarik talebi" if tr else "Product & supply inquiry")
+    text = ('Ürün bulunabilirliği, tedarik ihtiyaçları veya Türkiye’de olası bir iş birliği hakkında görüşmek için ekibimizle iletişime geçin.'
+            if tr else 'Contact our team to discuss product availability, supply requirements, or a potential partnership in Türkiye.')
     return page_hero(lang, u["partners_page"], esc(intro)) + f"""
 <section class="section">
   <div class="wrap">{logos}
@@ -1424,7 +1443,7 @@ ROME_STORY = {
         "flow_h": "Nasıl çalışıyoruz?", "flow_p": "Ürününüzün Türkiye'deki hastaya ulaşma süreci dört adımda ilerler; her adımda yanınızdayız.",
         "flow": [("Ön görüşme ve analiz", "Ürününüzü, hedeflerinizi ve Türkiye'deki ihtiyacı birlikte değerlendiriyoruz."),
                  ("Erişim yol haritası", "Ruhsat, Yurt Dışı İlaç Programı ve ihale seçeneklerinden en uygun yolu belirliyoruz."),
-                 ("Tedarik ve ihaleler", "Kamu kurumları ve hastanelere mevzuata uygun, kesintisiz tedarik sağlıyoruz."),
+                 ("Tedarik ve ihaleler", "Kamu kurumları ve hastanelere mevzuata uygun, güvenilir tedarik koordinasyonu ve süreklilik planlaması sağlıyoruz."),
                  ("Yerel temsil", "Türkiye'deki yerel ortağınız olarak süreci uzun vadede yönetiyoruz.")],
         "values_h": "Değerlerimiz",
         "values": [("shield", "Güvenilirlik", "Verdiğimiz sözü zamanında ve eksiksiz yerine getiririz."),
@@ -1436,7 +1455,7 @@ ROME_STORY = {
         "flow_h": "How we work", "flow_p": "Bringing your product to patients in Türkiye takes four steps, and we are with you at each one.",
         "flow": [("Discovery and analysis", "We assess your product, your goals and the need in Türkiye together."),
                  ("Access roadmap", "We choose the best route among registration, named patient programs and tenders."),
-                 ("Supply and tenders", "We deliver compliant, uninterrupted supply to public institutions and hospitals."),
+                 ("Supply and tenders", "Compliant, reliable supply coordination and continuity planning for public institutions and hospitals."),
                  ("Local representation", "As your local partner in Türkiye, we manage the process for the long term.")],
         "values_h": "Our values",
         "values": [("shield", "Reliability", "We deliver on our commitments, on time and in full."),
@@ -1574,7 +1593,7 @@ if BRAND_KEY == "orphion":
         "services": {"tr": "Hizmetlerimiz | Orphion Pharma", "en": "Capabilities | Orphion Pharma"},
         "hr": {"tr": "İnsan Kaynakları | Orphion Pharma", "en": "Careers | Orphion Pharma"},
         "mission": {"tr": "Misyon, Vizyon ve Değerler | Orphion Pharma", "en": "Mission, Vision & Values | Orphion Pharma"},
-        "partners": {"tr": "Partnerlerimiz ve Ürün Portföyümüz | Orphion Pharma", "en": "Partners & Product Portfolio | Orphion Pharma"},
+        "partners": {"tr": "Ortaklıklar ve Ürün Talepleri | Orphion Pharma", "en": "Partnerships & Product Inquiries | Orphion Pharma"},
     })
     DESCRIPTIONS.update({
         "services": {
@@ -1629,7 +1648,9 @@ if BRAND_KEY == "orphion":
         en=f"A message from {_CH}, Chairman of Orphion Pharma, on our vision of bringing innovative therapies to patients in Türkiye.")
     seo("hr", tr="Orphion Pharma'da kariyer: özgeçmişinizi gönderin, yenilikçi ilaçları Türkiye'deki hastalara ulaştıran uluslararası ekibimize katılın.",
         en="Careers at Orphion Pharma: send your CV and join an international team bringing innovative medicines to patients in Türkiye.")
-    seo("partners", en="Orphion Pharma partners and product portfolio: the companies we work with and their therapies. Email us to learn more about our products.")
+    seo("partners",
+        tr="Orphion Pharma ortaklıkları: ürün bulunabilirliği, tedarik ihtiyaçları veya Türkiye'de olası bir iş birliği için ekibimizle iletişime geçin.",
+        en="Orphion Pharma partnerships: contact our team to discuss product availability, supply requirements, or a potential partnership in Türkiye.")
     for _e in EVENTS:
         _k = "event-" + _e["slug"]
         for _l in LANGS:

@@ -70,6 +70,8 @@ OFFICES = [
         "key": "us",
         "title": {"tr": "ABD İrtibat Ofisi", "en": "US Outreach Office"},
         "lines": ["3324 Sunbeam Place", "Batavia, OH 45103", "United States"],
+        # Ortak footer'da açık adres yerine yalnızca bu kısa satır gösterilir
+        "footer": {"tr": "ABD İrtibat — Ohio, Amerika Birleşik Devletleri", "en": "US Outreach — Ohio, United States"},
         "phones": [("+1 (513) 388-1634", "+15133881634")],
         "maps_query": "3324 Sunbeam Place, Batavia, OH 45103",
     },
@@ -1043,21 +1045,29 @@ CAPABILITIES = [
      {"tr": "Özel ve Nadir Hastalık İlaçları", "en": "Specialty & Rare Disease Medicines"},
      {"tr": "Erişimin en kritik olduğu özel ve nadir hastalık (orphan) tedavilerine odaklanma.",
       "en": "A focus on specialty and orphan therapies, where access matters most."}),
-    ("fa-truck-medical",
-     {"tr": "Üreticiden Hastaya Doğrudan Erişim", "en": "Direct Manufacturer-to-Patient Access"},
-     {"tr": "Üreticiyi mevzuata uygun kanallarla doğrudan hastayla buluşturan erişim çözümleri.",
-      "en": "Access solutions connecting manufacturers directly with patients through compliant channels."}),
+    ("fa-file-signature",
+     {"tr": "Lisanslama ve Pazara Giriş", "en": "Licensing & Market Entry"},
+     {"tr": "Uluslararası partnerlerimizle lisanslama ve yerel temsil fırsatlarını değerlendiriyor; her ürün için bölgeyi, "
+            "regülasyon sorumluluklarını ve ticarileştirme yaklaşımını belirliyoruz.",
+      "en": "We assess licensing and local representation opportunities with international partners, defining the "
+            "territory, regulatory responsibilities, and commercialization approach for each product."}),
 ]
 
 ACCESS_FLOW = [
-    ({"tr": "Hasta Erişimi", "en": "Patient Access"},
-     {"tr": "İhtiyacı olan hastayı yenilikçi tedaviyle buluşturmak.", "en": "Connecting patients in need with innovative therapies."}),
-    ({"tr": "Pazar Erişimi", "en": "Market Access"},
-     {"tr": "Regülasyon, fiyatlandırma ve geri ödeme yolunu açmak.", "en": "Opening the regulatory, pricing and reimbursement pathway."}),
-    ({"tr": "Tedarik", "en": "Supply"},
-     {"tr": "Kurumlara ve hastalara güvenilir, kesintisiz tedarik.", "en": "Reliable, uninterrupted supply to institutions and patients."}),
-    ({"tr": "Yerel Ortaklık", "en": "Local Partnership"},
-     {"tr": "Uzun vadeli yerel temsil ve münhasır distribütörlük.", "en": "Long-term local representation and exclusive distribution."}),
+    ({"tr": "Fırsat Değerlendirmesi", "en": "Opportunity Assessment"},
+     {"tr": "Ürünü, yerel ihtiyaçları, bölge haklarını ve ortaklık hedeflerini değerlendirmek.",
+      "en": "Assessing the product, local needs, territorial rights, and partnership objectives."}),
+    ({"tr": "Yol Haritası Planlaması", "en": "Pathway Planning"},
+     {"tr": "Uygun erişim ya da pazara giriş yaklaşımını ve tarafların sorumluluklarını belirlemek.",
+      "en": "Defining the relevant access or market-entry approach and each party’s responsibilities."}),
+    ({"tr": "Uygulama ve Tedarik Koordinasyonu", "en": "Implementation & Supply Coordination"},
+     {"tr": "Üzerinde anlaşılan yerel faaliyetleri, dokümantasyonu ve tedarik düzenlemelerini koordine etmek; "
+            "güvenilir tedarik koordinasyonu ve süreklilik planlaması.",
+      "en": "Coordinating agreed local activities, documentation, and supply arrangements, with reliable supply "
+            "coordination and continuity planning."}),
+    ({"tr": "Sürekli Ortaklık", "en": "Ongoing Partnership"},
+     {"tr": "İletişimi sürdürmek; ilerlemeyi, sorumlulukları ve sonraki adımları birlikte gözden geçirmek.",
+      "en": "Maintaining communication and reviewing progress, responsibilities, and next steps."}),
 ]
 
 

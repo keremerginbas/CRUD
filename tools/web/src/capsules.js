@@ -57,8 +57,9 @@ function start() {
   try {
     renderer = new WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 1.5, alpha: true, powerPreference: "high-performance" });
   } catch (e) {
+    document.documentElement.classList.add("no-3d"); // WebGL yok: sabit görsel gösterilir
     finishLoader(true);
-    return; // WebGL yok: metinler ve arka plan yeterli
+    return;
   }
   const canvas = renderer.domElement;
   host.appendChild(canvas);
@@ -355,8 +356,10 @@ function start() {
       b.group.position.copy(b.pos);
     }
     renderer.render(scene, camera);
+    if (!shown) { shown = true; document.documentElement.classList.add("has-3d"); } // sabit görsel gizlenir
     quality();
   }
+  let shown = false;
   const quality = adaptiveQuality(renderer);
   requestAnimationFrame(frame);
 }

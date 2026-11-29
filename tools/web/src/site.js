@@ -363,6 +363,27 @@
     /* Telif yılı */
     $$("[data-current-year]").forEach(function (el) { el.textContent = new Date().getFullYear(); });
 
+    /* 3D betikleri: sayfa tamamen yüklendikten sonra eklenir (ilk görüntü ve yazılar beklemez).
+       Betik yüklenemezse sabit görselle devam edilir. */
+    var modules = $$("[data-module]");
+    if (modules.length) {
+        var loadModules = function () {
+            var seen = {};
+            modules.forEach(function (el) {
+                var src = el.getAttribute("data-module");
+                if (seen[src]) return;
+                seen[src] = true;
+                var sc = document.createElement("script");
+                sc.type = "module";
+                sc.src = src;
+                sc.onerror = function () { root.classList.add("no-3d"); };
+                document.head.appendChild(sc);
+            });
+        };
+        if (document.readyState === "complete") setTimeout(loadModules, 0);
+        else window.addEventListener("load", function () { setTimeout(loadModules, 0); }, { once: true });
+    }
+
     /* ---------- Koyu / açık tema ---------- */
     $$(".theme-toggle").forEach(function (btn) {
         var sync = function () { btn.setAttribute("aria-pressed", root.dataset.theme === "dark" ? "true" : "false"); };
