@@ -357,7 +357,7 @@ def maps_link(o):
     return "https://www.google.com/maps/search/?api=1&query=" + quote_plus(o["maps_query"])
 
 
-def offices_html(lang, dark=False, cols=3, compact=False):
+def offices_html(lang, dark=False, cols=3, compact=False, full=False):
     out = []
     for i, o in enumerate(s.OFFICES):
         if compact and o.get("footer"):
@@ -380,10 +380,16 @@ def offices_html(lang, dark=False, cols=3, compact=False):
             pin = (f'<span class="mb-5 grid h-11 w-11 place-items-center rounded-xl {"bg-accent text-accent-on" if i == 0 else "bg-mist text-ink"}">'
                    '<svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
                    '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>')
+        # ABD ofisinin açık adresi yalnızca İletişim sayfasında (full=True); diğer yerlerde kısa satır
+        if o.get("footer") and not full:
+            addr = f'<p class="mb-3 {text}">{esc(o["footer"][lang].split(" — ", 1)[-1])}</p>'
+        else:
+            addr = (f'<address class="mb-3 not-italic"><a class="no-underline hover:underline {text}" href="{maps_link(o)}" '
+                    f'target="_blank" rel="noopener">{"<br>".join(esc(l) for l in o["lines"])}</a></address>')
         out.append(f"""
       {li}{pin}
         <h3 class="mb-2.5 text-lg {title}">{esc(o['title'][lang])}</h3>
-        <address class="mb-3 not-italic"><a class="no-underline hover:underline {text}" href="{maps_link(o)}" target="_blank" rel="noopener">{'<br>'.join(esc(l) for l in o['lines'])}</a></address>{phones_html(o, dark)}
+        {addr}{phones_html(o, dark)}
       </li>""")
     grid = "md:grid-cols-3" if cols == 3 else ""
     return f'<ul class="grid gap-8 {grid}">{"".join(out)}\n    </ul>'
@@ -527,6 +533,8 @@ def ld_json(data):
 def office_address(o):
     """OFFICES satırlarından schema.org PostalAddress (yaklaşık; ülke kodu satırlardan)."""
     country = "AE" if o["key"] == "dubai" else "US" if o["key"] == "us" else "TR"
+    if o.get("footer"):  # ABD: açık adres yapısal veride de yer almaz
+        return {"@type": "PostalAddress", "addressRegion": "OH", "addressCountry": country}
     return {"@type": "PostalAddress", "streetAddress": ", ".join(o["lines"][:-1]) or o["lines"][0],
             "addressLocality": o["lines"][-1], "addressCountry": country}
 
@@ -1326,7 +1334,7 @@ def contact_page(lang):
 <section class="section bg-mist">
   <div class="wrap">
     {section_head('Ofislerimiz' if tr else 'Our offices')}
-    {offices_html(lang)}
+    {offices_html(lang, full=True)}
     <div class="map-consent mt-12 grid min-h-[360px] place-items-center rounded-2xl bg-white p-8 text-center [&.loaded]:block [&.loaded]:p-0 [&_iframe]:h-[420px] [&_iframe]:w-full [&_iframe]:rounded-2xl [&_iframe]:border-0" data-map-src="https://maps.google.com/maps?q={quote(main['maps_query'])}&amp;z=15&amp;output=embed" data-map-title="{esc(main['title'][lang])}">
       <div>
         <p class="font-semibold text-ink">{esc(main['title'][lang])}</p>
