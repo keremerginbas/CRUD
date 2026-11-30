@@ -149,13 +149,20 @@ async def sayfa():
 
 
 VARLIKLAR = {"logo_beyaz.png", "logo_lacivert.png", "isaret_beyaz.png", "isaret_lacivert.png", "chart.umd.js"}  # chart.umd.js: Chart.js 4.4.1 (MIT)
+# Panelin yazı tipleri (SIL OFL 1.1; lisans metinleri varlik klasöründe). Yalnızca bu listedeki adlar sunulur.
+# Dosya adları sabit olduğu için uzun süre önbelleğe alınır: bir yazı tipi değişirse yeni bir adla eklenmelidir.
+YAZI_TIPLERI = {"geologica-latin.woff2", "geologica-latin-ext.woff2", "reddit-sans-latin.woff2", "reddit-sans-latin-ext.woff2",
+                "spline-sans-mono-latin.woff2", "spline-sans-mono-latin-ext.woff2"}
+VARLIK_TURLERI = {".png": "image/png", ".js": "text/javascript", ".woff2": "font/woff2"}
 
 
 @router.get("/panel/varlik/{ad}")
 async def varlik(ad: str):
-    if ad not in VARLIKLAR:
+    if ad not in VARLIKLAR and ad not in YAZI_TIPLERI:
         raise HTTPException(404, "Bulunamadı")
-    return FileResponse(Path(__file__).with_name("varlik") / ad, media_type="text/javascript" if ad.endswith(".js") else "image/png", headers={"Cache-Control": "public, max-age=86400"})
+    onbellek = "public, max-age=31536000, immutable" if ad in YAZI_TIPLERI else "public, max-age=86400"
+    return FileResponse(Path(__file__).with_name("varlik") / ad, media_type=VARLIK_TURLERI[Path(ad).suffix],
+                        headers={"Cache-Control": onbellek, "X-Content-Type-Options": "nosniff"})
 
 
 # Giriş ekranının arka plan videosu: yönetici panelden yükler, /ayar/veri altında durur.
