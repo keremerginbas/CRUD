@@ -913,7 +913,8 @@ CARTESIA_MODEL = "sonic-3"
 SES_SUNUCU_URL = os.environ.get("SES_SUNUCU_URL", "http://127.0.0.1:8090").rstrip("/")
 SES_SUNUCU_KOMUTU = "sudo bash /opt/xre-ai/ses_kur.sh"
 SES_SUNUCU_ZAMAN_ASIMI = 150    # saniye: sırada bekleme (en çok 60) + üretim; model bulut sağlayıcılardan yavaş olabilir
-VOXCPM_SESLER = [("nefes", "Nefes sesi (kadın)"), ("nefes-hizli", "Nefes sesi – hızlı mod"),
+VOXCPM_SESLER = [("gur-sabit", "Gür kadın sesi – SABİT (beğendiğiniz kayıttan)"), ("gur-sabit-hizli", "Gür kadın sesi – SABİT, hızlı mod"),
+                 ("nefes", "Nefes sesi (kadın)"), ("nefes-hizli", "Nefes sesi – hızlı mod"),
                  ("gur", "Gür, olgun kadın sesi (tarifle)"), ("gur-hizli", "Gür, olgun kadın sesi – hızlı mod"),
                  ("sicak", "Sıcak, enerjik kadın sesi (tarifle)"), ("sicak-hizli", "Sıcak, enerjik kadın sesi – hızlı mod"),
                  ("varsayilan", "Modelin kendi sesi")]

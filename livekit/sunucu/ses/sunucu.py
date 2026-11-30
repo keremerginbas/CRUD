@@ -95,6 +95,8 @@ TASARIM = {
     "gur": "(A mature woman in her late thirties with a deep, full, rich and resonant voice, confident, warm and professional, speaking Turkish clearly at a natural pace)",
     "sicak": "(A friendly woman around thirty with a bright, warm, energetic and clear voice, speaking Turkish naturally like a helpful sales consultant)",
 }
+# Sabit sesler: beğenilen bir üretimin kaydı örnek ses olarak verilir; böylece ses her seferinde aynı çıkar.
+SABIT = {"gur-sabit": str(Path(__file__).parent / "sesler" / "gur.wav")}
 HIZLI_ADIM = max(1, int(_sayi("SES_HIZLI_ADIM", 6)))    # "-hizli" ekli sesler: daha az üretim adımı → daha hızlı, biraz daha az ayrıntı
 
 
@@ -143,9 +145,17 @@ def wav_basligi(hiz: int, veri_boyu: int | None = None) -> bytes:
     return struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", riff, b"WAVE", b"fmt ", 16, 1, 1, hiz, hiz * 2, 2, 16, b"data", veri)
 
 
+# Modelin yanlış okuduğu kısaltmalar okunuşuyla yazılır (gerçek denemede "AVM" → "eveme" diye okundu).
+OKUNUS = [(r"\bAVM\b", "a ve me"), (r"\bXRE\b", "iksre"), (r"\bTL\b", "lira"), (r"m²|\bm2\b", "metrekare"),
+          (r"\bKDV\b", "ka de ve"), (r"\bSMS\b", "es em es"), (r"%\s*(\d)", r"yüzde \1")]
+
+
 def metni_hazirla(metin: str) -> str:
-    """Yalnızca boşluklar sadeleştirilir (satır sonu ve sekme dahil). Sayılar vb. olduğu gibi modele gider."""
-    return re.sub(r"\s+", " ", metin).strip()
+    """Boşluklar sadeleştirilir ve bilinen kısaltmalar okunuşuyla değiştirilir. Sayılar olduğu gibi modele gider."""
+    metin = re.sub(r"\s+", " ", metin).strip()
+    for kalip, okunus in OKUNUS:
+        metin = re.sub(kalip, okunus, metin)
+    return metin
 
 
 # ---------- Üreticiler ----------
@@ -403,6 +413,8 @@ class VoxUretici:
         ses, hizli = ses_coz(ses)
         if ses in TASARIM:
             metin = TASARIM[ses] + metin
+        if ses in SABIT:
+            ek["reference_wav_path"] = SABIT[ses]
         if ses == "nefes":
             ek["reference_wav_path"] = self.nefes
             if NEFES_METIN:
@@ -498,7 +510,7 @@ async def saglik():
     v = {"hazir": DURUM["hazir"], "durum": DURUM["durum"], "asama": DURUM["asama"], "model": "sahte" if SAHTE else MODEL,
          "cihaz": getattr(URETICI, "cihaz", None), "vram_mb_kullanilan": kullanilan, "vram_mb_toplam": toplam,
          "yukleme_sn": DURUM["yukleme_sn"] if DURUM["yukleme_sn"] is not None else round(time.time() - _baslangic, 1),
-         "mesgul": app.state.kilit.locked(), "sesler": sorted({x + e for x in list(getattr(URETICI, "sesler", [])) + list(TASARIM) for e in ("", "-hizli")}),
+         "mesgul": app.state.kilit.locked(), "sesler": sorted({x + e for x in list(getattr(URETICI, "sesler", [])) + list(TASARIM) + list(SABIT) for e in ("", "-hizli")}),
          "yarim_hassasiyet": YARIM, "derleme": getattr(URETICI, "derleme", None), "az_ram": getattr(URETICI, "az_ram", None)}
     if DURUM["durum"] == "yukleniyor" and not SAHTE:
         v["indirilen_mb"] = await asyncio.to_thread(_indirilen_mb)
@@ -590,11 +602,11 @@ async def ses(request: Request):
         return hata(400, f"Metin en çok {METIN_SINIRI} karakter olabilir")
     secim = g.get("ses") or "nefes"
     taban, _hizli = ses_coz(secim)
-    if taban not in SESLER and taban not in TASARIM:
+    if taban not in SESLER and taban not in TASARIM and taban not in SABIT:
         return hata(400, "Bilinmeyen ses")
     if not DURUM["hazir"]:
         return hata(503, "Model yüklenemedi: " + (DURUM["hata"] or "") if DURUM["durum"] == "hata" else "Model yükleniyor, biraz sonra tekrar deneyin")
-    if taban not in TASARIM and taban not in URETICI.sesler:
+    if taban not in TASARIM and taban not in SABIT and taban not in URETICI.sesler:
         return hata(503, "Nefes ses örneği indirilemedi; şimdilik yalnızca modelin kendi sesi kullanılabilir")
     kilit: asyncio.Lock = app.state.kilit
     t0 = time.perf_counter()

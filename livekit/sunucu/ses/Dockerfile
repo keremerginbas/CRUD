@@ -13,6 +13,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt && pip install --no-deps voxcpm==2.0.3
 COPY sunucu.py NOTICE ./
+COPY sesler ./sesler
 VOLUME /veri
 EXPOSE 8000
 CMD ["uvicorn", "sunucu:app", "--host", "0.0.0.0", "--port", "8000", "--log-level", "warning"]
