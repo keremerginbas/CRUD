@@ -32,14 +32,16 @@ kanal() { asterisk -rx "core show channels concise" 2>/dev/null | grep -E "^PJSI
 
 mapfile -t NUMARALAR < <(grep -oE '^\[trunk-[0-9]{10}\]' /etc/asterisk/pjsip.conf | tr -d '[]' | sed 's/^trunk-//' | sort -u)
 [ "${#NUMARALAR[@]}" -gt 0 ] || { echo "Tanımlı trunk bulunamadı. Önce: sudo bash /opt/xre-ai/trunk_ekle.sh"; exit 1; }
+if [ "${#SUZGEC[@]}" -gt 0 ]; then    # yalnızca istenen son dört haneler
+  SECILEN=(); for N in "${NUMARALAR[@]}"; do for s in "${SUZGEC[@]}"; do [ "${N: -4}" = "$s" ] && SECILEN+=("$N"); done; done
+  [ "${#SECILEN[@]}" -gt 0 ] || { echo "Verdiğiniz son dört hanelerle eşleşen numara yok: ${SUZGEC[*]}"; exit 1; }
+  NUMARALAR=("${SECILEN[@]}")
+fi
 echo "Aranacak telefon: $HEDEF · denenecek numara: ${#NUMARALAR[@]} · her biri en çok $((BEKLE + 4)) sn"
 echo "Telefonunuz her numara için kısa süre çalacak; AÇMAYIN."
 echo
 SONUC=()
 for N in "${NUMARALAR[@]}"; do
-  if [ "${#SUZGEC[@]}" -gt 0 ]; then
-    es=0; for s in "${SUZGEC[@]}"; do [ "${N: -4}" = "$s" ] && es=1; done; [ "$es" = 1 ] || continue
-  fi
   AD=$(ad_bul "$N"); ETIKET=$(printf '0%s %-22s' "$N" "${AD:0:22}")
   if [ -n "$(kanal "$N")" ]; then
     echo "  $ETIKET ⏭  şu an görüşmede, atlandı"; SONUC+=("$ETIKET|ATLANDI|görüşmede"); continue
