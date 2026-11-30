@@ -405,7 +405,7 @@ class Gorusme:
             ),
             min_endpointing_delay=float(a.get("soz_bitti_bekleme_sn", 0.3)),
             max_endpointing_delay=float(a.get("soz_bitti_azami_sn", 1.8)),
-            user_away_timeout=float(a.get("sessizlik_sn", 20)),
+            user_away_timeout=min(float(a.get("sessizlik_yoklama_sn", 8)), float(a.get("sessizlik_sn", 20))),
             # Asistanın sözünü yalnızca gerçekten anlaşılan bir kelime keser ("alo" dahil); gürültü, öksürük, kapı sesi kesmez.
             # Kesildikten sonra anlamlı bir söz gelmezse asistan kaldığı yerden devam eder.
             min_interruption_words=int(a.get("soz_kesme_en_az_kelime", 1)),
@@ -446,9 +446,35 @@ class Gorusme:
 
         @session.on("user_state_changed")
         def sessizlik(ev) -> None:
-            if ev.new_state == "away" and not self.bitis_nedeni:
-                self.bitis_nedeni = "silence-timed-out"
-                asyncio.ensure_future(ctx.delete_room())
+            # Müşteri uzun süre sustuysa (ya da sesi anlaşılamadıysa) önce bir kez yokla; yine ses yoksa kapat.
+            # Yoklamadan önce sessizce bekleyip kapatmak, sesi zayıf gelen müşteride "asistan dondu" izlenimi veriyordu.
+            self.musteri_durumu = ev.new_state
+            if ev.new_state == "speaking":
+                self.sessiz_yoklandi = False  # müşteri konuştu: bir sonraki sessizlikte yeniden yoklanır
+                self.sessiz_tur += 1          # bekleyen kapatma zamanlayıcısı geçersiz
+            if ev.new_state != "away" or self.bitis_nedeni:
+                return
+            self.sessiz_tur += 1
+            tur = self.sessiz_tur
+            toplam = float(a.get("sessizlik_sn", 20))
+            yoklama = min(float(a.get("sessizlik_yoklama_sn", 8)), toplam)
+
+            async def kapat_sessizse(bekle: float) -> None:
+                await asyncio.sleep(bekle)
+                if tur == self.sessiz_tur and self.musteri_durumu == "away" and not self.bitis_nedeni:
+                    self.bitis_nedeni = "silence-timed-out"
+                    await ctx.delete_room()
+
+            if self.sessiz_yoklandi or toplam - yoklama < 3:
+                asyncio.ensure_future(kapat_sessizse(0))
+                return
+            self.sessiz_yoklandi = True
+            log.info("müşteri %.0f sn sessiz: yoklama cümlesi söyleniyor", yoklama)
+            try:
+                session.say(str(a.get("sessizlik_cumlesi") or "Sesiniz bana ulaşmıyor, beni duyabiliyor musunuz?"), allow_interruptions=True)
+            except Exception as e:
+                log.warning("yoklama cümlesi söylenemedi: %s", e)
+            asyncio.ensure_future(kapat_sessizse(toplam - yoklama + 3))
 
         async def sure_siniri() -> None:
             await asyncio.sleep(azami)
@@ -463,6 +489,9 @@ class Gorusme:
         ilk = re.sub(r"\bXRE(?=[\s'’.,!?]|$)", "iksre", ilk)  # seslendirme "XRE"yi harf harf okuyor; n8n'den gelen açılışlarda da düzelsin
         bekle = a.get("ilk_mesaj_modu", "asistan") == "musteri_bekle"
         self.acilis_kesilebilir = bool(a.get("ilk_mesaj_kesilebilir", True))
+        self.sessiz_yoklandi = False
+        self.sessiz_tur = 0
+        self.musteri_durumu = "listening"
         self.acilis_bekliyor = bool(ilk)
         self.bekle_modu = bekle
         self.guven_esigi = float(a.get("soz_guven_esigi", 0.45))
