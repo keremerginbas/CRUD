@@ -89,6 +89,19 @@ ILK_SES_SN = _sayi("SES_ILK_SES_SN", 120)      # ilk ses parçası bu sürede ge
 HEDEF_HIZ = int(_sayi("SES_HIZ", 24000))
 METIN_SINIRI = 400
 SESLER = ("nefes", "varsayilan")
+# Ses tasarımı (VoxCPM2 belgesi): metnin başına parantez içinde ses tarifi yazılır; örnek ses verilmez.
+# Tarifle üretilen ses her seferinde biraz farklı çıkabilir; beğenilen bir örnek sonradan sabit ses olarak kaydedilir.
+TASARIM = {
+    "gur": "(A mature woman in her late thirties with a deep, full, rich and resonant voice, confident, warm and professional, speaking Turkish clearly at a natural pace)",
+    "sicak": "(A friendly woman around thirty with a bright, warm, energetic and clear voice, speaking Turkish naturally like a helpful sales consultant)",
+}
+HIZLI_ADIM = max(1, int(_sayi("SES_HIZLI_ADIM", 6)))    # "-hizli" ekli sesler: daha az üretim adımı → daha hızlı, biraz daha az ayrıntı
+
+
+def ses_coz(secim: str) -> tuple[str, bool]:
+    """'nefes-hizli' → ('nefes', True)"""
+    hizli = secim.endswith("-hizli")
+    return (secim[:-6] if hizli else secim), hizli
 OLAGAN_YOL_RAM_MB = int(_sayi("SES_OLAGAN_YOL_RAM_MB", 14000))
 
 
@@ -387,11 +400,14 @@ class VoxUretici:
 
     def uret(self, metin: str, ses: str):
         ek = {}
+        ses, hizli = ses_coz(ses)
+        if ses in TASARIM:
+            metin = TASARIM[ses] + metin
         if ses == "nefes":
             ek["reference_wav_path"] = self.nefes
             if NEFES_METIN:
                 ek.update(prompt_wav_path=self.nefes, prompt_text=NEFES_METIN)
-        yield from self.model.generate_streaming(text=metin, cfg_value=CFG, inference_timesteps=ADIM, **ek)
+        yield from self.model.generate_streaming(text=metin, cfg_value=CFG, inference_timesteps=HIZLI_ADIM if hizli else ADIM, **ek)
 
     def bosalt(self):
         if BELLEK_BOSALT and self.cihaz == "cuda":
@@ -482,7 +498,7 @@ async def saglik():
     v = {"hazir": DURUM["hazir"], "durum": DURUM["durum"], "asama": DURUM["asama"], "model": "sahte" if SAHTE else MODEL,
          "cihaz": getattr(URETICI, "cihaz", None), "vram_mb_kullanilan": kullanilan, "vram_mb_toplam": toplam,
          "yukleme_sn": DURUM["yukleme_sn"] if DURUM["yukleme_sn"] is not None else round(time.time() - _baslangic, 1),
-         "mesgul": app.state.kilit.locked(), "sesler": sorted(getattr(URETICI, "sesler", [])),
+         "mesgul": app.state.kilit.locked(), "sesler": sorted({x + e for x in list(getattr(URETICI, "sesler", [])) + list(TASARIM) for e in ("", "-hizli")}),
          "yarim_hassasiyet": YARIM, "derleme": getattr(URETICI, "derleme", None), "az_ram": getattr(URETICI, "az_ram", None)}
     if DURUM["durum"] == "yukleniyor" and not SAHTE:
         v["indirilen_mb"] = await asyncio.to_thread(_indirilen_mb)
@@ -573,11 +589,12 @@ async def ses(request: Request):
     if len(metin) > METIN_SINIRI:
         return hata(400, f"Metin en çok {METIN_SINIRI} karakter olabilir")
     secim = g.get("ses") or "nefes"
-    if secim not in SESLER:
-        return hata(400, "Bilinmeyen ses (nefes ya da varsayilan)")
+    taban, _hizli = ses_coz(secim)
+    if taban not in SESLER and taban not in TASARIM:
+        return hata(400, "Bilinmeyen ses")
     if not DURUM["hazir"]:
         return hata(503, "Model yüklenemedi: " + (DURUM["hata"] or "") if DURUM["durum"] == "hata" else "Model yükleniyor, biraz sonra tekrar deneyin")
-    if secim not in URETICI.sesler:
+    if taban not in TASARIM and taban not in URETICI.sesler:
         return hata(503, "Nefes ses örneği indirilemedi; şimdilik yalnızca modelin kendi sesi kullanılabilir")
     kilit: asyncio.Lock = app.state.kilit
     t0 = time.perf_counter()
