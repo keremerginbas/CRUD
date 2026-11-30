@@ -70,6 +70,20 @@ if ! $DC ps --status running --services 2>/dev/null | grep -qx ses; then
   if command -v ss >/dev/null && ss -ltn 2>/dev/null | grep -q ":$KAPI "; then echo "✗ $KAPI numaralı kapıyı başka bir program kullanıyor; ses sunucusu açılamaz."; exit 1; fi
 fi
 
+# Model yüklenirken sistem belleği kısa süreliğine yetmiyor (gerçek kartta görüldü): takas alanı azsa 8 GB'lık dosya açılır.
+TAKAS_MB=$(free -m | awk '/^Swap:/{print $2}')
+if [ "${TAKAS_MB:-0}" -lt 7000 ]; then
+  if [ ! -f /takas-ses ]; then
+    echo "  Takas alanı açılıyor (8 GB, yükleme sırasında bellek taşmasın diye)…"
+    fallocate -l 8G /takas-ses && chmod 600 /takas-ses && mkswap /takas-ses >/dev/null
+    grep -q "^/takas-ses " /etc/fstab || echo "/takas-ses none swap sw 0 0" >> /etc/fstab
+  fi
+  swapon /takas-ses 2>/dev/null || true
+  echo "  ✓ Takas: $(free -m | awk '/^Swap:/{print $2}') MB."
+else
+  echo "  ✓ Takas: ${TAKAS_MB} MB."
+fi
+
 echo "== 3/4 Program hazırlanıyor (ilk seferde 10-20 dakika, yaklaşık 4 GB indirilir) =="
 INSA=$(mktemp); trap 'rm -f "$INSA"' EXIT
 $DC build ses > "$INSA" 2>&1 &
