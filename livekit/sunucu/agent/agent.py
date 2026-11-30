@@ -448,7 +448,7 @@ class Gorusme:
         def sessizlik(ev) -> None:
             if ev.new_state == "away" and not self.bitis_nedeni:
                 self.bitis_nedeni = "silence-timed-out"
-                asyncio.create_task(ctx.delete_room())
+                asyncio.ensure_future(ctx.delete_room())
 
         async def sure_siniri() -> None:
             await asyncio.sleep(azami)
