@@ -73,9 +73,14 @@ def hayalet_mi(metin: str) -> bool:
 
 def _anahtarlari_kirp(v):
     """Vapi'den gelen bazı şemalarda alan adlarının sonunda boşluk var ("appointment_date ", "arama_sonucu  ").
-    n8n akışları alanları boşluksuz adıyla okuduğu için randevu tarihi ve sonuç boş görünüyor, randevu işlenmiyordu."""
+    n8n akışlarının çoğu alanı boşluksuz adıyla okuduğu için randevu tarihi boş görünüyor, randevu işlenmiyordu.
+    Boşluksuz ad EKLENİR, boşluklu özgün ad da durur: alanı boşluklu adıyla okuyan bir akış varsa o da çalışmaya devam eder."""
     if isinstance(v, dict):
-        return {str(k).strip(): _anahtarlari_kirp(x) for k, x in v.items()}
+        out = {k: _anahtarlari_kirp(x) for k, x in v.items()}
+        for k in list(out):
+            if isinstance(k, str) and k != k.strip() and k.strip() not in out:
+                out[k.strip()] = out[k]
+        return out
     if isinstance(v, list):
         return [_anahtarlari_kirp(x) for x in v]
     return v
