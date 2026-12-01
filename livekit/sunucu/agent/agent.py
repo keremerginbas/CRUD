@@ -86,6 +86,21 @@ def _anahtarlari_kirp(v):
     return v
 
 
+def _sonucu_duzle(sd):
+    """Analiz sonucu şemadaki üst başlığın içinde durur ({"biga_sonuc": {"sonuc": ...}}). Bazı n8n akışları (EFAS, Biga,
+    Ankaport Hisse) alanları doğrudan en üstte arar (Vapi'de öyle geliyordu); bulamayınca "randevu" ya da "olumsuz" sonucunu
+    hiç görmüyordu. İçteki alanlar en üste de KOPYALANIR; üst başlıklar yerinde durur, onları okuyan akışlar etkilenmez."""
+    if not isinstance(sd, dict):
+        return sd
+    ek = {}
+    for v in sd.values():
+        if isinstance(v, dict):
+            for k, x in v.items():
+                if k not in sd and k not in ek:
+                    ek[k] = x
+    return {**ek, **sd}
+
+
 def _kelimeler(metin: str) -> list[str]:
     t = re.sub(r"['’`]", "", str(metin or "").replace("İ", "i").replace("I", "ı").lower())  # "Biga'daki" tek kelime
     return re.sub(r"[^a-zçğıöşü ]", " ", t).split()
@@ -676,7 +691,7 @@ class Gorusme:
             "type": "end-of-call-report", "endedReason": neden, "call": call,
             "customer": call["customer"], "phoneNumber": call["phoneNumber"],
             "artifact": {"messages": self._vapi_mesajlari(), "transcript": transkript},
-            "transcript": transkript, "summary": analiz["summary"], "analysis": analiz,
+            "transcript": transkript, "summary": analiz["summary"], "analysis": {**analiz, "structuredData": _sonucu_duzle(analiz["structuredData"])},
             "startedAt": call["startedAt"], "endedAt": call["endedAt"], "durationSeconds": sure, "cost": 0,
         }}
         # Vapi'nin "structured outputs" biçimi: n8n akışları sonucu artifact.structuredOutputs[<kimlik>].result altından okur
@@ -703,7 +718,7 @@ class Gorusme:
                          customer=call["customer"], phoneNumber=call["phoneNumber"],
                          mesajlar=mesajlar, ozet=analiz["summary"], sonuc=analiz["structuredData"], gecikme=self.gecikme_ozeti(),
                          # GET /call cevabı Vapi'ninkiyle aynı alanları taşısın (n8n günlük raporları bunları okur)
-                         startedAt=call["startedAt"], analysis=analiz, summary=analiz["summary"], transcript=transkript,
+                         startedAt=call["startedAt"], analysis=rapor["message"]["analysis"], summary=analiz["summary"], transcript=transkript,
                          cost=round(maliyet["usd"], 4), kullanim=kullanim, maliyetTl=maliyet["tl"],
                          artifact=rapor["message"]["artifact"], recordingUrl=kayit)
         url = self.asistan.get("sunucu_url")
