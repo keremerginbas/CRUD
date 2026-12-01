@@ -112,16 +112,15 @@ ROME_ABOUT = {
                "erişimini kolaylaştırmaya odaklanmış genç ve dinamik bir şirkettir."),
         "p2": "Rome Pharma iki ana iş koluna sahiptir:",
         "vision_t": "Vizyonumuz",
-        "vision": ("Vizyonumuz, Türkiye ilaç pazarında iş birliği arayışında olan uluslararası firmaların ilk adresi "
-                   "olmak ve hastaların yeni orijinal ilaçlara ve daha iyi jenerik ilaçlara erişimini artırmaktır."),
+        "vision": ("Türkiye pazarına sürdürülebilir erişim arayan ilaç şirketleri için güvenilir ve uzun vadeli "
+                   "bir iş ortağı olmak."),
         "mission_t": "Misyonumuz",
         "mission": ("Misyonumuz, Türkiye'de ilaç tedarik eden uluslararası firmalar ile Türk bürokrasisi ve ilaç "
                     "tedarikçisi kurumlar arasında sürdürülebilir ilişkiler kurarak sinerji yaratmaktır."),
-        "quote": "“Türkiye’nin ilaç tedarikinde güvenilir markası.”",
+        "quote": "“Türkiye pazarında uzun vadeli, güvenilir bir iş ortaklığı.”",
         "why_t": 'Neden <span lang="en">Rome Pharma</span>?',
-        "why": ("Rome Pharma, dünyanın önde gelen ilaç firmaları ile iş birliği yapmaktadır. Güvenilirliğimiz ve "
-                "profesyonelliğimiz sayesinde, uluslararası firmaların Türkiye pazarına sorunsuz bir şekilde giriş "
-                "yapmasını sağlıyoruz."),
+        "why": ("Rome Pharma, uluslararası ilaç firmalarıyla birlikte çalışır. Türkiye pazarına giriş sürecini "
+                "mevzuata uygun, planlı ve şeffaf biçimde yönetmelerine destek oluyoruz."),
         "img_alt": "Rome Pharma ilaç tedarik süreçleri",
     },
     "en": {
@@ -130,16 +129,15 @@ ROME_ABOUT = {
                "international brands' access to the Turkish pharmaceutical market."),
         "p2": "Rome Pharma has two main business lines:",
         "vision_t": "Our Vision",
-        "vision": ("Our vision is to become the first address for international companies seeking cooperation in the "
-                   "Turkish pharmaceutical market and to increase patients' access to new original medicines and "
-                   "better generics."),
+        "vision": ("To be a trusted long-term partner for pharmaceutical companies seeking sustainable access to "
+                   "the Turkish market."),
         "mission_t": "Our Mission",
         "mission": ("Our mission is to create synergy by building sustainable relationships between international "
                     "companies supplying pharmaceuticals in Türkiye and local institutions and pharmaceutical suppliers."),
-        "quote": "“The trusted brand in Türkiye’s pharmaceutical supply.”",
+        "quote": "“A reliable, long-term partnership in the Turkish market.”",
         "why_t": "Why Rome Pharma?",
-        "why": ("Rome Pharma collaborates with leading pharmaceutical companies around the world. Thanks to our "
-                "reliability and professionalism, we help international companies enter the Turkish market smoothly."),
+        "why": ("Rome Pharma works with international pharmaceutical companies, supporting them in managing "
+                "their entry into the Turkish market in a compliant, well-planned and transparent way."),
         "img_alt": "Rome Pharma pharmaceutical supply processes",
     },
 }

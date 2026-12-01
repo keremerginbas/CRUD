@@ -132,6 +132,8 @@ UI = {
 if BRAND_KEY == "rome":
     UI["tr"]["cta"] = "İletişime Geçin"
     UI["en"]["cta"] = "Get in Touch"
+    UI["tr"]["hours_v"] = "Pazartesi–Cuma, 09.00–18.00 — Türkiye saati (UTC+3)"
+    UI["en"]["hours_v"] = "Monday–Friday, 09:00–18:00 — Türkiye time (UTC+3)"
 
 
 # ---------------------------------------------------------------------------
@@ -439,8 +441,8 @@ def footer(lang):
 
 
 MARQUEE = {
-    "rome": {"tr": ["Türkiye'nin ilaç kapısı", "İlaç tedariki", "Danışmanlık", "Yerel temsil"],
-             "en": ["Türkiye's pharmaceutical gateway", "Pharmaceutical supply", "Consulting", "Local representation"]},
+    "rome": {"tr": ["Türkiye pazarına erişim", "İlaç tedariki", "Danışmanlık", "Yerel temsil"],
+             "en": ["Access to the Turkish market", "Pharmaceutical supply", "Consulting", "Local representation"]},
 }
 
 
@@ -1364,26 +1366,42 @@ def privacy_page(lang):
 # ---------------------------------------------------------------------------
 
 def rome_lines(lang):
+    """İki iş kolu: başlık, kısa açıklama ve somut hizmet kapsamı."""
     R = ROME[lang]
-    return cap_list([(ic, esc(t), d) for t, ic, d in zip(R["line_titles"], R["line_icons"], s.BUSINESS_LINES[lang])])
+    cards = []
+    for i, (t, ic, d, scope) in enumerate(zip(R["line_titles"], R["line_icons"], s.BUSINESS_LINES[lang], R["line_scope"])):
+        items = "".join(
+            f'<li class="relative rounded-lg bg-mist py-2.5 pl-10 pr-3 text-[15px] leading-snug text-ink before:absolute '
+            f"before:left-4 before:top-[1.05em] before:h-[7px] before:w-3 before:-rotate-45 before:border-b-2 before:border-l-2 "
+            f"before:border-accent-ink before:content-['']\">{esc(x)}</li>" for x in scope)
+        cards.append(f"""
+      <article class="group rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:border-accent/50 md:p-9" data-reveal data-reveal-delay="{i + 1}">
+        <div class="mb-5 flex items-center gap-4">
+          <span class="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-ink text-white transition-colors duration-300 group-hover:bg-accent group-hover:text-accent-on">{icon(ic, 'h-6 w-6')}</span>
+          <h3 class="m-0 text-[clamp(22px,2vw,26px)]">{esc(t)}</h3>
+        </div>
+        <p class="text-base text-muted">{esc(d)}</p>
+        <ul class="mt-5 grid gap-2.5 sm:grid-cols-2">{items}</ul>
+      </article>""")
+    return '<div class="grid gap-6">' + "".join(cards) + "\n    </div>"
 
 
 ROME_STAGE = {
     "tr": {
         "eyebrow": "Ankara merkezli ilaç tedarik ve danışmanlık şirketi",
-        "label": "Türkiye'nin ilaç kapısı",
+        "label": "İlaç tedariki ve danışmanlık",
         "badge_t": "Kamu ve özel sektör", "badge_s": "Ankara, Dubai ve ABD ofisleri",
-        "pick": "İş kollarımız",
+        "pick": "İş kollarımız", "hero_cta": "Ürününüzü Görüşelim",
         "cards": [("supply", "İlaç Tedariki", "Tedarik, ihale ve Yurt Dışı İlaç"), ("consult", "Danışmanlık", "Pazara giriş ve yerel temsil")],
-        "side": {"supply": "Güvenilir<br>tedarik", "consult": "Uzman<br>danışmanlık"},
+        "side": {"supply": "Tedarik koordinasyonu", "consult": "Pazara giriş danışmanlığı"},
     },
     "en": {
         "eyebrow": "Ankara-based pharmaceutical supply and consulting company",
-        "label": "Türkiye's pharmaceutical gateway",
+        "label": "Pharmaceutical supply & consulting",
         "badge_t": "Public and private sector", "badge_s": "Offices in Ankara, Dubai and the USA",
-        "pick": "Our business lines",
+        "pick": "Our business lines", "hero_cta": "Discuss Your Product",
         "cards": [("supply", "Pharmaceutical Supply", "Supply, tenders and named patient"), ("consult", "Consulting", "Market entry and local representation")],
-        "side": {"supply": "Reliable<br>supply", "consult": "Expert<br>consulting"},
+        "side": {"supply": "Supply coordination", "consult": "Market entry consulting"},
     },
 }
 
@@ -1409,9 +1427,9 @@ def rome_stage(lang):
   <div class="wrap relative grid min-h-[calc(100svh-72px)] gap-10 pb-10 pt-[44svh] lg:min-h-[calc(100svh-84px)] lg:grid-cols-[1fr_auto] lg:pt-12">
     <div class="flex flex-col gap-7">
       <p class="m-0 text-[15px] font-semibold text-accent" data-intro>{esc(st['eyebrow'])}</p>
-      <h1 class="h-display m-0 max-w-[12ch] text-[clamp(40px,5.4vw,78px)] text-white" data-intro style="--d:.1s">{esc(R['h1'])}</h1>
+      <h1 class="h-display m-0 max-w-[17ch] text-[clamp(36px,4.3vw,62px)] leading-[1.06] text-white" data-intro style="--d:.1s">{esc(R['h1'])}</h1>
       <p class="halo halo-dark m-0 max-w-[40ch] text-lg leading-relaxed text-on-dark" data-intro style="--d:.2s">{esc(R['lead'])}</p>
-      <a class="group inline-flex w-fit items-center gap-5 rounded-full bg-black/40 py-1.5 pl-6 pr-1.5 font-bold text-white no-underline transition hover:-translate-y-0.5 hover:bg-black/60" href="{href('contact', lang, '#contact-form')}" data-intro style="--d:.3s">{esc(UI[lang]['cta'])}
+      <a class="group inline-flex w-fit items-center gap-5 rounded-full bg-black/40 py-1.5 pl-6 pr-1.5 font-bold text-white no-underline transition hover:-translate-y-0.5 hover:bg-black/60" href="{href('contact', lang, '#contact-form')}" data-intro style="--d:.3s">{esc(st['hero_cta'])}
         <span class="grid h-10 w-10 place-items-center rounded-full bg-accent text-2xl font-black leading-none text-accent-on transition-transform duration-300 group-hover:rotate-90">+</span></a>
       <div class="mt-auto flex items-center gap-4 pt-6" data-intro style="--d:.4s">
         <span class="grid h-12 w-12 place-items-center rounded-xl border border-white/15 bg-white/5">{icon('landmark', 'h-6 w-6')}</span>
@@ -1425,7 +1443,7 @@ def rome_stage(lang):
         </div>
       </div>
       <p class="halo halo-dark m-0 max-w-[34ch] text-[15px] leading-relaxed text-on-dark transition duration-300" data-swap {swap_text}>{esc(lines['supply'])}</p>
-      <h2 class="halo halo-dark m-0 mt-auto text-[clamp(44px,6vw,92px)] font-bold leading-[.92] tracking-[-0.03em] text-white transition duration-300" data-swap {swap_side}>{st['side']['supply']}</h2>
+      <p class="halo halo-dark m-0 mt-auto flex items-center gap-3 text-[clamp(17px,1.4vw,20px)] font-semibold text-white transition duration-300 before:h-0.5 before:w-8 before:rounded before:bg-accent before:content-['']" data-swap {swap_side}>{st['side']['supply']}</h2>
     </div>
   </div>
 </section>"""

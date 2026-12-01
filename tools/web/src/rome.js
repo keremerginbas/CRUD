@@ -218,7 +218,7 @@ function init() {
     smooth.y += (mouse.y - smooth.y) * 0.05;
 
     tilt.rotation.set(smooth.y * 0.45, smooth.x * 0.9 + spin, -0.22 + smooth.x * 0.08);
-    bottle.position.y = reduced ? 0 : Math.sin(t * 1.05) * 0.12;
+    bottle.position.y = reduced ? 0 : Math.sin(t * 0.7) * 0.07;
 
     pills.forEach((p, i) => {
       const [fx, fy, z] = p.sp;
@@ -237,9 +237,9 @@ function init() {
           tx = (dx / dist) * f * 1.4; ty = -(dy / dist) * f * 1.4; boost = 1 + f * 5;
         }
         p.rep.x += (tx - p.rep.x) * 0.1; p.rep.y += (ty - p.rep.y) * 0.1;
-        p.spin += 0.004 * boost * (reduced ? 0 : 1);
+        p.spin += 0.0022 * boost * (reduced ? 0 : 1);
       }
-      const float = reduced ? 0 : Math.sin(t * (0.6 + (i % 5) * 0.12) + i) * 0.18;
+      const float = reduced ? 0 : Math.sin(t * (0.4 + (i % 5) * 0.08) + i) * 0.1;
       p.g.position.set(bx + p.off.x + p.rep.x + smooth.x * par, by + p.off.y + p.rep.y + float - smooth.y * par * 0.6, z);
       p.g.rotation.set(p.spin * 0.7, p.spin, Math.cos(t * 0.5 + i) * 0.2);
       p.mesh.scale.setScalar(p.scale * p.hidden);
@@ -331,13 +331,13 @@ function bubbles(box) {
     if (document.hidden || box.childElementCount > 40) return;
     const b = document.createElement("span");
     const size = 6 + Math.random() * 22;
-    const dur = 5 + Math.random() * 6;
+    const dur = 9 + Math.random() * 7;
     b.className = "molecule";
     b.style.cssText = `width:${size}px;height:${size}px;left:${Math.random() * 100}%;opacity:${0.2 + Math.random() * 0.4};animation-duration:${dur}s`;
     box.appendChild(b);
     setTimeout(() => b.remove(), dur * 1000);
   };
-  setInterval(make, 420);
+  setInterval(make, 1100);
 }
 
 // Yavaş cihazlarda çözünürlüğü düşür: son 60 karenin ortalaması 22 ms'yi geçerse piksel oranı 1'e iner
