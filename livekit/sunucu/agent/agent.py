@@ -72,14 +72,15 @@ def hayalet_mi(metin: str) -> bool:
 
 
 def _kelimeler(metin: str) -> list[str]:
-    return re.sub(r"[^a-zçğıöşü ]", " ", str(metin or "").replace("İ", "i").replace("I", "ı").lower()).split()
+    t = re.sub(r"['’`]", "", str(metin or "").replace("İ", "i").replace("I", "ı").lower())  # "Biga'daki" tek kelime
+    return re.sub(r"[^a-zçğıöşü ]", " ", t).split()
 
 
 def yanki_mi(musteri: str, asistan_sozleri: list[str]) -> bool:
     """Müşterinin telefonu hoparlördeyken asistanın kendi sesi hattan geri döner ve müşteri sözü gibi yazıya çevrilir.
     Asistanın az önce söylediği cümleyle büyük oranda aynı olan uzun söz yankıdır; cevap verilmez."""
     k = _kelimeler(musteri)
-    if len(k) < 5:
+    if len(k) < 6:  # kısa sözler ("Biga'daki arsa mı?") müşterinin gerçek sorusu olabilir
         return False
     for soz in asistan_sozleri:
         a = set(_kelimeler(soz))
