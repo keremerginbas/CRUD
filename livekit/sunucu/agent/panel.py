@@ -843,6 +843,95 @@ async def ozet(gun: int = 14, _k: dict = Depends(oturum)):
     return sonuc
 
 
+BITRIX_ADRES = os.environ.get("BITRIX_ADRES", "https://xre.bitrix24.com.tr").rstrip("/")
+
+
+def _lead_no(c: dict) -> str:
+    """Aramayı başlatan akışın gönderdiği müşteri adayı (lead) numarası; akışlar farklı adlar kullanır (lead_id, leadId ...)."""
+    for kaynak in (c.get("degiskenler"), c.get("metadata")):
+        if not isinstance(kaynak, dict):
+            continue
+        for k, v in kaynak.items():
+            if "lead" in str(k).lower() and re.fullmatch(r"\d{1,12}", str(v or "").strip()):
+                return str(v).strip()
+    return ""
+
+
+def _bitrix_baglantisi(c: dict) -> dict:
+    """Müşteri kartının adresi. Lead numarası bilinmiyorsa (gelen arama gibi) Bitrix'te telefonla arama adresi verilir."""
+    if not BITRIX_ADRES:
+        return {}
+    no = _lead_no(c)
+    if no:
+        return {"adres": f"{BITRIX_ADRES}/crm/lead/details/{no}/", "kesin": True, "leadNo": no}
+    numara = re.sub(r"\D", "", str((c.get("customer") or {}).get("number") or ""))[-10:]
+    return {"adres": f"{BITRIX_ADRES}/crm/lead/list/?apply_filter=Y&FIND={numara}", "kesin": False, "leadNo": ""} if len(numara) == 10 else {}
+
+
+def _arac_cagrilari(c: dict) -> list[tuple[str, dict]]:
+    out = []
+    for m in c.get("mesajlar") or []:
+        for t in (m.get("toolCalls") or []) if isinstance(m, dict) else []:
+            f = t.get("function") or {}
+            arg = f.get("arguments")
+            if isinstance(arg, str):
+                try:
+                    arg = json.loads(arg)
+                except ValueError:
+                    arg = {}
+            out.append((str(f.get("name") or ""), arg if isinstance(arg, dict) else {}))
+    return out
+
+
+def _alan_bul(d, adlar: tuple[str, ...], derinlik: int = 0):
+    if not isinstance(d, dict) or derinlik > 2:
+        return None
+    for k, v in d.items():
+        if str(k).strip().lower() in adlar and isinstance(v, (str, int)) and str(v).strip():
+            return str(v).strip()
+    for v in d.values():
+        r = _alan_bul(v, adlar, derinlik + 1)
+        if r:
+            return r
+    return None
+
+
+def _randevu_mu(c: dict) -> bool:
+    return _sonuc_adi(c) == "randevu" or any("randevu" in ad.lower() or "appointment" in ad.lower() for ad, _ in _arac_cagrilari(c))
+
+
+def _randevu_satiri(c: dict) -> dict:
+    arac = next((arg for ad, arg in _arac_cagrilari(c) if "randevu" in ad.lower() or "appointment" in ad.lower()), None)
+    kaynaklar = [arac or {}, c.get("sonuc") if isinstance(c.get("sonuc"), dict) else {}]
+    bos = {"belirsiz", "bilinmiyor", "yok", "-", "none", "null"}
+    bul = lambda *adlar: next((x for x in (_alan_bul(k, adlar) for k in kaynaklar) if x and x.lower() not in bos), "")
+    gun, saat = bul("randevu_tarihi", "appointment_date", "tarih"), bul("randevu_saati", "appointment_time", "saat")
+    m = re.match(r"(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2}))?", gun)
+    if m:
+        saat = saat or (f"{int(m[4]):02d}:{m[5]}" if m[4] else "")
+        gun = f"{int(m[3]):02d}.{int(m[2]):02d}.{m[1]}"
+    musteri = c.get("customer") if isinstance(c.get("customer"), dict) else {}
+    return {
+        "id": c.get("id"), "createdAt": c.get("createdAt"), "type": c.get("type"), "asistanAdi": c.get("asistanAdi") or c.get("assistantId"),
+        "ad": musteri.get("name") or bul("ad_soyad", "musteri_adi", "extracted_name") or "", "numara": musteri.get("number") or "",
+        "randevu": " ".join(x for x in (gun, saat) if x), "kesin": bool(arac),   # kesin: asistan görüşmede randevu kaydını gerçekten oluşturdu
+        "ozet": str(c.get("ozet") or bul("ozet", "call_summary") or "")[:400], "sure": c.get("durationSeconds") or 0, "bitrix": _bitrix_baglantisi(c),
+    }
+
+
+@router.get("/panel/api/randevular")
+async def randevu_listesi(gun: int = 14, _k: dict = Depends(oturum)):
+    """Son `gun` günde randevuyla biten aramalar: kim, ne zamana, hangi proje ve müşteri kartının bağlantısı."""
+    gun = max(1, min(gun, 14))
+    r = ortak.redis_baglan()
+    try:
+        idler = await r.zrevrangebyscore("cagrilar", "+inf", time.time() - gun * 86400, start=0, num=TARAMA_SINIRI)
+        kayitlar = await _kayitlari_oku(r, idler)
+    finally:
+        await r.aclose()
+    return {"randevular": [_randevu_satiri(c) for c in kayitlar if c and c.get("status") == "ended" and _randevu_mu(c)]}
+
+
 @router.get("/panel/api/aramalar/{cid}")
 async def arama_getir(cid: str, _k: dict = Depends(oturum)):
     r = ortak.redis_baglan()
@@ -853,6 +942,7 @@ async def arama_getir(cid: str, _k: dict = Depends(oturum)):
     if not c:
         raise HTTPException(404, "Arama bulunamadı")
     c["kayitVar"] = (KAYIT_KLASORU / f"{cid}.wav").exists()
+    c["bitrix"] = _bitrix_baglantisi(c)
     return c
 
 

@@ -133,6 +133,7 @@ async def arama_baslat(govde: dict):
         "customer": {"number": numara, **({"name": musteri["name"]} if musteri.get("name") else {})},
         "phoneNumber": {"number": ortak.e164(hat.get("numara"))},
         "metadata": govde.get("metadata") or {}, "name": govde.get("name"), "asistanAdi": asistan.get("ad"),
+        "degiskenler": ov.get("variableValues") or {},   # panelde müşteri kartına (Bitrix) bağlantı için lead numarası buradan okunur
     }
     await ortak.cagri_yaz(r, cagri)
     meta = {**cagri, "asistan": asistan, "variableValues": ov.get("variableValues") or {},

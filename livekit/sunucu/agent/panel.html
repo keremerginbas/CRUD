@@ -401,6 +401,7 @@ dialog .eylemler{display:flex;justify-content:flex-end;gap:var(--b2);margin-top:
       <a class="oge" data-sayfa="genel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18M7 20v-7M12 20V5M17 20v-10"/></svg>Genel bakış</a>
       <a class="oge" data-sayfa="asistanlar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14v-2a7 7 0 0 1 14 0v2"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19v.5a2.5 2.5 0 0 1-2.5 2.5H13"/></svg>Asistanlar</a>
       <a class="oge" data-sayfa="aramalar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>Aramalar</a>
+      <a class="oge" data-sayfa="randevular"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4M9 15l2 2 4-4"/></svg>Randevular</a>
       <a class="oge" data-sayfa="maliyet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10.5 7v9.5c2.9 0 4.8-1.8 4.8-4.3M8.2 11.8l5-2.3M8.2 14.4l5-2.3"/></svg>Maliyet</a>
       <a class="oge" data-sayfa="numaralar"><svg viewBox="0 0 24 24" aria-hidden="true"><path style="stroke-width:3" d="M6 5h.01M12 5h.01M18 5h.01M6 11h.01M12 11h.01M18 11h.01M6 17h.01M12 17h.01M18 17h.01"/></svg>Numaralar</a>
       <a class="oge gizli" data-sayfa="ses" id="nav-ses"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>Ses karşılaştır</a>
@@ -538,7 +539,7 @@ function yonlendir() {
   if (sayfaKapat) { sayfaKapat(); sayfaKapat = null; }
   const [sayfa, arg] = (location.hash.slice(1) || "genel").split("/");
   document.querySelectorAll("nav a[data-sayfa]").forEach((a) => { const s = a.dataset.sayfa === sayfa; a.classList.toggle("secili", s); s ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
-  const s = { genel, asistanlar: arg ? () => asistanDuzenle(arg) : asistanlar, aramalar: arg ? () => aramaDetay(arg) : aramalar, maliyet, numaralar, ses: sesKarsilastir, kullanicilar, hesabim }[sayfa] || genel;
+  const s = { genel, asistanlar: arg ? () => asistanDuzenle(arg) : asistanlar, aramalar: arg ? () => aramaDetay(arg) : aramalar, randevular, maliyet, numaralar, ses: sesKarsilastir, kullanicilar, hesabim }[sayfa] || genel;
   // Sayfa yarım saniyede gelmediyse "yükleniyor" yazılır (sayfa bu arada kendi iskeletini çizdiyse dokunulmaz)
   const ic = $("#icerik"), ilk = ic.firstChild, benim = gezinti;
   const bekle = setTimeout(() => { if (benim === gezinti && ic.firstChild === ilk) ic.replaceChildren(el("p", { class: "yukleniyor", role: "status" }, "Yükleniyor…")); }, 500);
@@ -779,6 +780,29 @@ async function aramalar() {
   $("#icerik").replaceChildren(el("div", { class: "baslik" }, el("div", {}, el("h1", {}, "Aramalar"), alt), el("div", { class: "bosluk" }), el("button", { class: "dugme", onclick: () => dene_(getir) }, "Yenile")), el("div", { class: "arac-cubugu" }, ara, durumSec), kutu, bilgi);
   await getir();
 }
+/* ---------- Randevular ---------- */
+const bitrixBaglantisi = (b, kisa) => b && b.adres ? el("a", { class: "dugme" + (kisa ? " kucuk" : ""), href: b.adres, target: "_blank", rel: "noopener", onclick: (e) => e.stopPropagation(),
+  title: b.kesin ? "Müşteri kartını Bitrix'te aç" : "Bu aramada kart numarası gelmedi; Bitrix'te telefon numarasıyla aranır" }, b.kesin ? "Bitrix kartı" : "Bitrix'te ara") : null;
+async function randevular() {
+  const benim = gezinti;
+  const v = await api("randevular?gun=14");
+  if (benim !== gezinti) return;
+  const liste = v.randevular || [];
+  const bugun = new Date().toDateString(), bugunku = liste.filter((r) => new Date(r.createdAt).toDateString() === bugun).length;
+  const satir = (r) => el("tr", { class: "tikla", tabindex: 0, onclick: () => (location.hash = "aramalar/" + r.id), onkeydown: (e) => e.key === "Enter" && (location.hash = "aramalar/" + r.id) },
+    el("td", { class: "kisa" }, tarih(r.createdAt)),
+    el("td", { class: "kisa" }, r.ad || "Ad alınmadı", el("div", { class: "ikincil" }, numaraYaz(r.numara))),
+    el("td", {}, r.asistanAdi || "-", el("div", { class: "ikincil" }, r.type === "inboundPhoneCall" ? "Gelen arama" : "Giden arama")),
+    el("td", { class: "kisa" }, r.randevu ? el("span", { class: "sonuc-iyi" }, r.randevu) : el("span", { class: "ikincil" }, "Gün ve saat belirlenmedi")),
+    el("td", {}, el("div", { class: "ikincil", style: "max-width:44ch;white-space:normal" }, r.ozet || "—")),
+    el("td", { class: "kisa" }, bitrixBaglantisi(r.bitrix, true)));
+  $("#icerik").replaceChildren(
+    baslik("Randevular", "Son 14 günde " + liste.length + " randevu · bugün " + bugunku, el("button", { class: "dugme", onclick: () => dene_(randevular) }, "Yenile")),
+    liste.length
+      ? el("div", { class: "tablo-kutu" }, el("table", {}, el("thead", {}, el("tr", {}, ["Görüşme zamanı", "Müşteri", "Proje", "Randevu", "Özet", "Müşteri kartı"].map((b) => el("th", {}, b)))), el("tbody", {}, liste.map(satir))))
+      : el("div", { class: "bos" }, el("strong", {}, "Son 14 günde randevu oluşmadı."), "Bir görüşme randevuyla bittiğinde müşterinin adı, randevu zamanı ve Bitrix kartının bağlantısı burada görünür."),
+    el("p", { class: "aciklama", style: "margin:10px 2px 0" }, "Satıra tıklayınca görüşmenin dökümü ve ses kaydı açılır. Randevunun hangi satış danışmanına atandığı Bitrix kartında yazar."));
+}
 // Yapılandırılmış sonuç: asistanların şemaları farklı olduğu için alan adları okunur hâle getirilerek listelenir
 const ALAN_ADI = { call_summary: "Görüşme özeti", user_sentiment: "Müşterinin tavrı", extracted_name: "Müşterinin adı", call_successful: "Görüşme tamamlandı", appointment_date: "Randevu tarihi",
   arama_turu: "Arama türü", arama_sonucu: "Arama sonucu", aranacak_saat: "Aranacak saat", link_istegi: "Bağlantı isteği", satis_talebi: "Satış talebi", dnc_talebi: "Aranmama talebi",
@@ -812,7 +836,7 @@ async function aramaDetay(id) {
   const ham = el("pre", { class: "veri gizli", id: "ham-veri" }, sonucVar ? JSON.stringify(c.sonuc, null, 2) : "");
   const hamDugme = el("button", { type: "button", class: "dugme kucuk ham-dugme", "aria-expanded": "false", "aria-controls": "ham-veri", onclick: () => { const acik = !ham.classList.toggle("gizli"); hamDugme.setAttribute("aria-expanded", String(acik)); hamDugme.textContent = acik ? "Ham veriyi gizle" : "Ham veriyi göster"; } }, "Ham veriyi göster");
   $("#icerik").replaceChildren(
-    baslik(numaraYaz(c.customer && c.customer.number), c.customer && c.customer.name, nedenEtiketi(c), el("a", { class: "dugme", href: "#aramalar" }, "Listeye dön")),
+    baslik(numaraYaz(c.customer && c.customer.number), c.customer && c.customer.name, nedenEtiketi(c), bitrixBaglantisi(c.bitrix), el("a", { class: "dugme", href: "#aramalar" }, "Listeye dön")),
     el("dl", { class: "bilgi-izgara" }, bilgi.map(([k, d]) => el("div", {}, el("dt", {}, k), el("dd", {}, d)))),
     el("div", { class: "cift esit" },
       el("div", {},
