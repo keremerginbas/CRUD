@@ -4,6 +4,7 @@ n8n'de yalnızca adres (https://api.vapi.ai → http://SUNUCU:8080) ve anahtar d
 from __future__ import annotations
 
 import hashlib
+import logging
 import hmac
 import json
 import os
@@ -23,6 +24,7 @@ LK_URL = os.environ.get("LIVEKIT_URL", "http://127.0.0.1:7880")
 API_ANAHTARI = os.environ["API_ANAHTARI"]
 ASTERISK_ADRES = os.environ.get("ASTERISK_ADRES", "127.0.0.1:5070")
 r = ortak.redis_baglan()
+log = logging.getLogger("xre-api")
 
 
 def lk() -> api.LiveKitAPI:
@@ -127,6 +129,14 @@ async def arama_baslat(govde: dict):
     if (ov.get("model") or {}).get("model"):
         asistan = {**asistan, "model": ov["model"]["model"]}
     cid = str(uuid.uuid4())
+    # Çift tetiklenen akışlar (aynı müşteri, aynı asistan, aynı hat, saniyeler içinde iki istek) müşteriyi iki kez aratıyordu:
+    # 25 saniye içindeki ikinci istek yeni arama başlatmaz, ilk aramanın kaydını döndürür.
+    kilit = "cift-arama:" + hashlib.sha256(f"{numara}|{asistan.get('id')}|{hat.get('numara')}".encode()).hexdigest()[:24]
+    if not await r.set(kilit, cid, nx=True, ex=25):
+        onceki = await ortak.cagri_oku(r, str(await r.get(kilit) or ""))
+        if onceki:
+            log.warning("çift arama isteği yok sayıldı: %s zaten aranıyor (%s)", numara[:6] + "…", onceki.get("id"))
+            return disari(onceki)
     cagri = {
         "id": cid, "type": "outboundPhoneCall", "status": "queued", "createdAt": ortak.simdi_iso(),
         "assistantId": govde.get("assistantId"), "phoneNumberId": govde.get("phoneNumberId") or hat.get("vapi_id") or hat.get("id"),

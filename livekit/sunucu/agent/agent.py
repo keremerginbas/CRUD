@@ -71,6 +71,16 @@ def hayalet_mi(metin: str) -> bool:
     return re.sub(r"[^a-zçğıöşü ]", "", str(metin or "").replace("İ", "i").replace("I", "ı").lower()).strip() in _HAYALET
 
 
+def _anahtarlari_kirp(v):
+    """Vapi'den gelen bazı şemalarda alan adlarının sonunda boşluk var ("appointment_date ", "arama_sonucu  ").
+    n8n akışları alanları boşluksuz adıyla okuduğu için randevu tarihi ve sonuç boş görünüyor, randevu işlenmiyordu."""
+    if isinstance(v, dict):
+        return {str(k).strip(): _anahtarlari_kirp(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_anahtarlari_kirp(x) for x in v]
+    return v
+
+
 def _kelimeler(metin: str) -> list[str]:
     t = re.sub(r"['’`]", "", str(metin or "").replace("İ", "i").replace("I", "ı").lower())  # "Biga'daki" tek kelime
     return re.sub(r"[^a-zçğıöşü ]", " ", t).split()
@@ -616,7 +626,7 @@ class Gorusme:
             except Exception:
                 pass
             v = json.loads(y.choices[0].message.content or "{}")
-            return {"summary": str(v.get("summary", "")), "structuredData": v.get("structuredData") or {}}
+            return {"summary": str(v.get("summary", "")), "structuredData": _anahtarlari_kirp(v.get("structuredData") or {})}
         except Exception as e:
             log.error("analiz başarısız: %s", e)
             return {"summary": "", "structuredData": {}}
