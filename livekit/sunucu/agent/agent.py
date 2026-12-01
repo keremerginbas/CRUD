@@ -101,6 +101,20 @@ def _sonucu_duzle(sd):
     return {**ek, **sd}
 
 
+def SESSIZLIK_CUMLESI(a: dict) -> str:
+    return str(a.get("sessizlik_cumlesi") or "Sesiniz bana ulaşmıyor, beni duyabiliyor musunuz?")
+
+
+async def _kareler(pcm: bytes, hz: int, kanal: int):
+    """Saklı sesi 20 milisaniyelik parçalar hâlinde verir."""
+    adim = (hz // 50) * 2 * kanal
+    for i in range(0, len(pcm) - len(pcm) % (2 * kanal), adim):
+        p = pcm[i:i + adim]
+        p = p[:len(p) - len(p) % (2 * kanal)]
+        if p:
+            yield rtc.AudioFrame(data=p, sample_rate=hz, num_channels=kanal, samples_per_channel=len(p) // (2 * kanal))
+
+
 def _kelimeler(metin: str) -> list[str]:
     t = re.sub(r"['’`]", "", str(metin or "").replace("İ", "i").replace("I", "ı").lower())  # "Biga'daki" tek kelime
     return re.sub(r"[^a-zçğıöşü ]", " ", t).split()
@@ -155,7 +169,7 @@ class Asistan(Agent):
         h = g.acilis_handle
         if h is not None and h.interrupted and g.acilis_tekrar < 2 and _selamlama(getattr(new_message, "text_content", "") or ""):
             g.acilis_tekrar += 1
-            g.acilis_handle = g.session.say(self._ilk, allow_interruptions=g.acilis_kesilebilir)
+            g.acilis_handle = g.soyle(self._ilk, allow_interruptions=g.acilis_kesilebilir)
             raise StopResponse()
         g.acilis_handle = None  # müşteri gerçek bir şey söyledi; bundan sonrası modelin işi
 
@@ -191,6 +205,7 @@ class Gorusme:
         self.bekle_modu = False
         self.guven_esigi = 0.45
         self.acilis_handle = None
+        self.hazir_ses: dict = {}   # metin -> (pcm, hz, kanal): önbellekten gelen hazır sesler
         self.acilis_tekrar = 0
         self.gecikme: dict[str, list[float]] = {"soz_bitti": [], "yaziya_cevirme": [], "model": [], "ses": []}
 
@@ -226,11 +241,71 @@ class Gorusme:
         ort["turlar"] = turlar
         return ort
 
+    # ---------- sabit cümlelerin ses önbelleği ----------
+    # Açılış cümlesi her aramada aynıdır ve aramaların çoğu açılıştan hemen sonra biter; seslendirme ücretinin büyük
+    # kısmı bu tek cümleye gidiyordu. Aynı cümle bir gün içinde üçüncü kez gerektiğinde sesi bir kez üretilip Redis'te
+    # saklanır, sonraki aramalarda ücret ödenmeden oradan çalınır. İsimli açılışlar tekrar etmediği için saklanmaz.
+    def _ses_anahtari(self, metin: str) -> str:
+        import hashlib
+        a = self.asistan
+        ayar = "|".join(str(x) for x in (a.get("ses_id") or os.environ.get("ELEVEN_VOICE_ID", ""), a.get("ses_modeli", "eleven_flash_v2_5"),
+                                         a.get("ses_kodlama", "pcm_24000"), a.get("ses_kararlilik", 0.5), a.get("ses_benzerlik", 0.75), a.get("ses_hizi", 1.0), a.get("dil", "tr")))
+        return hashlib.sha256((ayar + "|" + metin).encode()).hexdigest()[:32]
+
+    async def ses_onbellegi_hazirla(self, metinler: list[str]) -> None:
+        """Arama başında çağrılır: saklı sesleri belleğe alır, saklı olmayan ama sık geçen cümleleri arka planda üretir."""
+        if os.environ.get("SES_ONBELLEK", "1") == "0" or self.asistan.get("ses_onbellek") is False:
+            return
+        import base64
+        for metin in {m for m in metinler if m and 8 <= len(m) <= 600}:
+            k = self._ses_anahtari(metin)
+            try:
+                v = await self.r.get(f"ses-onbellek:{k}")
+                if v:
+                    d = json.loads(v)
+                    pcm = base64.b64decode(d["pcm"])
+                    if len(pcm) >= d["hz"] * 2 * d["kanal"] * 0.5:      # yarım saniyeden kısa kayıt bozuktur
+                        self.hazir_ses[metin] = (pcm, int(d["hz"]), int(d["kanal"]))
+                        continue
+                kez = await self.r.incr(f"ses-sayac:{k}")
+                if kez == 1:
+                    await self.r.expire(f"ses-sayac:{k}", 86400)
+                if kez >= 3 and await self.r.set(f"ses-uretiliyor:{k}", "1", nx=True, ex=120):
+                    t = asyncio.create_task(self._ses_uret_sakla(metin, k))
+                    self.ctx.add_shutdown_callback(lambda t=t: _iptal(t))
+            except Exception as e:
+                log.warning("ses önbelleği okunamadı: %s", e)
+
+    async def _ses_uret_sakla(self, metin: str, k: str) -> None:
+        import base64
+        try:
+            await asyncio.sleep(1.5)                                   # açılışın canlı seslendirmesiyle yarışmasın
+            kare = await self.session.tts.synthesize(metin).collect()
+            pcm = bytes(kare.data)
+            if len(pcm) < kare.sample_rate * 2 * kare.num_channels * 0.5:
+                return
+            await self.r.set(f"ses-onbellek:{k}", json.dumps({"hz": kare.sample_rate, "kanal": kare.num_channels, "pcm": base64.b64encode(pcm).decode()}), ex=30 * 86400)
+            log.info("ses önbelleğe alındı (%.1f sn): %s", len(pcm) / (kare.sample_rate * 2 * kare.num_channels), metin[:50])
+        except asyncio.CancelledError:
+            pass
+        except Exception as e:
+            log.warning("ses önbelleğe alınamadı: %s", e)
+
+    def soyle(self, metin: str, **kw):
+        """session.say ile aynı; cümlenin sesi önbellekteyse seslendirme servisine gitmeden oradan çalar."""
+        hazir = self.hazir_ses.get(metin)
+        if hazir:
+            try:
+                return self.session.say(metin, audio=_kareler(*hazir), **kw)
+            except Exception as e:
+                log.warning("önbellekteki ses çalınamadı, canlı seslendiriliyor: %s", e)
+        return self.session.say(metin, **kw)
+
     def acilis_soyle(self, metin: str) -> None:
         if not self.acilis_bekliyor or not self.session:
             return
         self.acilis_bekliyor = False
-        self.acilis_handle = self.session.say(metin, allow_interruptions=self.acilis_kesilebilir)
+        self.acilis_handle = self.soyle(metin, allow_interruptions=self.acilis_kesilebilir)
 
     # ---------- Vapi biçimli "call" nesnesi ----------
     def call_nesnesi(self) -> dict:
@@ -528,7 +603,7 @@ class Gorusme:
             self.sessiz_yoklandi = True
             log.info("müşteri %.0f sn sessiz: yoklama cümlesi söyleniyor", yoklama)
             try:
-                session.say(str(a.get("sessizlik_cumlesi") or "Sesiniz bana ulaşmıyor, beni duyabiliyor musunuz?"), allow_interruptions=True)
+                self.soyle(SESSIZLIK_CUMLESI(a), allow_interruptions=True)
             except Exception as e:
                 log.warning("yoklama cümlesi söylenemedi: %s", e)
             asyncio.ensure_future(kapat_sessizse(toplam - yoklama + 3))
@@ -559,6 +634,7 @@ class Gorusme:
             ajan, room=ctx.room,
             room_options=room_io.RoomOptions(participant_identity=katilimci.identity, close_on_disconnect=True),
         )
+        await self.ses_onbellegi_hazirla([ilk, SESSIZLIK_CUMLESI(a)])
         if ilk and not bekle:
             self.acilis_soyle(ilk)
         elif ilk:
