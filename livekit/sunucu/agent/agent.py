@@ -71,6 +71,24 @@ def hayalet_mi(metin: str) -> bool:
     return re.sub(r"[^a-zçğıöşü ]", "", str(metin or "").replace("İ", "i").replace("I", "ı").lower()).strip() in _HAYALET
 
 
+def _kelimeler(metin: str) -> list[str]:
+    return re.sub(r"[^a-zçğıöşü ]", " ", str(metin or "").replace("İ", "i").replace("I", "ı").lower()).split()
+
+
+def yanki_mi(musteri: str, asistan_sozleri: list[str]) -> bool:
+    """Müşterinin telefonu hoparlördeyken asistanın kendi sesi hattan geri döner ve müşteri sözü gibi yazıya çevrilir.
+    Asistanın az önce söylediği cümleyle büyük oranda aynı olan uzun söz yankıdır; cevap verilmez."""
+    k = _kelimeler(musteri)
+    if len(k) < 5:
+        return False
+    for soz in asistan_sozleri:
+        a = set(_kelimeler(soz))
+        ortak = sum(1 for w in k if w in a)
+        if ortak >= 4 and ortak / len(k) >= 0.5:
+            return True
+    return False
+
+
 class Asistan(Agent):
     """ilk_mesaj_modu = musteri_bekle ise: müşterinin ilk sözünden ("alo") sonra açılış cümlesini
     modele sormadan, olduğu gibi söyler."""
@@ -90,6 +108,14 @@ class Asistan(Agent):
             raise StopResponse()
         if hayalet_mi(metin):
             log.info("hat gürültüsü sayılan söz yok sayıldı: %s", metin)
+            raise StopResponse()
+        try:
+            son_sozler = [getattr(i, "text_content", "") or "" for i in list(getattr(turn_ctx, "items", []))[-6:]
+                          if getattr(i, "role", "") == "assistant"][-2:] + [self._ilk or ""]
+        except Exception:
+            son_sozler = [self._ilk or ""]
+        if yanki_mi(metin, son_sozler):
+            log.info("asistanın kendi sesinin yankısı yok sayıldı: %s", metin)
             raise StopResponse()
         if g.acilis_bekliyor and self._ilk and g.bekle_modu:
             g.acilis_soyle(self._ilk)
