@@ -27,10 +27,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/images/fav-icon.png">
 <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/schibsted-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=57a55ab7">
+<link rel="stylesheet" href="assets/css/site.css?v=5cc023e1">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <script>document.documentElement.classList.add("intro-done")</script>
-<script type="module" fetchpriority="low" src="assets/js/rome.js?v=b2316f91"></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://romepharma.com/#organization","name":"Rome Pharma","url":"https://romepharma.com/","logo":"https://romepharma.com/assets/images/rome-logo.png","image":"https://romepharma.com/assets/images/og-tr.jpg","email":"fevziaydin@rome-pharma.com","telephone":"+903122155010","description":"Rome Pharma; ilaç tedariki, devlet ihaleleri, Yurt Dışı İlaç Programı ve pazara giriş danışmanlığıyla ilaç firmalarının Türkiye pazarına erişimini sağlar.","parentOrganization":{"@type":"Organization","name":"Rome Group"},"address":{"@type":"PostalAddress","streetAddress":"Kızılırmak Mahallesi Dumlupınar Bulvarı, NEXT LEVEL İş Merkezi A Blok No:3/108 Kat:23","addressLocality":"Çankaya","addressRegion":"Ankara","addressCountry":"TR"},"location":[{"@type":"Place","name":"Merkez Ofis","address":{"@type":"PostalAddress","streetAddress":"Kızılırmak Mahallesi Dumlupınar Bulvarı, NEXT LEVEL İş Merkezi A Blok No:3/108 Kat:23","addressLocality":"Çankaya / Ankara, Türkiye","addressCountry":"TR"}},{"@type":"Place","name":"Dubai Ofisi","address":{"@type":"PostalAddress","streetAddress":"Meydan Grandstand, 6th Floor, Meydan Road, Nad Al Sheba","addressLocality":"Dubai, U.A.E.","addressCountry":"AE"}},{"@type":"Place","name":"ABD İrtibat Ofisi","address":{"@type":"PostalAddress","addressRegion":"OH","addressCountry":"US"}}],"areaServed":["TR","AE","US"],"contactPoint":{"@type":"ContactPoint","contactType":"customer service","email":"fevziaydin@rome-pharma.com","telephone":"+903122155010","availableLanguage":["Turkish","English"]}},{"@type":"WebSite","@id":"https://romepharma.com/#website","url":"https://romepharma.com/","name":"Rome Pharma","inLanguage":["tr-TR","en-US"],"publisher":{"@id":"https://romepharma.com/#organization"}}]}</script>
 </head>
 <body>
@@ -60,7 +59,8 @@
   <div class="rome-bg rome-bg-supply absolute inset-0 -z-30"></div>
   <div class="rome-bg rome-bg-consult absolute inset-0 -z-30 opacity-0 transition-opacity duration-[1400ms]" data-bg-consult></div>
   <div class="pointer-events-none absolute inset-0 -z-20 overflow-hidden" data-bubbles></div>
-  <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[100svh] [&_canvas]:h-full [&_canvas]:w-full lg:h-full" data-rome-scene aria-hidden="true"></div>
+  <img class="hero-still pointer-events-none absolute left-1/2 top-[7svh] -z-10 h-auto w-[34vw] max-w-[170px] -translate-x-1/2 rotate-[-4deg] lg:left-[53.5%] lg:top-1/2 lg:w-[min(18vw,260px)] lg:max-w-none lg:-translate-y-1/2" src="assets/images/hero-bottle.webp" alt="" width="355" height="624" aria-hidden="true">
+  <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[100svh] [&_canvas]:h-full [&_canvas]:w-full lg:h-full" data-rome-scene data-module="assets/js/rome.js?v=cf706cfd" aria-hidden="true"></div>
   <div class="wrap relative grid min-h-[calc(100svh-72px)] gap-10 pb-10 pt-[44svh] lg:min-h-[calc(100svh-84px)] lg:grid-cols-[1fr_auto] lg:pt-12">
     <div class="flex flex-col gap-7">
       <p class="m-0 text-[15px] font-semibold text-accent" data-intro>Ankara merkezli ilaç tedarik ve danışmanlık şirketi</p>
@@ -170,6 +170,45 @@
   </div>
 </section>
 
+<section class="section bg-mist" id="sss">
+  <div class="wrap grid items-start gap-10 lg:grid-cols-[4fr_8fr] lg:gap-24">
+    <h2 class="h-section lg:sticky lg:top-32" data-reveal>Sıkça sorulan sorular</h2>
+    <div class="border-t border-line">
+      <details class="faq group border-b border-line py-1" data-reveal>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <span>Rome Pharma hangi hizmetleri sunar?</span><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist text-ink transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
+        </summary>
+        <p class="m-0 max-w-[70ch] pb-6 text-body">İki iş kolumuz var: ilaç tedariki (kurumsal tedarik, ihaleler ve Yurt Dışı İlaç Programı kapsamında tedarik koordinasyonu) ile danışmanlık ve yerel temsil (pazar fırsatı değerlendirmesi, pazara giriş planlaması ve yerel paydaş koordinasyonu).</p>
+      </details>
+      <details class="faq group border-b border-line py-1" data-reveal>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <span>Kamu ihalelerinde destek veriyor musunuz?</span><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist text-ink transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
+        </summary>
+        <p class="m-0 max-w-[70ch] pb-6 text-body">Evet. İhalelere katılım ve koordinasyon sürecinde, mevzuata uygun dokümantasyon ve tedarik planlamasıyla iş ortaklarımıza destek oluyoruz.</p>
+      </details>
+      <details class="faq group border-b border-line py-1" data-reveal>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <span>Yurt Dışı İlaç Programı kapsamında tedarik nasıl işler?</span><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist text-ink transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
+        </summary>
+        <p class="m-0 max-w-[70ch] pb-6 text-body">Türkiye&#x27;de ruhsatlı olmayan ya da bulunmayan ilaçlar, hekim talebi ve ilgili otoritelerin onayıyla belirli hastalar için yurt dışından temin edilebilir. Bu süreçte tedarik koordinasyonunu üstleniyoruz.</p>
+      </details>
+      <details class="faq group border-b border-line py-1" data-reveal>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <span>Türkiye pazarına giriş süreci nasıl başlar?</span><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist text-ink transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
+        </summary>
+        <p class="m-0 max-w-[70ch] pb-6 text-body">Ürününüzü, hedeflerinizi ve Türkiye&#x27;deki ihtiyacı birlikte değerlendirdiğimiz bir ön görüşmeyle başlar; ardından ürüne özel bir yol haritası hazırlarız.</p>
+      </details>
+      <details class="faq group border-b border-line py-1" data-reveal>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <span>Hangi bilgileri paylaşmalıyız?</span><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist text-ink transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
+        </summary>
+        <p class="m-0 max-w-[70ch] pb-6 text-body">Ürün adı ve etken madde, endikasyon, ruhsatlı olduğu ülkeler ve Türkiye&#x27;ye yönelik beklentileriniz ilk görüşme için yeterlidir.</p>
+      </details>
+    </div>
+  </div>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Rome Pharma hangi hizmetleri sunar?","acceptedAnswer":{"@type":"Answer","text":"İki iş kolumuz var: ilaç tedariki (kurumsal tedarik, ihaleler ve Yurt Dışı İlaç Programı kapsamında tedarik koordinasyonu) ile danışmanlık ve yerel temsil (pazar fırsatı değerlendirmesi, pazara giriş planlaması ve yerel paydaş koordinasyonu)."}},{"@type":"Question","name":"Kamu ihalelerinde destek veriyor musunuz?","acceptedAnswer":{"@type":"Answer","text":"Evet. İhalelere katılım ve koordinasyon sürecinde, mevzuata uygun dokümantasyon ve tedarik planlamasıyla iş ortaklarımıza destek oluyoruz."}},{"@type":"Question","name":"Yurt Dışı İlaç Programı kapsamında tedarik nasıl işler?","acceptedAnswer":{"@type":"Answer","text":"Türkiye'de ruhsatlı olmayan ya da bulunmayan ilaçlar, hekim talebi ve ilgili otoritelerin onayıyla belirli hastalar için yurt dışından temin edilebilir. Bu süreçte tedarik koordinasyonunu üstleniyoruz."}},{"@type":"Question","name":"Türkiye pazarına giriş süreci nasıl başlar?","acceptedAnswer":{"@type":"Answer","text":"Ürününüzü, hedeflerinizi ve Türkiye'deki ihtiyacı birlikte değerlendirdiğimiz bir ön görüşmeyle başlar; ardından ürüne özel bir yol haritası hazırlarız."}},{"@type":"Question","name":"Hangi bilgileri paylaşmalıyız?","acceptedAnswer":{"@type":"Answer","text":"Ürün adı ve etken madde, endikasyon, ruhsatlı olduğu ülkeler ve Türkiye'ye yönelik beklentileriniz ilk görüşme için yeterlidir."}}]}</script>
+</section>
+
 <section class="relative isolate overflow-hidden py-28 md:py-36">
   <video class="absolute inset-0 -z-20 h-full w-full object-cover" poster="assets/media/pills-stethoscope-poster.webp" muted loop playsinline autoplay preload="metadata" aria-hidden="true"><source src="assets/media/pills-stethoscope.webm" type="video/webm"><source src="assets/media/pills-stethoscope.mp4" type="video/mp4"></video>
   <div class="absolute inset-0 -z-10 bg-gradient-to-r from-ink via-ink/85 to-ink/40"></div>
@@ -218,6 +257,6 @@
   <p class="mb-3 text-body">Bu sitede yalnızca dil ve çerez tercihinizi hatırlamak için tarayıcınızda zorunlu kayıtlar tutulur. İzin verirseniz ziyaret istatistikleri için analitik çerezler de kullanılır. Ayrıntılar: <a class="underline" href="kvkk.html#cerezler">KVKK ve Çerez Politikası</a>.</p>
   <div class="flex gap-2"><button class="accept min-h-[38px] flex-1 whitespace-nowrap rounded-md bg-ink px-4 font-semibold text-white" type="button">Kabul et</button><button class="reject min-h-[38px] flex-1 whitespace-nowrap rounded-md border border-ink px-3 font-semibold text-ink" type="button">Yalnızca zorunlu</button></div>
 </div>
-<script type="module" src="assets/js/site.js?v=c9a40c10"></script>
+<script type="module" src="assets/js/site.js?v=293256f4"></script>
 </body>
 </html>

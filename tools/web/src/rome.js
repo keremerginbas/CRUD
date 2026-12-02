@@ -50,6 +50,7 @@ const PIXEL_RATIO = window.innerWidth < 768 ? 1 : Math.min(window.devicePixelRat
 
 if (hero) whenIdle(init, 1200);
 
+let shown = false;
 function init() {
   const host = hero.querySelector("[data-rome-scene]");
   bubbles(hero.querySelector("[data-bubbles]"));
@@ -57,6 +58,7 @@ function init() {
   try {
     renderer = new WebGLRenderer({ antialias: (window.devicePixelRatio || 1) < 1.5, alpha: true });
   } catch (e) {
+    document.documentElement.classList.add("no-3d"); // WebGL yok: sabit şişe görseli kalır
     wireCards(null);
     return;
   }
@@ -245,6 +247,7 @@ function init() {
       p.mesh.scale.setScalar(p.scale * p.hidden);
     });
     renderer.render(scene, camera);
+    if (!shown) { shown = true; document.documentElement.classList.add("has-3d"); }
     quality();
   }
   const quality = adaptiveQuality(renderer);

@@ -100,6 +100,12 @@
            transition focus:border-ink focus:outline-none focus:ring-4 focus:ring-accent/30;
   }
   .field textarea { @apply min-h-[150px] resize-y; }
+  .field select {
+    @apply min-h-[52px] w-full cursor-pointer appearance-none rounded-md border border-[#C7D0DC] bg-white bg-no-repeat px-4 py-3 pr-11 text-base text-ink
+           transition focus:border-ink focus:outline-none focus:ring-4 focus:ring-accent/30;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d6b7e' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-size: 18px; background-position: right 16px center;
+  }
 
   /* Uzun metin (Başkanın mesajı, etkinlikler, Hakkımızda) */
   .prose-serif { @apply max-w-[66ch] font-serif text-[19px] leading-[1.75] text-[#26303f] md:text-[20px]; }
@@ -344,7 +350,7 @@ form[hidden] { display: none !important; }
 [data-theme="dark"] .btn-dark { background-color: rgb(var(--accent)); color: rgb(var(--accent-on)); }
 [data-theme="dark"] .prose-serif { color: rgb(var(--body)); }
 [data-theme="dark"] [class~="[&_a]:text-ink"] a { color: #EEF2F8; }
-[data-theme="dark"] .field input, [data-theme="dark"] .field textarea { background: rgb(var(--ink-deep)); border-color: rgb(var(--line)); color: #EEF2F8; }
+[data-theme="dark"] .field input, [data-theme="dark"] .field textarea, [data-theme="dark"] .field select { background: rgb(var(--ink-deep)); border-color: rgb(var(--line)); color: #EEF2F8; }
 [data-theme="dark"] .field input:focus, [data-theme="dark"] .field textarea:focus { border-color: rgb(var(--accent)); }
 [data-theme="dark"] .submenu { background: rgb(var(--surface)); }
 [data-theme="dark"] .link:hover { color: #fff; }

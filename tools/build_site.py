@@ -1485,7 +1485,7 @@ ABOUT = {
         "pillars": ["Regülasyon", "Pazar erişimi", "Geri ödeme", "Fiyatlandırma", "Tedarik zinciri", "Lojistik", "Yerel paydaş yönetimi"],
         "partner": [
             "Orphion, global ilaç ve biyoteknoloji şirketlerine bu yolculukta stratejik yerel ortak olarak eşlik eder.",
-            "Pazar fırsatlarını ve karşılanmamış klinik ihtiyaçları değerlendiriyor; düzenleyici ve ticari erişim yollarını oluşturuyor; sağlık otoriteleri, geri ödeme kurumları, hekimler ve diğer paydaşlarla gerekli süreçleri yönetiyoruz. Uygun olduğunda Named Patient ve erken erişim programlarından kamu tedariklerine ve uzun vadeli pazara giriş stratejilerine kadar süreci uçtan uca destekliyoruz.",
+            "Pazar fırsatlarını ve karşılanmamış klinik ihtiyaçları değerlendiriyor; düzenleyici ve ticari erişim yollarını oluşturuyor; sağlık otoriteleri, geri ödeme kurumları, hekimler ve diğer paydaşlarla gerekli süreçleri yönetiyoruz. Uygun olduğunda isimli hasta ve erken erişim programlarından kamu tedariklerine ve uzun vadeli pazara giriş stratejilerine kadar süreci uçtan uca destekliyoruz.",
         ],
         "more_title": "Tedarikten fazlası. Temsilcilikten fazlası.",
         "more": [

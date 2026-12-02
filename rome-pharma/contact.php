@@ -289,6 +289,12 @@ $phone   = clean_line((string) ($_POST['phone'] ?? ''), 40);
 $company = clean_line((string) ($_POST['company'] ?? ''), 150);
 $position = clean_line((string) ($_POST['position'] ?? ''), 150);
 $message = mb_substr(trim((string) ($_POST['message'] ?? '')), 0, 5000);
+// Konu: yalnızca bilinen değerler kabul edilir
+$topics = [
+    'partnership' => 'Ortaklık ve iş birliği', 'supply' => 'Ürün / ilaç tedariki', 'licensing' => 'Lisanslama ve pazara giriş',
+    'tender' => 'İhale ve kurumsal tedarik', 'consulting' => 'Danışmanlık ve pazara giriş', 'other' => 'Diğer',
+];
+$topic = $topics[(string) ($_POST['topic'] ?? '')] ?? '';
 $consent = ($_POST['kvkk_consent'] ?? '') === '1';
 
 if ($isHr) {
@@ -338,6 +344,7 @@ $body = implode("\n", [
     'E-posta  : ' . $email,
     'Telefon  : ' . ($phone !== '' ? $phone : '-'),
     'Firma    : ' . ($company !== '' ? $company : '-'),
+    'Konu     : ' . ($topic !== '' ? $topic : '-'),
     'Dil      : ' . strtoupper($lang),
     'KVKK onayı: Evet (' . date('Y-m-d H:i:s') . ')',
     '',
@@ -345,6 +352,6 @@ $body = implode("\n", [
     $message,
 ]);
 
-$sent = send_mail(MAIL_TO, $messages['subject'] . ' - ' . $name, $body, $email, $name);
+$sent = send_mail(MAIL_TO, $messages['subject'] . ($topic !== '' ? ' (' . $topic . ')' : '') . ' - ' . $name, $body, $email, $name);
 
 respond($sent, $sent ? $messages['ok'] : $messages['fail'], $lang, $wantsJson, $sent ? 200 : 500);

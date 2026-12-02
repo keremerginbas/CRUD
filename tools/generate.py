@@ -70,7 +70,7 @@ KEEP_IMAGES = [
     "assets/images/favicon-32.png", "assets/images/fav-icon.png", "assets/images/apple-touch-icon.png",
     "assets/images/og-image.jpg", "assets/images/og-tr.jpg", "assets/images/og-en.jpg",
     "assets/images/chairman-fevzi-aydin.webp",
-    "assets/images/hero-capsules.webp", "assets/images/hero-capsules-sm.webp",
+    "assets/images/hero-capsules.webp", "assets/images/hero-capsules-sm.webp", "assets/images/hero-bottle.webp",
     "assets/images/bg/hero-medicines.webp", "assets/images/bg/hero-medicines-sm.webp",
 ]
 
@@ -489,8 +489,7 @@ def head(page, lang, title, desc, extra=""):
     globe_js = ""
     if page == "home" and BRAND_KEY == "rome":
         inline.append(INTRO_ROME)
-        globe_js = ('\n<script>' + INTRO_ROME + '</script>'
-                    '\n<script type="module" fetchpriority="low" src="assets/js/rome.js?v=__HASH_ROME_JS__"></script>')
+        globe_js = '\n<script>' + INTRO_ROME + '</script>'  # rome.js: site.js ekler (data-module)
     if page == "home" and BRAND_KEY == "orphion":
         inline.append(INTRO_ROME)
         # 3D betikleri (capsules/globe) sayfa yüklendikten sonra site.js ekler: bkz. data-module
@@ -676,6 +675,22 @@ def submit_html(label):
             f'<div class="form-status" role="status" aria-live="polite"></div></div>')
 
 
+TOPICS = {
+    "orphion": [("partnership", "Ortaklık ve iş birliği", "Partnership enquiry"),
+                ("supply", "Ürün ve tedarik talebi", "Product & supply inquiry"),
+                ("licensing", "Lisanslama ve pazara giriş", "Licensing & market entry"),
+                ("other", "Diğer", "Other")],
+    "rome": [("supply", "İlaç tedariki", "Pharmaceutical supply"),
+             ("tender", "İhale ve kurumsal tedarik", "Tenders & institutional supply"),
+             ("consulting", "Danışmanlık ve pazara giriş", "Consulting & market entry"),
+             ("other", "Diğer", "Other")],
+}[BRAND_KEY]
+
+
+def topic_options(lang):
+    return "".join(f'<option value="{k}">{esc(tr if lang == "tr" else en)}</option>' for k, tr, en in TOPICS)
+
+
 def contact_form(lang):
     tr = lang == "tr"
     opt = "(isteğe bağlı)" if tr else "(optional)"
@@ -693,6 +708,7 @@ def contact_form(lang):
   {field("cf-email", "email", "E-posta" if tr else "Email", "email", attrs=' autocomplete="email" maxlength="200"')}
   {field("cf-phone", "phone", "Telefon" if tr else "Phone", "tel", False, opt_text=opt, attrs=' autocomplete="tel" maxlength="40"')}
   {field("cf-company", "company", "Firma" if tr else "Company", "text", False, opt_text=opt, attrs=' autocomplete="organization" maxlength="150"')}
+  <div class="field sm:col-span-2"><label for="cf-topic">{'Konu' if tr else 'Topic'}</label><select id="cf-topic" name="topic">{topic_options(lang)}</select></div>
   {field("cf-message", "message", "Mesajınız" if tr else "Your message", "textarea", True, True, attrs=' minlength="5" maxlength="5000"')}
   {consent_html(consent)}
   {submit_html('Mesajı gönder' if tr else 'Send message')}
@@ -1196,6 +1212,7 @@ def orphion_services(lang):
     {pathway(lang)}
   </div>
 </section>
+{faq_section(lang)}
 {cta_band(lang, HOME[lang]['cta_h'], dark=False)}"""
 
 
@@ -1269,14 +1286,47 @@ def orphion_partners(lang):
     subject = quote("Ürün ve tedarik talebi" if tr else "Product & supply inquiry")
     text = ('Ürün bulunabilirliği, tedarik ihtiyaçları veya Türkiye’de olası bir iş birliği hakkında görüşmek için ekibimizle iletişime geçin.'
             if tr else 'Contact our team to discuss product availability, supply requirements, or a potential partnership in Türkiye.')
+    model_slugs = ["named-patient", "institutional", "licensing", "distribution"]
+    by_slug = {slug: (fa, t, d) for (fa, t, d), (slug, *_r) in zip(s.CAPABILITIES, SERVICES[lang])}
+    models = "".join(f"""
+      <li><a class="group block h-full rounded-2xl border border-line bg-white p-7 no-underline transition duration-300 hover:-translate-y-1 hover:border-accent/50 hover:shadow-[0_22px_44px_-24px_rgb(var(--ink)/.4)]" href="{href('services', lang, '#' + slug)}" data-reveal data-reveal-delay="{i + 1}">
+        <span class="mb-6 grid h-12 w-12 place-items-center rounded-xl bg-ink text-white transition-colors duration-300 group-hover:bg-accent group-hover:text-accent-on">{icon(FA_TO_ICON[by_slug[slug][0]], 'h-6 w-6')}</span>
+        <h3 class="mb-2 text-xl group-hover:text-accent-ink">{esc(by_slug[slug][1][lang])}</h3>
+        <p class="m-0 text-base text-muted">{esc(by_slug[slug][2][lang])}</p>
+      </a></li>""" for i, slug in enumerate(model_slugs))
+    share = (["Ürün adı ve etken madde", "Endikasyon ve hasta grubu", "Ruhsatlı olduğu ülkeler",
+              "Türkiye'deki mevcut durum", "İş birliği beklentileriniz"] if tr else
+             ["Product name and active substance", "Indication and patient population", "Countries where it is registered",
+              "Current status in Türkiye", "Your partnership objectives"])
+    share_html = "".join(f'<li class="relative rounded-lg bg-white/[.06] py-3 pl-11 pr-4 before:absolute before:left-4 before:top-[1.15em] '
+                         f"before:h-[7px] before:w-3 before:-rotate-45 before:border-b-2 before:border-l-2 before:border-accent "
+                         f"before:content-['']\">{esc(x)}</li>" for x in share)
     return page_hero(lang, u["partners_page"], esc(intro)) + f"""
+<section class="section">
+  <div class="wrap">
+    {section_head('İş birliği modelleri' if tr else 'Partnership models', f'<p class="m-0">{"Her ürün için en uygun modeli partnerimizle birlikte belirliyoruz." if tr else "We define the most suitable model for each product together with our partner."}</p>')}
+    <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{models}
+    </ul>
+  </div>
+</section>
+<section class="section bg-ink">
+  <div class="wrap grid items-start gap-10 lg:grid-cols-[5fr_7fr] lg:gap-20">
+    <div data-reveal>
+      <h2 class="h-section text-white">{'Değerlendirme için paylaşabilecekleriniz' if tr else 'What to share for an assessment'}</h2>
+      <p class="text-on-dark">{'Bu bilgilerle ilk değerlendirmeyi yapıp size uygun yolu öneririz. Gerekirse gizlilik sözleşmesiyle ilerleriz.' if tr else 'With this information we carry out an initial assessment and suggest a suitable pathway. We can proceed under a confidentiality agreement if needed.'}</p>
+      <a class="btn mt-4" href="{PAGES['contact'][lang]}?topic=partnership#contact-form">{'Ortaklık talebi gönderin' if tr else 'Send a partnership enquiry'} {icon('arrow', 'h-5 w-5')}</a>
+    </div>
+    <ul class="grid gap-3 text-on-dark sm:grid-cols-2" data-reveal data-reveal-delay="1">{share_html}
+    </ul>
+  </div>
+</section>
 <section class="section">
   <div class="wrap">{logos}
     <div class="grid scroll-mt-28 items-center gap-10 rounded-2xl bg-ink p-8 text-on-dark md:grid-cols-[7fr_5fr] md:p-14" id="portfolio" data-reveal>
       <div><h2 class="h-section text-white">{esc(u['portfolio'])}</h2><p class="m-0">{text}</p></div>
       <div class="grid justify-items-start gap-3.5">
-        <a class="btn" href="mailto:{C['email']}?subject={subject}">{'Bilgi talep edin' if tr else 'Request information'} {icon('mail', 'h-5 w-5')}</a>
-        <a class="text-on-dark" href="mailto:{C['email']}">{C['email']}</a>
+        <a class="btn" href="{PAGES['contact'][lang]}?topic=supply#contact-form">{'Talep formunu doldurun' if tr else 'Fill in the inquiry form'} {icon('arrow', 'h-5 w-5')}</a>
+        <a class="text-on-dark" href="mailto:{C['email']}?subject={subject}">{'ya da e-posta gönderin' if tr else 'or send an email'}</a>
       </div>
     </div>
   </div>
@@ -1423,7 +1473,8 @@ def rome_stage(lang):
   <div class="rome-bg rome-bg-supply absolute inset-0 -z-30"></div>
   <div class="rome-bg rome-bg-consult absolute inset-0 -z-30 opacity-0 transition-opacity duration-[1400ms]" data-bg-consult></div>
   <div class="pointer-events-none absolute inset-0 -z-20 overflow-hidden" data-bubbles></div>
-  <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[100svh] [&_canvas]:h-full [&_canvas]:w-full lg:h-full" data-rome-scene aria-hidden="true"></div>
+  <img class="hero-still pointer-events-none absolute left-1/2 top-[7svh] -z-10 h-auto w-[34vw] max-w-[170px] -translate-x-1/2 rotate-[-4deg] lg:left-[53.5%] lg:top-1/2 lg:w-[min(18vw,260px)] lg:max-w-none lg:-translate-y-1/2" src="assets/images/hero-bottle.webp" alt="" width="355" height="624" aria-hidden="true">
+  <div class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[100svh] [&_canvas]:h-full [&_canvas]:w-full lg:h-full" data-rome-scene data-module="assets/js/rome.js?v=__HASH_ROME_JS__" aria-hidden="true"></div>
   <div class="wrap relative grid min-h-[calc(100svh-72px)] gap-10 pb-10 pt-[44svh] lg:min-h-[calc(100svh-84px)] lg:grid-cols-[1fr_auto] lg:pt-12">
     <div class="flex flex-col gap-7">
       <p class="m-0 text-[15px] font-semibold text-accent" data-intro>{esc(st['eyebrow'])}</p>
@@ -1507,6 +1558,109 @@ def stats_band(lang):
 </section>"""
 
 
+FAQ = {
+    "orphion": {
+        "tr": [
+            ("İsimli hasta programı (Yurt Dışı İlaç) nedir?",
+             "Türkiye'de ruhsatı bulunmayan ya da piyasada erişilemeyen bir ilacın, hekimin talebi ve ilgili otoritelerin "
+             "onayıyla belirli bir hasta için yurt dışından temin edilmesini sağlayan mevzuat çerçevesidir. Orphion Pharma, "
+             "üretici adına bu sürecin koordinasyonuna destek olur."),
+            ("Orphion Pharma hangi şirketlerle çalışır?",
+             "Tedavilerini Türkiye'deki hastalara ulaştırmak isteyen uluslararası ilaç ve biyoteknoloji şirketleriyle; "
+             "özellikle özel ve nadir hastalık tedavileri alanında çalışırız."),
+            ("Hangi iş birliği modelleri mümkün?",
+             "İsimli hasta erişimi, kamu ve kurum tedariki, lisanslama ve yerel temsil ile münhasır distribütörlük. "
+             "Hangi modelin uygun olduğunu ürünün durumuna göre partnerimizle birlikte belirleriz."),
+            ("Süreç ne kadar sürer?",
+             "Süre; ürünün ruhsat durumuna, seçilen erişim yoluna ve otorite süreçlerine göre değişir. İlk değerlendirmenin "
+             "ardından ürününüze özel tahmini bir takvim paylaşırız."),
+            ("Değerlendirme için hangi bilgileri paylaşmalıyım?",
+             "Ürün adı ve etken madde, endikasyon, ruhsatlı olduğu ülkeler, Türkiye'deki mevcut durum ve iş birliği "
+             "beklentileriniz ilk değerlendirme için yeterlidir. Gerekirse gizlilik sözleşmesiyle ilerleriz."),
+        ],
+        "en": [
+            ("What is a named patient program?",
+             "It is the regulatory framework that allows a medicine that is not registered or not available in Türkiye to "
+             "be imported for a specific patient, at a physician's request and with the approval of the relevant "
+             "authorities. Orphion Pharma supports manufacturers in coordinating this process."),
+            ("Which companies does Orphion Pharma work with?",
+             "International pharmaceutical and biotechnology companies that want to bring their therapies to patients in "
+             "Türkiye, particularly in specialty and rare disease medicines."),
+            ("Which partnership models are possible?",
+             "Named patient access, public and institutional supply, licensing and local representation, and exclusive "
+             "distribution. We decide together with each partner which model suits the product."),
+            ("How long does the process take?",
+             "It depends on the product's registration status, the chosen access pathway and the authorities' timelines. "
+             "After an initial assessment we share an estimated timeline for your product."),
+            ("What information should I share for an assessment?",
+             "Product name and active substance, indication, countries where it is registered, its current status in "
+             "Türkiye and your partnership objectives are enough for a first assessment. We can proceed under a "
+             "confidentiality agreement if needed."),
+        ],
+    },
+    "rome": {
+        "tr": [
+            ("Rome Pharma hangi hizmetleri sunar?",
+             "İki iş kolumuz var: ilaç tedariki (kurumsal tedarik, ihaleler ve Yurt Dışı İlaç Programı kapsamında tedarik "
+             "koordinasyonu) ile danışmanlık ve yerel temsil (pazar fırsatı değerlendirmesi, pazara giriş planlaması ve "
+             "yerel paydaş koordinasyonu)."),
+            ("Kamu ihalelerinde destek veriyor musunuz?",
+             "Evet. İhalelere katılım ve koordinasyon sürecinde, mevzuata uygun dokümantasyon ve tedarik planlamasıyla "
+             "iş ortaklarımıza destek oluyoruz."),
+            ("Yurt Dışı İlaç Programı kapsamında tedarik nasıl işler?",
+             "Türkiye'de ruhsatlı olmayan ya da bulunmayan ilaçlar, hekim talebi ve ilgili otoritelerin onayıyla belirli "
+             "hastalar için yurt dışından temin edilebilir. Bu süreçte tedarik koordinasyonunu üstleniyoruz."),
+            ("Türkiye pazarına giriş süreci nasıl başlar?",
+             "Ürününüzü, hedeflerinizi ve Türkiye'deki ihtiyacı birlikte değerlendirdiğimiz bir ön görüşmeyle başlar; "
+             "ardından ürüne özel bir yol haritası hazırlarız."),
+            ("Hangi bilgileri paylaşmalıyız?",
+             "Ürün adı ve etken madde, endikasyon, ruhsatlı olduğu ülkeler ve Türkiye'ye yönelik beklentileriniz ilk "
+             "görüşme için yeterlidir."),
+        ],
+        "en": [
+            ("What services does Rome Pharma offer?",
+             "We have two business lines: pharmaceutical supply (institutional supply, tenders and Named Patient Program "
+             "supply coordination) and consulting & local representation (market opportunity assessment, market entry "
+             "planning and local stakeholder coordination)."),
+            ("Do you support public tenders?",
+             "Yes. We support our partners in tender participation and coordination, with compliant documentation and "
+             "supply planning."),
+            ("How does supply under a Named Patient Program work?",
+             "Medicines that are not registered or not available in Türkiye can be imported for specific patients at a "
+             "physician's request and with the approval of the relevant authorities. We coordinate the supply in this process."),
+            ("How does entering the Turkish market start?",
+             "It starts with an initial meeting where we assess your product, your goals and the need in Türkiye; we then "
+             "prepare a product-specific roadmap."),
+            ("What information should we share?",
+             "Product name and active substance, indication, countries where it is registered and your expectations for "
+             "Türkiye are enough for a first meeting."),
+        ],
+    },
+}[BRAND_KEY]
+
+
+def faq_section(lang, bg=""):
+    items = FAQ[lang]
+    rows = "".join(f"""
+      <details class="faq group border-b border-line py-1" data-reveal>
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-semibold text-ink [&::-webkit-details-marker]:hidden">
+          <span>{esc(q)}</span><span class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-mist text-ink transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span>
+        </summary>
+        <p class="m-0 max-w-[70ch] pb-6 text-body">{esc(a)}</p>
+      </details>""" for q, a in items)
+    data = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in items]}
+    title = "Sıkça sorulan sorular" if lang == "tr" else "Frequently asked questions"
+    return f"""
+<section class="section{bg}" id="sss">
+  <div class="wrap grid items-start gap-10 lg:grid-cols-[4fr_8fr] lg:gap-24">
+    <h2 class="h-section lg:sticky lg:top-32" data-reveal>{title}</h2>
+    <div class="border-t border-line">{rows}
+    </div>
+  </div>{ld_json(data)}
+</section>"""
+
+
 def video_cta(lang, text, video):
     return f"""
 <section class="relative isolate overflow-hidden py-28 md:py-36">
@@ -1551,6 +1705,7 @@ def rome_home(lang):
     {offices_html(lang)}
   </div>
 </section>
+{faq_section(lang, " bg-mist")}
 {video_cta(lang, R['cta_h'], 'pills-stethoscope')}"""
 
 

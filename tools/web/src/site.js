@@ -384,6 +384,13 @@
         else window.addEventListener("load", function () { setTimeout(loadModules, 0); }, { once: true });
     }
 
+    /* İletişim formu: bağlantıdaki ?topic= değeri konu seçimini doldurur (ör. Ortaklıklar sayfasından) */
+    var topicSel = $("#cf-topic");
+    if (topicSel) {
+        var wanted = (window.location.search.match(/[?&]topic=([a-z-]+)/) || [])[1];
+        if (wanted && topicSel.querySelector('option[value="' + wanted + '"]')) topicSel.value = wanted;
+    }
+
     /* ---------- Koyu / açık tema ---------- */
     $$(".theme-toggle").forEach(function (btn) {
         var sync = function () { btn.setAttribute("aria-pressed", root.dataset.theme === "dark" ? "true" : "false"); };
