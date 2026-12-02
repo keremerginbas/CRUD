@@ -847,13 +847,18 @@ BITRIX_ADRES = os.environ.get("BITRIX_ADRES", "https://xre.bitrix24.com.tr").rst
 
 
 def _lead_no(c: dict) -> str:
-    """Aramayı başlatan akışın gönderdiği müşteri adayı (lead) numarası; akışlar farklı adlar kullanır (lead_id, leadId ...)."""
+    """Aramayı başlatan akışın gönderdiği müşteri adayı (lead) numarası; akışlar farklı adlar kullanır (lead_id, bitrix_id ...).
+    Yalnızca kartın kendi numarasını taşıyan alanlar okunur: "lead_owner_id" gibi alanlar satış danışmanının numarasıdır,
+    onu lead numarası sanmak yanlış kişinin kartını açtırır."""
+    ADLAR = ("lead_id", "leadid", "bitrix_lead_id", "bitrix_id", "bitrixid", "lead")
     for kaynak in (c.get("degiskenler"), c.get("metadata")):
         if not isinstance(kaynak, dict):
             continue
-        for k, v in kaynak.items():
-            if "lead" in str(k).lower() and re.fullmatch(r"\d{1,12}", str(v or "").strip()):
-                return str(v).strip()
+        duz = {str(k).strip().lower(): v for k, v in kaynak.items()}
+        for ad in ADLAR:
+            v = str(duz.get(ad) or "").strip()
+            if re.fullmatch(r"\d{1,12}", v) and v != "0":
+                return v
     return ""
 
 
@@ -896,6 +901,13 @@ def _alan_bul(d, adlar: tuple[str, ...], derinlik: int = 0):
     return None
 
 
+def _musteri_adi(kayitli, gorusmedeki) -> str:
+    """Bitrix'te kişi kartı "bireysel" gibi genel bir adla açılmışsa görüşmede öğrenilen ad gösterilir."""
+    kayitli, gorusmedeki = str(kayitli or "").strip(), str(gorusmedeki or "").strip()
+    genel = kayitli.lower().replace("ü", "u").replace("ş", "s") in ("", "bireysel", "musteri", "isimsiz", "bilinmiyor")
+    return (gorusmedeki or kayitli) if genel else kayitli
+
+
 def _randevu_mu(c: dict) -> bool:
     return _sonuc_adi(c) == "randevu" or any("randevu" in ad.lower() or "appointment" in ad.lower() for ad, _ in _arac_cagrilari(c))
 
@@ -913,7 +925,7 @@ def _randevu_satiri(c: dict) -> dict:
     musteri = c.get("customer") if isinstance(c.get("customer"), dict) else {}
     return {
         "id": c.get("id"), "createdAt": c.get("createdAt"), "type": c.get("type"), "asistanAdi": c.get("asistanAdi") or c.get("assistantId"),
-        "ad": musteri.get("name") or bul("ad_soyad", "musteri_adi", "extracted_name") or "", "numara": musteri.get("number") or "",
+        "ad": _musteri_adi(musteri.get("name"), bul("ad_soyad", "musteri_adi", "extracted_name")), "numara": musteri.get("number") or "",
         "randevu": " ".join(x for x in (gun, saat) if x), "kesin": bool(arac),   # kesin: asistan görüşmede randevu kaydını gerçekten oluşturdu
         "ozet": str(c.get("ozet") or bul("ozet", "call_summary") or "")[:400], "sure": c.get("durationSeconds") or 0, "bitrix": _bitrix_baglantisi(c),
     }
