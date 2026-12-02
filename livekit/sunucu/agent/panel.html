@@ -577,40 +577,58 @@ function gunlukGrafik(tuval, gunler) {
     { yigin: true, ipucu: { footer: (o) => "Toplam: " + o.reduce((t, x) => t + x.parsed.y, 0) } });
   return true;
 }
+let genelDonemi = "bugun", genelBas = "", genelBit = "";
 async function genel() {
   const benim = gezinti;
+  const gunKay = (n) => gunYaz(new Date(Date.now() - n * 864e5));
+  const donemler = () => { const s = new Date(); return { bugun: ["Bugün", gunKay(0), gunKay(0)], dun: ["Dün", gunKay(1), gunKay(1)], yedi: ["Son 7 gün", gunKay(6), gunKay(0)],
+    ay: ["Bu ay", gunYaz(new Date(s.getFullYear(), s.getMonth(), 1)), gunKay(0)], otuz: ["Son 30 gün", gunKay(29), gunKay(0)] }; };
+  const bas = el("input", { type: "date", "aria-label": "Başlangıç tarihi" }), bit = el("input", { type: "date", "aria-label": "Bitiş tarihi" });
+  const dugmeler = Object.entries(donemler()).map(([k, [ad]]) => el("button", { class: "dugme", "data-d": k, onclick: () => { genelDonemi = k; dene_(ciz); } }, ad));
+  const ozel = () => { if (!bas.value || !bit.value) return; if (bas.value > bit.value) bit.value = bas.value; genelDonemi = "ozel"; genelBas = bas.value; genelBit = bit.value; dene_(ciz); };
+  bas.addEventListener("change", ozel); bit.addEventListener("change", ozel);
+  const cubuk = el("div", { class: "donem" }, dugmeler, bas, el("span", { class: "ikincil" }, "–"), bit), govde = el("div", {});
+  const gunAdi = (g, uzun) => new Date(g + "T12:00:00").toLocaleDateString("tr-TR", uzun ? { weekday: "long", day: "numeric", month: "long" } : { day: "numeric", month: "long" });
   const ciz = async () => {
-    const [v, oz] = await Promise.all([api("aramalar?limit=50"), api("ozet?gun=14")]);
+    const d = donemler()[genelDonemi], b0 = d ? d[1] : genelBas, b1 = d ? d[2] : genelBit;
+    if (document.activeElement !== bas) bas.value = b0; if (document.activeElement !== bit) bit.value = b1;
+    dugmeler.forEach((x) => x.classList.toggle("secili", x.dataset.d === genelDonemi));
+    const tekGun = b0 === b1;
+    // Tek gün seçiliyken grafik, o günle biten son 14 günü gösterir (tek çubuk bir şey anlatmaz)
+    const [v, oz, seri] = await Promise.all([api("aramalar?limit=50"), api("ozet?bas=" + b0 + "&bit=" + b1), tekGun ? api("ozet?gun=14&bit=" + b1) : null]);
     if (benim !== gezinti) return;   // kullanıcı bu arada başka sayfaya geçti
-    const tabloAcik = !!($("#icerik details.tablo-gorunum") || {}).open;
-    const bg = oz.gunler[oz.gunler.length - 1] || { toplam: 0, ulasilan: 0, randevu: 0, konusma_sn: 0 };   // bugün (Türkiye saati), sunucuda sayılır
-    const canli = v.aramalar.filter((c) => c.status !== "ended" && Date.now() - new Date(c.createdAt) < 1800000);
-    const gunluk = { length: bg.toplam + oz.suren }, ulasilan = { length: bg.ulasilan }, randevu = { length: bg.randevu }, konusma = bg.konusma_sn;
-    $("#icerik").replaceChildren(
-      baslik("Genel bakış", new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" }), el("a", { class: "dugme", href: "#asistanlar" }, "Asistanları yönet")),
+    const tabloAcik = !!(govde.querySelector("details.tablo-gorunum") || {}).open;
+    const top = (a) => oz.gunler.reduce((t, g) => t + (g[a] || 0), 0);
+    const bugunDahil = oz.bit === oz.bugun, canli = bugunDahil ? v.aramalar.filter((c) => c.status !== "ended" && Date.now() - new Date(c.createdAt) < 1800000) : [];
+    const arama = top("toplam") + oz.suren, ulasilan = top("ulasilan"), randevu = top("randevu"), konusma = top("konusma_sn");
+    const donemAdi = tekGun ? (oz.bas === oz.bugun ? "Bugün" : gunAdi(oz.bas, true)) : gunAdi(oz.bas) + " – " + gunAdi(oz.bit);
+    const grafikGunleri = (seri || oz).gunler, grafikToplam = grafikGunleri.reduce((t, g) => t + g.toplam, 0);
+    govde.replaceChildren(
       el("div", { class: "olcumler" },
-        olcum("Bugünkü arama", gunluk.length, oz.suren ? oz.suren + " arama şu an sürüyor" : "Şu an süren arama yok", null, true),
-        olcum("Ulaşılan müşteri", ulasilan.length, gunluk.length ? "Aramaların %" + Math.round(100 * ulasilan.length / gunluk.length) + "'i" : "", gunluk.length ? ulasilan.length / gunluk.length : 0),
-        olcum("Randevu", randevu.length, ulasilan.length ? "Ulaşılanların %" + Math.round(100 * randevu.length / ulasilan.length) + "'i" : "", ulasilan.length ? randevu.length / ulasilan.length : 0),
-        olcum("Toplam konuşma", konusma >= 60 ? Math.round(konusma / 60) + " dk" : Math.round(konusma) + " sn", ulasilan.length ? "Görüşme başına " + sure(konusma / ulasilan.length) : "")),
+        olcum(tekGun && oz.bas === oz.bugun ? "Bugünkü arama" : "Arama", arama, bugunDahil ? (oz.suren ? oz.suren + " arama şu an sürüyor" : "Şu an süren arama yok") : donemAdi, null, true),
+        olcum("Ulaşılan müşteri", ulasilan, arama ? "Aramaların %" + Math.round(100 * ulasilan / arama) + "'i" : "", arama ? ulasilan / arama : 0),
+        olcum("Randevu", randevu, ulasilan ? "Ulaşılanların %" + Math.round(100 * randevu / ulasilan) + "'i" : "", ulasilan ? randevu / ulasilan : 0),
+        olcum("Toplam konuşma", konusma >= 60 ? Math.round(konusma / 60) + " dk" : Math.round(konusma) + " sn", ulasilan ? "Görüşme başına " + sure(konusma / ulasilan) : "")),
+      oz.kayitsiz_gun ? el("p", { class: "aciklama", style: "margin:-4px 2px 14px" }, "Bu dönemin " + oz.kayitsiz_gun + " günü için kayıt yok (" + gunAdi(oz.kayitsiz_son) + " ve öncesi). Arama kayıtları 14 gün saklanır; günlük özetler bu sürümden itibaren kalıcı tutuluyor.") : null,
       canli.length ? el("div", { class: "bolum" }, el("h2", {}, "Şu an süren aramalar"), aramaTablosu(canli)) : null,
       (() => {
-        const tuval = el("canvas", { role: "img", "aria-label": "Son 14 günün günlük arama sayıları: ulaşılan ve ulaşılamayan" });
-        const toplam = oz.gunler.reduce((t, g) => t + g.toplam, 0);
+        const tuval = el("canvas", { role: "img", "aria-label": "Günlük arama sayıları: ulaşılan ve ulaşılamayan" });
         const sirali = Object.entries(oz.sonuclar).sort((a, b) => b[1] - a[1]), enCok = sirali.length ? sirali[0][1] : 1;
-        const sol = el("div", { class: "kart" }, el("h2", {}, "Günlük aramalar"), el("div", { class: "lejant" }, el("span", {}, el("i", { style: "background:var(--seri-1)" }), "Ulaşılan"), el("span", {}, el("i", { style: "background:var(--seri-2)" }), "Ulaşılamayan")),
-          toplam ? el("div", { class: "grafik-kutu" }, tuval) : el("div", { class: "bos" }, "Son 14 günde arama yok."),
-          oz.eksik_gun ? el("p", { class: "aciklama" }, new Date(oz.eksik_gun + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long" }) + " ve öncesi eksik sayılmıştır: bu dönemde gösterilebilecek olandan çok arama var.") : null,
-          toplam ? el("details", { class: "tablo-gorunum", ...(tabloAcik ? { open: "" } : {}) }, el("summary", {}, "Tablo olarak göster"), el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Gün"), ["Arama", "Ulaşılan", "Randevu"].map((b) => el("th", { class: "sayi" }, b)))),
-            el("tbody", {}, oz.gunler.filter((g) => g.toplam).map((g) => el("tr", {}, el("td", {}, new Date(g.gun + "T12:00:00").toLocaleDateString("tr-TR", { day: "numeric", month: "long" })), el("td", { class: "sayi" }, g.toplam), el("td", { class: "sayi" }, g.ulasilan), el("td", { class: "sayi" }, g.randevu)))))) : null);
-        const sag = el("div", { class: "kart" }, el("h2", {}, "Sonuçlar"), el("p", { class: "aciklama" }, "Son 14 gün"),
-          sirali.length ? el("div", { class: "cubuklar" }, sirali.flatMap(([ad, n]) => [el("span", {}, SONUC_ADI[ad] || insan(ad)), el("span", { class: "iz" }, el("i", { style: "width:" + Math.max(3, Math.round(100 * n / enCok)) + "%" })), el("span", { class: "sayi" }, n)])) : el("div", { class: "bos" }, "Henüz sonuç yok."));
-        if (toplam) setTimeout(() => { if (benim !== gezinti || !tuval.isConnected) return; if (!gunlukGrafik(tuval, oz.gunler)) sol.querySelector("details").open = true, tuval.parentElement.remove(); }, window.Chart ? 0 : 900);
+        const sol = el("div", { class: "kart" }, el("h2", {}, "Günlük aramalar"), tekGun ? el("p", { class: "aciklama" }, gunAdi(oz.bit) + " ile biten 14 gün") : null,
+          el("div", { class: "lejant" }, el("span", {}, el("i", { style: "background:var(--seri-1)" }), "Ulaşılan"), el("span", {}, el("i", { style: "background:var(--seri-2)" }), "Ulaşılamayan")),
+          grafikToplam ? el("div", { class: "grafik-kutu" }, tuval) : el("div", { class: "bos" }, "Bu dönemde arama yok."),
+          oz.eksik_gun ? el("p", { class: "aciklama" }, gunAdi(oz.eksik_gun) + " ve öncesi eksik sayılmıştır: bu dönemde gösterilebilecek olandan çok arama var.") : null,
+          grafikToplam ? el("details", { class: "tablo-gorunum", ...(tabloAcik ? { open: "" } : {}) }, el("summary", {}, "Tablo olarak göster"), el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Gün"), ["Arama", "Ulaşılan", "Randevu"].map((b) => el("th", { class: "sayi" }, b)))),
+            el("tbody", {}, grafikGunleri.filter((g) => g.toplam).map((g) => el("tr", {}, el("td", {}, gunAdi(g.gun)), el("td", { class: "sayi" }, g.toplam), el("td", { class: "sayi" }, g.ulasilan), el("td", { class: "sayi" }, g.randevu)))))) : null);
+        const sag = el("div", { class: "kart" }, el("h2", {}, "Sonuçlar"), el("p", { class: "aciklama" }, donemAdi),
+          sirali.length ? el("div", { class: "cubuklar" }, sirali.flatMap(([ad, n]) => [el("span", {}, SONUC_ADI[ad] || insan(ad)), el("span", { class: "iz" }, el("i", { style: "width:" + Math.max(3, Math.round(100 * n / enCok)) + "%" })), el("span", { class: "sayi" }, n)])) : el("div", { class: "bos" }, "Bu dönemde sonuç yok."));
+        if (grafikToplam) setTimeout(() => { if (benim !== gezinti || !tuval.isConnected) return; if (!gunlukGrafik(tuval, grafikGunleri)) sol.querySelector("details").open = true, tuval.parentElement.remove(); }, window.Chart ? 0 : 900);
         return el("div", { class: "cift" }, sol, sag);
       })(),
       el("div", { class: "bolum" }, el("div", { class: "bolum-ust" }, el("h2", {}, "Son aramalar"), v.aramalar.length ? el("a", { href: "#aramalar", class: "ikincil" }, "Tüm aramaları aç") : null),
         v.aramalar.length ? aramaTablosu(v.aramalar.slice(0, 12)) : el("div", { class: "bos" }, el("strong", {}, "Henüz arama yapılmadı."), "Bir asistan açıp “Dene” bölümünden kendinizi aratabilirsiniz.")));
   };
+  $("#icerik").replaceChildren(baslik("Genel bakış", new Date().toLocaleDateString("tr-TR", { weekday: "long", day: "numeric", month: "long" }), el("a", { class: "dugme", href: "#asistanlar" }, "Asistanları yönet")), cubuk, govde);
   await ciz();
   if (benim !== gezinti) return;
   // Kullanıcı sayfada bir satırdayken ya da grafiğin üstündeyken yenileme yapılmaz (odak ve açık ipucu kaybolmasın)

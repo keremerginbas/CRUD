@@ -790,56 +790,98 @@ async def arama_listesi(limit: int = 50, atla: int = 0, q: str = "", durum: str 
         await r.aclose()
 
 
-_ozet_onbellek: dict[int, tuple[float, dict]] = {}
+_ozet_onbellek: dict[str, tuple[float, dict]] = {}
+OZET_AZAMI_GUN = 92
+
+
+def _gun_coz(s: str):
+    from datetime import datetime
+    try:
+        return datetime.strptime(str(s or "").strip(), "%Y-%m-%d").replace(tzinfo=ortak.TR)
+    except ValueError:
+        return None
 
 
 @router.get("/panel/api/ozet")
-async def ozet(gun: int = 14, _k: dict = Depends(oturum)):
-    """Genel bakış için günlük sayılar (Türkiye saatiyle) ve son `gun` günün sonuç dağılımı."""
+async def ozet(gun: int = 14, bas: str = "", bit: str = "", _k: dict = Depends(oturum)):
+    """Genel bakış için günlük sayılar (Türkiye saatiyle) ve seçilen dönemin sonuç dağılımı.
+    Dönem `bas`–`bit` (YYYY-AA-GG) ile verilir; verilmezse bugünle biten son `gun` gündür.
+    Arama kayıtları 14 gün saklanır; daha eski günler için o gün bittiğinde kaydedilen günlük özet kullanılır."""
     from datetime import datetime, timedelta
 
-    gun = max(1, min(gun, 14))
-    onceki = _ozet_onbellek.get(gun)
+    simdi = datetime.now(ortak.TR)
+    bugun = simdi.replace(hour=0, minute=0, second=0, microsecond=0)
+    bit_g = min(_gun_coz(bit) or bugun, bugun)
+    bas_g = _gun_coz(bas) or (bit_g - timedelta(days=max(1, min(gun, OZET_AZAMI_GUN)) - 1))
+    bas_g = max(min(bas_g, bit_g), bit_g - timedelta(days=OZET_AZAMI_GUN - 1))
+    anahtar = f"{bas_g:%Y-%m-%d}|{bit_g:%Y-%m-%d}"
+    onceki = _ozet_onbellek.get(anahtar)
     if onceki and time.time() - onceki[0] < 12:      # 15 sn'lik yenileme ve birden çok sekme aynı hesabı kullanır
         return onceki[1]
-    simdi = datetime.now(ortak.TR)
-    bas = (simdi - timedelta(days=gun - 1)).replace(hour=0, minute=0, second=0, microsecond=0)
-    gunler = {(bas + timedelta(days=i)).strftime("%Y-%m-%d"): {"toplam": 0, "ulasilan": 0, "randevu": 0, "konusma_sn": 0} for i in range(gun)}
-    sonuclar: dict[str, int] = {}
-    suren, eksik_gun = 0, None
+    bos = lambda: {"toplam": 0, "ulasilan": 0, "randevu": 0, "konusma_sn": 0, "sonuclar": {}}  # noqa: E731
+    gun_adlari = [(bas_g + timedelta(days=i)).strftime("%Y-%m-%d") for i in range((bit_g - bas_g).days + 1)]
+    gunler = {g: bos() for g in gun_adlari}
+    # Kayıtların eksiksiz durduğu ilk gün: saklama süresinin başladığı günün ertesi
+    canli_bas = (simdi - timedelta(seconds=SAKLAMA_SN)).replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)
+    tara_bas = max(bas_g, canli_bas)
+    suren, eksik_gun, kayitsiz = 0, None, []
     r = ortak.redis_baglan()
     try:
-        idler = await r.zrangebyscore("cagrilar", bas.timestamp(), "+inf", withscores=True)
-        if len(idler) > TARAMA_SINIRI:               # çok yoğun dönem: en eski günler eksik sayılır, bunu açıkça bildir
-            idler = idler[-TARAMA_SINIRI:]
-            eksik_gun = datetime.fromtimestamp(idler[0][1], ortak.TR).strftime("%Y-%m-%d")
-        kayitlar = await _kayitlari_oku(r, [cid for cid, _ in idler])
+        idler, kayitlar = [], []
+        if tara_bas <= bit_g:
+            idler = await r.zrangebyscore("cagrilar", tara_bas.timestamp(), (bit_g + timedelta(days=1)).timestamp(), withscores=True)
+            if len(idler) > TARAMA_SINIRI:           # çok yoğun dönem: en eski günler eksik sayılır, bunu açıkça bildir
+                idler = idler[-TARAMA_SINIRI:]
+                eksik_gun = datetime.fromtimestamp(idler[0][1], ortak.TR).strftime("%Y-%m-%d")
+            kayitlar = await _kayitlari_oku(r, [cid for cid, _ in idler])
+        for (_cid, t), c in zip(idler, kayitlar):
+            if not c:
+                continue
+            if c.get("status") != "ended":
+                if time.time() - t <= 1800:
+                    suren += 1
+                    continue
+                c = {**c, "status": "ended", "endedReason": "call.in-progress.error-zaman-asimi", "durationSeconds": 0}   # yarım saattir bitmemiş: takılmış
+            g = gunler.get(datetime.fromtimestamp(t, ortak.TR).strftime("%Y-%m-%d"))
+            if g is None:
+                continue
+            g["toplam"] += 1
+            if _ulasildi(c):
+                g["ulasilan"] += 1
+                g["konusma_sn"] += c.get("durationSeconds") or 0
+                s_ = _sonuc_adi(c)
+                g["sonuclar"][s_] = g["sonuclar"].get(s_, 0) + 1
+                if s_ == "randevu" or _randevu_mu(c):
+                    g["randevu"] += 1
+            else:
+                ad = {"customer-did-not-answer": "açmadı", "customer-busy": "meşgul"}.get(c.get("endedReason"), "bağlanamadı")
+                g["sonuclar"][ad] = g["sonuclar"].get(ad, 0) + 1
+        # Biten günlerin özeti kalıcı saklanır; kayıtları silinmiş eski günler oradan okunur
+        bugun_adi, canli_adi = bugun.strftime("%Y-%m-%d"), canli_bas.strftime("%Y-%m-%d")
+        sakli = dict(zip(gun_adlari, await r.mget([f"gunozet:{g}" for g in gun_adlari]))) if gun_adlari else {}
+        for g in gun_adlari:
+            if g >= canli_adi:
+                if g < bugun_adi and not eksik_gun and (gunler[g]["toplam"] or not sakli.get(g)):
+                    await r.set(f"gunozet:{g}", json.dumps(gunler[g], ensure_ascii=False), ex=400 * 86400)
+            elif sakli.get(g):
+                try:
+                    gunler[g] = {**bos(), **json.loads(sakli[g])}
+                except ValueError:
+                    kayitsiz.append(g)
+            else:
+                kayitsiz.append(g)
     finally:
         await r.aclose()
-    for (_cid, t), c in zip(idler, kayitlar):
-        if not c:
-            continue
-        if c.get("status") != "ended":
-            if time.time() - t <= 1800:
-                suren += 1
-                continue
-            c = {**c, "status": "ended", "endedReason": "call.in-progress.error-zaman-asimi", "durationSeconds": 0}   # yarım saattir bitmemiş: takılmış
-        g = gunler.get(datetime.fromtimestamp(t, ortak.TR).strftime("%Y-%m-%d"))
-        if g is None:
-            continue
-        g["toplam"] += 1
-        if _ulasildi(c):
-            g["ulasilan"] += 1
-            g["konusma_sn"] += c.get("durationSeconds") or 0
-            s_ = _sonuc_adi(c)
-            sonuclar[s_] = sonuclar.get(s_, 0) + 1
-            if s_ == "randevu":
-                g["randevu"] += 1
-        else:
-            ad = {"customer-did-not-answer": "açmadı", "customer-busy": "meşgul"}.get(c.get("endedReason"), "bağlanamadı")
-            sonuclar[ad] = sonuclar.get(ad, 0) + 1
-    sonuc = {"gunler": [{"gun": k, **v} for k, v in gunler.items()], "sonuclar": sonuclar, "suren": suren, "eksik_gun": eksik_gun}
-    _ozet_onbellek[gun] = (time.time(), sonuc)
+    sonuclar: dict[str, int] = {}
+    for g in gunler.values():
+        for k, n in g["sonuclar"].items():
+            sonuclar[k] = sonuclar.get(k, 0) + n
+    sonuc = {"gunler": [{"gun": k, **{a: v[a] for a in ("toplam", "ulasilan", "randevu", "konusma_sn")}} for k, v in gunler.items()],
+             "sonuclar": sonuclar, "suren": suren if bit_g >= bugun else 0, "eksik_gun": eksik_gun,
+             "bas": gun_adlari[0], "bit": gun_adlari[-1], "bugun": bugun_adi, "kayitsiz_gun": len(kayitsiz), "kayitsiz_son": kayitsiz[-1] if kayitsiz else None}
+    _ozet_onbellek[anahtar] = (time.time(), sonuc)
+    if len(_ozet_onbellek) > 200:
+        _ozet_onbellek.clear()
     return sonuc
 
 
