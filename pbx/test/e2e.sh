@@ -420,6 +420,15 @@ sleep 2
 if XRE_LOG="$W/pbx/log/messages.log" "$REPO/pbx/doctor.sh" > "$W/doctor2.txt" 2>&1; then echo "  ✗ yanlış şifre fark edilmedi"; FAIL=1
 else grep -q "verimor: operatöre kayıt olamadı" "$W/doctor2.txt" && echo "  ✓ yanlış şifre fark edildi" || { echo "  ✗ yanlış şifre mesajı yok:"; sed 's/^/      /' "$W/doctor2.txt"; FAIL=1; }; fi
 
+echo "== Gelen: uygulama cevap vermiyorsa (kapalı/donmuş) arama kaybolmaz, asistan hattına gider"
+kill -STOP "$APP_PID"
+T0=$(date +%s)
+call 4442453-topbx_tt-05551119999 14
+kill -CONT "$APP_PID"
+expect "asistan hattı aranır (444 görünür)" "E2E-IN to=05312814423 from=4442453"
+grep -q "Gelen arama: 05551119999" "$W/pbx/log/messages.log" && [[ $(( $(date +%s) - T0 )) -lt 40 ]] && echo "  ✓ arama beklemede takılmadı" || { echo "  ✗ arama takıldı"; FAIL=1; }
+grep -q "Uygulamaya ulaşılamadı" "$W/pbx/log/messages.log" && echo "  ✓ santral uyarı yazdı" || { echo "  ✗ uyarı yok"; FAIL=1; }
+
 echo "== Uygulama kayıtları"
 sleep 2
 ROWS="$(sql "SELECT direction, dialed_number, status FROM calls ORDER BY id")"
@@ -429,7 +438,7 @@ N="$(echo "$ROWS" | grep -c 'completed' || true)"
 # Bizim ayarlarımızdan kaynaklanan uyarılar (dialplan sözdizimi, PJSIP ayarı, fonksiyon hataları) testi bozar
 if grep -E "ERROR|WARNING" "$W/pbx/log/messages.log" \
   | grep -E "pbx_config|config\.c|res_pjsip/|res_sorcery_config|chan_pjsip|func_|app_dial|pbx\.c" \
-  | grep -vE "Unable to load config file|Declined modules|Hattın bağlantısı santralde yok|endpoint .silinmis." > "$W/warn.txt"; then
+  | grep -vE "Unable to load config file|Declined modules|Hattın bağlantısı santralde yok|endpoint .silinmis.|Uygulamaya ulaşılamadı|func_curl.c: Operation timed out" > "$W/warn.txt"; then
   echo "== Santral ayar uyarıları:"; sed 's/^/    /' "$W/warn.txt" | tail -20; FAIL=1
 fi
 [[ "$FAIL" == "0" ]] && echo "== TÜMÜ GEÇTİ" || { echo "== BAŞARISIZ (KEEP=1 ile tekrar çalıştırıp $W altındaki logları inceleyin)"; exit 1; }
