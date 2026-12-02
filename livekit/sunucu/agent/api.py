@@ -99,6 +99,22 @@ async def saglik():
     return {"durum": "ok"}
 
 
+@app.post("/tekil", dependencies=[Depends(yetki)])
+async def tekil(govde: dict):
+    """n8n akışları için "bunu ilk ben mi yapıyorum?" sorusu. Bitrix aynı lead için akışı aynı anda iki kez tetiklediğinde
+    iki çalışma birbirini göremiyor (n8n'in kalıcı verisi çalışma bitince yazılır) ve SMS iki kez gidiyordu.
+    Aynı anahtarla gelen ilk istek {"ilk": true}, süre dolana kadar sonrakiler {"ilk": false} alır."""
+    anahtar = str(govde.get("anahtar") or "").strip()
+    if not anahtar:
+        raise HTTPException(400, "anahtar gerekli")
+    try:
+        sure = max(5, min(int(govde.get("sure_sn") or 600), 86400))
+    except (TypeError, ValueError):
+        sure = 600
+    ilk = await r.set("tekil:" + hashlib.sha256(anahtar.encode()).hexdigest()[:32], ortak.simdi_iso(), nx=True, ex=sure)
+    return {"ilk": bool(ilk)}
+
+
 @app.post("/panel/api/dene", status_code=201)
 async def panelden_dene(govde: dict, _k: dict = Depends(panel.oturum)):
     """Panelin "Dene" düğmesi: seçilen asistanı verilen numaraya aratır."""
