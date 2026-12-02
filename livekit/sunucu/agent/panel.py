@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+from datetime import datetime
 import hashlib
 import hmac
 import json
@@ -995,9 +996,58 @@ async def arama_getir(cid: str, _k: dict = Depends(oturum)):
         await r.aclose()
     if not c:
         raise HTTPException(404, "Arama bulunamadı")
-    c["kayitVar"] = (KAYIT_KLASORU / f"{cid}.wav").exists()
+    c["kayitVar"] = _kayit_dosyasi(cid, c) is not None
     c["bitrix"] = _bitrix_baglantisi(c)
     return c
+
+
+def _kayit_dosyasi(cid: str, c: dict | None = None) -> Path | None:
+    """Aramanın ses dosyası. Giden aramalar arama kimliğiyle kaydedilir; gelen aramaları santral
+    "tarih-gelen-numara.wav" adıyla kaydettiği için numara ve bitiş saatinden bulunur."""
+    f = KAYIT_KLASORU / f"{cid}.wav"
+    if f.exists():
+        return f
+    if not c or "inbound" not in str(c.get("type") or ""):
+        return None
+    no = re.sub(r"\D", "", str((c.get("customer") or {}).get("number") or ""))[-10:]
+    if len(no) < 10:
+        return None
+
+    def an(v):
+        try:
+            return datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp()
+        except Exception:
+            return None
+
+    bas, bit = an(c.get("startedAt") or c.get("createdAt")), an(c.get("endedAt"))
+    if not bas:
+        return None
+    bit = bit or bas + 1800
+    en_iyi, fark = None, None
+    try:
+        adaylar = list(KAYIT_KLASORU.glob(f"*-gelen-*{no}.wav"))
+    except OSError:
+        return None
+    for a in adaylar:
+        try:
+            t = a.stat().st_mtime
+        except OSError:
+            continue
+        if bas - 5 <= t <= bit + 120 and (fark is None or abs(t - bit) < fark):
+            en_iyi, fark = a, abs(t - bit)
+    return en_iyi
+
+
+async def _kayit_bul(cid: str) -> Path | None:
+    f = KAYIT_KLASORU / f"{cid}.wav"
+    if f.exists():
+        return f
+    r = ortak.redis_baglan()
+    try:
+        c = await ortak.cagri_oku(r, cid)
+    finally:
+        await r.aclose()
+    return _kayit_dosyasi(cid, c)
 
 
 @router.get("/kayit/{cid}.wav")
@@ -1009,8 +1059,8 @@ async def kayit_disaridan(cid: str, imza: str = ""):
         raise HTTPException(404, "Bulunamadı")
     if not os.environ.get("PANEL_GIZLI") or not hmac.compare_digest(imza, ortak.kayit_imzasi(cid)):
         raise HTTPException(403, "Bağlantı geçersiz")
-    f = KAYIT_KLASORU / f"{cid}.wav"
-    if not f.exists():
+    f = await _kayit_bul(cid)
+    if not f:
         raise HTTPException(404, "Bu aramanın ses kaydı yok ya da silinmiş")
     return FileResponse(f, media_type="audio/wav", filename=f"{cid}.wav")
 
@@ -1021,8 +1071,8 @@ async def arama_kaydi(cid: str, _k: dict = Depends(oturum)):
         uuid.UUID(cid)
     except ValueError:
         raise HTTPException(400, "Geçersiz arama kimliği")
-    f = KAYIT_KLASORU / f"{cid}.wav"
-    if not f.exists():
+    f = await _kayit_bul(cid)
+    if not f:
         raise HTTPException(404, "Bu aramanın ses kaydı yok")
     return FileResponse(f, media_type="audio/wav", filename=f"{cid}.wav")
 
