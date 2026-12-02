@@ -64,7 +64,7 @@ sonra açılış cümlesindeki teklifi baştan, eksiksiz söyle. Teklifi duymam�
 
 # Hat gürültüsünden (çalma tonu, kapanış sesi, yankı) ses tanımanın ürettiği, gerçekte söylenmemiş kalıplar.
 # Gerçek aramalarda defalarca görüldü: müşteri hiçbir şey demeden kapattığı hâlde dökümde bu sözler çıkıyor.
-_HAYALET = {"sınırı yoktur", "yoktur", "umarım iyisinizdir", "iyisinizdir", "ıyisinizdir", "ederiz", "teşekkür ederiz", "merhaba ederiz", "zamankinden dur"}
+_HAYALET = {"sınırı yoktur", "yoktur", "gitmiştir", "umarım", "umarım iyisinizdir", "iyisinizdir", "ıyisinizdir", "ederiz", "teşekkür ederiz", "merhaba ederiz", "zamankinden dur"}
 
 
 def hayalet_mi(metin: str) -> bool:
@@ -165,9 +165,11 @@ class Asistan(Agent):
         if g.acilis_bekliyor and self._ilk and g.bekle_modu:
             g.acilis_soyle(self._ilk)
             raise StopResponse()
-        # Açılış cümlesi müşterinin "alo / efendim" demesiyle kesildiyse: sus, dinle, sonra açılışı baştan söyle
+        # Açılış cümlesi müşterinin "alo / efendim" demesiyle ya da yanındakine söylediği kısa bir sözle kesildiyse:
+        # sus, dinle, sonra açılışı baştan söyle. (Yoksa model açılışı söylenmiş sayıp teklifi hiç duymamış müşteriye
+        # doğrudan "yarın mı arasın, hafta sonu mu?" diye soruyordu.)
         h = g.acilis_handle
-        if h is not None and h.interrupted and g.acilis_tekrar < 2 and _selamlama(getattr(new_message, "text_content", "") or ""):
+        if h is not None and h.interrupted and g.acilis_tekrar < 2 and _acilisi_duymadi(getattr(new_message, "text_content", "") or ""):
             g.acilis_tekrar += 1
             g.acilis_handle = g.soyle(self._ilk, allow_interruptions=g.acilis_kesilebilir)
             raise StopResponse()
@@ -182,6 +184,19 @@ def _selamlama(metin: str) -> bool:
     """Kısa, içeriksiz karşılama mı? ("Alo", "Efendim?", "Alo buyurun" ...)"""
     k = [w for w in "".join(c if c.isalpha() or c.isspace() else " " for c in metin.lower().replace("I", "ı")).split() if w]
     return 0 < len(k) <= 3 and all(w in _SELAM for w in k)
+
+
+# Açılış kesildiğinde müşterinin sözü bunlardan birini içeriyorsa gerçek bir cevaptır; açılış baştan söylenmez, model cevap verir.
+_ANLAMLI = {"hayır", "hayir", "olur", "olmaz", "istemiyorum", "istemem", "ilgilenmiyorum", "yok", "arasın", "arayın", "ara", "aramayın", "arama",
+            "müsaitim", "müsait", "değilim", "meşgulüm", "nerede", "nereden", "nerden", "neresi", "kaç", "fiyat", "fiyatı", "neden", "niye", "kapat", "nerelisin", "nerelisiniz", "yarın", "bugün", "sonra"}
+
+
+def _acilisi_duymadi(metin: str) -> bool:
+    """Açılışı kesen söz kısa ve içeriksizse ("alo", "efendim", "annem", "maşallah efendim") müşteri teklifi duymamıştır."""
+    if _selamlama(metin):
+        return True
+    k = _kelimeler(metin)
+    return 0 < len(k) <= 3 and not any(w in _ANLAMLI for w in k)
 
 
 class Gorusme:
