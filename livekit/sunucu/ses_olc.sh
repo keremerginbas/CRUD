@@ -17,6 +17,10 @@ olc() {  # $1 adım, $2 cfg
 if [ "${1:-}" = "sabitle" ]; then   # panelde son üretilen sesi kalıcı ses yapar (sudo bash ses_olc.sh sabitle [ad])
   # "sicak-hizli" satırının SON üretimi alınır (başka satırlar sonradan üretilmiş olsa da)
   curl -s -m 20 -H 'Content-Type: application/json' -d "{\"ad\":\"${2:-sicak}\",\"kaynak\":\"${3:-sicak-hizli}\"}" "$ADRES/sabitle"; echo
+  # Ses değişti: eski sesle saklanmış hazır cümleler (açılış vb.) silinir, yeni sesle yeniden üretilir
+  cd /opt/xre-ai 2>/dev/null && for d in 'ses-cumle:*' 'ses-cumle-sayac:*' 'ses-onbellek:kendi-*'; do
+    docker compose exec -T redis redis-cli --scan --pattern "$d" | xargs -r -n 200 docker compose exec -T redis redis-cli del >/dev/null
+  done
   exit 0
 fi
 if [ "${1:-}" = "parca" ]; then   # yavaşlık modelin hangi parçasında? (sudo bash ses_olc.sh parca)

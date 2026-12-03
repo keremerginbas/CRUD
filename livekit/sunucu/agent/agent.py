@@ -223,6 +223,7 @@ class Gorusme:
         self.bekle_modu = False
         self.guven_esigi = 0.45
         self.acilis_handle = None
+        self.kendi_tts = None
         self.hazir_ses: dict = {}   # metin -> (pcm, hz, kanal): önbellekten gelen hazır sesler
         self.acilis_tekrar = 0
         self.gecikme: dict[str, list[float]] = {"soz_bitti": [], "yaziya_cevirme": [], "model": [], "ses": []}
@@ -267,7 +268,7 @@ class Gorusme:
         import hashlib
         a = self.asistan
         if a.get("ses_saglayici") == "kendi":       # kendi sesimizle üretilen kayıt ElevenLabs kaydıyla karışmasın
-            return hashlib.sha256(f"kendi|{a.get('ses_adi') or 'sicak-sabit-hizli'}|{metin}".encode()).hexdigest()[:32]
+            return "kendi-" + hashlib.sha256(f"{a.get('ses_adi') or 'sicak-sabit-hizli'}|{metin}".encode()).hexdigest()[:32]
         ayar = "|".join(str(x) for x in (a.get("ses_id") or os.environ.get("ELEVEN_VOICE_ID", ""), a.get("ses_modeli", "eleven_flash_v2_5"),
                                          a.get("ses_kodlama", "pcm_24000"), a.get("ses_kararlilik", 0.5), a.get("ses_benzerlik", 0.75), a.get("ses_hizi", 1.0), a.get("dil", "tr")))
         return hashlib.sha256((ayar + "|" + metin).encode()).hexdigest()[:32]
@@ -300,7 +301,9 @@ class Gorusme:
         import base64
         try:
             await asyncio.sleep(1.5)                                   # açılışın canlı seslendirmesiyle yarışmasın
-            kare = await self.session.tts.synthesize(metin).collect()
+            # Kendi sesimiz seçiliyse kaydı yalnızca kendi sunucumuz üretir: yedeğe (ElevenLabs) düşen bir üretim
+            # saklanırsa açılış her aramada başka sesle çalınır.
+            kare = await (self.kendi_tts or self.session.tts).synthesize(metin).collect()
             pcm = bytes(kare.data)
             if len(pcm) < kare.sample_rate * 2 * kare.num_channels * 0.5:
                 return
@@ -546,8 +549,9 @@ class Gorusme:
             # Kendi sunucumuzdaki ses modeli; üretemezse (kapalı, meşgul, geç kaldı) o cümle ElevenLabs ile söylenir.
             # Cümle bölücü: varsayılan ayar bir cümleyi göndermek için arkasından 10 harf daha bekler; kısaltınca ilk ses
             # daha erken başlar (kendi modelimiz cümleyi bütün ister, ElevenLabs gibi kelime kelime alamaz).
+            self.kendi_tts = kendi_ses.KendiSes(ses=a.get("ses_adi") or "sicak-sabit-hizli", redis=self.r)
             kendi = lk_tts.StreamAdapter(
-                tts=kendi_ses.KendiSes(ses=a.get("ses_adi") or "sicak-sabit-hizli", redis=self.r),
+                tts=self.kendi_tts,
                 sentence_tokenizer=tokenize.blingfire.SentenceTokenizer(
                     retain_format=True, min_sentence_len=int(a.get("cumle_en_kisa", 12)), stream_context_len=int(a.get("cumle_bekleme", 2))))
             seslendirme = lk_tts.FallbackAdapter([kendi, seslendirme], max_retry_per_tts=0)
