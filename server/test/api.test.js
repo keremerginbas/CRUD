@@ -735,3 +735,9 @@ test('ilan: yayın tarihi gerçek tarih olmalı; PUT ile yayından alınca kapan
   assert.deepEqual([back.closed_at, back.close_reason], [null, null]);
   db.prepare('DELETE FROM listings WHERE id = ?').run(id);
 });
+
+test('bozuk ya da aşırı büyük gövde sunucu hatası değil, 400/413 döner', async () => {
+  const send = (body) => fetch(`${base}/api/contacts`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tokens.kaan}` }, body });
+  assert.equal((await send('{bozuk')).status, 400);
+  assert.equal((await send(JSON.stringify({ name: 'x'.repeat(200 * 1024), phone: '05551112233' }))).status, 413);
+});

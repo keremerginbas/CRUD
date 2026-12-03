@@ -525,7 +525,7 @@ test('kapak görseli: eksikler sorulur, görsel kaydedilir, imzalı adresle aç�
 
   const list = (await get('/api/market?q=TH-&status=hepsi')).body.rows;
   const withThumb = list.find((l) => l.id === a.id);
-  assert.match(withThumb.thumb_url, new RegExp(`^/media/market/${a.id}\\.jpg\\?e=\\d+&s=[\\w-]+$`));
+  assert.match(withThumb.thumb_url, new RegExp(`^/media/market/${a.id}\\.jpg\\?e=\\d+&s=[\\w-]+&v=\\d+$`));
   assert.equal(list.find((l) => l.id === b.id).thumb_url, null);
   assert.equal(list.find((l) => l.id === c.id).thumb_url, null);
   assert.ok(!JSON.stringify(list).includes(mediaDir)); // diskteki yol hiç dönmez
@@ -635,4 +635,54 @@ test('kapak görseli: elle eklenen ilanda ve yedek yüklemede görsel yoktur', a
   assert.deepEqual(imp.body, { saved: 1, skipped: 0 });
   assert.equal(row('TH-IMP').thumb_at, null);
   assert.ok(!fs.existsSync(thumbPath(row('TH-IMP').id)));
+});
+
+test('kapak görseli: dosyası diskten kaybolan ilan yeniden eksik sayılır ve yeniden gönderilince düzelir', async () => {
+  await ingest([rec({ listingId: 'TH-KAYIP', title: 'Dosyası kaybolan daire' })]);
+  const ref = { source: 'sahibinden', listingId: 'TH-KAYIP' };
+  const { id } = row('TH-KAYIP');
+  await thumbs([{ ...ref, image: b64(jpeg()) }]);
+  assert.deepEqual((await missing([ref])).body, { missing: [] });
+  fs.rmSync(thumbPath(id));
+  assert.ok(row('TH-KAYIP').thumb_at); // kayıt duruyor, dosya yok
+  assert.deepEqual((await missing([ref])).body, { missing: [ref] });
+  const img = jpeg(600, 3);
+  assert.deepEqual((await thumbs([{ ...ref, image: b64(img) }])).body, { saved: 1, skipped: 0 });
+  assert.deepEqual((await missing([ref])).body, { missing: [] });
+  const res = await fetch(base + (await get(`/api/market/${id}`)).body.thumb_url);
+  assert.equal(res.status, 200);
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), img);
+});
+
+test('kapak görseli: görsel yenilenince adres değişir (önbellek eski resmi göstermez), imza geçerli kalır', async () => {
+  await ingest([rec({ listingId: 'TH-SURUM', title: 'Görseli yenilenen daire' })]);
+  const ref = { source: 'sahibinden', listingId: 'TH-SURUM' };
+  const { id } = row('TH-SURUM');
+  await thumbs([{ ...ref, image: b64(jpeg(400, 1)) }]);
+  // Eski görsel bir gün önce kaydedilmiş olsun
+  db.prepare('UPDATE market_listings SET thumb_at = ? WHERE id = ?').run(ago(1), id);
+  const url1 = (await get(`/api/market/${id}`)).body.thumb_url;
+  assert.equal(new URLSearchParams(url1.split('?')[1]).get('v'), String(Date.parse(`${ago(1).replace(' ', 'T')}Z`) / 1000));
+  assert.equal((await get(`/api/market/${id}`)).body.thumb_url, url1); // içerik değişmedikçe adres aynı kalır
+  const img2 = jpeg(500, 2);
+  await thumbs([{ ...ref, image: b64(img2) }]);
+  const url2 = (await get(`/api/market/${id}`)).body.thumb_url;
+  assert.notEqual(url2, url1);
+  assert.equal(url2.split('&v=')[0], url1.split('&v=')[0]); // yalnızca sürüm eki değişir
+  const res = await fetch(base + url2);
+  assert.equal(res.status, 200);
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), img2);
+  const list = (await get('/api/market?q=TH-SURUM')).body.rows;
+  assert.equal(list.find((l) => l.id === id).thumb_url, url2);
+
+  // Silinen ilanın numarası yeni ilana geçerse (en son satır silinince olur) yeni ilanın adresi eskisinden farklıdır
+  const last = seed({ source: 'surum', source_ref: 's1' });
+  await thumbs([{ source: 'surum', listingId: 's1', image: b64(jpeg()) }]);
+  db.prepare('UPDATE market_listings SET thumb_at = ? WHERE id = ?').run(ago(2), last);
+  const oldUrl = (await get(`/api/market/${last}`)).body.thumb_url;
+  assert.equal((await call('DELETE', `/api/market/${last}`, undefined, { token: tokens.admin })).status, 204);
+  const again = seed({ source: 'surum', source_ref: 's2' });
+  await thumbs([{ source: 'surum', listingId: 's2', image: b64(jpeg(300, 5)) }]);
+  const newUrl = (await get(`/api/market/${again}`)).body.thumb_url;
+  assert.notEqual(newUrl, oldUrl);
 });

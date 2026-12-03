@@ -1,30 +1,41 @@
 import { LineChart } from '@mantine/charts';
 import { Badge, Drawer, Group, Modal, Paper, Skeleton, Stack, Text, UnstyledButton } from '@mantine/core';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api';
 import { formatDate, formatDuration } from '../../format';
 import { outcomeOf } from '../../outcomes';
 import { MANAGERS, useSession } from '../../session';
 import { useLoad } from '../../useLoad';
 import { formatPrice } from '../ListingPicker';
+import { PhotoImg } from './ListingPhotos';
 import { type ListingHistoryData, type ListingPhoto, type PortfolioRow, pctText, shortDay } from './shared';
 
 const MISSED = ['missed', 'failed'];
 
 // İlanın fiyat geçmişi ve ilan için yapılan görüşmeler (sağdan açılan panel)
 export function ListingHistory({ listing, onClose }: { listing: PortfolioRow | null; onClose: () => void }) {
+  // Büyük fotoğraf açıkken Esc yalnızca fotoğrafı kapatsın, arkadaki paneli değil
+  const [photoOpen, setPhotoOpen] = useState(false);
   return (
-    <Drawer opened={!!listing} onClose={onClose} position="right" size="md" title={listing ? `${listing.ref} · Geçmiş` : ''}>
-      {listing && <Body key={listing.id} id={listing.id} />}
+    <Drawer opened={!!listing} onClose={onClose} position="right" size="md" title={listing ? `${listing.ref} · Geçmiş` : ''}
+      closeOnEscape={!photoOpen}>
+      {listing && <Body key={listing.id} id={listing.id} onPhotoOpen={setPhotoOpen} />}
     </Drawer>
   );
 }
 
-function Body({ id }: { id: number }) {
+function Body({ id, onPhotoOpen }: { id: number; onPhotoOpen: (open: boolean) => void }) {
   const { me } = useSession();
   const isManager = !!me && MANAGERS.includes(me.role);
-  const { data, error } = useLoad(() => api<ListingHistoryData>(`/api/listings/${id}/history`), [id]);
-  if (error) return <Text c="red.5">{error}</Text>;
+  const { data, error, reload } = useLoad(() => api<ListingHistoryData>(`/api/listings/${id}/history`), [id]);
+  // Bir fotoğraf açılamazsa veriler bir kez yeniden alınır (imzalı adreslerin süresi dolmuş olabilir)
+  const refreshed = useRef(false);
+  const refresh = () => {
+    if (refreshed.current) return;
+    refreshed.current = true;
+    reload();
+  };
+  if (error && !data) return <Text c="red.5">{error}</Text>;
   if (!data) return <Stack>{[1, 2, 3].map((i) => <Skeleton key={i} h={60} radius="lg" />)}</Stack>;
   const { listing: l, prices, calls, photos = [] } = data;
   const chart = prices.map((p) => ({ gun: shortDay(p.changed_at).slice(0, 5), Fiyat: p.price }));
@@ -36,7 +47,7 @@ function Body({ id }: { id: number }) {
         <Text size="sm" c="dimmed">{[l.district, l.neighborhood, `${l.age_days} gündür ${l.active ? 'yayında' : 'yayındaydı'}`].filter(Boolean).join(' · ')}</Text>
       </div>
 
-      {photos.length > 0 && <Gallery photos={photos} title={l.ref} />}
+      {photos.length > 0 && <Gallery photos={photos} title={l.ref} onOpenChange={onPhotoOpen} onFail={refresh} />}
 
       <Paper p="md" radius="lg" className="card">
         <Group justify="space-between" mb="sm">
@@ -101,9 +112,14 @@ function Body({ id }: { id: number }) {
 }
 
 // Küçük fotoğraf galerisi: küçük kopyalar görünür, tıklanınca büyük hali pencerede açılır
-function Gallery({ photos, title }: { photos: ListingPhoto[]; title: string }) {
+function Gallery({ photos, title, onOpenChange, onFail }: { photos: ListingPhoto[]; title: string; onOpenChange: (open: boolean) => void; onFail: () => void }) {
   const [open, setOpen] = useState<number | null>(null);
-  const shown = open === null ? null : photos[open];
+  const shown = open === null ? null : photos[open] ?? null;
+  const isOpen = !!shown;
+  useEffect(() => {
+    onOpenChange(isOpen);
+    return () => onOpenChange(false);
+  }, [isOpen, onOpenChange]);
   return (
     <Paper p="md" radius="lg" className="card">
       <Group justify="space-between" mb="sm">
@@ -114,7 +130,7 @@ function Gallery({ photos, title }: { photos: ListingPhoto[]; title: string }) {
         {photos.map((p, i) => (
           <UnstyledButton key={p.id} onClick={() => setOpen(i)} aria-label={`Fotoğraf ${i + 1}: büyüt`}
             style={{ aspectRatio: '4 / 3', borderRadius: 10, overflow: 'hidden', background: 'var(--mantine-color-dark-6)', border: '1px solid var(--mantine-color-dark-4)' }}>
-            <img src={p.thumb_url} alt={`Fotoğraf ${i + 1}`} loading="lazy" decoding="async"
+            <PhotoImg src={p.thumb_url} alt={`Fotoğraf ${i + 1}`} onFail={onFail}
               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
           </UnstyledButton>
         ))}
@@ -122,7 +138,7 @@ function Gallery({ photos, title }: { photos: ListingPhoto[]; title: string }) {
       <Modal opened={!!shown} onClose={() => setOpen(null)} centered radius="lg" size="xl" padding="sm"
         title={open === null ? '' : `${title} · Fotoğraf ${open + 1}/${photos.length}`}>
         {shown && (
-          <img src={shown.url} alt={`Fotoğraf ${(open ?? 0) + 1}`}
+          <PhotoImg src={shown.url} alt={`Fotoğraf ${(open ?? 0) + 1}`} lazy={false} onFail={onFail}
             style={{ display: 'block', width: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: 10 }} />
         )}
       </Modal>

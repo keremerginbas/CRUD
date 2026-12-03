@@ -44,9 +44,16 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
   const app = express();
   const keepRaw = (req, _res, buf) => { req.rawBody = buf; };
   // Pazar verisi aktarımı (İlan5 eklentisi 500'lük paketler gönderir): bu yol için gövde sınırı daha yüksek
-  app.use('/api/ingest', express.json({ limit: '5mb' }));
+  // Büyük gövdeler yalnızca yetkili gönderenden okunur (kimliği belirsiz biri sunucuya megabaytlarca veri okutmasın)
+  const bearerOf = (req) => (/^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1] ?? '');
+  app.use('/api/ingest', (req, res, next) => {
+    if (!config.ingestToken) return res.status(503).json({ error: 'Pazar verisi aktarımı kapalı (INGEST_TOKEN tanımlı değil)' });
+    const a = createHash('sha256').update(bearerOf(req)).digest();
+    const b = createHash('sha256').update(String(config.ingestToken)).digest();
+    return timingSafeEqual(a, b) ? next() : res.status(401).json({ error: 'Aktarım anahtarı hatalı' });
+  }, express.json({ limit: '5mb' }));
   // İlan fotoğrafı yükleme: tarayıcı fotoğrafı küçültüp base64 gönderir
-  app.use('/api/listings/:id/photos', express.json({ limit: '4mb' }));
+  app.use('/api/listings/:id/photos', requireAuth(config.jwtSecret), express.json({ limit: '4mb' }));
   app.use(express.json({ verify: keepRaw }));
   app.use(express.urlencoded({ extended: false, verify: keepRaw }));
 
@@ -963,6 +970,9 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
   if (!config.disableJobs) setInterval(() => runReminders().catch((e) => console.error('Hatırlatma SMS:', e.message)), 60_000).unref();
 
   app.use((err, _req, res, _next) => {
+    // Gövde okuma hataları sunucu hatası değildir: gönderen ne yapacağını bilsin
+    if (err?.type === 'entity.too.large') return res.status(413).json({ error: 'Gönderilen veri çok büyük' });
+    if (err?.type === 'entity.parse.failed' || err instanceof SyntaxError) return res.status(400).json({ error: 'Gönderilen veri okunamadı' });
     console.error(err);
     res.status(500).json({ error: 'Sunucu hatası' });
   });

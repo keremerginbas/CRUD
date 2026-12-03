@@ -1,4 +1,4 @@
-import { Badge, Button, Group, Progress, Skeleton, Stack, Text } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, Progress, Skeleton, Stack, Text, Tooltip } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { IconPhoto, IconPhotoPlus, IconStar, IconTrash } from '@tabler/icons-react';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
@@ -32,10 +32,26 @@ export function Cover({ url, count = 0, size = 60 }: { url: string | null | unde
   );
 }
 
+// Açılamayan fotoğraf yerine sade simge gösterir (adresin süresi dolmuş ya da dosya yerinde olmayabilir).
+// Adres değişirse yeniden dener; onFail ile üst bileşen listeyi tazeleyebilir.
+export function PhotoImg({ src, alt, style, lazy = true, onFail }: { src: string; alt: string; style?: CSSProperties; lazy?: boolean; onFail?: () => void }) {
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setFailed(false); }, [src]);
+  if (failed) {
+    return (
+      <span role="img" aria-label={`${alt} açılamadı`} title="Fotoğraf açılamadı"
+        style={{ display: 'grid', placeItems: 'center', width: '100%', height: '100%', minHeight: 60, color: 'var(--mantine-color-dark-2)' }}>
+        <IconPhoto size={22} stroke={1.5} />
+      </span>
+    );
+  }
+  return <img src={src} alt={alt} loading={lazy ? 'lazy' : undefined} decoding="async" style={style} onError={() => { setFailed(true); onFail?.(); }} />;
+}
+
 // Düzenleme penceresindeki "Fotoğraflar" bölümü: ekleme, kapak seçme, silme
 export function ListingPhotos({ listingId, onChanged }: { listingId: number; onChanged?: () => void }) {
   const path = `/api/listings/${listingId}/photos`;
-  const { data, error, setData } = useLoad(() => api<ListingPhoto[]>(path), [listingId]);
+  const { data, error, setData, reload } = useLoad(() => api<ListingPhoto[]>(path), [listingId]);
   const input = useRef<HTMLInputElement>(null);
   const [upload, setUpload] = useState<{ done: number; total: number } | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
@@ -43,6 +59,15 @@ export function ListingPhotos({ listingId, onChanged }: { listingId: number; onC
   const photos = data ?? [];
   const left = PHOTO_LIMIT - photos.length;
   const locked = !!upload || busyId !== null;
+  // Bir fotoğraf açılamazsa liste bir kez yeniden alınır (imzalı adreslerin süresi dolmuş olabilir)
+  const refreshed = useRef(false);
+  const lockedRef = useRef(false);
+  lockedRef.current = locked;
+  const refresh = () => {
+    if (refreshed.current || lockedRef.current) return;
+    refreshed.current = true;
+    reload();
+  };
   const changed = (list: ListingPhoto[]) => { setData(list); onChanged?.(); };
 
   // Seçilen dosyalar sırayla küçültülüp tek tek gönderilir; biri hata verirse diğerleri devam eder
@@ -127,17 +152,18 @@ export function ListingPhotos({ listingId, onChanged }: { listingId: number; onC
           {photos.map((p, i) => (
             <div key={p.id} style={{ minWidth: 0, opacity: busyId === p.id ? 0.5 : 1 }}>
               <div style={{ ...BOX, width: '100%', aspectRatio: '4 / 3', borderRadius: 10 }}>
-                <img src={p.thumb_url} alt={`Fotoğraf ${i + 1}`} loading="lazy" decoding="async"
+                <PhotoImg src={p.thumb_url} alt={`Fotoğraf ${i + 1}`} onFail={refresh}
                   style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
                 {i === 0 && <Badge size="xs" color="xre" style={{ position: 'absolute', left: 4, top: 4 }}>Kapak</Badge>}
               </div>
-              <Group gap={0} justify="space-between" wrap="nowrap" mt={2}>
+              {/* Dar kutuda yazı sığmadığı için düğmeler simge; açıklaması üzerine gelince ve ekran okuyucuda */}
+              <Group gap={4} justify="space-between" wrap="nowrap" mt={4}>
                 {i === 0
                   ? <span />
-                  : <Button size="compact-xs" variant="subtle" color="gray" px={4} leftSection={<IconStar size={12} />} disabled={locked}
-                    onClick={() => makeCover(p)}>Kapak yap</Button>}
-                <Button size="compact-xs" variant="subtle" color="red" px={4} leftSection={<IconTrash size={12} />} disabled={locked}
-                  aria-label={`Fotoğraf ${i + 1}: sil`} onClick={() => remove(p)}>Sil</Button>
+                  : <Tooltip label="Kapak yap"><ActionIcon size="sm" variant="light" color="gray" disabled={locked}
+                    aria-label={`Fotoğraf ${i + 1}: kapak yap`} onClick={() => makeCover(p)}><IconStar size={14} /></ActionIcon></Tooltip>}
+                <Tooltip label="Sil"><ActionIcon size="sm" variant="light" color="red" disabled={locked}
+                  aria-label={`Fotoğraf ${i + 1}: sil`} onClick={() => remove(p)}><IconTrash size={14} /></ActionIcon></Tooltip>
               </Group>
             </div>
           ))}

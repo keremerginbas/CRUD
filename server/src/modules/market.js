@@ -121,7 +121,10 @@ export function register(app, ctx) {
   const { db, auth, manager, admin, config, media } = ctx;
   // Kapak görselinin dosya adı satır numarasından gelir; panele yalnızca süreli imzalı adres verilir
   const thumbFile = (id) => `${id}.jpg`;
-  const thumbUrl = (l) => (l.thumb_at ? media.url('market', thumbFile(l.id)) : null);
+  // Adresin sonuna görselin kaydedildiği an eklenir (v): görsel yenilenince ya da aynı numara başka ilana
+  // geçince adres değişir, tarayıcı eski resmi önbellekten göstermez. İmza bu eki kapsamaz, geçerli kalır.
+  const thumbVersion = (at) => { const t = Date.parse(`${String(at).replace(' ', 'T')}Z`); return Number.isFinite(t) ? Math.floor(t / 1000) : 0; };
+  const thumbUrl = (l) => (l.thumb_at ? `${media.url('market', thumbFile(l.id))}&v=${thumbVersion(l.thumb_at)}` : null);
 
   // ---- A) İlan5 eklentisinden veri aktarımı (kullanıcı girişi değil, aktarım anahtarı ile) ----
   const digest = (s) => createHash('sha256').update(String(s)).digest();
@@ -206,7 +209,10 @@ export function register(app, ctx) {
       if (!k || seen.has(`${k.source}|${k.ref}`)) continue;
       seen.add(`${k.source}|${k.ref}`);
       const row = byRef.get(k.source, k.ref);
-      if (row && row.status === 'aktif' && !row.thumb_at) missing.push({ source: k.source, listingId: k.ref });
+      // Görsel kaydı var ama dosya diskte yoksa (klasör taşındı, yedekten dönüldü vb.) yeniden istenir
+      if (row && row.status === 'aktif' && (!row.thumb_at || !media.exists('market', thumbFile(row.id)))) {
+        missing.push({ source: k.source, listingId: k.ref });
+      }
     }
     res.json({ missing });
   });
