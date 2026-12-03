@@ -43,6 +43,8 @@ const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 export function createApp({ db, provider, config, notify = sendPush, bitrix = null, sms = createSmsClient(config.sms) }) {
   const app = express();
   const keepRaw = (req, _res, buf) => { req.rawBody = buf; };
+  // Pazar verisi aktarımı (İlan5 eklentisi 500'lük paketler gönderir): bu yol için gövde sınırı daha yüksek
+  app.use('/api/ingest', express.json({ limit: '5mb' }));
   app.use(express.json({ verify: keepRaw }));
   app.use(express.urlencoded({ extended: false, verify: keepRaw }));
 
