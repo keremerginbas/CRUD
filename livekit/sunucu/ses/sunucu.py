@@ -104,6 +104,7 @@ try:
     SABIT.update({f.stem + "-sabit": str(f) for f in SABIT_KLASOR.glob("*.wav")})
 except OSError:
     pass
+SES_BASINA: dict = {}   # ses adı → o sesin son başarılı üretimi
 SON_SES: dict = {}      # son başarılı üretimin sesi: {"ses": seçim, "pcm": bayt, "hiz": int}
 HIZLI_ADIM = max(1, int(_sayi("SES_HIZLI_ADIM", 6)))    # "-hizli" ekli sesler: daha az üretim adımı → daha hızlı, biraz daha az ayrıntı
 
@@ -618,16 +619,19 @@ async def sabitle(request: Request):
     ad = str((g or {}).get("ad") or "")
     if not re.fullmatch(r"[a-z0-9]{2,20}", ad) or ad + "-sabit" == "gur-sabit":
         return hata(400, "Ad 2-20 küçük harf/rakam olmalı (gur dışında)")
-    if not SON_SES.get("pcm"):
-        return hata(409, "Önce bir ses üretin; sabitlenecek üretim yok")
-    sure = len(SON_SES["pcm"]) / 2 / SON_SES["hiz"]
+    kaynak = str((g or {}).get("kaynak") or "")
+    son = SES_BASINA.get(kaynak) if kaynak else SON_SES
+    if not son or not son.get("pcm"):
+        return hata(409, (f"{kaynak} sesiyle henüz üretim yapılmadı; panelde o satırı üretin" if kaynak else "Önce bir ses üretin; sabitlenecek üretim yok")
+                    + (f" (üretilenler: {', '.join(sorted(SES_BASINA))})" if SES_BASINA else ""))
+    sure = len(son["pcm"]) / 2 / son["hiz"]
     if not 3 <= sure <= 30:
         return hata(409, f"Son üretim {sure:.1f} saniye; örnek ses 3-30 saniye olmalı")
     SABIT_KLASOR.mkdir(parents=True, exist_ok=True)
     yol = SABIT_KLASOR / f"{ad}.wav"
-    yol.write_bytes(wav_basligi(SON_SES["hiz"], len(SON_SES["pcm"])) + SON_SES["pcm"])
+    yol.write_bytes(wav_basligi(son["hiz"], len(son["pcm"])) + son["pcm"])
     SABIT[ad + "-sabit"] = str(yol)
-    return {"ses": ad + "-sabit", "kaynak": SON_SES["ses"], "sure_sn": round(sure, 1)}
+    return {"ses": ad + "-sabit", "kaynak": son["ses"], "sure_sn": round(sure, 1)}
 
 
 @app.get("/son")
@@ -693,6 +697,7 @@ def _uretim(no: int, metin: str, ses: str, kuyruk: asyncio.Queue, dongu, iptal: 
             SON["hata"] = sorun
         elif not kesildi and biriken and ind:
             SON_SES.update(ses=ses, pcm=b"".join(biriken), hiz=ind.hiz)
+            SES_BASINA[ses] = dict(SON_SES)        # her sesin son üretimi ayrı tutulur (sabitlerken ses adıyla seçilir)
         if profil:
             SON["olcum"] = {ad: {"sn": round(v[0], 2), "cagri": v[1], "ms_cagri": round(v[0] / v[1] * 1000, 1) if v[1] else None}
                             for ad, v in sorted(olcum.items(), key=lambda x: -x[1][0])}

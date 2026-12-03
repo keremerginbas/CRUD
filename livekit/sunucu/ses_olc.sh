@@ -15,7 +15,8 @@ olc() {  # $1 adım, $2 cfg
       s = ($4 - 44) / 48000; printf "adım %-2s cfg %-3s → ilk ses %.2f sn, üretim %5.1f sn, ses %4.1f sn, hız %.2f %s\n", a, c, $2, $3, s, $3 / s, ($3 / s < 0.9 ? "✓ yetişir" : ($3 / s < 1 ? "~ sınırda" : "✗ yetişmez")) }'
 }
 if [ "${1:-}" = "sabitle" ]; then   # panelde son üretilen sesi kalıcı ses yapar (sudo bash ses_olc.sh sabitle [ad])
-  curl -s -m 20 -H 'Content-Type: application/json' -d "{\"ad\":\"${2:-sicak}\"}" "$ADRES/sabitle"; echo
+  # "sicak-hizli" satırının SON üretimi alınır (başka satırlar sonradan üretilmiş olsa da)
+  curl -s -m 20 -H 'Content-Type: application/json' -d "{\"ad\":\"${2:-sicak}\",\"kaynak\":\"${3:-sicak-hizli}\"}" "$ADRES/sabitle"; echo
   exit 0
 fi
 if [ "${1:-}" = "parca" ]; then   # yavaşlık modelin hangi parçasında? (sudo bash ses_olc.sh parca)
