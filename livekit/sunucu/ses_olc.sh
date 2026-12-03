@@ -14,6 +14,20 @@ olc() {  # $1 adım, $2 cfg
     awk -v a="$1" -v c="$2" '{ if ($1 != 200) { printf "adım %-2s cfg %-3s → hata (%s)\n", a, c, $1; next }
       s = ($4 - 44) / 48000; printf "adım %-2s cfg %-3s → ilk ses %.2f sn, üretim %5.1f sn, ses %4.1f sn, hız %.2f %s\n", a, c, $2, $3, s, $3 / s, ($3 / s < 0.9 ? "✓ yetişir" : ($3 / s < 1 ? "~ sınırda" : "✗ yetişmez")) }'
 }
+if [ "${1:-}" = "parca" ]; then   # yavaşlık modelin hangi parçasında? (sudo bash ses_olc.sh parca)
+  SES=${2:-sicak-hizli}
+  g=$(printf '{"metin":"%s","ses":"%s","profil":true}' "$METIN" "$SES")
+  curl -s -m 120 -o /dev/null -H 'Content-Type: application/json' -d "$g" "$ADRES/ses"   # ısınma
+  curl -s -m 120 -o /dev/null -H 'Content-Type: application/json' -d "$g" "$ADRES/ses"
+  sleep 1; curl -s "$ADRES/son" | python3 -c '
+import sys, json
+d = json.load(sys.stdin)
+print("ses %.1f sn, üretim %.1f sn, hız %s" % (d.get("ses_suresi_sn") or 0, (d.get("toplam_ms") or 0) / 1000, d.get("rtf")))
+for ad, v in (d.get("olcum") or {}).items():
+    print("  %-18s %6.2f sn  %s" % (ad, v["sn"], ("%d çağrı, çağrı başına %s ms" % (v["cagri"], v["ms_cagri"])) if v.get("cagri") else ""))
+if not d.get("olcum"): print("  ölçüm gelmedi:", d)'
+  exit 0
+fi
 echo "Ses: $SES   (kayıtlar: $CIKTI)"
 olc 6 2.0 >/dev/null    # ısınma: ilk üretim her zaman yavaştır, sayılmaz
 for a in 6 4 3 2; do olc "$a" 2.0; done

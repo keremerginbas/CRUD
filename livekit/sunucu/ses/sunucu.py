@@ -408,6 +408,63 @@ class VoxUretici:
                 modul.reset_parameters()
             gunluk.warning("Ağırlık dosyasında olmayan katman başlangıç değeriyle bırakıldı: %s", modul_adi)
 
+    @contextmanager
+    def olcum(self, sonuc: dict):
+        """Tek üretim boyunca modelin her parçasında geçen süreyi ölçer (deneme içindir; üretimi biraz yavaşlatır).
+        sonuc: {parça: [toplam_saniye, çağrı_sayısı]}"""
+        torch, m = self.torch, self.model.tts_model
+        es = torch.cuda.synchronize if self.cihaz == "cuda" else (lambda: None)
+
+        def sar(ad, islev):
+            def sarili(*a, **k):
+                es()
+                t = time.perf_counter()
+                try:
+                    return islev(*a, **k)
+                finally:
+                    es()
+                    o = sonuc.setdefault(ad, [0.0, 0])
+                    o[0] += time.perf_counter() - t
+                    o[1] += 1
+            return sarili
+
+        geri = []
+        try:
+            for ad, nesne in (("dil_modeli", m.base_lm), ("ek_dil_modeli", m.residual_lm)):
+                kendi = "forward_step" in vars(nesne)
+                asil = nesne.forward_step
+                object.__setattr__(nesne, "forward_step", sar(ad, asil))
+                geri.append((nesne, "forward_step", asil if kendi else None))
+            for ad, modul in (("ses_uretici_dit", m.feat_decoder), ("ozellik_kodlayici", m.feat_encoder)):
+                bas = {}
+                k1 = modul.register_forward_pre_hook(lambda _m, _g, bas=bas: (es(), bas.__setitem__("t", time.perf_counter()))[0])
+
+                def bitti(_m, _g, _c, ad=ad, bas=bas):
+                    es()
+                    o = sonuc.setdefault(ad, [0.0, 0])
+                    o[0] += time.perf_counter() - bas["t"]
+                    o[1] += 1
+                geri.append((k1, None, None))
+                geri.append((modul.register_forward_hook(bitti), None, None))
+            sinif = type(m.audio_vae.streaming_decode())
+            asil_coz = sinif.decode_chunk
+            sinif.decode_chunk = sar("ses_cozucu_vae", asil_coz)
+            geri.append((sinif, "decode_chunk", asil_coz))
+            yield
+        finally:
+            for nesne, ad, asil in geri:
+                try:
+                    if ad is None:
+                        nesne.remove()
+                    elif isinstance(nesne, type):
+                        setattr(nesne, ad, asil)
+                    elif asil is None:
+                        object.__delattr__(nesne, ad)
+                    else:
+                        object.__setattr__(nesne, ad, asil)
+                except Exception:
+                    gunluk.exception("ölçüm kancası geri alınamadı")
+
     def uret(self, metin: str, ses: str, adim: int | None = None, cfg: float | None = None):
         ek = {}
         ses, hizli = ses_coz(ses)
@@ -525,18 +582,22 @@ async def son():
 
 
 def _uretim(no: int, metin: str, ses: str, kuyruk: asyncio.Queue, dongu, iptal: threading.Event, bekleme: float,
-            adim: int | None = None, cfg: float | None = None):
+            adim: int | None = None, cfg: float | None = None, profil: bool = False):
     """Ayrı iş parçacığında çalışır (model çağrısı bekletir). Parçaları kuyruğa koyar: ("ses", bayt, ilk_ms) |
     ("hata", metin) | ("bitti",). Ölçümler üretim başından itibarendir; sırada bekleme ayrıca yazılır."""
     global SON
     koy = lambda *o: dongu.call_soon_threadsafe(kuyruk.put_nowait, o)   # noqa: E731
     bas, ilk, ornek, sorun, kesildi, ind = time.perf_counter(), None, 0, None, False, None
+    olcum, olcer = {}, None
     torch = sys.modules.get("torch") if getattr(URETICI, "cihaz", "") == "cuda" else None
     try:
         if torch:
             torch.cuda.reset_peak_memory_stats()
         ind = Indirgeyici(URETICI.hiz, HEDEF_HIZ)
         uretec = URETICI.uret(metin, ses, adim, cfg)
+        if profil and hasattr(URETICI, "olcum"):
+            olcer = URETICI.olcum(olcum)
+            olcer.__enter__()
         try:
             for parca in uretec:
                 if iptal.is_set():
@@ -557,6 +618,8 @@ def _uretim(no: int, metin: str, ses: str, kuyruk: asyncio.Queue, dongu, iptal: 
                     break
         finally:
             uretec.close()
+            if olcer:
+                olcer.__exit__(None, None, None)
         if ilk is None and not kesildi:
             sorun = "Model ses üretmedi"
     except BaseException as h:
@@ -572,6 +635,10 @@ def _uretim(no: int, metin: str, ses: str, kuyruk: asyncio.Queue, dongu, iptal: 
                "tamamlandi": sorun is None and not kesildi, "zaman": int(time.time())}
         if sorun:
             SON["hata"] = sorun
+        if profil:
+            SON["olcum"] = {ad: {"sn": round(v[0], 2), "cagri": v[1], "ms_cagri": round(v[0] / v[1] * 1000, 1) if v[1] else None}
+                            for ad, v in sorted(olcum.items(), key=lambda x: -x[1][0])}
+            SON["olcum"]["diger"] = {"sn": round(toplam - sum(v[0] for v in olcum.values()), 2)}
         if torch:
             try:
                 SON["vram_zirve_mb"] = round(torch.cuda.max_memory_allocated() / 2**20)
@@ -625,7 +692,7 @@ async def ses(request: Request):
     no, kuyruk, iptal = _sayac, asyncio.Queue(), threading.Event()
     try:
         threading.Thread(target=_uretim, name=f"uretim-{no}", daemon=True,
-                         args=(no, metin, secim, kuyruk, asyncio.get_running_loop(), iptal, time.perf_counter() - t0, adim, cfg)).start()
+                         args=(no, metin, secim, kuyruk, asyncio.get_running_loop(), iptal, time.perf_counter() - t0, adim, cfg, bool(g.get("profil")))).start()
     except BaseException:
         kilit.release()
         raise
