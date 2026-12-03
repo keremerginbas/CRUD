@@ -208,6 +208,39 @@ CREATE TABLE IF NOT EXISTS listing_photos (
 );
 CREATE INDEX IF NOT EXISTS listing_photos_listing ON listing_photos(listing_id, position);
 
+-- İlan paylaşım bağlantıları: alıcıya gönderilen, girişsiz açılan ilan sayfası (/p/<token>)
+CREATE TABLE IF NOT EXISTS listing_shares (
+  id INTEGER PRIMARY KEY,
+  token TEXT NOT NULL UNIQUE,         -- tahmin edilemez rastgele değer
+  listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,   -- paylaşan danışman (sayfada onun kartı görünür)
+  buyer_id INTEGER REFERENCES buyers(id) ON DELETE SET NULL,
+  note TEXT,                          -- danışmanın kendine notu (kime gönderdi); sayfada GÖRÜNMEZ
+  views INTEGER NOT NULL DEFAULT 0,
+  last_view_at TEXT,
+  revoked_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS listing_shares_listing ON listing_shares(listing_id);
+CREATE INDEX IF NOT EXISTS listing_shares_user ON listing_shares(user_id, created_at);
+
+-- Fiyat belirleme raporları: hesap anındaki emsaller saklanır; müşteriye bağlantıyla verilir (/r/<token>)
+CREATE TABLE IF NOT EXISTS valuation_reports (
+  id INTEGER PRIMARY KEY,
+  token TEXT NOT NULL UNIQUE,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  title TEXT NOT NULL,                -- ör. "Çayyolu 3+1 daire"
+  client_name TEXT,                   -- raporun hazırlandığı kişi (isteğe bağlı)
+  params TEXT NOT NULL,               -- JSON: kategori, işlem, ilçe, mahalle, m², oda
+  result TEXT NOT NULL,               -- JSON: aralık ve emsallerin o anki hali
+  note TEXT,                          -- danışman görüşü (raporda görünür)
+  views INTEGER NOT NULL DEFAULT 0,
+  last_view_at TEXT,
+  revoked_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS valuation_reports_user ON valuation_reports(user_id, created_at);
+
 -- Günüm: danışmanın o gün işaretlediği işler (item_key: 'call:12', 'appt:5', 'buyer:3' ...)
 CREATE TABLE IF NOT EXISTS today_done (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -248,6 +281,14 @@ const ADDED_COLUMNS = [
   // Portföy alanları
   // Pazar ilanının küçük kapak görseli diskte mi (media/market/<id>.jpg); yalnızca ofis içi kullanım
   ['market_listings', 'thumb_at', 'TEXT'],
+  // Dijital kartvizit (/k/<slug>): danışman açarsa girişsiz görünür; kişisel cep numarası ASLA gösterilmez
+  ['users', 'card_enabled', 'INTEGER NOT NULL DEFAULT 0'],
+  ['users', 'card_slug', 'TEXT'],                              // adres parçası: "kaan-ince"
+  ['users', 'card_title', 'TEXT'],                             // unvan satırı
+  ['users', 'card_bio', 'TEXT'],
+  ['users', 'card_whatsapp', 'TEXT'],                          // isteğe bağlı WhatsApp numarası (danışman kendi girer)
+  ['users', 'card_photo', 'TEXT'],                             // media/cards/<file>
+  ['listings', 'description', 'TEXT'],                         // paylaşım sayfasında görünen açıklama
   ['listings', 'deal', "TEXT NOT NULL DEFAULT 'satilik'"],   // satilik | kiralik
   ['listings', 'rooms', 'TEXT'],                              // "3+1"
   ['listings', 'area', 'INTEGER'],                            // m²
@@ -264,4 +305,6 @@ function migrate(db) {
     const exists = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
     if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
   }
+  // Kart adresi tekil olsun (sütun eklendikten sonra)
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_card_slug ON users(card_slug) WHERE card_slug IS NOT NULL');
 }

@@ -54,6 +54,10 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
   }, express.json({ limit: '5mb' }));
   // İlan fotoğrafı yükleme: tarayıcı fotoğrafı küçültüp base64 gönderir
   app.use('/api/listings/:id/photos', requireAuth(config.jwtSecret), express.json({ limit: '4mb' }));
+  // Excel'den ilan aktarma: tarayıcı dosyayı okuyup satırları 200'lük paketlerle gönderir
+  app.use('/api/listings/import', requireAuth(config.jwtSecret), express.json({ limit: '2mb' }));
+  // Kartvizit fotoğrafı
+  app.use('/api/me/card/photo', requireAuth(config.jwtSecret), express.json({ limit: '2mb' }));
   app.use(express.json({ verify: keepRaw }));
   app.use(express.urlencoded({ extended: false, verify: keepRaw }));
 
@@ -608,7 +612,7 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
   const listingById = db.prepare(`${LISTING_VIEW} WHERE l.id = ?`);
   const logListingPrice = db.prepare('INSERT INTO listing_prices (listing_id, price, user_id) VALUES (?, ?, ?)');
   const listingBody = (body, current = {}) => {
-    const v = { ...current, ...Object.fromEntries(['ref', 'title', 'category', 'district', 'price', 'url', 'user_id', 'active', 'deal', 'rooms', 'area', 'neighborhood', 'published_at'].filter((k) => k in (body ?? {})).map((k) => [k, body[k]])) };
+    const v = { ...current, ...Object.fromEntries(['ref', 'title', 'category', 'district', 'price', 'url', 'user_id', 'active', 'deal', 'rooms', 'area', 'neighborhood', 'published_at', 'description'].filter((k) => k in (body ?? {})).map((k) => [k, body[k]])) };
     v.ref = String(v.ref ?? '').trim().slice(0, 40); v.title = String(v.title ?? '').trim().slice(0, 300);
     if (!v.ref || !v.title) return { error: 'İlan no ve başlık zorunlu' };
     if (!SPECIALTIES.includes(v.category)) return { error: 'Kategori konut, ticari ya da arazi olmalı' };
@@ -624,6 +628,7 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     v.area = v.area === '' || v.area == null ? null : Math.round(Number(v.area));
     if (v.area !== null && !(v.area > 0)) return { error: 'Geçersiz m²' };
     v.neighborhood = v.neighborhood ? String(v.neighborhood).trim().slice(0, 80) : null;
+    v.description = v.description ? String(v.description).trim().slice(0, 4000) : null;
     // Yayın tarihi: gerçek bir tarih olmalı; "YYYY-MM-DD HH:MM:SS" (UTC) olarak saklanır
     if (v.published_at) {
       const raw = String(v.published_at).trim();
@@ -649,8 +654,8 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     if (!q.userById.get(userId)) return res.status(400).json({ error: 'Danışman bulunamadı' });
     const { value: v, error } = listingBody({ ...req.body, user_id: userId });
     if (error) return res.status(400).json({ error });
-    const { lastInsertRowid } = db.prepare(`INSERT INTO listings (ref, title, category, district, price, url, user_id, active, deal, rooms, area, neighborhood, published_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(v.ref, v.title, v.category, v.district, v.price, v.url, userId, v.active, v.deal, v.rooms, v.area, v.neighborhood, v.published_at);
+    const { lastInsertRowid } = db.prepare(`INSERT INTO listings (ref, title, category, district, price, url, user_id, active, deal, rooms, area, neighborhood, published_at, description)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(v.ref, v.title, v.category, v.district, v.price, v.url, userId, v.active, v.deal, v.rooms, v.area, v.neighborhood, v.published_at, v.description);
     if (v.price !== null) logListingPrice.run(lastInsertRowid, v.price, req.user.sub);
     res.status(201).json(listingById.get(lastInsertRowid));
   });
@@ -667,8 +672,8 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     if (error) return res.status(400).json({ error });
     if (v.user_id && !q.userById.get(v.user_id)) return res.status(400).json({ error: 'Danışman bulunamadı' });
     db.prepare(`UPDATE listings SET ref = ?, title = ?, category = ?, district = ?, price = ?, url = ?, user_id = ?, active = ?,
-      deal = ?, rooms = ?, area = ?, neighborhood = ?, published_at = ? WHERE id = ?`)
-      .run(v.ref, v.title, v.category, v.district, v.price, v.url, v.user_id ?? null, v.active, v.deal, v.rooms, v.area, v.neighborhood, v.published_at, current.id);
+      deal = ?, rooms = ?, area = ?, neighborhood = ?, published_at = ?, description = ? WHERE id = ?`)
+      .run(v.ref, v.title, v.category, v.district, v.price, v.url, v.user_id ?? null, v.active, v.deal, v.rooms, v.area, v.neighborhood, v.published_at, v.description, current.id);
     // Yayından alma/yeniden yayına alma buradan da yapılabilir: kapanış bilgisi tutarlı kalsın
     if (current.active && !v.active) db.prepare("UPDATE listings SET closed_at = COALESCE(closed_at, datetime('now')) WHERE id = ?").run(current.id);
     if (!current.active && v.active) db.prepare('UPDATE listings SET closed_at = NULL, close_reason = NULL WHERE id = ?').run(current.id);
@@ -942,7 +947,7 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
   // ---- Ek modüller: Günüm, Portföy, Alıcılar, Pazar (server/src/modules/) ----
   registerModules(app, {
     db, q, config, auth, manager, admin, MANAGER_ROLES, SPECIALTIES, CALL_VIEW, CALL_OUTCOMES,
-    me, normalizePhone, toLocalFormat, getSettings, listingById, LISTING_VIEW,
+    me, normalizePhone, toLocalFormat, getSettings, listingById, LISTING_VIEW, listingBody, logListingPrice, publicUser,
   });
 
   // Web arayüzü (public/): tek sayfalık uygulama

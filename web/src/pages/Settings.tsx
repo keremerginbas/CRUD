@@ -1,3 +1,4 @@
+import { CardSettings } from '../components/share/CardSettings';
 import { Badge, Button, Checkbox, Collapse, Group, Paper, PasswordInput, SimpleGrid, Stack, Switch, Text, TextInput, Title } from '@mantine/core';
 import { TimeInput } from '@mantine/dates';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
@@ -121,6 +122,8 @@ export function Settings() {
           </Group>
         </Stack>
       </form>
+
+      <CardSettings />
 
       <Section title="Şifre">
         <form onSubmit={changePassword}>

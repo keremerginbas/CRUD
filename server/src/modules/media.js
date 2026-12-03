@@ -5,7 +5,7 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
-const KINDS = ['listings', 'market'];
+const KINDS = ['listings', 'market', 'cards'];
 const FILE_RE = /^[a-z0-9]{1,40}(\.t)?\.jpg$/;
 const TTL_SEC = 12 * 3600;
 

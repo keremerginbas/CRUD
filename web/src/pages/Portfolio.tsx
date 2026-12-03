@@ -1,3 +1,5 @@
+import { ImportExport } from '../components/portfolio/ImportExport';
+import { ShareButton } from '../components/share/ShareButton';
 import { ActionIcon, Badge, Button, Group, Modal, Paper, Progress, RingProgress, SegmentedControl, Select, SimpleGrid, Skeleton, Stack, Text, TextInput, Tooltip } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { IconBuildingStore, IconExternalLink, IconHistory, IconPencil, IconPhone, IconPlayerPlay, IconSearch, IconSquareX } from '@tabler/icons-react';
@@ -55,6 +57,7 @@ export function Portfolio() {
 
   return (
     <Stack gap="lg">
+      <ImportExport onDone={reload} />
       <SimpleGrid cols={{ base: 2, xs: 3, md: 5 }}>
         {([
           ['Yayındaki ilan', s ? s.active : '–', s?.closed ? `${s.closed} kapanan` : null, undefined],
@@ -186,6 +189,7 @@ export function Portfolio() {
               <Text size="xs" c="dimmed" truncate style={{ minWidth: 0, flex: '1 1 90px' }}>{l.user_name ?? 'Danışmanı yok'}</Text>
               <Group gap={2}>
                 {l.url && <Tooltip label="İlanı aç"><ActionIcon component="a" href={l.url} target="_blank" rel="noreferrer" variant="subtle" color="gray" aria-label={`${l.ref} ilanını aç`}><IconExternalLink size={18} /></ActionIcon></Tooltip>}
+                <ShareButton listingId={l.id} title={l.title} />
                 <Button size="compact-sm" variant="subtle" color="gray" leftSection={<IconHistory size={15} />} onClick={() => setHistory(l)}>Geçmiş</Button>
                 {canEdit(l) && <Button size="compact-sm" variant="subtle" color="gray" leftSection={<IconPencil size={15} />} onClick={() => setDraft(l)}>Düzenle</Button>}
                 {canEdit(l) && (l.active
