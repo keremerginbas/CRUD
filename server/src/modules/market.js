@@ -31,7 +31,7 @@ const lowerTr = (s) => String(s ?? '').trim().toLocaleLowerCase('tr-TR');
 const round1 = (n) => Math.round(n * 10) / 10;
 const clean = (v, max) => (typeof v === 'string' || typeof v === 'number'
   ? String(v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '');
-const scrub = (s) => s.replace(EMAIL_RE, ' ').replace(PHONE_RE, ' ').replace(/\s+/g, ' ').trim();
+export const scrub = (s) => s.replace(EMAIL_RE, ' ').replace(PHONE_RE, ' ').replace(/\s+/g, ' ').trim();
 // Yer adı: içinde telefon ya da e-posta varsa hiç saklanmaz
 const placeOf = (v) => { const s = clean(v, 80); return s && scrub(s) === s ? s : null; };
 const posInt = (v, max) => {
@@ -378,17 +378,22 @@ export function register(app, ctx) {
     });
   });
 
-  // Fiyat belirleme: benzer pazar ilanlarından tahmini aralık (resmi değerleme değildir)
-  app.get('/api/market/valuation', auth, (req, res) => {
-    const { category = '', deal = 'satilik', district = '', neighborhood = '', rooms = '' } = req.query;
-    if ([category, deal, district, neighborhood, rooms].some((v) => typeof v !== 'string')) return res.status(400).json({ error: 'Geçersiz süzgeç' });
-    if (!CATEGORIES.includes(category)) return res.status(400).json({ error: 'Kategori seçin' });
-    if (!DEALS.includes(deal)) return res.status(400).json({ error: 'Geçersiz ilan türü' });
-    if (!district.trim() || district.length > 80 || neighborhood.length > 80 || rooms.length > 12) return res.status(400).json({ error: 'İlçe yazın' });
+  // Fiyat belirleme: benzer pazar ilanlarından tahmini aralık (resmi değerleme değildir).
+  // Hem panel ucu hem fiyat belirleme raporu (reports.js, ctx.valuate) aynı hesabı kullanır.
+  // Dönen: { error } (geçersiz girdi) ya da { result, input, rows }:
+  //   result → GET /api/market/valuation cevabının kendisi
+  //   input  → temizlenmiş girdi (ilçe/mahalle adı kayıtlardaki yazımıyla)
+  //   rows   → hesaba giren bütün ilanlar, en benzer olan önce (rapor için; satıcı bilgisi zaten hiç saklanmaz)
+  function valuate(params = {}) {
+    const { category = '', deal = 'satilik', district = '', neighborhood = '', rooms = '' } = params;
+    if ([category, deal, district, neighborhood, rooms].some((v) => typeof v !== 'string')) return { error: 'Geçersiz süzgeç' };
+    if (!CATEGORIES.includes(category)) return { error: 'Kategori seçin' };
+    if (!DEALS.includes(deal)) return { error: 'Geçersiz ilan türü' };
+    if (!district.trim() || district.length > 80 || neighborhood.length > 80 || rooms.length > 12) return { error: 'İlçe yazın' };
     let area = null;
-    if (req.query.area !== undefined && req.query.area !== '') {
-      area = posInt(String(req.query.area), MAX_AREA);
-      if (!area) return res.status(400).json({ error: 'Geçersiz m²' });
+    if (params.area !== undefined && params.area !== '') {
+      area = posInt(String(params.area), MAX_AREA);
+      if (!area) return { error: 'Geçersiz m²' };
     }
     const now = Date.now();
     const d = lowerTr(district);
@@ -401,6 +406,10 @@ export function register(app, ctx) {
     const nb = lowerTr(neighborhood);
     const near = nb ? pool.filter((l) => lowerTr(l.neighborhood) === nb) : [];
     const level = near.length >= 5 ? 'mahalle' : 'ilce';
+    const input = {
+      category, deal, district: pool[0]?.district ?? district.trim(), neighborhood: near[0]?.neighborhood ?? neighborhood.trim(),
+      rooms: category === 'konut' ? roomsOf(rooms) ?? rooms.trim() : '', area,
+    };
     if (level === 'mahalle') pool = near;
     const before = pool.length;
     if (pool.length >= 4) {
@@ -409,19 +418,38 @@ export function register(app, ctx) {
       const iqr = q3 - q1;
       pool = pool.filter((l) => l.m2 >= q1 - 1.5 * iqr && l.m2 <= q3 + 1.5 * iqr);
     }
-    if (pool.length < 5) return res.json({ enough: false, count: pool.length, level });
+    const row = (l) => ({
+      id: l.id, title: l.title, price: l.price, area: l.area, per_m2: Math.round(l.m2), status: l.status, age_days: ageDays(l, now),
+      rooms: l.rooms, neighborhood: l.neighborhood,
+    });
+    if (pool.length < 5) {
+      const far = (l) => (area ? Math.abs(l.area - area) / area : 0);
+      return { input, result: { enough: false, count: pool.length, level }, rows: pool.sort((a, b) => far(a) - far(b) || a.id - b.id).map(row) };
+    }
     const s = pool.map((l) => l.m2).sort((a, b) => a - b);
     const per = { low: Math.round(quantile(s, 0.25)), mid: Math.round(median(s)), high: Math.round(quantile(s, 0.75)) };
     const k = (v) => Math.round((v * area) / 1000) * 1000;
     const dist = (l) => (area ? Math.abs(l.area - area) / area : Math.abs(l.m2 - per.mid) / per.mid);
-    res.json({
-      enough: true, count: pool.length, outliers: before - pool.length, level, per_m2: per,
-      price: area ? { low: k(per.low), mid: k(per.mid), high: k(per.high) } : null,
-      comps: pool.sort((a, b) => dist(a) - dist(b)).slice(0, 20).map((l) => ({
-        id: l.id, title: l.title, price: l.price, area: l.area, per_m2: Math.round(l.m2), status: l.status, age_days: ageDays(l, now), url: l.url,
-        thumb_url: thumbUrl(l),
-      })),
-    });
+    pool.sort((a, b) => dist(a) - dist(b));
+    return {
+      input,
+      result: {
+        enough: true, count: pool.length, outliers: before - pool.length, level, per_m2: per,
+        price: area ? { low: k(per.low), mid: k(per.mid), high: k(per.high) } : null,
+        comps: pool.slice(0, 20).map((l) => ({
+          id: l.id, title: l.title, price: l.price, area: l.area, per_m2: Math.round(l.m2), status: l.status, age_days: ageDays(l, now), url: l.url,
+          thumb_url: thumbUrl(l),
+        })),
+      },
+      rows: pool.map(row),
+    };
+  }
+  ctx.valuate = valuate;
+
+  app.get('/api/market/valuation', auth, (req, res) => {
+    const v = valuate(req.query);
+    if (v.error) return res.status(400).json({ error: v.error });
+    res.json(v.result);
   });
 
   const byId = db.prepare('SELECT * FROM market_listings WHERE id = ?');

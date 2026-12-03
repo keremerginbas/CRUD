@@ -158,6 +158,9 @@ test('santral aranan numara yerine dahiliyi gönderirse de danışman bulunur', 
 
 test('asistan tanımlıyken kayıtsız müşteri asistana, kayıtlı müşteri danışmana gider', async () => {
   config.pbx.assistantDestination = '+905312814423';
+  // Test günün her saatinde aynı sonucu versin: ofis bu test boyunca hep açık sayılır
+  const office = { office_start: '00:00', office_end: '23:59', office_days: '0,1,2,3,4,5,6' };
+  for (const [k, v] of Object.entries(office)) db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(k, v);
   try {
     const unknown = { callId: 'in-asst', from: '05440000000', to: '908504660149' };
     assert.equal((await call('POST', '/webhooks/pbx/route', unknown, signed(unknown))).body.destination, '+905312814423');
@@ -165,6 +168,7 @@ test('asistan tanımlıyken kayıtsız müşteri asistana, kayıtlı müşteri d
     assert.equal((await call('POST', '/webhooks/pbx/route', known, signed(known))).body.destination, '+905050000000');
   } finally {
     config.pbx.assistantDestination = '';
+    db.exec("DELETE FROM settings WHERE key IN ('office_start', 'office_end', 'office_days')");
   }
 });
 

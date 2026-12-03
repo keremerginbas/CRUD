@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { api } from '../../api';
 import { toastError } from '../maskedCall';
 import { Thumb } from './Thumb';
+import { ValuationReports } from './ValuationReports';
 import { CATEGORY_LABELS, DEAL_LABELS, money, options, type MarketRow, type Valuation } from './shared';
 
 // Fiyat belirleme: benzer pazar ilanlarından tahmini fiyat aralığı
@@ -76,6 +77,8 @@ export function ValuationModal({ opened, onClose, districts }: { opened: boolean
             </Stack>
           </Stack>
         )}
+        {/* Rapor: hesap yapıldıysa ve en az bir benzer ilan varsa oluşturulabilir; eski raporlar her zaman listelenir */}
+        {opened && <ValuationReports params={result && (result.enough || result.count > 0) ? f : null} enough={!!result?.enough} />}
         <Alert color="xre" variant="light" radius="lg" icon={<IconInfoCircle size={18} />}>
           <Text size="sm" fw={600}>Bu bir resmi değerleme değildir; pazar ilanlarına dayalı tahmini aralıktır.</Text>
         </Alert>

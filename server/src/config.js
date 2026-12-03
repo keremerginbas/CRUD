@@ -8,6 +8,10 @@ export const config = {
   mediaDir: env.MEDIA_DIR ?? '',
   // Pazar verisi aktarım anahtarı (İlan5 eklentisi → POST /api/ingest/listings, Bearer). Boşsa aktarım kapalıdır
   ingestToken: env.INGEST_TOKEN ?? '',
+  // Paylaşım bağlantıları ve kare kodlarda kullanılan dış adres (ör. https://santral.ornek.com.tr)
+  publicUrl: env.PUBLIC_URL ?? '',
+  // Önümüzdeki ters vekil sunucunun adresi (virgülle; boşsa yerel ağ adresleri güvenilir sayılır)
+  trustedProxies: env.TRUSTED_PROXIES ?? '',
   timezone: env.TZ_NAME ?? 'Europe/Istanbul',
   // Tarayıcı telefonu (WebRTC): panel santrale bu WebSocket adresinden bağlanır (Hestia /ws → Asterisk :8088/ws)
   sip: {
