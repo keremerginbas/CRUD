@@ -6,7 +6,11 @@ export type PortfolioRow = Listing & {
   age_days: number; first_price: number | null; price_changes: number; last_price_change_at: string | null;
   price_delta_pct: number | null; per_m2: number | null; calls_30d: number;
   market_avg_m2: number | null; market_pos_pct: number | null; health: number | null; flags: string[];
+  cover_url?: string | null; photo_count?: number; // kapak fotoğrafının küçük kopyası ve fotoğraf sayısı
 };
+// İlan fotoğrafı: adresler süreli ve imzalıdır, sunucudan geldiği gibi kullanılır (position 0 = kapak)
+export type ListingPhoto = { id: number; url: string; thumb_url: string; position: number };
+export const PHOTO_LIMIT = 12;
 export type PortfolioSummary = {
   active: number; closed: number; avg_age: number | null; avg_health: number | null; flagged: number; total_value: number;
   aging: { label: string; count: number }[];
@@ -16,6 +20,7 @@ export type ListingHistoryData = {
   listing: PortfolioRow;
   prices: { price: number; changed_at: string; user_name: string | null }[];
   calls: (Call & { user_id: number | null })[]; // user_id: görüşmeyi yapan danışman
+  photos?: ListingPhoto[];
 };
 
 export const DEAL_LABELS = { satilik: 'Satılık', kiralik: 'Kiralık' } as const;

@@ -11,6 +11,7 @@ import {
   CATEGORY_COLORS, CATEGORY_LABELS, DEAL_LABELS, SELLER_LABELS, ageText, money, placeText, positionText, sizeText, sourceLabel,
   type Follow, type MarketDetail,
 } from './shared';
+import { Thumb } from './Thumb';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 // Sunucudaki UTC saat → tarih seçicinin beklediği yerel "YYYY-MM-DD HH:mm:ss"
@@ -72,6 +73,12 @@ export function MarketDrawer({ id, canDelete, onClose, onOpen, onChanged }: {
       {!l && detail.error && <Text c="red.4">{detail.error}</Text>}
       {l && (
         <Stack gap="md">
+          {l.thumb_url && (
+            <div>
+              <Thumb url={l.thumb_url} size="large" />
+              <Text size="xs" c="dimmed" mt={6}>Görsel yalnızca ofis içi kullanım içindir.</Text>
+            </div>
+          )}
           <div>
             <Text fw={700} fz="lg" style={{ overflowWrap: 'anywhere' }}>{l.title}</Text>
             <Group gap={6} mt={6}>
@@ -140,6 +147,7 @@ export function MarketDrawer({ id, canDelete, onClose, onOpen, onChanged }: {
             <Stack gap="xs">
               {l.similar.map((s) => (
                 <UnstyledButton key={s.id} className="row-card" onClick={() => onOpen(s.id)}>
+                  {l.similar.some((x) => x.thumb_url) && <Thumb url={s.thumb_url} size="tiny" />}
                   <div className="row-main">
                     <Text fw={600} size="sm" truncate>{s.title}</Text>
                     <Text size="xs" c="dimmed" truncate>{[sizeText(s), money(s.price, s.currency), s.per_m2 ? `${money(s.per_m2, s.currency)}/m²` : null].filter(Boolean).join(' · ')}</Text>

@@ -11,6 +11,7 @@ import {
   CATEGORY_COLORS, CATEGORY_LABELS, DEAL_LABELS, SELLER_LABELS, ageText, money, options, placeText, positionText, sizeText, sourceLabel,
   type MarketRow, type MarketSummary,
 } from '../components/market/shared';
+import { Thumb } from '../components/market/Thumb';
 import { ValuationModal } from '../components/market/Valuation';
 import { Empty } from '../components/Row';
 import { formatDate } from '../format';
@@ -184,6 +185,7 @@ function MarketCard({ l, onOpen, onFavorite }: { l: MarketRow; onOpen: () => voi
   return (
     <div className="row-card" role="button" tabIndex={0} onClick={onOpen} onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(); }}
       style={{ alignItems: 'flex-start', cursor: 'pointer', opacity: l.status === 'pasif' ? 0.6 : 1 }}>
+      <Thumb url={l.thumb_url} />
       <div className="row-main">
         <Text fw={600} lineClamp={2} style={{ overflowWrap: 'anywhere' }}>{l.title}</Text>
         <Text size="sm" c="dimmed" lineClamp={1}>{[placeText(l), sizeText(l)].filter(Boolean).join(' · ') || 'Yer bilgisi yok'}</Text>

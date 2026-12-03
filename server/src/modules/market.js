@@ -1,6 +1,7 @@
 // Pazar: dışarıdaki ilanların piyasa bilgisi. Veri ofisin İlan5 tarayıcı eklentisinden gelir (burada site tarama kodu yoktur).
 // KVKK: satıcı adı/telefonu hiçbir zaman saklanmaz; gelen kayıttaki bu alanlar yok sayılır.
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { jpegFromBase64 } from './media.js';
 
 const DAY = 86400e3;
 const DEALS = ['satilik', 'kiralik'];
@@ -14,6 +15,10 @@ const SOURCE_RE = /^[a-z0-9_-]{1,30}$/;
 const MAX_RECORDS = 500;
 const MAX_PRICE = 1e12;
 const MAX_AREA = 1e8;
+// Kapak görseli: ilan başına tek küçük kopya (yalnızca ofis içi). Eklenti küçültüp JPEG olarak gönderir
+const MAX_THUMB_BYTES = 150 * 1024;
+const MAX_THUMB_ITEMS = 20;
+const MAX_THUMB_REFS = 500;
 // Metne yazılmış telefon (cep ya da sabit; +90 / 0 önekli ya da öneksiz, 444'lü hatlar) ve e-posta adresi — KVKK gereği silinir
 const PHONE_RE = /(?<!\d)(?:(?:\+?90|0)?[\s(.-]*\d{3}[\s).-]*\d{3}[\s.-]*\d{2}[\s.-]*\d{2}|444[\s.-]*\d[\s.-]*\d{3})(?!\d)/g;
 const EMAIL_RE = /[^\s@]+@[^\s@]+/g;
@@ -79,15 +84,23 @@ function safeDetails(raw) {
   return n ? JSON.stringify(out) : null;
 }
 
-// Eklentiden gelen kaydı tablo alanlarına çevirir; alınmayacaksa null
-function fromRecord(r) {
+// Kaynak + ilan no: ilan aktarımıyla aynı denetim (geçersizse null)
+function refOf(r) {
   if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
   const source = clean(r.source, 31).toLowerCase();
   const ref = clean(r.listingId, 81);
+  return SOURCE_RE.test(source) && ref && ref.length <= 80 ? { source, ref } : null;
+}
+
+// Eklentiden gelen kaydı tablo alanlarına çevirir; alınmayacaksa null
+function fromRecord(r) {
+  const key = refOf(r);
+  if (!key) return null;
+  const { source, ref } = key;
   const title = scrub(clean(r.title, 300));
   const category = CATEGORY_MAP[clean(r.category, 20).toLowerCase() || 'belirsiz'];
   const url = httpUrl(r.url);
-  if (!SOURCE_RE.test(source) || !ref || ref.length > 80 || !title || !category || url === false) return null;
+  if (!title || !category || url === false) return null;
   const raw = r.rawDetails && typeof r.rawDetails === 'object' ? r.rawDetails : {};
   const loc = r.location && typeof r.location === 'object' ? r.location : {};
   // Kalkmış sayılması için geçerli bir kalkış tarihi ya da "removed" durumu gerekir (boş metin, 0, false kalkış değildir)
@@ -105,7 +118,10 @@ function fromRecord(r) {
 }
 
 export function register(app, ctx) {
-  const { db, auth, manager, admin, config } = ctx;
+  const { db, auth, manager, admin, config, media } = ctx;
+  // Kapak görselinin dosya adı satır numarasından gelir; panele yalnızca süreli imzalı adres verilir
+  const thumbFile = (id) => `${id}.jpg`;
+  const thumbUrl = (l) => (l.thumb_at ? media.url('market', thumbFile(l.id)) : null);
 
   // ---- A) İlan5 eklentisinden veri aktarımı (kullanıcı girişi değil, aktarım anahtarı ile) ----
   const digest = (s) => createHash('sha256').update(String(s)).digest();
@@ -178,6 +194,44 @@ export function register(app, ctx) {
   // Panelden İlan5 yedeği yükleme: tarayıcı dosyadan yalnızca piyasa alanlarını ayıklayıp 100'lük paketlerle gönderir
   app.post('/api/market/import', auth, manager, ingestHandler(100));
 
+  // Kapak görselleri: eklenti önce hangi ilanların görseli eksik diye sorar, sonra yalnızca onları gönderir
+  app.post('/api/ingest/thumbs/missing', ingestAuth, (req, res) => {
+    const refs = req.body?.refs;
+    if (!Array.isArray(refs)) return res.status(400).json({ error: 'İlan listesi (refs) gerekli' });
+    if (refs.length > MAX_THUMB_REFS) return res.status(413).json({ error: `Bir seferde en çok ${MAX_THUMB_REFS} ilan sorulabilir` });
+    const seen = new Set();
+    const missing = [];
+    for (const r of refs) {
+      const k = refOf(r);
+      if (!k || seen.has(`${k.source}|${k.ref}`)) continue;
+      seen.add(`${k.source}|${k.ref}`);
+      const row = byRef.get(k.source, k.ref);
+      if (row && row.status === 'aktif' && !row.thumb_at) missing.push({ source: k.source, listingId: k.ref });
+    }
+    res.json({ missing });
+  });
+
+  const setThumb = db.prepare('UPDATE market_listings SET thumb_at = ? WHERE id = ?');
+  app.post('/api/ingest/thumbs', ingestAuth, (req, res) => {
+    const items = req.body?.items;
+    if (!Array.isArray(items)) return res.status(400).json({ error: 'Görsel listesi (items) gerekli' });
+    if (items.length > MAX_THUMB_ITEMS) return res.status(413).json({ error: `Bir seferde en çok ${MAX_THUMB_ITEMS} görsel gönderilebilir` });
+    let saved = 0;
+    let skipped = 0;
+    for (const it of items) {
+      const k = refOf(it);
+      const row = k && byRef.get(k.source, k.ref);
+      const buf = row ? jpegFromBase64(it.image, MAX_THUMB_BYTES) : null;
+      if (!buf) { skipped += 1; continue; }
+      try {
+        media.save('market', thumbFile(row.id), buf);
+        setThumb.run(sqlTime(Date.now()), row.id);
+        saved += 1;
+      } catch { skipped += 1; } // diske yazılamadıysa bu görsel atlanır, paket bozulmaz
+    }
+    res.json({ saved, skipped });
+  });
+
   // ---- B) Panel uçları ----
   const lastChanges = db.prepare(`SELECT market_id, price, prev, seen_at FROM (
       SELECT market_id, price, seen_at, LAG(price) OVER (PARTITION BY market_id ORDER BY seen_at, id) AS prev,
@@ -220,7 +274,7 @@ export function register(app, ctx) {
       if (pos !== null && pos <= -10) signals.push('ort-alti');
       if (follow && (follow.favorite || follow.note || follow.remind_at)) signals.push('takip');
       return {
-        ...l, details: parseDetails(l.details), age_days: age, per_m2: m2 ? Math.round(m2) : null,
+        ...l, details: parseDetails(l.details), thumb_url: thumbUrl(l), age_days: age, per_m2: m2 ? Math.round(m2) : null,
         price_delta_pct: l.first_price > 0 && l.price != null ? round1((l.price / l.first_price - 1) * 100) : null,
         last_price_change_at: ch?.seen_at ?? null, district_avg_m2: avgM2 ? Math.round(avgM2) : null, pos_pct: pos, follow, signals,
       };
@@ -310,6 +364,7 @@ export function register(app, ctx) {
       total_active: active.length,
       new_7d: all.filter((l) => within(l.first_seen_at, 7)).length,
       removed_7d: all.filter((l) => l.status === 'pasif' && within(l.removed_at, 7)).length,
+      thumbs: active.filter((l) => l.thumb_at).length,
       signals, districts,
       sources: db.prepare('SELECT DISTINCT source FROM market_listings ORDER BY source').all().map((s) => s.source),
       last_ingest_at: db.prepare('SELECT MAX(last_seen_at) AS t FROM market_listings').get().t ?? null,
@@ -358,6 +413,7 @@ export function register(app, ctx) {
       price: area ? { low: k(per.low), mid: k(per.mid), high: k(per.high) } : null,
       comps: pool.sort((a, b) => dist(a) - dist(b)).slice(0, 20).map((l) => ({
         id: l.id, title: l.title, price: l.price, area: l.area, per_m2: Math.round(l.m2), status: l.status, age_days: ageDays(l, now), url: l.url,
+        thumb_url: thumbUrl(l),
       })),
     });
   });
@@ -458,6 +514,7 @@ export function register(app, ctx) {
     if (!row) return;
     db.prepare('DELETE FROM market_listings WHERE id = ?').run(row.id);
     db.prepare("DELETE FROM buyer_matches WHERE kind = 'market' AND target_id = ?").run(row.id);
+    media.remove('market', thumbFile(row.id)); // kapak görseli de diskten silinir
     res.status(204).end();
   });
 }

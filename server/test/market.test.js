@@ -1,12 +1,17 @@
-import { test, before } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { openDb } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
 import { createMockProvider } from '../src/providers/mock.js';
 import { createApp } from '../src/app.js';
 
 const INGEST = 'aktarim-anahtari-123';
-const baseConfig = { jwtSecret: 'test', timezone: 'Europe/Istanbul', disableJobs: true, pbx: { webhookSecret: 'hook' } };
+// Görseller depoya düşmesin diye geçici klasöre yazılır
+const mediaDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xre-market-'));
+const baseConfig = { jwtSecret: 'test', timezone: 'Europe/Istanbul', disableJobs: true, pbx: { webhookSecret: 'hook' }, mediaDir };
 let base, closedBase, db, tokens = {};
 
 async function start(config, database) {
@@ -26,6 +31,7 @@ before(async () => {
   add.run('YÖNETİCİ', 'admin', 'admin@x.com', pw, '+905080000000', '1003');
   base = await start({ ...baseConfig, ingestToken: INGEST }, db);
   closedBase = await start({ ...baseConfig, ingestToken: '' }, openDb(':memory:'));
+  after(() => fs.rmSync(mediaDir, { recursive: true, force: true }));
   for (const who of ['kaan', 'broker', 'baska', 'admin']) {
     tokens[who] = (await call('POST', '/api/auth/login', { email: `${who}@x.com`, password: 'Sifre1234' })).body.token;
   }
@@ -428,7 +434,7 @@ test('fiyat belirleme: yeterli veri yoksa söyler; aykırı ilanları atar; aral
   assert.deepEqual(r.per_m2, { low: 11750, mid: 13000, high: 14250 });
   assert.deepEqual(r.price, { low: 1175000, mid: 1300000, high: 1425000 });
   assert.ok(r.comps.length === 8 && r.comps.every((c) => c.title !== 'Aykırı' && c.title !== 'Eski'));
-  assert.deepEqual(Object.keys(r.comps[0]).sort(), ['age_days', 'area', 'id', 'per_m2', 'price', 'status', 'title', 'url']);
+  assert.deepEqual(Object.keys(r.comps[0]).sort(), ['age_days', 'area', 'id', 'per_m2', 'price', 'status', 'thumb_url', 'title', 'url']);
   assert.ok(r.comps.some((c) => c.id === recent && c.status === 'pasif' && c.age_days === 80));
   assert.equal(r.comps[0].area, 100);                                        // m²'si en yakın olan önce
 
@@ -485,4 +491,148 @@ test('panelden yedek yükleme: yönetici yükler, danışman yükleyemez, satıc
   const row = db.prepare("SELECT * FROM market_listings WHERE source_ref = 'IMP-1'").get();
   assert.equal(row.category, 'arazi');
   assert.ok(!/Gizli|5321112233/.test(JSON.stringify(row)));
+});
+
+// ---- Kapak görselleri ----
+// Geçerli sayılan en küçük JPEG: FF D8 FF ile başlar, FF D9 ile biter
+const jpeg = (size = 400, fill = 7) => { const b = Buffer.alloc(size, fill); b.set([0xff, 0xd8, 0xff, 0xe0]); b.set([0xff, 0xd9], size - 2); return b; };
+const b64 = (buf) => buf.toString('base64');
+const thumbs = (items, opt = { token: INGEST }) => call('POST', '/api/ingest/thumbs', { items }, opt);
+const missing = (refs, opt = { token: INGEST }) => call('POST', '/api/ingest/thumbs/missing', { refs }, opt);
+const thumbPath = (id) => path.join(mediaDir, 'market', `${id}.jpg`);
+
+test('kapak görseli: eksikler sorulur, görsel kaydedilir, imzalı adresle açılır, imzasız açılmaz', async () => {
+  const location = { city: 'Ankara', district: 'Kalecik', neighborhood: 'Merkez' };
+  await ingest([rec({ listingId: 'TH-1', title: 'Görselli daire', location }), rec({ listingId: 'TH-2', title: 'Görselsiz daire', location }),
+    rec({ listingId: 'TH-3', title: 'Kalkmış daire', location, monitoring: { status: 'removed' } })]);
+  const [a, b, c] = ['TH-1', 'TH-2', 'TH-3'].map((r) => row(r));
+  assert.equal(c.status, 'pasif');
+  const refs = [{ source: 'sahibinden', listingId: 'TH-1' }, { source: 'SAHIBINDEN', listingId: 'TH-2' }, { source: 'sahibinden', listingId: 'TH-3' },
+    { source: 'sahibinden', listingId: 'TH-1' }, { source: 'sahibinden', listingId: 'YOK-9' }, { source: 'kötü kaynak!', listingId: '1' },
+    { source: 'sahibinden', listingId: '' }, null, 'metin'];
+  const m1 = await missing(refs);
+  assert.equal(m1.status, 200);
+  // Yayından kalkan, bilinmeyen ve geçersiz olanlar dönmez; aynı ilan iki kez dönmez
+  assert.deepEqual(m1.body, { missing: [{ source: 'sahibinden', listingId: 'TH-1' }, { source: 'sahibinden', listingId: 'TH-2' }] });
+
+  const img = jpeg(900);
+  const res = await thumbs([{ source: 'sahibinden', listingId: 'TH-1', image: `data:image/jpeg;base64,${b64(img)}` }]);
+  assert.deepEqual(res.body, { saved: 1, skipped: 0 });
+  assert.deepEqual(fs.readFileSync(thumbPath(a.id)), img);
+  assert.deepEqual(fs.readdirSync(path.join(mediaDir, 'market')), [`${a.id}.jpg`]); // dosya adı satır numarasıdır
+  assert.ok(row('TH-1').thumb_at);
+  assert.deepEqual((await missing(refs)).body, { missing: [{ source: 'sahibinden', listingId: 'TH-2' }] });
+
+  const list = (await get('/api/market?q=TH-&status=hepsi')).body.rows;
+  const withThumb = list.find((l) => l.id === a.id);
+  assert.match(withThumb.thumb_url, new RegExp(`^/media/market/${a.id}\\.jpg\\?e=\\d+&s=[\\w-]+$`));
+  assert.equal(list.find((l) => l.id === b.id).thumb_url, null);
+  assert.equal(list.find((l) => l.id === c.id).thumb_url, null);
+  assert.ok(!JSON.stringify(list).includes(mediaDir)); // diskteki yol hiç dönmez
+
+  const ok = await fetch(base + withThumb.thumb_url);
+  assert.equal(ok.status, 200);
+  assert.equal(ok.headers.get('content-type'), 'image/jpeg');
+  assert.deepEqual(Buffer.from(await ok.arrayBuffer()), img);
+  assert.equal((await fetch(`${base}/media/market/${a.id}.jpg`)).status, 403);
+  assert.equal((await fetch(base + withThumb.thumb_url.replace(/s=.{4}/, 's=AAAA'))).status, 403);
+  assert.equal((await fetch(base + withThumb.thumb_url.replace(`${a.id}.jpg`, `${b.id}.jpg`))).status, 403); // imza başka ilana taşınamaz
+
+  // Ayrıntı, benzer ilanlar ve özet
+  const detail = (await get(`/api/market/${b.id}`)).body;
+  assert.equal(detail.thumb_url, null);
+  assert.equal(detail.similar.find((x) => x.id === a.id).thumb_url, withThumb.thumb_url);
+  assert.ok(detail.similar.filter((x) => x.id !== a.id).every((x) => x.thumb_url === null));
+  assert.equal((await get(`/api/market/${a.id}`)).body.thumb_url, withThumb.thumb_url);
+  const sum = (await get('/api/market/summary')).body;
+  assert.equal(sum.thumbs, db.prepare("SELECT COUNT(*) AS n FROM market_listings WHERE status = 'aktif' AND thumb_at IS NOT NULL").get().n);
+  assert.ok(sum.thumbs >= 1);
+
+  // Yayından kalkan ilana da görsel yazılabilir ama özet sayısına girmez
+  assert.deepEqual((await thumbs([{ source: 'sahibinden', listingId: 'TH-3', image: b64(jpeg()) }])).body, { saved: 1, skipped: 0 });
+  assert.equal((await get('/api/market/summary')).body.thumbs, sum.thumbs);
+  // Yeni görsel eskisinin üzerine yazılır
+  const img2 = jpeg(500, 9);
+  await thumbs([{ source: 'sahibinden', listingId: 'TH-1', image: b64(img2) }]);
+  assert.deepEqual(fs.readFileSync(thumbPath(a.id)), img2);
+});
+
+test('kapak görseli: anahtar ister; kullanıcı girişi kabul edilmez; aktarım kapalıysa 503', async () => {
+  const item = { source: 'sahibinden', listingId: 'TH-2', image: b64(jpeg()) };
+  for (const opt of [{}, { token: 'yanlis' }, { token: tokens.admin }, { token: tokens.kaan }]) {
+    assert.equal((await thumbs([item], opt)).status, 401);
+    assert.equal((await missing([item], opt)).status, 401);
+  }
+  assert.equal((await thumbs([item], { token: INGEST, root: closedBase })).status, 503);
+  assert.equal((await missing([item], { token: INGEST, root: closedBase })).status, 503);
+  assert.equal(row('TH-2').thumb_at, null);
+  assert.ok(!fs.existsSync(thumbPath(row('TH-2').id)));
+});
+
+test('kapak görseli: sınırlar — 501 ilan, 21 görsel ve liste olmayan gövde reddedilir', async () => {
+  const ref = { source: 'sahibinden', listingId: 'TH-2' };
+  assert.equal((await missing(Array(501).fill(ref))).status, 413);
+  assert.equal((await missing(Array(500).fill(ref))).status, 200);
+  assert.equal((await missing('x')).status, 400);
+  assert.equal((await call('POST', '/api/ingest/thumbs/missing', {}, { token: INGEST })).status, 400);
+  assert.equal((await thumbs(Array(21).fill({ ...ref, image: 'x' }))).status, 413);
+  assert.equal((await thumbs({ a: 1 })).status, 400);
+  assert.deepEqual((await thumbs(Array(20).fill({ ...ref, image: 'x' }))).body, { saved: 0, skipped: 20 });
+  assert.equal(row('TH-2').thumb_at, null);
+});
+
+test('kapak görseli: bozuk, büyük ya da JPEG olmayan görsel ve bilinmeyen ilan atlanır; paket bozulmaz', async () => {
+  await ingest([rec({ listingId: 'TH-4', title: 'Dördüncü daire' })]);
+  const ref = { source: 'sahibinden', listingId: 'TH-2' };
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(300, 1)]);
+  const noEnd = jpeg(); noEnd[noEnd.length - 1] = 0;
+  const res = await thumbs([
+    { ...ref, image: b64(png) },                       // JPEG değil
+    { ...ref, image: b64(noEnd) },                     // yarım JPEG
+    { ...ref, image: b64(jpeg(150 * 1024 + 1)) },      // 150 KB'den büyük
+    { ...ref, image: 'bu base64 değil <script>' },
+    { ...ref, image: 12345 }, { ...ref }, { ...ref, image: { a: 1 } },
+    { source: 'sahibinden', listingId: 'YOK-9', image: b64(jpeg()) },             // bilinmeyen ilan
+    { source: '../../etc', listingId: 'passwd', image: b64(jpeg()) },             // geçersiz kaynak
+    { source: 'sahibinden', listingId: 'TH-2', file: '../../x.jpg', name: 'kotu.php' }, // dosya adı alanları yok sayılır, görsel yok
+    null, 'metin',
+    { source: 'sahibinden', listingId: 'TH-4', image: b64(jpeg(150 * 1024)) },    // tam sınırda: kabul
+  ]);
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body, { saved: 1, skipped: 12 });
+  assert.equal(row('TH-2').thumb_at, null);
+  assert.ok(!fs.existsSync(thumbPath(row('TH-2').id)));
+  assert.ok(fs.existsSync(thumbPath(row('TH-4').id)));
+  // Klasörde yalnızca "<numara>.jpg" dosyaları bulunur
+  assert.ok(fs.readdirSync(path.join(mediaDir, 'market')).every((f) => /^\d+\.jpg$/.test(f)));
+  assert.deepEqual(fs.readdirSync(mediaDir), ['market']);
+});
+
+test('kapak görseli: ilan silinince dosya da silinir; fiyat belirleme benzerlerinde adres döner', async () => {
+  const ids = [1, 2, 3, 4, 5, 6].map((i) => seed({ source: 'gorsel', source_ref: `g${i}`, category: 'ticari', district: 'Mamak', area: 100, price: 1000000 + i * 10000 }));
+  assert.deepEqual((await thumbs([{ source: 'gorsel', listingId: 'g1', image: b64(jpeg()) }])).body, { saved: 1, skipped: 0 });
+  const val = (await get('/api/market/valuation?category=ticari&district=Mamak')).body;
+  assert.equal(val.enough, true);
+  assert.match(val.comps.find((c) => c.id === ids[0]).thumb_url, new RegExp(`^/media/market/${ids[0]}\\.jpg\\?`));
+  assert.ok(val.comps.filter((c) => c.id !== ids[0]).every((c) => c.thumb_url === null));
+
+  const url = (await get(`/api/market/${ids[0]}`)).body.thumb_url;
+  assert.ok(fs.existsSync(thumbPath(ids[0])));
+  assert.equal((await call('DELETE', `/api/market/${ids[0]}`, undefined, { token: tokens.kaan })).status, 403);
+  assert.ok(fs.existsSync(thumbPath(ids[0]))); // yetkisiz silme dosyaya dokunmaz
+  assert.equal((await call('DELETE', `/api/market/${ids[0]}`, undefined, { token: tokens.admin })).status, 204);
+  assert.ok(!fs.existsSync(thumbPath(ids[0])));
+  assert.equal((await fetch(base + url)).status, 404); // eski imzalı adres artık boş
+  // Görseli olmayan ilanı silmek de sorunsuzdur
+  assert.equal((await call('DELETE', `/api/market/${ids[1]}`, undefined, { token: tokens.admin })).status, 204);
+});
+
+test('kapak görseli: elle eklenen ilanda ve yedek yüklemede görsel yoktur', async () => {
+  const made = await call('POST', '/api/market', { title: 'Elle eklenen dükkan', category: 'ticari' }, { token: tokens.broker });
+  assert.equal(made.status, 201);
+  assert.equal(made.body.thumb_url, null);
+  const imp = await call('POST', '/api/market/import', { records: [rec({ listingId: 'TH-IMP', image: b64(jpeg()), thumb: b64(jpeg()) })] }, { token: tokens.broker });
+  assert.deepEqual(imp.body, { saved: 1, skipped: 0 });
+  assert.equal(row('TH-IMP').thumb_at, null);
+  assert.ok(!fs.existsSync(thumbPath(row('TH-IMP').id)));
 });

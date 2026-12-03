@@ -8,6 +8,7 @@ import { formatPrice } from '../components/ListingPicker';
 import { toastError, toastOk } from '../components/maskedCall';
 import { ListingForm, type ListingDraft } from '../components/portfolio/ListingForm';
 import { ListingHistory } from '../components/portfolio/ListingHistory';
+import { Cover } from '../components/portfolio/ListingPhotos';
 import { CLOSE_REASONS, DEAL_LABELS, closeReasonLabel, compactPrice, healthColor, pctText, type PortfolioRow, type PortfolioSummary } from '../components/portfolio/shared';
 import { Empty } from '../components/Row';
 import { MANAGERS, useSession } from '../session';
@@ -128,16 +129,12 @@ export function Portfolio() {
         {data?.rows.map((l) => (
           <Paper key={l.id} p="md" radius="lg" className="card" style={{ opacity: l.active ? 1 : 0.7 }}>
             <Group wrap="nowrap" align="flex-start" gap="sm">
-              {l.health != null ? (
-                <Tooltip label={`Sağlık puanı: ${l.health} / 100`}>
-                  <RingProgress size={52} thickness={5} roundCaps style={{ flex: 'none' }} sections={[{ value: l.health, color: `${healthColor(l.health)}.5` }]}
-                    label={<Text ta="center" size="sm" fw={700} c={`${healthColor(l.health)}.4`}>{l.health}</Text>} />
-                </Tooltip>
-              ) : <Badge color="gray" variant="outline" style={{ flex: 'none' }}>{closeReasonLabel(l.close_reason)}</Badge>}
+              <Cover url={l.cover_url} count={l.photo_count} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Group gap={6} mb={4}>
                   <Badge size="sm" variant="light" color={SPECIALTY_COLORS[l.category]}>{SPECIALTY_LABELS[l.category]}</Badge>
                   <Badge size="sm" variant="light" color={l.deal === 'kiralik' ? 'orange' : 'xre'}>{DEAL_LABELS[l.deal]}</Badge>
+                  {l.health == null && <Badge size="sm" color="gray" variant="outline">{closeReasonLabel(l.close_reason)}</Badge>}
                   <Text size="xs" c="dimmed">{l.ref}</Text>
                 </Group>
                 <Text fw={600} lineClamp={2} style={{ overflowWrap: 'anywhere' }}>{l.title}</Text>
@@ -145,6 +142,13 @@ export function Portfolio() {
                   {[[l.district, l.neighborhood].filter(Boolean).join(' / '), l.rooms, l.area ? `${l.area.toLocaleString('tr-TR')} m²` : null].filter(Boolean).join(' · ') || 'Konum ve ölçü girilmemiş'}
                 </Text>
               </div>
+              {/* Kapalı ilanda sağlık puanı olmaz; kapanış nedeni yukarıdaki etiketlerde yazar */}
+              {l.health != null ? (
+                <Tooltip label={`Sağlık puanı: ${l.health} / 100`}>
+                  <RingProgress size={52} thickness={5} roundCaps style={{ flex: 'none' }} sections={[{ value: l.health, color: `${healthColor(l.health)}.5` }]}
+                    label={<Text ta="center" size="sm" fw={700} c={`${healthColor(l.health)}.4`}>{l.health}</Text>} />
+                </Tooltip>
+              ) : null}
             </Group>
 
             <Group justify="space-between" align="flex-end" mt="sm" gap="xs">
@@ -195,7 +199,7 @@ export function Portfolio() {
       </Stack>
 
       <Fab label="Yeni ilan" onClick={() => setDraft({})} />
-      <ListingForm initial={draft} onClose={() => setDraft(null)} onSaved={() => { setDraft(null); reload(); }} />
+      <ListingForm initial={draft} onClose={() => setDraft(null)} onSaved={() => { setDraft(null); reload(); }} onPhotosChanged={reload} />
       <ListingHistory listing={history} onClose={() => setHistory(null)} />
 
       <Modal opened={!!closing} onClose={() => setClosing(null)} title="İlanı kapat" centered radius="lg">

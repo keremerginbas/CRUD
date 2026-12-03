@@ -1,11 +1,17 @@
-import { test, before } from 'node:test';
+import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { openDb } from '../src/db.js';
 import { hashPassword } from '../src/auth.js';
 import { createMockProvider } from '../src/providers/mock.js';
 import { createApp } from '../src/app.js';
 
-const config = { jwtSecret: 'test', timezone: 'Europe/Istanbul', pbx: { webhookSecret: 'hook', huntGroupDestination: 'queue:karsilama' } };
+// Fotoğraflar depoya değil geçici klasöre yazılır
+const mediaDir = mkdtempSync(join(tmpdir(), 'xre-portfoy-'));
+after(() => rmSync(mediaDir, { recursive: true, force: true }));
+const config = { jwtSecret: 'test', mediaDir, timezone: 'Europe/Istanbul', pbx: { webhookSecret: 'hook', huntGroupDestination: 'queue:karsilama' } };
 let base, db, tokens = {};
 const ids = {};
 
@@ -363,4 +369,194 @@ test('fiyat geçmişi olmayan eski ilanın ilk revizyonu kaybolmaz', async () =>
   assert.equal(r.age_days, 100);
   assert.ok(!r.flags.includes('60 gündür fiyat revizyonu yok'));
   server.close();
+});
+
+// ---- Fotoğraflar ----
+// Geçerli sayılan en küçük JPEG: FF D8 FF ile başlar, FF D9 ile biter
+const jpeg = (size = 400, fill = 7) => {
+  const buf = Buffer.alloc(size, fill);
+  buf[0] = 0xff; buf[1] = 0xd8; buf[2] = 0xff; buf[size - 2] = 0xff; buf[size - 1] = 0xd9;
+  return buf;
+};
+const b64 = (buf) => buf.toString('base64');
+const photoBody = (fill = 7) => ({ image: `data:image/jpeg;base64,${b64(jpeg(2000, fill))}`, thumb: b64(jpeg(300, fill)) });
+const photos = (id, who = 'kaan') => call('GET', `/api/listings/${id}/photos`, null, { token: tokens[who] });
+const addPhoto = (id, who = 'kaan', body = photoBody()) => call('POST', `/api/listings/${id}/photos`, body, { token: tokens[who] });
+const diskFiles = () => (existsSync(join(mediaDir, 'listings')) ? readdirSync(join(mediaDir, 'listings')).sort() : []);
+const fileOf = (url) => url.split('?')[0].split('/').pop();
+
+test('fotoğraf uçları giriş ister', async () => {
+  assert.equal((await call('GET', `/api/listings/${ids.taze}/photos`)).status, 401);
+  assert.equal((await call('POST', `/api/listings/${ids.taze}/photos`, photoBody())).status, 401);
+  assert.equal((await call('PUT', `/api/listings/${ids.taze}/photos/order`, { ids: [] })).status, 401);
+  assert.equal((await call('DELETE', `/api/listings/${ids.taze}/photos/1`)).status, 401);
+  assert.equal((await photos(9999)).status, 404);
+  assert.equal((await addPhoto(9999)).status, 404);
+});
+
+test('fotoğraf yükleme: iki dosya diske yazılır, adresler imzalıdır, imzasız erişim 403', async () => {
+  assert.deepEqual((await photos(ids.taze)).body, []);
+  const res = await addPhoto(ids.taze);
+  assert.equal(res.status, 201);
+  assert.equal(res.body.position, 0);
+  assert.deepEqual(Object.keys(res.body).sort(), ['id', 'position', 'thumb_url', 'url']);
+  assert.match(res.body.url, /^\/media\/listings\/[a-f0-9]{24}\.jpg\?e=\d+&s=/);
+  assert.match(res.body.thumb_url, /^\/media\/listings\/[a-f0-9]{24}\.t\.jpg\?e=\d+&s=/);
+
+  const file = fileOf(res.body.url);
+  assert.deepEqual(diskFiles(), [file, file.replace('.jpg', '.t.jpg')].sort());
+
+  const full = await fetch(base + res.body.url);
+  assert.equal(full.status, 200);
+  assert.equal(full.headers.get('content-type'), 'image/jpeg');
+  assert.deepEqual(Buffer.from(await full.arrayBuffer()), jpeg(2000));
+  const small = await fetch(base + res.body.thumb_url);
+  assert.equal(small.status, 200);
+  assert.deepEqual(Buffer.from(await small.arrayBuffer()), jpeg(300));
+
+  // İmzasız, bozuk imzalı ya da oturum anahtarıyla doğrudan erişim olmaz
+  assert.equal((await fetch(`${base}/media/listings/${file}`)).status, 403);
+  assert.equal((await fetch(base + res.body.url.replace(/s=.{4}/, 's=AAAA'))).status, 403);
+  assert.equal((await fetch(`${base}/media/listings/${file}`, { headers: { authorization: `Bearer ${tokens.kaan}` } })).status, 403);
+
+  // Herkes görebilir (portföy gibi); geçmişte de aynı biçimde gelir
+  const seen = await photos(ids.taze, 'baska');
+  assert.equal(seen.status, 200);
+  assert.deepEqual(seen.body, [res.body]);
+  const history = await call('GET', `/api/listings/${ids.taze}/history`, null, { token: tokens.baska });
+  assert.deepEqual(history.body.photos, [res.body]);
+  assert.deepEqual((await call('GET', `/api/listings/${ids.eski}/history`, null, { token: tokens.kaan })).body.photos, []);
+});
+
+test('JPEG olmayan, eksik ya da çok büyük fotoğraf reddedilir; diske bir şey yazılmaz', async () => {
+  const before = diskFiles();
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(400, 1)]);
+  const bad = async (body, status) => {
+    const res = await addPhoto(ids.taze, 'kaan', body);
+    assert.equal(res.status, status, JSON.stringify(body).slice(0, 80));
+    assert.ok(res.body.error);
+  };
+  await bad({}, 400);
+  await bad({ image: photoBody().image }, 400);
+  await bad({ image: b64(png), thumb: photoBody().thumb }, 400);
+  await bad({ image: photoBody().image, thumb: b64(png) }, 400);
+  await bad({ image: 'bu bir fotoğraf değil!', thumb: photoBody().thumb }, 400);
+  await bad({ image: 12345, thumb: photoBody().thumb }, 400);
+  await bad({ image: { a: 1 }, thumb: ['x'] }, 400);
+  // Sınırlar: büyük hali 1,5 MB, küçük kopya 150 KB
+  await bad({ image: b64(jpeg(1.5 * 1024 * 1024 + 1)), thumb: photoBody().thumb }, 413);
+  await bad({ image: photoBody().image, thumb: b64(jpeg(150 * 1024 + 1)) }, 413);
+  // Gövde sınırını (4 MB) aşan istek de kabul edilmez
+  assert.ok((await addPhoto(ids.taze, 'kaan', { image: b64(jpeg(3.2 * 1024 * 1024)), thumb: photoBody().thumb })).status >= 400);
+  assert.deepEqual(diskFiles(), before);
+  assert.equal((await photos(ids.taze)).body.length, 1);
+
+  // Tam sınırdaki fotoğraf kabul edilir (sonra silinir)
+  const edge = await addPhoto(ids.taze, 'kaan', { image: b64(jpeg(1.5 * 1024 * 1024)), thumb: b64(jpeg(150 * 1024)) });
+  assert.equal(edge.status, 201);
+  assert.equal((await call('DELETE', `/api/listings/${ids.taze}/photos/${edge.body.id}`, null, { token: tokens.kaan })).status, 200);
+  assert.deepEqual(diskFiles(), before);
+});
+
+test('fotoğraf yetkisi: başka danışman ekleyemez, silemez, sıralayamaz; yönetici yapabilir', async () => {
+  const [first] = (await photos(ids.taze)).body;
+  const before = diskFiles();
+  assert.equal((await addPhoto(ids.taze, 'baska')).status, 403);
+  assert.equal((await call('DELETE', `/api/listings/${ids.taze}/photos/${first.id}`, null, { token: tokens.baska })).status, 403);
+  assert.equal((await call('PUT', `/api/listings/${ids.taze}/photos/order`, { ids: [first.id] }, { token: tokens.baska })).status, 403);
+  assert.deepEqual(diskFiles(), before);
+  assert.equal((await photos(ids.taze)).body.length, 1);
+
+  const byBroker = await addPhoto(ids.taze, 'broker', photoBody(9));
+  assert.equal(byBroker.status, 201);
+  assert.equal(byBroker.body.position, 1);
+  const swapped = await call('PUT', `/api/listings/${ids.taze}/photos/order`, { ids: [byBroker.body.id, first.id] }, { token: tokens.broker });
+  assert.equal(swapped.status, 200);
+  assert.deepEqual(swapped.body.map((p) => [p.id, p.position]), [[byBroker.body.id, 0], [first.id, 1]]);
+  const removed = await call('DELETE', `/api/listings/${ids.taze}/photos/${byBroker.body.id}`, null, { token: tokens.broker });
+  assert.equal(removed.status, 200);
+  assert.deepEqual(removed.body.map((p) => [p.id, p.position]), [[first.id, 0]]);
+  assert.deepEqual(diskFiles(), before);
+});
+
+test('sıralama: ilanın bütün fotoğrafları birer kez verilmeli; ilk sıradaki kapak olur', async () => {
+  const [a] = (await photos(ids.taze)).body;
+  const b = (await addPhoto(ids.taze, 'kaan', photoBody(2))).body;
+  const c = (await addPhoto(ids.taze, 'kaan', photoBody(3))).body;
+  assert.deepEqual([b.position, c.position], [1, 2]);
+  // Başka ilanın fotoğrafı
+  const other = (await addPhoto(ids.dukkan, 'baska', photoBody(4))).body;
+
+  const order = (list) => call('PUT', `/api/listings/${ids.taze}/photos/order`, { ids: list }, { token: tokens.kaan });
+  for (const wrong of [undefined, 'x', [], [a.id, b.id], [a.id, b.id, b.id], [a.id, b.id, c.id, other.id], [a.id, b.id, other.id],
+    [a.id, b.id, String(c.id)], [a.id, b.id, 1.5], [a.id, b.id, null]]) {
+    assert.equal((await order(wrong)).status, 400, JSON.stringify(wrong));
+  }
+  assert.deepEqual((await photos(ids.taze)).body.map((p) => p.id), [a.id, b.id, c.id]);
+
+  const res = await order([c.id, a.id, b.id]);
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.map((p) => [p.id, p.position]), [[c.id, 0], [a.id, 1], [b.id, 2]]);
+  assert.deepEqual((await photos(ids.taze)).body, res.body);
+  assert.equal((await photos(ids.dukkan)).body[0].id, other.id);
+});
+
+test('portföy satırında kapak adresi ve fotoğraf sayısı', async () => {
+  const list = (await photos(ids.taze)).body;
+  const r = await row(ids.taze);
+  assert.equal(r.photo_count, 3);
+  assert.equal(r.cover_url, list[0].thumb_url);
+  assert.equal((await fetch(base + r.cover_url)).status, 200);
+  assert.ok(!JSON.stringify(r).includes(mediaDir));
+  assert.equal(r.file, undefined);
+  const none = await row(ids.eski);
+  assert.equal(none.photo_count, 0);
+  assert.equal(none.cover_url, null);
+  assert.equal((await row(ids.dukkan)).photo_count, 1);
+});
+
+test('silme: iki dosya da diskten gider, sıra yeniden numaralanır, kapak değişir', async () => {
+  const [c, a, b] = (await photos(ids.taze)).body;
+  const files = [fileOf(c.url), fileOf(c.thumb_url)];
+  assert.ok(files.every((f) => existsSync(join(mediaDir, 'listings', f))));
+  const del = (photoId, id = ids.taze) => call('DELETE', `/api/listings/${id}/photos/${photoId}`, null, { token: tokens.kaan });
+
+  // Olmayan, bozuk ya da başka ilana ait fotoğraf silinmez
+  const other = (await photos(ids.dukkan)).body[0];
+  assert.equal((await del(99999)).status, 404);
+  assert.equal((await del('abc')).status, 404);
+  assert.equal((await del(other.id)).status, 404);
+  assert.equal((await photos(ids.dukkan)).body.length, 1);
+
+  const res = await del(c.id);
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.map((p) => [p.id, p.position]), [[a.id, 0], [b.id, 1]]);
+  assert.ok(files.every((f) => !existsSync(join(mediaDir, 'listings', f))));
+  assert.equal((await fetch(base + c.url)).status, 404);
+  assert.equal((await del(c.id)).status, 404);
+
+  const r = await row(ids.taze);
+  assert.equal(r.photo_count, 2);
+  assert.equal(r.cover_url, a.thumb_url);
+  // Diskte yalnızca kayıtlı fotoğrafların dosyaları kalır (her biri için iki dosya)
+  assert.equal(diskFiles().length, db.prepare('SELECT COUNT(*) AS n FROM listing_photos').get().n * 2);
+});
+
+test('bir ilana en çok 12 fotoğraf eklenir; 13.sü 409', async () => {
+  const start = (await photos(ids.taze)).body.length;
+  for (let i = start; i < 12; i += 1) {
+    const res = await addPhoto(ids.taze, 'kaan', photoBody(i));
+    assert.equal(res.status, 201);
+    assert.equal(res.body.position, i);
+  }
+  const before = diskFiles();
+  const res = await addPhoto(ids.taze);
+  assert.equal(res.status, 409);
+  assert.match(res.body.error, /en çok 12/);
+  assert.deepEqual(diskFiles(), before);
+  assert.equal((await row(ids.taze)).photo_count, 12);
+  // Biri silinince yeniden eklenebilir
+  const last = (await photos(ids.taze)).body.at(-1);
+  assert.equal((await call('DELETE', `/api/listings/${ids.taze}/photos/${last.id}`, null, { token: tokens.kaan })).status, 200);
+  assert.equal((await addPhoto(ids.taze)).status, 201);
 });

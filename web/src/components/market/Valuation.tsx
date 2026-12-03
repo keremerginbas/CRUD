@@ -3,6 +3,7 @@ import { IconInfoCircle } from '@tabler/icons-react';
 import { useState } from 'react';
 import { api } from '../../api';
 import { toastError } from '../maskedCall';
+import { Thumb } from './Thumb';
 import { CATEGORY_LABELS, DEAL_LABELS, money, options, type MarketRow, type Valuation } from './shared';
 
 // Fiyat belirleme: benzer pazar ilanlarından tahmini fiyat aralığı
@@ -61,6 +62,7 @@ export function ValuationModal({ opened, onClose, districts }: { opened: boolean
             <Stack gap={6}>
               {result.comps.map((c) => (
                 <div key={c.id} className="row-card" style={{ padding: '8px 12px' }}>
+                  {result.comps.some((x) => x.thumb_url) && <Thumb url={c.thumb_url} size="tiny" />}
                   <div className="row-main">
                     {c.url
                       ? <Anchor href={c.url} target="_blank" rel="noopener noreferrer" size="sm" fw={600} c="inherit" lineClamp={1}>{c.title}</Anchor>

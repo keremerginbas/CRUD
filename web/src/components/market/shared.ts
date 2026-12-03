@@ -11,18 +11,19 @@ export type MarketRow = {
   first_seen_at: string; last_seen_at: string; removed_at: string | null; relisted_count: number;
   details: Record<string, string>; age_days: number; per_m2: number | null; price_delta_pct: number | null;
   last_price_change_at: string | null; district_avg_m2: number | null; pos_pct: number | null; follow: Follow | null; signals: string[];
+  thumb_url: string | null; // kapak görselinin süreli adresi (yoksa null)
 };
 export type MarketDetail = MarketRow & { prices: { id: number; price: number; seen_at: string }[]; similar: MarketRow[] };
 export type MarketSummary = {
   total_active: number; new_7d: number; removed_7d: number;
   signals: Record<'yeni' | 'dusen' | 'artan' | 'yeniden' | 'yorgun' | 'ort_alti' | 'takip', number>;
   districts: { district: string; count: number; avg_m2: number; median_m2: number }[];
-  sources: string[]; last_ingest_at: string | null; ingest_enabled: boolean;
+  sources: string[]; last_ingest_at: string | null; ingest_enabled: boolean; thumbs: number;
 };
 export type Valuation = { enough: false; count: number } | {
   enough: true; count: number; outliers: number; level: 'mahalle' | 'ilce';
   per_m2: { low: number; mid: number; high: number }; price: { low: number; mid: number; high: number } | null;
-  comps: { id: number; title: string; price: number; area: number; per_m2: number; status: 'aktif' | 'pasif'; age_days: number; url: string | null }[];
+  comps: { id: number; title: string; price: number; area: number; per_m2: number; status: 'aktif' | 'pasif'; age_days: number; url: string | null; thumb_url: string | null }[];
 };
 
 export const CATEGORY_LABELS: Record<MarketRow['category'], string> = { ...SPECIALTY_LABELS, diger: 'Diğer' };

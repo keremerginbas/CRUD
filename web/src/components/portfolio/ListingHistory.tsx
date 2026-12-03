@@ -1,12 +1,13 @@
 import { LineChart } from '@mantine/charts';
-import { Badge, Drawer, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
+import { Badge, Drawer, Group, Modal, Paper, Skeleton, Stack, Text, UnstyledButton } from '@mantine/core';
+import { useState } from 'react';
 import { api } from '../../api';
 import { formatDate, formatDuration } from '../../format';
 import { outcomeOf } from '../../outcomes';
 import { MANAGERS, useSession } from '../../session';
 import { useLoad } from '../../useLoad';
 import { formatPrice } from '../ListingPicker';
-import { type ListingHistoryData, type PortfolioRow, pctText, shortDay } from './shared';
+import { type ListingHistoryData, type ListingPhoto, type PortfolioRow, pctText, shortDay } from './shared';
 
 const MISSED = ['missed', 'failed'];
 
@@ -25,7 +26,7 @@ function Body({ id }: { id: number }) {
   const { data, error } = useLoad(() => api<ListingHistoryData>(`/api/listings/${id}/history`), [id]);
   if (error) return <Text c="red.5">{error}</Text>;
   if (!data) return <Stack>{[1, 2, 3].map((i) => <Skeleton key={i} h={60} radius="lg" />)}</Stack>;
-  const { listing: l, prices, calls } = data;
+  const { listing: l, prices, calls, photos = [] } = data;
   const chart = prices.map((p) => ({ gun: shortDay(p.changed_at).slice(0, 5), Fiyat: p.price }));
 
   return (
@@ -34,6 +35,8 @@ function Body({ id }: { id: number }) {
         <Text fw={600}>{l.title}</Text>
         <Text size="sm" c="dimmed">{[l.district, l.neighborhood, `${l.age_days} gündür ${l.active ? 'yayında' : 'yayındaydı'}`].filter(Boolean).join(' · ')}</Text>
       </div>
+
+      {photos.length > 0 && <Gallery photos={photos} title={l.ref} />}
 
       <Paper p="md" radius="lg" className="card">
         <Group justify="space-between" mb="sm">
@@ -94,5 +97,35 @@ function Body({ id }: { id: number }) {
         </Stack>
       </Paper>
     </Stack>
+  );
+}
+
+// Küçük fotoğraf galerisi: küçük kopyalar görünür, tıklanınca büyük hali pencerede açılır
+function Gallery({ photos, title }: { photos: ListingPhoto[]; title: string }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const shown = open === null ? null : photos[open];
+  return (
+    <Paper p="md" radius="lg" className="card">
+      <Group justify="space-between" mb="sm">
+        <Text fw={600}>Fotoğraflar</Text>
+        <Text size="sm" c="dimmed">{photos.length} fotoğraf</Text>
+      </Group>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: 6 }}>
+        {photos.map((p, i) => (
+          <UnstyledButton key={p.id} onClick={() => setOpen(i)} aria-label={`Fotoğraf ${i + 1}: büyüt`}
+            style={{ aspectRatio: '4 / 3', borderRadius: 10, overflow: 'hidden', background: 'var(--mantine-color-dark-6)', border: '1px solid var(--mantine-color-dark-4)' }}>
+            <img src={p.thumb_url} alt={`Fotoğraf ${i + 1}`} loading="lazy" decoding="async"
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          </UnstyledButton>
+        ))}
+      </div>
+      <Modal opened={!!shown} onClose={() => setOpen(null)} centered radius="lg" size="xl" padding="sm"
+        title={open === null ? '' : `${title} · Fotoğraf ${open + 1}/${photos.length}`}>
+        {shown && (
+          <img src={shown.url} alt={`Fotoğraf ${(open ?? 0) + 1}`}
+            style={{ display: 'block', width: '100%', maxHeight: '75vh', objectFit: 'contain', borderRadius: 10 }} />
+        )}
+      </Modal>
+    </Paper>
   );
 }

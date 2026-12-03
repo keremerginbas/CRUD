@@ -1,4 +1,4 @@
-import { Anchor, Button, Group, Modal, NumberInput, Select, SimpleGrid, Stack, TextInput } from '@mantine/core';
+import { Anchor, Button, Divider, Group, Modal, NumberInput, Select, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { MANAGERS, useSession } from '../../session';
@@ -6,13 +6,17 @@ import { SPECIALTY_LABELS } from '../../specialties';
 import type { Listing, User } from '../../types';
 import { useLoad } from '../../useLoad';
 import { toastError, toastOk } from '../maskedCall';
+import { ListingPhotos } from './ListingPhotos';
 import { DEAL_LABELS, trDayOf, trDayToUtc } from './shared';
 
 export type ListingDraft = Partial<Listing>;
 const today = () => trDayOf(new Date().toISOString().slice(0, 19));
 
 // Yeni ilan / ilan düzenleme penceresi (kaydetme mevcut /api/listings uçlarıyla yapılır)
-export function ListingForm({ initial, onClose, onSaved }: { initial: ListingDraft | null; onClose: () => void; onSaved: () => void }) {
+// onPhotosChanged: fotoğraf eklenip silinince listedeki kapak da yenilensin diye
+export function ListingForm({ initial, onClose, onSaved, onPhotosChanged }: {
+  initial: ListingDraft | null; onClose: () => void; onSaved: () => void; onPhotosChanged?: () => void;
+}) {
   const { me } = useSession();
   const isManager = !!me && MANAGERS.includes(me.role);
   const users = useLoad(() => (isManager ? api<User[]>('/api/users') : Promise.resolve([] as User[])), [isManager]);
@@ -80,8 +84,17 @@ export function ListingForm({ initial, onClose, onSaved }: { initial: ListingDra
         </SimpleGrid>
         <TextInput label="İlan bağlantısı" placeholder="https://" maxLength={500} {...text('url')} />
         {draft.url && /^https?:\/\//i.test(draft.url) && <Anchor href={draft.url} target="_blank" rel="noreferrer" size="sm">İlanı yeni sekmede aç</Anchor>}
+        <Divider />
+        {initial?.id
+          ? <ListingPhotos key={initial.id} listingId={initial.id} onChanged={onPhotosChanged} />
+          : (
+            <div>
+              <Text fw={600} size="sm">Fotoğraflar</Text>
+              <Text size="sm" c="dimmed">Fotoğrafları ilanı kaydettikten sonra ekleyebilirsiniz</Text>
+            </div>
+          )}
         <Group justify="flex-end">
-          <Button variant="default" onClick={onClose}>Vazgeç</Button>
+          <Button variant="default" onClick={onClose}>{initial?.id ? 'Kapat' : 'Vazgeç'}</Button>
           <Button onClick={save} loading={saving}>Kaydet</Button>
         </Group>
       </Stack>
