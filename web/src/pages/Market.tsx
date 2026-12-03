@@ -16,6 +16,7 @@ import { Empty } from '../components/Row';
 import { formatDate } from '../format';
 import { MANAGERS, useSession } from '../session';
 import { useLoad } from '../useLoad';
+import { ImportBackup } from '../components/market/ImportBackup';
 
 const PAGE = 30;
 const SIGNALS: [string, string, keyof MarketSummary['signals'] | null][] = [
@@ -76,6 +77,7 @@ export function Market() {
     <Group gap="xs">
       <Button variant="light" leftSection={<IconCalculator size={16} />} onClick={() => setValuing(true)}>Fiyat belirleme</Button>
       {isManager && <Button variant="default" leftSection={<IconPlus size={16} />} onClick={() => setDraft(EMPTY_DRAFT)}>İlan ekle</Button>}
+      {isManager && <ImportBackup onDone={reload} />}
     </Group>
   );
 
@@ -87,12 +89,10 @@ export function Market() {
       {noData && (
         <Empty icon={IconChartBar} title="Henüz pazar verisi yok.">
           <Text size="sm" c="dimmed" maw={520}>
-            Pazar ilanları ofisin İlan5 tarayıcı eklentisinden gelir. Eklentide Ayarlar → XRE aktarımı bölümüne panel adresini ve aktarım anahtarını yazın;
-            eklenti gezdiğiniz ilanları buraya gönderir. Satıcıların adı ve telefonu alınmaz.
+            Pazar ilanları ofisin İlan5 tarayıcı eklentisindeki arşivden gelir. İlan5 panelinde Ayarlar ve yedek bölümünden JSON yedeğini indirin,
+            sonra buradan yükleyin. Yalnızca ilan bilgisi yüklenir; satıcıların adı ve telefonu alınmaz.
           </Text>
-          <Badge variant="light" color={s.ingest_enabled ? 'lime' : 'red'} size="lg" style={{ height: 'auto', whiteSpace: 'normal', padding: '6px 12px' }}>
-            {s.ingest_enabled ? 'Sunucu veri almaya hazır' : 'Sunucuda aktarım kapalı: INGEST_TOKEN tanımlanmalı'}
-          </Badge>
+          {isManager && <ImportBackup onDone={reload} />}
           {isManager
             ? <><Text size="sm" c="dimmed">İsterseniz ilanları elle de ekleyebilirsiniz.</Text><Button leftSection={<IconPlus size={16} />} onClick={() => setDraft(EMPTY_DRAFT)}>İlan ekle</Button></>
             : <Text size="sm" c="dimmed">Yöneticiniz ilanları elle de ekleyebilir.</Text>}

@@ -153,10 +153,11 @@ export function register(app, ctx) {
 
   app.get('/api/ingest/ping', ingestAuth, (_req, res) => res.json({ ok: true, app: 'XRE Software Santral' }));
 
-  app.post('/api/ingest/listings', ingestAuth, (req, res) => {
+  // Kayıt paketini işler: eklenti aktarımı (anahtarla) ve panelden yedek yükleme (yönetici) aynı yolu kullanır
+  const ingestHandler = (max) => (req, res) => {
     const records = req.body?.records;
     if (!Array.isArray(records)) return res.status(400).json({ error: 'Kayıt listesi (records) gerekli' });
-    if (records.length > MAX_RECORDS) return res.status(413).json({ error: `Bir seferde en çok ${MAX_RECORDS} kayıt gönderilebilir` });
+    if (records.length > max) return res.status(413).json({ error: `Bir seferde en çok ${max} kayıt gönderilebilir` });
     let saved = 0;
     let skipped = 0;
     const now = Date.now();
@@ -172,7 +173,10 @@ export function register(app, ctx) {
       throw e;
     }
     res.json({ saved, skipped });
-  });
+  };
+  app.post('/api/ingest/listings', ingestAuth, ingestHandler(MAX_RECORDS));
+  // Panelden İlan5 yedeği yükleme: tarayıcı dosyadan yalnızca piyasa alanlarını ayıklayıp 100'lük paketlerle gönderir
+  app.post('/api/market/import', auth, manager, ingestHandler(100));
 
   // ---- B) Panel uçları ----
   const lastChanges = db.prepare(`SELECT market_id, price, prev, seen_at FROM (

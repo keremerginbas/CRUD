@@ -468,3 +468,21 @@ test('elle ekleme yalnızca yöneticilere, silme yalnızca admine açıktır', a
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM market_prices WHERE market_id = ?').get(made.body.id).n, 0);
   assert.equal((await del('admin')).status, 404);
 });
+
+test('panelden yedek yükleme: yönetici yükler, danışman yükleyemez, satıcı bilgisi saklanmaz', async () => {
+  const rec = { source: 'sahibinden', listingId: 'IMP-1', url: 'https://www.sahibinden.com/ilan/imp-1', title: 'Yedekten gelen arsa', price: 2500000, area: 500,
+    category: 'arsa', location: { city: 'Ankara', district: 'Gölbaşı', neighborhood: 'İncek' }, phones: ['905321112233'], sellerName: 'Gizli Kişi' };
+  const tokens = Object.fromEntries(await Promise.all(['danisman', 'broker'].map(async (role) => {
+    const u = db.prepare('SELECT email FROM users WHERE role = ? LIMIT 1').get(role);
+    const r = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: u.email, password: 'Sifre1234' }) });
+    return [role, (await r.json()).token];
+  })));
+  const post = (token, body) => fetch(`${base}/api/market/import`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  assert.equal((await post(tokens.danisman, { records: [rec] })).status, 403);
+  assert.equal((await post(tokens.broker, { records: Array(101).fill(rec) })).status, 413);
+  const ok = await post(tokens.broker, { records: [rec, { ...rec, listingId: '', title: '' }] });
+  assert.deepEqual(await ok.json(), { saved: 1, skipped: 1 });
+  const row = db.prepare("SELECT * FROM market_listings WHERE source_ref = 'IMP-1'").get();
+  assert.equal(row.category, 'arazi');
+  assert.ok(!/Gizli|5321112233/.test(JSON.stringify(row)));
+});
