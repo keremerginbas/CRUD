@@ -12,7 +12,7 @@ sleep 2
 CODE="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" http://127.0.0.1:3000/api/ingest/ping || true)"
 [[ "$CODE" == "200" ]] && echo "== Aktarım açıldı." || echo "== UYARI: sunucu $CODE döndürdü (journalctl -u santral ile bakın)."
 cat <<MSG
-== İlan5 eklentisinde: Ayarlar → XRE aktarımı
+== İlan5 eklentisinde (3.2.2 ve üstü): paneli açın → Klasik panel → XRE aktarımı
    XRE adresi      : https://santral.xresoftware.com.tr
    Aktarım anahtarı: $TOKEN
    (Bu komutu tekrar çalıştırırsanız anahtar değişir; eklentiye yenisini girmeniz gerekir.)
