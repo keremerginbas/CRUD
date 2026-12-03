@@ -8,6 +8,7 @@ import { decideInboundRoute, isOfficeOpen } from './routing.js';
 import { sendPush } from './push.js';
 import { syncCallToBitrix } from './bitrix.js';
 import { DEFAULT_SMS_TEMPLATES, createSmsClient, fillTemplate } from './sms.js';
+import { registerModules } from './modules/index.js';
 
 const SETTINGS_FIELDS = [
   'forward_phone', 'voice_announcement', 'call_via_mobile', 'recording_broker', 'recording_assistant',
@@ -594,8 +595,9 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
   // ---- İlan portalı ----
   const LISTING_VIEW = 'SELECT l.*, u.name AS user_name FROM listings l LEFT JOIN users u ON u.id = l.user_id';
   const listingById = db.prepare(`${LISTING_VIEW} WHERE l.id = ?`);
+  const logListingPrice = db.prepare('INSERT INTO listing_prices (listing_id, price, user_id) VALUES (?, ?, ?)');
   const listingBody = (body, current = {}) => {
-    const v = { ...current, ...Object.fromEntries(['ref', 'title', 'category', 'district', 'price', 'url', 'user_id', 'active'].filter((k) => k in (body ?? {})).map((k) => [k, body[k]])) };
+    const v = { ...current, ...Object.fromEntries(['ref', 'title', 'category', 'district', 'price', 'url', 'user_id', 'active', 'deal', 'rooms', 'area', 'neighborhood', 'published_at'].filter((k) => k in (body ?? {})).map((k) => [k, body[k]])) };
     v.ref = String(v.ref ?? '').trim(); v.title = String(v.title ?? '').trim();
     if (!v.ref || !v.title) return { error: 'İlan no ve başlık zorunlu' };
     if (!SPECIALTIES.includes(v.category)) return { error: 'Kategori konut, ticari ya da arazi olmalı' };
@@ -605,6 +607,13 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     if (v.url && !/^https?:\/\//i.test(v.url)) return { error: 'Bağlantı http:// ya da https:// ile başlamalı' };
     v.district = v.district ? String(v.district).trim() : null;
     v.active = v.active === undefined ? 1 : (v.active ? 1 : 0);
+    v.deal = v.deal ?? 'satilik';
+    if (!['satilik', 'kiralik'].includes(v.deal)) return { error: 'İşlem satilik ya da kiralik olmalı' };
+    v.rooms = v.rooms ? String(v.rooms).trim().slice(0, 12) : null;
+    v.area = v.area === '' || v.area == null ? null : Math.round(Number(v.area));
+    if (v.area !== null && !(v.area > 0)) return { error: 'Geçersiz m²' };
+    v.neighborhood = v.neighborhood ? String(v.neighborhood).trim() : null;
+    v.published_at = v.published_at && /^\d{4}-\d{2}-\d{2}/.test(String(v.published_at)) ? String(v.published_at).slice(0, 19).replace('T', ' ') : null;
     return { value: v };
   };
 
@@ -622,8 +631,9 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     if (!q.userById.get(userId)) return res.status(400).json({ error: 'Danışman bulunamadı' });
     const { value: v, error } = listingBody({ ...req.body, user_id: userId });
     if (error) return res.status(400).json({ error });
-    const { lastInsertRowid } = db.prepare(`INSERT INTO listings (ref, title, category, district, price, url, user_id, active)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(v.ref, v.title, v.category, v.district, v.price, v.url, userId, v.active);
+    const { lastInsertRowid } = db.prepare(`INSERT INTO listings (ref, title, category, district, price, url, user_id, active, deal, rooms, area, neighborhood, published_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(v.ref, v.title, v.category, v.district, v.price, v.url, userId, v.active, v.deal, v.rooms, v.area, v.neighborhood, v.published_at);
+    if (v.price !== null) logListingPrice.run(lastInsertRowid, v.price, req.user.sub);
     res.status(201).json(listingById.get(lastInsertRowid));
   });
 
@@ -638,8 +648,11 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     const { value: v, error } = listingBody(req.body, current);
     if (error) return res.status(400).json({ error });
     if (v.user_id && !q.userById.get(v.user_id)) return res.status(400).json({ error: 'Danışman bulunamadı' });
-    db.prepare('UPDATE listings SET ref = ?, title = ?, category = ?, district = ?, price = ?, url = ?, user_id = ?, active = ? WHERE id = ?')
-      .run(v.ref, v.title, v.category, v.district, v.price, v.url, v.user_id ?? null, v.active, current.id);
+    db.prepare(`UPDATE listings SET ref = ?, title = ?, category = ?, district = ?, price = ?, url = ?, user_id = ?, active = ?,
+      deal = ?, rooms = ?, area = ?, neighborhood = ?, published_at = ? WHERE id = ?`)
+      .run(v.ref, v.title, v.category, v.district, v.price, v.url, v.user_id ?? null, v.active, v.deal, v.rooms, v.area, v.neighborhood, v.published_at, current.id);
+    // Fiyat değiştiyse geçmişe yaz (portföy sağlığı ve fiyat revizyonu takibi)
+    if (v.price !== null && v.price !== current.price) logListingPrice.run(current.id, v.price, req.user.sub);
     res.json(listingById.get(current.id));
   });
 
@@ -903,6 +916,12 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     db.prepare('UPDATE numbers SET user_id = ?, label = ?, trunk = ?, dial_prefix = ? WHERE did = ?')
       .run(number.type === 'hunt' ? null : userId, label, trunk, prefix, number.did);
     res.json(q.number.get(number.did));
+  });
+
+  // ---- Ek modüller: Günüm, Portföy, Alıcılar, Pazar (server/src/modules/) ----
+  registerModules(app, {
+    db, q, config, auth, manager, admin, MANAGER_ROLES, SPECIALTIES, CALL_VIEW, CALL_OUTCOMES,
+    me, normalizePhone, toLocalFormat, getSettings, listingById, LISTING_VIEW,
   });
 
   // Web arayüzü (public/): tek sayfalık uygulama

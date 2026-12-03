@@ -46,4 +46,6 @@ export type Appointment = {
 export type Listing = {
   id: number; ref: string; title: string; category: 'konut' | 'ticari' | 'arazi'; district: string | null;
   price: number | null; url: string | null; user_id: number | null; user_name: string | null; active: number; created_at: string;
+  deal?: 'satilik' | 'kiralik'; rooms?: string | null; area?: number | null; neighborhood?: string | null;
+  published_at?: string | null; closed_at?: string | null; close_reason?: string | null;
 };

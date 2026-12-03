@@ -86,3 +86,7 @@ a.row-card:hover { border-color: var(--mantine-color-dark-3); background: var(--
 @media (max-width: 90em) { .brand-sw { display: none; } .nav-link { padding: 8px 10px; } }
 @media (max-width: 75em) { .nav-link svg { display: none; } .nav-link { padding: 8px 9px; } }
 .nowrap { white-space: nowrap; }
+/* Alt menü (telefon): öğeler sığmazsa yana kaydırılır */
+.app-footer-scroll { overflow-x: auto; scrollbar-width: none; }
+.app-footer-scroll::-webkit-scrollbar { display: none; }
+.app-footer-scroll .tab-link { flex: 1 0 64px; font-size: 10.5px; }

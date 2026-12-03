@@ -10,7 +10,7 @@ export function useRoute() {
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
-  return { page: parts[0] || 'aramalar', id: parts[1] };
+  return { page: parts[0] || 'gunum', id: parts[1] };
 }
 
 export const go = (path: string) => { location.hash = `#/${path}`; };

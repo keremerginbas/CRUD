@@ -113,6 +113,97 @@ CREATE TABLE IF NOT EXISTS calls (
   ended_at TEXT
 );
 CREATE INDEX IF NOT EXISTS calls_user ON calls(user_id, started_at);
+
+-- Portföy: ilanın fiyat geçmişi (her fiyat değişiminde bir satır; ilk fiyat da yazılır)
+CREATE TABLE IF NOT EXISTS listing_prices (
+  id INTEGER PRIMARY KEY,
+  listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+  price INTEGER NOT NULL,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  changed_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS listing_prices_listing ON listing_prices(listing_id, changed_at);
+
+-- Potansiyel alıcılar: alıcının aradığı (bölge, tip, bütçe); ofis portföyü ve pazar ilanlarıyla eşleştirilir
+CREATE TABLE IF NOT EXISTS buyers (
+  id INTEGER PRIMARY KEY,
+  contact_id INTEGER REFERENCES contacts(id) ON DELETE SET NULL,
+  owner_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  name TEXT NOT NULL,
+  phone TEXT,
+  deal TEXT NOT NULL DEFAULT 'satilik' CHECK (deal IN ('satilik','kiralik')),
+  category TEXT NOT NULL CHECK (category IN ('konut','ticari','arazi')),
+  districts TEXT,                    -- virgüllü: "Çankaya,Gölbaşı" (boş = fark etmez)
+  rooms TEXT,                        -- virgüllü: "2+1,3+1" (boş = fark etmez)
+  price_min INTEGER, price_max INTEGER,
+  area_min INTEGER, area_max INTEGER,
+  note TEXT,
+  status TEXT NOT NULL DEFAULT 'aktif' CHECK (status IN ('aktif','buldu','vazgecti')),
+  next_follow_at TEXT,               -- sonraki takip (UTC)
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS buyers_owner ON buyers(owner_id, status);
+-- Alıcıya gösterilen/elenen eşleşmeler (kind: 'listing' = ofis portföyü, 'market' = pazar ilanı)
+CREATE TABLE IF NOT EXISTS buyer_matches (
+  buyer_id INTEGER NOT NULL REFERENCES buyers(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL CHECK (kind IN ('listing','market')),
+  target_id INTEGER NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('paylasildi','ilgilendi','ilgilenmedi')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (buyer_id, kind, target_id)
+);
+
+-- Pazar ilanları: dışarıdan gelen piyasa verisi (İlan5 eklentisi aktarımı, CSV ya da elle).
+-- Satıcının adı/telefonu TUTULMAZ (KVKK); yalnızca ilanın piyasa bilgisi.
+CREATE TABLE IF NOT EXISTS market_listings (
+  id INTEGER PRIMARY KEY,
+  source TEXT NOT NULL,              -- sahibinden | hepsiemlak | emlakjet | elle | csv ...
+  source_ref TEXT NOT NULL,          -- kaynaktaki ilan no
+  url TEXT,
+  title TEXT NOT NULL,
+  deal TEXT NOT NULL DEFAULT 'satilik' CHECK (deal IN ('satilik','kiralik')),
+  category TEXT NOT NULL CHECK (category IN ('konut','ticari','arazi','diger')),
+  seller_type TEXT NOT NULL DEFAULT 'bilinmiyor' CHECK (seller_type IN ('sahibinden','ofis','insaat','banka','bilinmiyor')),
+  city TEXT, district TEXT, neighborhood TEXT,
+  rooms TEXT, area INTEGER,
+  price INTEGER, currency TEXT NOT NULL DEFAULT 'TRY',
+  first_price INTEGER,               -- ilk görülen fiyat
+  status TEXT NOT NULL DEFAULT 'aktif' CHECK (status IN ('aktif','pasif')),
+  first_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+  last_seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+  removed_at TEXT,                   -- yayından kalktığı an
+  relisted_count INTEGER NOT NULL DEFAULT 0,
+  details TEXT,                      -- JSON: imar, tapu vb. güvenli alanlar
+  UNIQUE (source, source_ref)
+);
+CREATE INDEX IF NOT EXISTS market_place ON market_listings(category, deal, district, status);
+CREATE TABLE IF NOT EXISTS market_prices (
+  id INTEGER PRIMARY KEY,
+  market_id INTEGER NOT NULL REFERENCES market_listings(id) ON DELETE CASCADE,
+  price INTEGER NOT NULL,
+  seen_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS market_prices_listing ON market_prices(market_id, seen_at);
+-- Danışmanın pazar ilanı takibi: favori, not, hatırlatma
+CREATE TABLE IF NOT EXISTS market_follows (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  market_id INTEGER NOT NULL REFERENCES market_listings(id) ON DELETE CASCADE,
+  favorite INTEGER NOT NULL DEFAULT 0,
+  note TEXT,
+  remind_at TEXT,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, market_id)
+);
+
+-- Günüm: danışmanın o gün işaretlediği işler (item_key: 'call:12', 'appt:5', 'buyer:3' ...)
+CREATE TABLE IF NOT EXISTS today_done (
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day TEXT NOT NULL,                 -- Türkiye saatiyle YYYY-MM-DD
+  item_key TEXT NOT NULL,
+  done_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, day, item_key)
+);
 `;
 
 export function openDb(path) {
@@ -142,6 +233,14 @@ const ADDED_COLUMNS = [
   // Danışmanın arama sonrası işaretlediği sonuç (ilgileniyor, randevu, olumsuz...) ve kısa notu
   // Operatörün 'giden çağrı ön eki': aranan numaranın başına eklenir, operatör ön eke göre gösterilecek numarayı seçer
   ['numbers', 'dial_prefix', 'TEXT'],
+  // Portföy alanları
+  ['listings', 'deal', "TEXT NOT NULL DEFAULT 'satilik'"],   // satilik | kiralik
+  ['listings', 'rooms', 'TEXT'],                              // "3+1"
+  ['listings', 'area', 'INTEGER'],                            // m²
+  ['listings', 'neighborhood', 'TEXT'],
+  ['listings', 'published_at', 'TEXT'],                       // yayına çıkış (boşsa created_at)
+  ['listings', 'closed_at', 'TEXT'],
+  ['listings', 'close_reason', 'TEXT'],                       // satildi | kiralandi | cekildi
   ['calls', 'outcome', 'TEXT'],
   ['calls', 'outcome_note', 'TEXT'], // panelden aramada önce danışmanın cebi aranır
 ];
