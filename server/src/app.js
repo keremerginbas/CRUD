@@ -45,6 +45,8 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
   const keepRaw = (req, _res, buf) => { req.rawBody = buf; };
   // Pazar verisi aktarımı (İlan5 eklentisi 500'lük paketler gönderir): bu yol için gövde sınırı daha yüksek
   app.use('/api/ingest', express.json({ limit: '5mb' }));
+  // İlan fotoğrafı yükleme: tarayıcı fotoğrafı küçültüp base64 gönderir
+  app.use('/api/listings/:id/photos', express.json({ limit: '4mb' }));
   app.use(express.json({ verify: keepRaw }));
   app.use(express.urlencoded({ extended: false, verify: keepRaw }));
 

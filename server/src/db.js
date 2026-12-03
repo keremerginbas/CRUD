@@ -197,6 +197,17 @@ CREATE TABLE IF NOT EXISTS market_follows (
   PRIMARY KEY (user_id, market_id)
 );
 
+-- Portföy fotoğrafları: dosyalar diskte (media/listings/<file>), burada sırası tutulur (position 0 = kapak)
+CREATE TABLE IF NOT EXISTS listing_photos (
+  id INTEGER PRIMARY KEY,
+  listing_id INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
+  file TEXT NOT NULL UNIQUE,          -- "<rastgele>.jpg"; küçük hali "<rastgele>.t.jpg"
+  position INTEGER NOT NULL DEFAULT 0,
+  user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS listing_photos_listing ON listing_photos(listing_id, position);
+
 -- Günüm: danışmanın o gün işaretlediği işler (item_key: 'call:12', 'appt:5', 'buyer:3' ...)
 CREATE TABLE IF NOT EXISTS today_done (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -235,6 +246,8 @@ const ADDED_COLUMNS = [
   // Operatörün 'giden çağrı ön eki': aranan numaranın başına eklenir, operatör ön eke göre gösterilecek numarayı seçer
   ['numbers', 'dial_prefix', 'TEXT'],
   // Portföy alanları
+  // Pazar ilanının küçük kapak görseli diskte mi (media/market/<id>.jpg); yalnızca ofis içi kullanım
+  ['market_listings', 'thumb_at', 'TEXT'],
   ['listings', 'deal', "TEXT NOT NULL DEFAULT 'satilik'"],   // satilik | kiralik
   ['listings', 'rooms', 'TEXT'],                              // "3+1"
   ['listings', 'area', 'INTEGER'],                            // m²

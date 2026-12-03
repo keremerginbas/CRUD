@@ -4,6 +4,8 @@ export const config = {
   port: Number(env.PORT ?? 3000),
   jwtSecret: env.JWT_SECRET ?? 'dev-secret',
   dbPath: env.DB_PATH ?? './data/santral.db',
+  // İlan fotoğrafları ve pazar kapak görselleri (diskte; depoya girmez). Boşsa veritabanının yanındaki media klasörü
+  mediaDir: env.MEDIA_DIR ?? '',
   // Pazar verisi aktarım anahtarı (İlan5 eklentisi → POST /api/ingest/listings, Bearer). Boşsa aktarım kapalıdır
   ingestToken: env.INGEST_TOKEN ?? '',
   timezone: env.TZ_NAME ?? 'Europe/Istanbul',
