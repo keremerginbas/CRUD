@@ -95,6 +95,7 @@ SESLER = ("nefes", "varsayilan")
 TASARIM = {
     "gur": "(A mature woman in her late thirties with a deep, full, rich and resonant voice, confident, warm and professional, speaking Turkish clearly at a natural pace)",
     "sicak": "(A friendly woman around thirty with a bright, warm, energetic and clear voice, speaking Turkish naturally like a helpful sales consultant)",
+    "canli": "(A friendly woman around thirty with a bright, warm, energetic and clear voice, speaking Turkish at a brisk, lively, fairly fast pace like a confident sales consultant on the phone)",
 }
 # Sabit sesler: beğenilen bir üretimin kaydı örnek ses olarak verilir; böylece ses her seferinde aynı çıkar.
 SABIT = {"gur-sabit": str(Path(__file__).parent / "sesler" / "gur.wav")}

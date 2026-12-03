@@ -16,7 +16,7 @@ from livekit import api, rtc
 from livekit.agents import Agent, AgentSession, JobContext, RunContext, StopResponse, WorkerOptions, cli, function_tool, room_io
 from livekit.agents.voice.events import CloseEvent, CloseReason
 from livekit.plugins import deepgram, elevenlabs, openai, silero, soniox
-from livekit.agents import tts as lk_tts
+from livekit.agents import tokenize, tts as lk_tts
 
 import kendi_ses
 
@@ -544,8 +544,13 @@ class Gorusme:
         )
         if a.get("ses_saglayici") == "kendi":
             # Kendi sunucumuzdaki ses modeli; üretemezse (kapalı, meşgul, geç kaldı) o cümle ElevenLabs ile söylenir.
-            seslendirme = lk_tts.FallbackAdapter([kendi_ses.KendiSes(ses=a.get("ses_adi") or "sicak-sabit-hizli"), seslendirme],
-                                                 max_retry_per_tts=0)
+            # Cümle bölücü: varsayılan ayar bir cümleyi göndermek için arkasından 10 harf daha bekler; kısaltınca ilk ses
+            # daha erken başlar (kendi modelimiz cümleyi bütün ister, ElevenLabs gibi kelime kelime alamaz).
+            kendi = lk_tts.StreamAdapter(
+                tts=kendi_ses.KendiSes(ses=a.get("ses_adi") or "sicak-sabit-hizli", redis=self.r),
+                sentence_tokenizer=tokenize.blingfire.SentenceTokenizer(
+                    retain_format=True, min_sentence_len=int(a.get("cumle_en_kisa", 12)), stream_context_len=int(a.get("cumle_bekleme", 2))))
+            seslendirme = lk_tts.FallbackAdapter([kendi, seslendirme], max_retry_per_tts=0)
         session = AgentSession(
             stt=ses_tanima,
             # prompt_cache_key: aynı asistanın uzun prompt'u OpenAI'da önbellekten okunur, cevap daha çabuk başlar

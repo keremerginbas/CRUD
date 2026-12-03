@@ -1118,7 +1118,7 @@ VOXCPM_SESLER = [("sicak-sabit-hizli", "Sıcak kadın sesi – SABİT, hızlı m
                  ("gur-sabit", "Gür kadın sesi – SABİT (beğendiğiniz kayıttan)"), ("gur-sabit-hizli", "Gür kadın sesi – SABİT, hızlı mod"),
                  ("nefes", "Nefes sesi (kadın)"), ("nefes-hizli", "Nefes sesi – hızlı mod"),
                  ("gur", "Gür, olgun kadın sesi (tarifle)"), ("gur-hizli", "Gür, olgun kadın sesi – hızlı mod"),
-                 ("sicak", "Sıcak, enerjik kadın sesi (tarifle)"), ("sicak-hizli", "Sıcak, enerjik kadın sesi – hızlı mod"),
+                 ("canli-hizli", "Canlı, HIZLI konuşan kadın sesi – hızlı mod (yeni)"), ("sicak", "Sıcak, enerjik kadın sesi (tarifle)"), ("sicak-hizli", "Sıcak, enerjik kadın sesi – hızlı mod"),
                  ("varsayilan", "Modelin kendi sesi")]
 
 # Yaklaşık liste fiyatları: ABD doları / 1 milyon karakter (panelde "yaklaşık" diye gösterilir)

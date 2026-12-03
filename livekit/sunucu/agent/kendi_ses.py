@@ -6,6 +6,10 @@ verilir, agent.py bu durumda o cümleyi yedek sağlayıcıyla (ElevenLabs) sesle
 """
 from __future__ import annotations
 
+import base64
+import hashlib
+import json
+import logging
 import os
 import uuid
 
@@ -17,12 +21,19 @@ ADRES = os.environ.get("SES_ADRES", "http://127.0.0.1:8090").rstrip("/")
 HIZ = int(os.environ.get("SES_HIZ", "24000"))               # ses sunucusunun çıkış örnekleme hızı (ses/sunucu.py SES_HIZ)
 ILK_SES_SN = float(os.environ.get("SES_ILK_SES_SN", "2.5"))   # ilk ses bu sürede gelmezse yedeğe geçilir
 WAV_BASLIK = 44
+# Asistanın cevapları büyük ölçüde aynı cümlelerden oluşur ("Randevuyu kimin adına oluşturayım?" gibi). Aynı cümle
+# SAKLA_ESIK kez istenince sesi Redis'te saklanır; sonraki aramalarda üretilmeden, beklemeden çalınır. Bu hem cevabı
+# hızlandırır hem de aynı anda birkaç arama varken tek ekran kartının yükünü azaltır.
+SAKLA_ESIK = int(os.environ.get("SES_CUMLE_ESIK", "2"))
+SAKLA_GUN = float(os.environ.get("SES_CUMLE_GUN", "3"))
+SAKLA_AZAMI_BAYT = 24000 * 2 * 25           # 25 saniyeden uzun cümle saklanmaz
+log = logging.getLogger("xre-ajan")
 
 
 class KendiSes(tts.TTS):
-    def __init__(self, *, ses: str, adim: int | None = None):
+    def __init__(self, *, ses: str, adim: int | None = None, redis=None):
         super().__init__(capabilities=tts.TTSCapabilities(streaming=False), sample_rate=HIZ, num_channels=1)
-        self.ses, self.adim = ses, adim
+        self.ses, self.adim, self.redis = ses, adim, redis
         self._istemci = httpx.AsyncClient(timeout=httpx.Timeout(connect=1.0, read=ILK_SES_SN, write=2.0, pool=1.0))
 
     @property
@@ -44,14 +55,35 @@ class _Akis(tts.ChunkedStream):
     async def _run(self, output_emitter: tts.AudioEmitter) -> None:
         t: KendiSes = self._tts  # type: ignore[assignment]
         govde = {"metin": self.input_text, "ses": t.ses, **({"adim": t.adim} if t.adim else {})}
+        metin = " ".join(self.input_text.split())
+        anahtar = hashlib.sha256(f"{t.ses}|{t.adim}|{metin}".encode()).hexdigest()[:32]
+        sakla = False
+        if t.redis is not None and 4 <= len(metin) <= 400:
+            try:
+                v = await t.redis.get(f"ses-cumle:{anahtar}")
+                if v:
+                    d = json.loads(v)
+                    pcm = base64.b64decode(d["pcm"])
+                    output_emitter.initialize(request_id="onbellek-" + anahtar[:8], sample_rate=int(d["hz"]), num_channels=1, mime_type="audio/pcm")
+                    for i in range(0, len(pcm), 9600):
+                        output_emitter.push(pcm[i:i + 9600])
+                    output_emitter.flush()
+                    return
+                kez = await t.redis.incr(f"ses-cumle-sayac:{anahtar}")
+                if kez == 1:
+                    await t.redis.expire(f"ses-cumle-sayac:{anahtar}", int(SAKLA_GUN * 86400))
+                sakla = kez >= SAKLA_ESIK
+            except Exception as e:      # önbellek çalışmıyor diye konuşma durmasın
+                log.warning("cümle önbelleği okunamadı: %s", e)
+        biriken, hz = [], HIZ
         try:
             async with t._istemci.stream("POST", ADRES + "/ses", json=govde) as c:
                 if c.status_code != 200:
                     metin = (await c.aread()).decode("utf-8", "replace")[:200]
                     raise APIStatusError(f"ses sunucusu: {metin}", status_code=c.status_code, body=metin)
+                hz = int(c.headers.get("X-Ornekleme-Hizi") or HIZ)
                 output_emitter.initialize(request_id=c.headers.get("X-Istek-No") or uuid.uuid4().hex,
-                                          sample_rate=int(c.headers.get("X-Ornekleme-Hizi") or HIZ), num_channels=1,
-                                          mime_type="audio/pcm")
+                                          sample_rate=hz, num_channels=1, mime_type="audio/pcm")
                 atla, artik = WAV_BASLIK, b""
                 async for parca in c.aiter_bytes():
                     if atla:
@@ -62,7 +94,16 @@ class _Akis(tts.ChunkedStream):
                     artik = parca[cift:]
                     if cift:
                         output_emitter.push(parca[:cift])
+                        if sakla:
+                            biriken.append(parca[:cift])
                 output_emitter.flush()
+            pcm = b"".join(biriken)
+            if sakla and hz * 2 * 0.4 <= len(pcm) <= SAKLA_AZAMI_BAYT:
+                try:
+                    await t.redis.set(f"ses-cumle:{anahtar}", json.dumps({"hz": hz, "pcm": base64.b64encode(pcm).decode()}),
+                                      ex=int(SAKLA_GUN * 86400))
+                except Exception as e:
+                    log.warning("cümle sesi saklanamadı: %s", e)
         except httpx.TimeoutException as e:
             raise APITimeoutError() from e
         except httpx.HTTPError as e:
