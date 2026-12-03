@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Bir API çağrısını yükler; reload ile yeniler
 export function useLoad<T>(loader: () => Promise<T>, deps: unknown[]) {
@@ -8,15 +8,20 @@ export function useLoad<T>(loader: () => Promise<T>, deps: unknown[]) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const load = useCallback(loader, deps);
 
+  // Yalnızca en son başlatılan istek ekrana yazar (yavaş gelen eski cevap yeniyi ezmesin)
+  const seq = useRef(0);
   const reload = useCallback(async () => {
+    const mine = ++seq.current;
     setLoading(true);
     try {
-      setData(await load());
+      const result = await load();
+      if (mine !== seq.current) return;
+      setData(result);
       setError(null);
     } catch (e) {
-      setError((e as Error).message);
+      if (mine === seq.current) setError((e as Error).message);
     } finally {
-      setLoading(false);
+      if (mine === seq.current) setLoading(false);
     }
   }, [load]);
 

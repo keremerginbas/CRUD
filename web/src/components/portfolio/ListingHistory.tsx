@@ -1,0 +1,98 @@
+import { LineChart } from '@mantine/charts';
+import { Badge, Drawer, Group, Paper, Skeleton, Stack, Text } from '@mantine/core';
+import { api } from '../../api';
+import { formatDate, formatDuration } from '../../format';
+import { outcomeOf } from '../../outcomes';
+import { MANAGERS, useSession } from '../../session';
+import { useLoad } from '../../useLoad';
+import { formatPrice } from '../ListingPicker';
+import { type ListingHistoryData, type PortfolioRow, pctText, shortDay } from './shared';
+
+const MISSED = ['missed', 'failed'];
+
+// İlanın fiyat geçmişi ve ilan için yapılan görüşmeler (sağdan açılan panel)
+export function ListingHistory({ listing, onClose }: { listing: PortfolioRow | null; onClose: () => void }) {
+  return (
+    <Drawer opened={!!listing} onClose={onClose} position="right" size="md" title={listing ? `${listing.ref} · Geçmiş` : ''}>
+      {listing && <Body key={listing.id} id={listing.id} />}
+    </Drawer>
+  );
+}
+
+function Body({ id }: { id: number }) {
+  const { me } = useSession();
+  const isManager = !!me && MANAGERS.includes(me.role);
+  const { data, error } = useLoad(() => api<ListingHistoryData>(`/api/listings/${id}/history`), [id]);
+  if (error) return <Text c="red.5">{error}</Text>;
+  if (!data) return <Stack>{[1, 2, 3].map((i) => <Skeleton key={i} h={60} radius="lg" />)}</Stack>;
+  const { listing: l, prices, calls } = data;
+  const chart = prices.map((p) => ({ gun: shortDay(p.changed_at).slice(0, 5), Fiyat: p.price }));
+
+  return (
+    <Stack gap="lg">
+      <div>
+        <Text fw={600}>{l.title}</Text>
+        <Text size="sm" c="dimmed">{[l.district, l.neighborhood, `${l.age_days} gündür ${l.active ? 'yayında' : 'yayındaydı'}`].filter(Boolean).join(' · ')}</Text>
+      </div>
+
+      <Paper p="md" radius="lg" className="card">
+        <Group justify="space-between" mb="sm">
+          <Text fw={600}>Fiyat geçmişi</Text>
+          {l.price_delta_pct != null && l.price_delta_pct !== 0 && (
+            <Badge variant="light" color={l.price_delta_pct < 0 ? 'lime' : 'red'}>İlk fiyata göre {l.price_delta_pct < 0 ? '↓' : '↑'} {pctText(l.price_delta_pct)}</Badge>
+          )}
+        </Group>
+        {!prices.length && <Text size="sm" c="dimmed">Bu ilan için kayıtlı fiyat yok.</Text>}
+        {prices.length > 1 && (
+          <LineChart h={140} mb="sm" data={chart} dataKey="gun" series={[{ name: 'Fiyat', color: 'xre.4' }]} curveType="stepAfter" gridAxis="y" tickLine="none"
+            withYAxis={false} yAxisProps={{ domain: ['auto', 'auto'] }} valueFormatter={(v) => formatPrice(v)} />
+        )}
+        <Stack gap={6}>
+          {prices.map((p, i) => {
+            const prev = prices[i - 1]?.price;
+            const diff = prev ? (p.price / prev - 1) * 100 : 0;
+            return (
+              <Group key={i} justify="space-between" wrap="nowrap" gap="xs">
+                <div style={{ minWidth: 0 }}>
+                  <Text size="sm" fw={500}>{formatPrice(p.price)} {diff !== 0 && <Text span size="xs" c={diff < 0 ? 'lime.4' : 'red.4'}>{diff < 0 ? '↓' : '↑'} {pctText(diff)}</Text>}</Text>
+                  <Text size="xs" c="dimmed" truncate>{i === 0 ? 'İlk fiyat' : 'Revizyon'}{p.user_name ? ` · ${p.user_name}` : ''}</Text>
+                </div>
+                <Text size="xs" c="dimmed" style={{ flex: 'none' }}>{shortDay(p.changed_at)}</Text>
+              </Group>
+            );
+          }).reverse()}
+        </Stack>
+      </Paper>
+
+      <Paper p="md" radius="lg" className="card">
+        <Group justify="space-between" mb="sm">
+          <Text fw={600}>İlan için görüşmeler</Text>
+          <Text size="sm" c="dimmed">Son 30 gün: {l.calls_30d}</Text>
+        </Group>
+        {!calls.length && <Text size="sm" c="dimmed">Bu ilan için henüz arama yok.</Text>}
+        <Stack gap={6}>
+          {calls.map((c) => {
+            const missed = MISSED.includes(c.status);
+            const outcome = outcomeOf(c.outcome);
+            // Görüşme ayrıntısını yalnızca görüşmeyi yapan danışman ve yöneticiler açabilir; diğerleri için satır tıklanmaz
+            const Wrap = isManager || c.user_id === me?.id ? 'a' : 'div';
+            return (
+              <Wrap key={c.id} {...(Wrap === 'a' ? { href: `#/arama/${c.id}` } : {})} className="row-card" style={{ padding: '8px 12px' }}>
+                <div className="row-main">
+                  <Text size="sm" fw={600} truncate c={missed ? 'red.4' : undefined}>{c.contact_name ?? c.customer_phone}</Text>
+                  <Text size="xs" c="dimmed" truncate>
+                    {[missed ? 'Cevapsız' : c.direction === 'inbound' ? 'Gelen' : 'Giden', c.duration_sec ? formatDuration(c.duration_sec) : null, c.user_name].filter(Boolean).join(' · ')}
+                  </Text>
+                </div>
+                <div className="row-meta">
+                  <Text size="xs" c="dimmed">{formatDate(c.started_at)}</Text>
+                  {outcome && <Badge size="xs" variant="light" color={outcome.color}>{outcome.label}</Badge>}
+                </div>
+              </Wrap>
+            );
+          })}
+        </Stack>
+      </Paper>
+    </Stack>
+  );
+}

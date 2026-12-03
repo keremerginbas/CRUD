@@ -600,22 +600,29 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
   const logListingPrice = db.prepare('INSERT INTO listing_prices (listing_id, price, user_id) VALUES (?, ?, ?)');
   const listingBody = (body, current = {}) => {
     const v = { ...current, ...Object.fromEntries(['ref', 'title', 'category', 'district', 'price', 'url', 'user_id', 'active', 'deal', 'rooms', 'area', 'neighborhood', 'published_at'].filter((k) => k in (body ?? {})).map((k) => [k, body[k]])) };
-    v.ref = String(v.ref ?? '').trim(); v.title = String(v.title ?? '').trim();
+    v.ref = String(v.ref ?? '').trim().slice(0, 40); v.title = String(v.title ?? '').trim().slice(0, 300);
     if (!v.ref || !v.title) return { error: 'İlan no ve başlık zorunlu' };
     if (!SPECIALTIES.includes(v.category)) return { error: 'Kategori konut, ticari ya da arazi olmalı' };
     v.price = v.price === '' || v.price == null ? null : Math.round(Number(v.price));
     if (v.price !== null && !(v.price >= 0)) return { error: 'Geçersiz fiyat' };
     v.url = v.url ? String(v.url).trim() : null;
     if (v.url && !/^https?:\/\//i.test(v.url)) return { error: 'Bağlantı http:// ya da https:// ile başlamalı' };
-    v.district = v.district ? String(v.district).trim() : null;
+    v.district = v.district ? String(v.district).trim().slice(0, 80) : null;
     v.active = v.active === undefined ? 1 : (v.active ? 1 : 0);
     v.deal = v.deal ?? 'satilik';
     if (!['satilik', 'kiralik'].includes(v.deal)) return { error: 'İşlem satilik ya da kiralik olmalı' };
     v.rooms = v.rooms ? String(v.rooms).trim().slice(0, 12) : null;
     v.area = v.area === '' || v.area == null ? null : Math.round(Number(v.area));
     if (v.area !== null && !(v.area > 0)) return { error: 'Geçersiz m²' };
-    v.neighborhood = v.neighborhood ? String(v.neighborhood).trim() : null;
-    v.published_at = v.published_at && /^\d{4}-\d{2}-\d{2}/.test(String(v.published_at)) ? String(v.published_at).slice(0, 19).replace('T', ' ') : null;
+    v.neighborhood = v.neighborhood ? String(v.neighborhood).trim().slice(0, 80) : null;
+    // Yayın tarihi: gerçek bir tarih olmalı; "YYYY-MM-DD HH:MM:SS" (UTC) olarak saklanır
+    if (v.published_at) {
+      const raw = String(v.published_at).trim();
+      const t = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?Z?)?$/.test(raw) ? new Date(raw.length === 10 ? `${raw}T00:00:00Z` : `${raw.replace(' ', 'T').replace(/Z$/, '')}Z`) : null;
+      if (!t || Number.isNaN(t.getTime()) || t.toISOString().slice(0, 10) !== raw.slice(0, 10)) return { error: 'Geçersiz yayın tarihi' };
+      if (t.getTime() > Date.now() + 86400e3) return { error: 'Yayın tarihi gelecekte olamaz' };
+      v.published_at = t.toISOString().slice(0, 19).replace('T', ' ');
+    } else v.published_at = null;
     return { value: v };
   };
 
@@ -653,6 +660,9 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     db.prepare(`UPDATE listings SET ref = ?, title = ?, category = ?, district = ?, price = ?, url = ?, user_id = ?, active = ?,
       deal = ?, rooms = ?, area = ?, neighborhood = ?, published_at = ? WHERE id = ?`)
       .run(v.ref, v.title, v.category, v.district, v.price, v.url, v.user_id ?? null, v.active, v.deal, v.rooms, v.area, v.neighborhood, v.published_at, current.id);
+    // Yayından alma/yeniden yayına alma buradan da yapılabilir: kapanış bilgisi tutarlı kalsın
+    if (current.active && !v.active) db.prepare("UPDATE listings SET closed_at = COALESCE(closed_at, datetime('now')) WHERE id = ?").run(current.id);
+    if (!current.active && v.active) db.prepare('UPDATE listings SET closed_at = NULL, close_reason = NULL WHERE id = ?').run(current.id);
     // Fiyat değiştiyse geçmişe yaz (portföy sağlığı ve fiyat revizyonu takibi)
     if (v.price !== null && v.price !== current.price) logListingPrice.run(current.id, v.price, req.user.sub);
     res.json(listingById.get(current.id));

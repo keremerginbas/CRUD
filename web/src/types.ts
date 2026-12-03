@@ -25,6 +25,7 @@ export type Call = {
   id: number; direction: 'inbound' | 'outbound'; customer_phone: string;
   dialed_number: string | null; dialed_label: string | null; status: CallStatus;
   duration_sec: number; recording_ref: string | null; started_at: string;
+  user_id?: number | null;
   contact_id: number | null; contact_name: string | null; contact_type: Contact['type'] | null; user_name: string | null;
   listing_ref?: string | null; listing_title?: string | null;
   outcome?: CallOutcome | null; outcome_note?: string | null;

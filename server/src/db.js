@@ -113,6 +113,7 @@ CREATE TABLE IF NOT EXISTS calls (
   ended_at TEXT
 );
 CREATE INDEX IF NOT EXISTS calls_user ON calls(user_id, started_at);
+CREATE INDEX IF NOT EXISTS calls_phone ON calls(customer_phone, started_at);
 
 -- Portföy: ilanın fiyat geçmişi (her fiyat değişiminde bir satır; ilk fiyat da yazılır)
 CREATE TABLE IF NOT EXISTS listing_prices (

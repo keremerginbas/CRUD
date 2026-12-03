@@ -722,3 +722,16 @@ test('giden çağrı ön eki: hatta tanımlıysa santrale 5. alan olarak gider, 
     db.exec("UPDATE numbers SET dial_prefix = NULL");
   }
 });
+
+test('ilan: yayın tarihi gerçek tarih olmalı; PUT ile yayından alınca kapanış tarihi yazılır, geri alınca silinir', async () => {
+  const made = await call('POST', '/api/listings', { ref: 'T-1', title: 'Tarih denemesi', category: 'konut', published_at: '2026-01-15' }, { token: tokens.kaan });
+  assert.equal(made.body.published_at, '2026-01-15 00:00:00');
+  const id = made.body.id;
+  for (const bad of ['2026-01-15xyz', '2026-02-31', 'dün', '2999-01-01']) {
+    assert.equal((await call('PUT', `/api/listings/${id}`, { published_at: bad }, { token: tokens.kaan })).status, 400, bad);
+  }
+  assert.ok((await call('PUT', `/api/listings/${id}`, { active: 0 }, { token: tokens.kaan })).body.closed_at);
+  const back = (await call('PUT', `/api/listings/${id}`, { active: 1 }, { token: tokens.kaan })).body;
+  assert.deepEqual([back.closed_at, back.close_reason], [null, null]);
+  db.prepare('DELETE FROM listings WHERE id = ?').run(id);
+});
