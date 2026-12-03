@@ -176,7 +176,7 @@ class SahteUretici:
         self.gecikme = _sayi("SES_SAHTE_GECIKME_MS", 40) / 1000
         self.sesler = set(SESLER)
 
-    def uret(self, metin: str, ses: str):
+    def uret(self, metin: str, ses: str, adim: int | None = None, cfg: float | None = None):
         parca, adet = 7680, max(2, math.ceil(len(metin) * 0.06 / 0.16))
         for i in range(adet):
             time.sleep(self.gecikme)
@@ -408,7 +408,7 @@ class VoxUretici:
                 modul.reset_parameters()
             gunluk.warning("Ağırlık dosyasında olmayan katman başlangıç değeriyle bırakıldı: %s", modul_adi)
 
-    def uret(self, metin: str, ses: str):
+    def uret(self, metin: str, ses: str, adim: int | None = None, cfg: float | None = None):
         ek = {}
         ses, hizli = ses_coz(ses)
         if ses in TASARIM:
@@ -419,7 +419,7 @@ class VoxUretici:
             ek["reference_wav_path"] = self.nefes
             if NEFES_METIN:
                 ek.update(prompt_wav_path=self.nefes, prompt_text=NEFES_METIN)
-        yield from self.model.generate_streaming(text=metin, cfg_value=CFG, inference_timesteps=HIZLI_ADIM if hizli else ADIM, **ek)
+        yield from self.model.generate_streaming(text=metin, cfg_value=cfg or CFG, inference_timesteps=adim or (HIZLI_ADIM if hizli else ADIM), **ek)
 
     def bosalt(self):
         if BELLEK_BOSALT and self.cihaz == "cuda":
@@ -524,7 +524,8 @@ async def son():
     return SON or {"istek_no": 0}
 
 
-def _uretim(no: int, metin: str, ses: str, kuyruk: asyncio.Queue, dongu, iptal: threading.Event, bekleme: float):
+def _uretim(no: int, metin: str, ses: str, kuyruk: asyncio.Queue, dongu, iptal: threading.Event, bekleme: float,
+            adim: int | None = None, cfg: float | None = None):
     """Ayrı iş parçacığında çalışır (model çağrısı bekletir). Parçaları kuyruğa koyar: ("ses", bayt, ilk_ms) |
     ("hata", metin) | ("bitti",). Ölçümler üretim başından itibarendir; sırada bekleme ayrıca yazılır."""
     global SON
@@ -535,7 +536,7 @@ def _uretim(no: int, metin: str, ses: str, kuyruk: asyncio.Queue, dongu, iptal: 
         if torch:
             torch.cuda.reset_peak_memory_stats()
         ind = Indirgeyici(URETICI.hiz, HEDEF_HIZ)
-        uretec = URETICI.uret(metin, ses)
+        uretec = URETICI.uret(metin, ses, adim, cfg)
         try:
             for parca in uretec:
                 if iptal.is_set():
@@ -601,6 +602,12 @@ async def ses(request: Request):
     if len(metin) > METIN_SINIRI:
         return hata(400, f"Metin en çok {METIN_SINIRI} karakter olabilir")
     secim = g.get("ses") or "nefes"
+    # Deneme için: istek başına üretim adımı ve cfg (verilmezse sunucu ayarı). Az adım → hızlı, biraz daha az ayrıntı.
+    try:
+        adim = min(20, max(1, int(g["adim"]))) if g.get("adim") is not None else None
+        cfg = min(4.0, max(1.0, float(g["cfg"]))) if g.get("cfg") is not None else None
+    except (TypeError, ValueError):
+        return hata(400, "adim tam sayı, cfg sayı olmalı")
     taban, _hizli = ses_coz(secim)
     if taban not in SESLER and taban not in TASARIM and taban not in SABIT:
         return hata(400, "Bilinmeyen ses")
@@ -618,7 +625,7 @@ async def ses(request: Request):
     no, kuyruk, iptal = _sayac, asyncio.Queue(), threading.Event()
     try:
         threading.Thread(target=_uretim, name=f"uretim-{no}", daemon=True,
-                         args=(no, metin, secim, kuyruk, asyncio.get_running_loop(), iptal, time.perf_counter() - t0)).start()
+                         args=(no, metin, secim, kuyruk, asyncio.get_running_loop(), iptal, time.perf_counter() - t0, adim, cfg)).start()
     except BaseException:
         kilit.release()
         raise
