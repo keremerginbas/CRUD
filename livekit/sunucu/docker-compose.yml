@@ -80,6 +80,8 @@ services:
       SES_YARIM_HASSASIYET: ${SES_YARIM_HASSASIYET:-1}
       SES_DERLE: ${SES_DERLE:-1}
       SES_AZ_RAM: ${SES_AZ_RAM:-1}
+      SES_ONBELLEK_BOYU: ${SES_ONBELLEK_BOYU:-1024}
+      SES_HIZLI_ADIM: ${SES_HIZLI_ADIM:-6}
     volumes: ["ses-veri:/veri"]     # model (yaklaşık 5 GB) ve ses örneği burada kalır; yeniden kurulumda tekrar inmez
     # Bellek sınırı: makinede 8 GB RAM var ve aynı makinede canlı aramalar (ajan, livekit, sip, redis, api, Asterisk;
     # birlikte yaklaşık 2-3 GB) çalışıyor. Model ekran kartının belleğinde durur; bu süreç yüklenirken ölçüme göre

@@ -84,6 +84,7 @@ BELLEK_BOSALT = _acik("SES_BELLEK_BOSALT")
 CFG = _sayi("SES_CFG", 2.0)
 ADIM = max(1, int(_sayi("SES_ADIM", 10)))
 AZAMI_SN = _sayi("SES_AZAMI_SN", 60)
+ONBELLEK_BOYU = int(_sayi("SES_ONBELLEK_BOYU", 1024))    # dil modeli dikkat önbelleği (konum); 0: kitaplığın kendi değeri (8192)
 BEKLEME_SN = _sayi("SES_BEKLEME_SN", 60)
 ILK_SES_SN = _sayi("SES_ILK_SES_SN", 120)      # ilk ses parçası bu sürede gelmezse üretim bırakılır
 HEDEF_HIZ = int(_sayi("SES_HIZ", 24000))
@@ -301,6 +302,7 @@ class VoxUretici:
         self.derleme, self.az_ram = DERLE and self.cihaz == "cuda", False
         self.model = self._yukle(str(yol))
         self.hiz = int(self.model.tts_model.sample_rate)
+        self._onbellek_kucult()
         # Isınma: her ses için kısa bir üretim. İlk çağrıdaki tek seferlik hazırlıklar (örnek sesin okunması,
         # derleme) panelde ölçülen ilk denemeye yansımasın.
         durum_yaz(asama="Isınıyor (kısa deneme üretimi)")
@@ -389,6 +391,28 @@ class VoxUretici:
             self.derleme = False
             bosalt()
             return kur(False)
+
+    def _onbellek_kucult(self):
+        """Dil modelleri her adımda dikkat önbelleğinin TAMAMINA bakar (kullanılmayan yerler maskelenir ama yine de
+        işlenir). Kitaplık önbelleği 8192 konumluk açar; bizim en uzun üretimimiz (60 sn ses + metin + örnek ses)
+        bunun onda birini bile doldurmaz. Ölçüm: 8192 ile dil modeli adımı 190 ms, sesin 1,4 katı sürede üretim.
+        Önbellek küçültülünce her adım o oranda hızlanır; üretilen ses değişmez. SES_ONBELLEK_BOYU=0 ile kapatılır."""
+        if ONBELLEK_BOYU <= 0:
+            return
+        m = self.model.tts_model
+        try:
+            for lm in (m.base_lm, m.residual_lm):
+                eski = lm.kv_cache.kv_cache
+                if eski.shape[4] <= ONBELLEK_BOYU:
+                    continue
+                cihaz, tur, parti = eski.device, eski.dtype, eski.shape[2]
+                del eski
+                lm.setup_cache(parti, ONBELLEK_BOYU, cihaz, tur)
+            if self.cihaz == "cuda":
+                self.torch.cuda.empty_cache()
+            gunluk.info("Dikkat önbelleği %d konuma küçültüldü", ONBELLEK_BOYU)
+        except Exception:
+            gunluk.exception("Dikkat önbelleği küçültülemedi; kitaplığın kendi boyuyla sürülüyor")
 
     def _eksikleri_baslat(self, m, yuklenen: set):
         """Az RAM yolunda başlangıç değeri yazılmayan katmanlardan ağırlık dosyasında bulunmayan olursa (olağan
