@@ -98,6 +98,13 @@ TASARIM = {
 }
 # Sabit sesler: beğenilen bir üretimin kaydı örnek ses olarak verilir; böylece ses her seferinde aynı çıkar.
 SABIT = {"gur-sabit": str(Path(__file__).parent / "sesler" / "gur.wav")}
+# Sonradan sabitlenen sesler (POST /sabitle): /veri/sesler/<ad>.wav → "<ad>-sabit". Birim kalıcı olduğu için yeniden kurulumda kaybolmaz.
+SABIT_KLASOR = VERI / "sesler"
+try:
+    SABIT.update({f.stem + "-sabit": str(f) for f in SABIT_KLASOR.glob("*.wav")})
+except OSError:
+    pass
+SON_SES: dict = {}      # son başarılı üretimin sesi: {"ses": seçim, "pcm": bayt, "hiz": int}
 HIZLI_ADIM = max(1, int(_sayi("SES_HIZLI_ADIM", 6)))    # "-hizli" ekli sesler: daha az üretim adımı → daha hızlı, biraz daha az ayrıntı
 
 
@@ -600,6 +607,29 @@ async def saglik():
     return v
 
 
+@app.post("/sabitle")
+async def sabitle(request: Request):
+    """Son üretilen sesi örnek ses olarak saklar: bundan sonra "<ad>-sabit" seçilince model hep o sesle konuşur.
+    (Tarifle üretilen sesler her seferinde biraz değişir; beğenilen üretim böylece sabitlenir.)"""
+    try:
+        g = await request.json()
+    except Exception:
+        g = {}
+    ad = str((g or {}).get("ad") or "")
+    if not re.fullmatch(r"[a-z0-9]{2,20}", ad) or ad + "-sabit" == "gur-sabit":
+        return hata(400, "Ad 2-20 küçük harf/rakam olmalı (gur dışında)")
+    if not SON_SES.get("pcm"):
+        return hata(409, "Önce bir ses üretin; sabitlenecek üretim yok")
+    sure = len(SON_SES["pcm"]) / 2 / SON_SES["hiz"]
+    if not 3 <= sure <= 30:
+        return hata(409, f"Son üretim {sure:.1f} saniye; örnek ses 3-30 saniye olmalı")
+    SABIT_KLASOR.mkdir(parents=True, exist_ok=True)
+    yol = SABIT_KLASOR / f"{ad}.wav"
+    yol.write_bytes(wav_basligi(SON_SES["hiz"], len(SON_SES["pcm"])) + SON_SES["pcm"])
+    SABIT[ad + "-sabit"] = str(yol)
+    return {"ses": ad + "-sabit", "kaynak": SON_SES["ses"], "sure_sn": round(sure, 1)}
+
+
 @app.get("/son")
 async def son():
     return SON or {"istek_no": 0}
@@ -613,6 +643,7 @@ def _uretim(no: int, metin: str, ses: str, kuyruk: asyncio.Queue, dongu, iptal: 
     koy = lambda *o: dongu.call_soon_threadsafe(kuyruk.put_nowait, o)   # noqa: E731
     bas, ilk, ornek, sorun, kesildi, ind = time.perf_counter(), None, 0, None, False, None
     olcum, olcer = {}, None
+    biriken: list[bytes] = []
     torch = sys.modules.get("torch") if getattr(URETICI, "cihaz", "") == "cuda" else None
     try:
         if torch:
@@ -636,6 +667,7 @@ def _uretim(no: int, metin: str, ses: str, kuyruk: asyncio.Queue, dongu, iptal: 
                 else:
                     koy("ses", veri)
                 ornek += len(veri) // 2
+                biriken.append(veri)
                 if ornek / ind.hiz >= AZAMI_SN:
                     gunluk.warning("#%d en uzun süreye (%s sn) ulaştı, kesildi", no, AZAMI_SN)
                     kesildi = True
@@ -659,6 +691,8 @@ def _uretim(no: int, metin: str, ses: str, kuyruk: asyncio.Queue, dongu, iptal: 
                "tamamlandi": sorun is None and not kesildi, "zaman": int(time.time())}
         if sorun:
             SON["hata"] = sorun
+        elif not kesildi and biriken and ind:
+            SON_SES.update(ses=ses, pcm=b"".join(biriken), hiz=ind.hiz)
         if profil:
             SON["olcum"] = {ad: {"sn": round(v[0], 2), "cagri": v[1], "ms_cagri": round(v[0] / v[1] * 1000, 1) if v[1] else None}
                             for ad, v in sorted(olcum.items(), key=lambda x: -x[1][0])}

@@ -16,6 +16,9 @@ from livekit import api, rtc
 from livekit.agents import Agent, AgentSession, JobContext, RunContext, StopResponse, WorkerOptions, cli, function_tool, room_io
 from livekit.agents.voice.events import CloseEvent, CloseReason
 from livekit.plugins import deepgram, elevenlabs, openai, silero, soniox
+from livekit.agents import tts as lk_tts
+
+import kendi_ses
 
 import ortak
 
@@ -263,6 +266,8 @@ class Gorusme:
     def _ses_anahtari(self, metin: str) -> str:
         import hashlib
         a = self.asistan
+        if a.get("ses_saglayici") == "kendi":       # kendi sesimizle üretilen kayıt ElevenLabs kaydıyla karışmasın
+            return hashlib.sha256(f"kendi|{a.get('ses_adi') or 'sicak-sabit-hizli'}|{metin}".encode()).hexdigest()[:32]
         ayar = "|".join(str(x) for x in (a.get("ses_id") or os.environ.get("ELEVEN_VOICE_ID", ""), a.get("ses_modeli", "eleven_flash_v2_5"),
                                          a.get("ses_kodlama", "pcm_24000"), a.get("ses_kararlilik", 0.5), a.get("ses_benzerlik", 0.75), a.get("ses_hizi", 1.0), a.get("dil", "tr")))
         return hashlib.sha256((ayar + "|" + metin).encode()).hexdigest()[:32]
@@ -528,19 +533,24 @@ class Gorusme:
             # o yüzden yalnızca asistan dosyasında stt_hizli_bitir: true yazılırsa açılır.
             if a.get("stt_hizli_bitir", False):
                 ses_tanima.capabilities.manual_flush = True
+        seslendirme = elevenlabs.TTS(
+            voice_id=a.get("ses_id") or os.environ.get("ELEVEN_VOICE_ID", ""),
+            model=a.get("ses_modeli", "eleven_flash_v2_5"),
+            language=a.get("dil", "tr"),
+            encoding=a.get("ses_kodlama", "pcm_24000"),  # sıkıştırmasız; mp3 telefonda boğuk duyuluyor
+            voice_settings=elevenlabs.VoiceSettings(
+                stability=float(a.get("ses_kararlilik", 0.5)), similarity_boost=float(a.get("ses_benzerlik", 0.75)), speed=float(a.get("ses_hizi", 1.0))
+            ),
+        )
+        if a.get("ses_saglayici") == "kendi":
+            # Kendi sunucumuzdaki ses modeli; üretemezse (kapalı, meşgul, geç kaldı) o cümle ElevenLabs ile söylenir.
+            seslendirme = lk_tts.FallbackAdapter([kendi_ses.KendiSes(ses=a.get("ses_adi") or "sicak-sabit-hizli"), seslendirme],
+                                                 max_retry_per_tts=0)
         session = AgentSession(
             stt=ses_tanima,
             # prompt_cache_key: aynı asistanın uzun prompt'u OpenAI'da önbellekten okunur, cevap daha çabuk başlar
             llm=openai.LLM(model=a.get("model", "gpt-4.1"), prompt_cache_key=f"xre-{a.get('id', 'asistan')}", **model_secenekleri(a)),
-            tts=elevenlabs.TTS(
-                voice_id=a.get("ses_id") or os.environ.get("ELEVEN_VOICE_ID", ""),
-                model=a.get("ses_modeli", "eleven_flash_v2_5"),
-                language=a.get("dil", "tr"),
-                encoding=a.get("ses_kodlama", "pcm_24000"),  # sıkıştırmasız; mp3 telefonda boğuk duyuluyor
-                voice_settings=elevenlabs.VoiceSettings(
-                    stability=float(a.get("ses_kararlilik", 0.5)), similarity_boost=float(a.get("ses_benzerlik", 0.75)), speed=float(a.get("ses_hizi", 1.0))
-                ),
-            ),
+            tts=seslendirme,
             # Müşteri sustuktan sonra "sözü bitti" demek için beklenen süreler. Kısaltınca cevap hızlanır,
             # fazla kısaltınca müşteri cümle ortasında duraksadığında asistan araya girer.
             # ses_esigi: bir sesin "konuşma" sayılması için gereken güven (0-1). Yükseltince arka plan sesleri
