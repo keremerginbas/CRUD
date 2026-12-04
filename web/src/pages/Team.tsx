@@ -1,4 +1,4 @@
-import { ActionIcon, Avatar, Badge, Button, Chip, Code, CopyButton, Group, Input, Modal, Select, SimpleGrid, Skeleton, Stack, Table, Tabs, Text, TextInput, Title, Tooltip } from '@mantine/core';
+import { ActionIcon, Avatar, Badge, Box, Button, Chip, Code, CopyButton, Group, Input, Modal, Select, SimpleGrid, Skeleton, Stack, Table, Tabs, Text, TextInput, Title, Tooltip } from '@mantine/core';
 import { TimeInput } from '@mantine/dates';
 import { useDisclosure } from '@mantine/hooks';
 import { modals } from '@mantine/modals';
@@ -12,7 +12,7 @@ import { SPECIALTY_COLORS, SPECIALTY_LABELS, parseSpecialties } from '../special
 import type { OfficeSettings, PbxNumber, Region, Role, User } from '../types';
 import { useLoad } from '../useLoad';
 import { SmsTemplates } from '../components/SmsTemplates';
-import { RegionBadge, RegionEditor, RegionsModal, saveRegions, withRegion } from '../components/team/RegionEditor';
+import { RegionBadge, regionKey, RegionEditor, RegionsModal, saveRegions, withRegion } from '../components/team/RegionEditor';
 import { regionLabel } from '../components/market/shared';
 
 const ROLE_LABELS: Record<Role, string> = { admin: 'Yönetici', broker: 'Broker', asistan: 'Asistan', danisman: 'Danışman' };
@@ -47,7 +47,7 @@ export function Team() {
   const [newSpecialties, setNewSpecialties] = useState<string[]>([]);
   // Uzmanlık bölgesi: danışman Pazar'da yalnızca atanan bölgelerin ilanlarını görür
   const [newRegions, setNewRegions] = useState<Region[]>([]);
-  const [newRegionDraft, setNewRegionDraft] = useState<Region | null>(null);
+  const [newRegionDraft, setNewRegionDraft] = useState<Region[]>([]);
   const [regionUser, setRegionUser] = useState<User | null>(null);
   const putUser = (saved: User) => users.setData((list) => list?.map((x) => (x.id === saved.id ? { ...x, ...saved } : x)) ?? null);
   const removeRegion = async (u: User, r: Region) => {
@@ -120,7 +120,7 @@ export function Team() {
         regions: newRole === 'danisman' ? withRegion(newRegions, newRegionDraft) : [],
       };
       const res = await api<{ user: User; password: string }>('/api/users', { method: 'POST', body });
-      setNewSpecialties([]); setNewRegions([]); setNewRegionDraft(null);
+      setNewSpecialties([]); setNewRegions([]); setNewRegionDraft([]);
       close();
       users.reload();
       showPassword(res.user.name, res.password);
@@ -236,15 +236,6 @@ export function Team() {
                             ? <Badge size="sm" variant="outline" color="lime" style={{ textTransform: 'none' }}>{line.did}</Badge>
                             : u.role === 'danisman' && <Badge size="sm" variant="outline" color="yellow" style={{ textTransform: 'none' }}>Hat yok</Badge>}
                         </Group>
-                        {u.role === 'danisman' && (
-                          <Group gap={6} mt={8} align="center">
-                            {(u.regions ?? []).map((r) => <RegionBadge key={`${r.city}|${r.district}|${r.neighborhood}`} region={r} onRemove={() => removeRegion(u, r)} />)}
-                            {!u.regions?.length && <Text size="xs" c="yellow.5">Bölge atanmadı · Pazar'da ilan göremez</Text>}
-                            <Button size="compact-xs" variant="subtle" leftSection={<IconMapPin size={14} />} onClick={() => setRegionUser(u)}>
-                              {u.regions?.length ? 'Bölgeleri düzenle' : 'Bölge ata'}
-                            </Button>
-                          </Group>
-                        )}
                       </div>
                       {isAdmin && (
                         <Group gap={2} wrap="nowrap">
@@ -264,6 +255,24 @@ export function Team() {
                         </Group>
                       )}
                     </Group>
+                    {/* Bölgeler kartın tam genişliğinde durur: telefonda il · ilçe · mahalle kesilmeden okunsun */}
+                    {u.role === 'danisman' && (
+                      <Box ml={{ base: 0, sm: 56 }}>
+                        {u.status === 'pending' && !!u.regions?.length && (
+                          <Text size="xs" c="dimmed" mt={8}>Başvururken seçtiği bölgeler (onaylamadan önce değiştirebilirsiniz):</Text>
+                        )}
+                        <Group gap={6} mt={u.status === 'pending' && u.regions?.length ? 4 : 8} align="center">
+                          {/* İl de yazılır: başvuran 81 ilden seçebilir, "Merkez" gibi ilçe adları birçok ilde var */}
+                          {(u.regions ?? []).map((r) => (
+                            <div key={regionKey(r)} style={{ maxWidth: '100%', display: 'flex' }}><RegionBadge region={r} withCity onRemove={() => removeRegion(u, r)} /></div>
+                          ))}
+                          {!u.regions?.length && <Text size="xs" c="yellow.5">Bölge atanmadı · Pazar'da ilan göremez</Text>}
+                          <Button size="compact-xs" variant="subtle" leftSection={<IconMapPin size={14} />} onClick={() => setRegionUser(u)}>
+                            {u.regions?.length ? 'Bölgeleri düzenle' : 'Bölge ata'}
+                          </Button>
+                        </Group>
+                      </Box>
+                    )}
                   </div>
                 );
               })}

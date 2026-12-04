@@ -4,6 +4,10 @@ import { useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { useSession } from '../session';
 import { SPECIALTY_LABELS } from '../specialties';
+import { RegionPicker, withRegions } from '../components/team/RegionPicker';
+import type { Region } from '../types';
+
+const SIGNUP_MAX_REGIONS = 10;
 
 type Mode = 'login' | 'register' | 'forgot';
 
@@ -14,6 +18,9 @@ export function Login() {
   const [info, setInfo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [specialties, setSpecialties] = useState<string[]>([]);
+  // Uzmanlık bölgesi: eklenenler + seçilip henüz "Bölgeyi ekle"ye basılmamış olanlar (başvururken ikisi de gönderilir)
+  const [regions, setRegions] = useState<Region[]>([]);
+  const [pendingRegions, setPendingRegions] = useState<Region[]>([]);
   const [forgotUser, setForgotUser] = useState('');
   const [codeSent, setCodeSent] = useState(false);
 
@@ -28,7 +35,14 @@ export function Login() {
   const doLogin = run(async (f) => { await login(String(f.get('username')), String(f.get('password'))); });
   const doRegister = run(async (f) => {
     if (f.get('password') !== f.get('password2')) throw new Error('Şifreler aynı değil');
-    await api('/api/auth/register', { method: 'POST', body: { name: f.get('name'), email: f.get('username'), phone: f.get('phone'), password: f.get('password'), specialties } });
+    const chosen = withRegions(regions, pendingRegions, SIGNUP_MAX_REGIONS);
+    if (!specialties.length) throw new Error('Uzmanlık alanı seçin');
+    if (!chosen.length) throw new Error('En az bir uzmanlık bölgesi seçin (il ve ilçe)');
+    await api('/api/auth/register', {
+      method: 'POST',
+      body: { name: f.get('name'), email: f.get('username'), phone: f.get('phone'), password: f.get('password'), specialties, regions: chosen },
+    });
+    setSpecialties([]); setRegions([]);
     switchTo('login');
     setInfo('Başvurunuz alındı. Yönetici onayladıktan sonra giriş yapabilirsiniz.');
   });
@@ -83,12 +97,20 @@ export function Login() {
                   <PasswordInput name="password" label="Şifre" description="En az 8 karakter" autoComplete="new-password" required />
                   <PasswordInput name="password2" label="Şifre (tekrar)" description=" " autoComplete="new-password" required />
                 </Group>
-                <Input.Wrapper label="Uzmanlık alanı" required error={error}>
+                <Input.Wrapper label="Uzmanlık alanı" required>
                   <Chip.Group multiple value={specialties} onChange={setSpecialties}>
                     <Group gap="xs" mt={6}>{Object.entries(SPECIALTY_LABELS).map(([k, l]) => <Chip key={k} value={k}>{l}</Chip>)}</Group>
                   </Chip.Group>
                 </Input.Wrapper>
-                <Button type="submit" loading={busy} size="md" mt="xs" disabled={!specialties.length}>Başvur</Button>
+                <Input.Wrapper label="Uzmanlık bölgesi" required
+                  description="Pazar'da yalnızca seçtiğiniz bölgelerin ilanlarını görürsünüz. Yöneticiniz sonradan değiştirebilir.">
+                  <div style={{ marginTop: 8, padding: 12, borderRadius: 12, border: '1px solid var(--mantine-color-default-border)' }}>
+                    <RegionPicker value={regions} onChange={setRegions} onPending={setPendingRegions} max={SIGNUP_MAX_REGIONS}
+                      emptyText="İl ve ilçe seçin; isterseniz mahalle ya da semt ekleyin." />
+                  </div>
+                </Input.Wrapper>
+                {error && <Alert color="red" variant="light" icon={<IconInfoCircle size={18} />}>{error}</Alert>}
+                <Button type="submit" loading={busy} size="md" mt="xs" disabled={!specialties.length || !(regions.length || pendingRegions.length)}>Başvur</Button>
                 <Text size="xs" c="dimmed" ta="center">Hesabınız yönetici onayından sonra açılır.</Text>
               </Stack>
             </form>

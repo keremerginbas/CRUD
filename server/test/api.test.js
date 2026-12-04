@@ -443,12 +443,12 @@ test('giriş: e-posta biçiminde yazılan kullanıcı adı da kabul edilir', asy
 });
 
 test('üye ol: başvuru onay bekler, yönetici onaylar ya da siler', async () => {
-  const bad = await call('POST', '/api/auth/register', { name: 'Yeni Kişi', email: 'yeni.kisi', phone: '05321234567', password: 'kisa', specialties: ['konut'] });
+  const bad = await call('POST', '/api/auth/register', { name: 'Yeni Kişi', email: 'yeni.kisi', phone: '05321234567', password: 'kisa', specialties: ['konut'], regions: [{ city: 'Ankara', district: 'Çankaya' }] });
   assert.equal(bad.status, 400);
-  assert.equal((await call('POST', '/api/auth/register', { name: 'Yeni Kişi', email: 'yeni.kisi', phone: '05321234567', password: 'uzunSifre1' })).status, 400);
-  const ok = await call('POST', '/api/auth/register', { name: 'Yeni Kişi', email: 'yeni.kisi', phone: '0532 123 45 67', password: 'uzunSifre1', specialties: ['konut', 'ticari'] });
+  assert.equal((await call('POST', '/api/auth/register', { name: 'Yeni Kişi', email: 'yeni.kisi', phone: '05321234567', password: 'uzunSifre1', regions: [{ city: 'Ankara', district: 'Çankaya' }] })).status, 400);
+  const ok = await call('POST', '/api/auth/register', { name: 'Yeni Kişi', email: 'yeni.kisi', phone: '0532 123 45 67', password: 'uzunSifre1', specialties: ['konut', 'ticari'], regions: [{ city: 'Ankara', district: 'Çankaya' }] });
   assert.equal(ok.status, 201);
-  assert.equal((await call('POST', '/api/auth/register', { name: 'x', email: 'yeni.kisi', phone: '05321234567', password: 'uzunSifre1', specialties: ['konut'] })).status, 409);
+  assert.equal((await call('POST', '/api/auth/register', { name: 'x', email: 'yeni.kisi', phone: '05321234567', password: 'uzunSifre1', specialties: ['konut'], regions: [{ city: 'Ankara', district: 'Çankaya' }] })).status, 409);
   const pending = await call('POST', '/api/auth/login', { email: 'yeni.kisi', password: 'uzunSifre1' });
   assert.equal(pending.status, 403);
   assert.match(pending.body.error, /onay/);

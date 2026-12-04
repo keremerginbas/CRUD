@@ -1,5 +1,6 @@
 // Pazar: dışarıdaki ilanların piyasa bilgisi. Veri ofisin İlan5 tarayıcı eklentisinden gelir (burada site tarama kodu yoktur).
 // KVKK: satıcı adı/telefonu hiçbir zaman saklanmaz; gelen kayıttaki bu alanlar yok sayılır.
+import { mahallesOfSemt } from './geo.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { jpegFromBase64 } from './media.js';
 
@@ -89,18 +90,27 @@ const titleSearchable = (hood) => hood.replace(/ /g, '').length >= 4 && !COMMON_
 // Ayrancıda, Ayrancı'nda … "Çukurambarlı" gibi türetmeler sayılmaz.
 const TITLE_SUFFIX = '(?:n?d[ae](?:n|ki)?|t[ae](?:n|ki)?)?';
 
-// Kayıtlı bölge listesi (JSON metni) → [{ city, district, neighborhood }]; bozuk kayıt boş liste sayılır
+// Bölgedeki mahalle / semt adının türü: listeden seçilirken 'semt' ya da 'mahalle' diye yazılır (aynı adı taşıyan semt ve
+// mahalle karışmasın diye). Elle yazılmış ve eski kayıtlarda tür yoktur.
+const REGION_KINDS = new Set(['semt', 'mahalle']);
+// Bölge bir semtse ona bağlı mahalleler (yoksa boş liste). Semt sayılması için: il yazılmış olmalı (ilçe adları illerde
+// tekrar eder), tür 'mahalle' olmamalı ve tür hiç yoksa ad eksiz yazılmış olmalı ("Balgat"; "Balgat Mah." mahalledir).
+const semtMahalles = (r) => (r.neighborhood && r.city && r.kind !== 'mahalle' && (r.kind === 'semt' || hoodKey(r.neighborhood) === foldTr(r.neighborhood))
+  ? mahallesOfSemt(r.city, r.district, r.neighborhood) : []);
+
+// Kayıtlı bölge listesi (JSON metni) → [{ city, district, neighborhood, kind? }]; bozuk kayıt boş liste sayılır
 export function parseRegions(raw) {
   let list;
   try { list = raw ? JSON.parse(raw) : []; } catch { return []; }
   if (!Array.isArray(list)) return [];
   const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
   return list.filter((r) => r && typeof r === 'object' && text(r.district)).slice(0, MAX_REGIONS)
-    .map((r) => ({ city: text(r.city), district: text(r.district), neighborhood: text(r.neighborhood) }));
+    .map((r) => ({ city: text(r.city), district: text(r.district), neighborhood: text(r.neighborhood),
+      ...(text(r.neighborhood) && REGION_KINDS.has(r.kind) && { kind: r.kind }) }));
 }
 
-// Yöneticinin gönderdiği bölge listesini denetler → { regions } ya da { error }
-export function cleanRegions(raw) {
+// Yöneticinin gönderdiği bölge listesini denetler → { regions } ya da { error }. max: en çok kaç ayrı bölge olabilir.
+export function cleanRegions(raw, max = MAX_REGIONS) {
   if (!Array.isArray(raw)) return { error: 'Bölge listesi gerekli' };
   if (raw.length > 200) return { error: `Bir kişiye en çok ${MAX_REGIONS} bölge atanabilir` };
   const out = new Map();
@@ -119,11 +129,14 @@ export function cleanRegions(raw) {
     // Yalnızca "Mah." yazılmışsa mahalle adı yok demektir
     if (item.neighborhood && (!foldTr(item.neighborhood) || HOOD_SUFFIX_ONLY.has(foldTr(item.neighborhood)))) return { error: 'Geçersiz mahalle adı' };
     if (item.city && !foldTr(item.city)) return { error: 'Geçersiz il adı' };
-    // Aynı yer iki kez yazıldıysa (büyük/küçük harf, "Mah." eki farkı) tek kayıt tutulur
-    const key = `${foldTr(item.city)}|${foldTr(item.district)}|${item.neighborhood ? hoodKey(item.neighborhood) : ''}`;
+    if (r.kind != null && !REGION_KINDS.has(r.kind)) return { error: 'Geçersiz bölge' };
+    if (r.kind && item.neighborhood) item.kind = r.kind;
+    // Aynı yer iki kez yazıldıysa (büyük/küçük harf, "Mah." eki farkı) tek kayıt tutulur. Semt ile aynı adı taşıyan
+    // mahalle ayrı yerlerdir ("Balgat" semti 12 mahalle, "Balgat Mah." tek mahalle): ikisi de kalır.
+    const key = `${foldTr(item.city)}|${foldTr(item.district)}|${item.neighborhood ? hoodKey(item.neighborhood) : ''}|${semtMahalles(item).length ? 'semt' : ''}`;
     if (!out.has(key)) out.set(key, item);
   }
-  if (out.size > MAX_REGIONS) return { error: `Bir kişiye en çok ${MAX_REGIONS} bölge atanabilir` };
+  if (out.size > max) return { error: `Bir kişiye en çok ${MAX_REGIONS} bölge atanabilir` };
   return { regions: [...out.values()] };
 }
 
@@ -131,11 +144,15 @@ export function cleanRegions(raw) {
 // ilanın ili de aynı olmalı (ili boş ilan, il yazılmış bölgeye girmez). Mahalle yazıldıysa ya ilanın mahallesi aynıdır
 // ya da başlıkta o ad tam sözcük olarak (yer ekiyle de olabilir) geçer — Çukurambar gibi resmi mahalle adı olmayan
 // semtler için. Gündelik sözcük olan adlar başlıkta aranmaz (bkz. COMMON_HOOD_WORDS).
+// Bölgedeki ad o ilçenin bir semtiyse ("Balgat") semte bağlı mahallelerin ilanları da girer (Çukurambar Mh., Kızılırmak Mh. …).
+// "Balgat Mah." gibi ekli yazılmışsa ya da listeden mahalle olarak seçilmişse (kind: 'mahalle') yalnızca o mahalle
+// kastedilmiştir, semte genişletilmez. İli yazılmamış bölgede de genişletilmez (bkz. semtMahalles).
 export function regionMatcher(regions) {
   const list = regions.map((r) => {
     const hood = r.neighborhood ? hoodKey(r.neighborhood) : '';
     // hood yalnızca harf, rakam ve boşluktan oluşur (foldTr); düzenli ifadeye güvenle girer
-    return { city: foldTr(r.city), district: foldTr(r.district), hood,
+    const semtHoods = semtMahalles(r).map(hoodKey);
+    return { city: foldTr(r.city), district: foldTr(r.district), hood, semtHoods: semtHoods.length ? new Set(semtHoods) : null,
       inTitle: hood && titleSearchable(hood) ? new RegExp(`(?:^| )${hood}${TITLE_SUFFIX}(?: |$)`) : null };
   }).filter((r) => r.district);
   const districts = new Set(list.map((r) => r.district));
@@ -149,7 +166,7 @@ export function regionMatcher(regions) {
       if (r.district !== d || (r.city && r.city !== c)) return false;
       if (!r.hood) return true;
       hood ??= hoodKey(l.neighborhood);
-      if (hood === r.hood) return true;
+      if (hood === r.hood || r.semtHoods?.has(hood)) return true;
       if (!r.inTitle) return false;
       title ??= foldTr(l.title);
       return r.inTitle.test(title);

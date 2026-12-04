@@ -10,6 +10,7 @@ import { syncCallToBitrix } from './bitrix.js';
 import { DEFAULT_SMS_TEMPLATES, createSmsClient, fillTemplate } from './sms.js';
 import { registerModules } from './modules/index.js';
 import { cleanRegions, parseRegions } from './modules/market.js';
+import { geo } from './modules/geo.js';
 
 const SETTINGS_FIELDS = [
   'forward_phone', 'voice_announcement', 'call_via_mobile', 'recording_broker', 'recording_assistant',
@@ -40,6 +41,28 @@ const requireRole = (...roles) => (req, res, next) => (roles.includes(req.user.r
 // eslint-disable-next-line no-unused-vars
 // regions: uzmanlık bölgeleri veritabanında JSON metni durur, dışarıya liste olarak verilir
 const publicUser = ({ password_hash, push_token, reset_code, reset_expires, reset_attempts, ...u }) => ({ ...u, regions: parseRegions(u.regions) });
+// Üye ol formundan gelen bölgeler: kimliği belirsiz biri yazdığı için yalnızca il / ilçe / mahalle listesinde olan yerler
+// kabul edilir ve listedeki yazımıyla saklanır → { regions } ya da { error }
+export const SIGNUP_MAX_REGIONS = 10;
+function signupRegions(raw) {
+  if (!Array.isArray(raw) || !raw.length) return { error: 'En az bir uzmanlık bölgesi seçin (il ve ilçe)' };
+  // Sınır, aynı yerin tekrarları ayıklandıktan sonra sayılır (aşağıda); burada yalnızca aşırı uzun liste kesilir
+  const tooMany = { error: `En çok ${SIGNUP_MAX_REGIONS} bölge seçebilirsiniz` };
+  if (raw.length > 100) return tooMany;
+  const cleaned = cleanRegions(raw, 100);
+  if (cleaned.error) return cleaned;
+  const out = new Map();
+  for (const r of cleaned.regions) {
+    if (!r.city) return { error: 'Her bölge için il seçin' };
+    if (!geo.has(r.city, r.district)) return { error: `"${r.city} / ${r.district}" listede yok. İl ve ilçeyi listeden seçin` };
+    const hit = geo.resolve(r.city, r.district, r.neighborhood, r.kind);
+    if (!hit) return { error: `"${r.neighborhood}" ${r.district} ilçesinde bulunamadı. Mahalleyi listeden seçin` };
+    // Listedeki yere göre tekilleştirilir; aynı adı taşıyan semt ve mahalle ayrı yerlerdir
+    out.set(`${hit.city}|${hit.district}|${hit.kind ?? ''}|${hit.neighborhood ?? ''}`, hit);
+  }
+  if (out.size > SIGNUP_MAX_REGIONS) return tooMany;
+  return { regions: [...out.values()] };
+}
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 
 export function createApp({ db, provider, config, notify = sendPush, bitrix = null, sms = createSmsClient(config.sms) }) {
@@ -126,10 +149,13 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     if (!/^\+905\d{9}$/.test(normalizePhone(phone))) return res.status(400).json({ error: 'Cep telefonu 05XX XXX XX XX biçiminde olmalı' });
     if (String(password ?? '').length < 8) return res.status(400).json({ error: 'Şifre en az 8 karakter olmalı' });
     if (!specialties) return res.status(400).json({ error: 'Uzmanlık alanı seçin (konut, ticari, arazi)' });
+    // Uzmanlık bölgesi: başvuran kendi seçer (en az 1); yönetici onaylarken ya da sonradan Ekip sayfasından değiştirebilir
+    const regions = signupRegions(req.body?.regions);
+    if (regions.error) return res.status(400).json({ error: regions.error });
     if (q.userByEmail.get(login)) return res.status(409).json({ error: 'Bu kullanıcı adı alınmış' });
-    db.prepare(`INSERT INTO users (name, role, email, password_hash, phone, forward_phone, specialties, status)
-      VALUES (?, 'danisman', ?, ?, ?, ?, ?, 'pending')`).run(String(name).trim().toLocaleUpperCase('tr-TR'), login,
-      hashPassword(String(password)), normalizePhone(phone), normalizePhone(phone), specialties);
+    db.prepare(`INSERT INTO users (name, role, email, password_hash, phone, forward_phone, specialties, regions, status)
+      VALUES (?, 'danisman', ?, ?, ?, ?, ?, ?, 'pending')`).run(String(name).trim().toLocaleUpperCase('tr-TR'), login,
+      hashPassword(String(password)), normalizePhone(phone), normalizePhone(phone), specialties, JSON.stringify(regions.regions));
     res.status(201).json({ pending: true });
   });
 
