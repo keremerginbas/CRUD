@@ -1,0 +1,2 @@
+Türkiye il / ilçe / mahalle listesi (tr-geo.json)
+Kaynak: il-ilce-semt-mahalleler veri seti (GPL-3). Biçim: {"İl": {"İlçe": ["Mahalle Mh.|Semt1,Semt2", ...]}}
