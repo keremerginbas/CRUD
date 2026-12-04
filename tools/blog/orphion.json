@@ -1,0 +1,814 @@
+{
+ "posts": [
+  {
+   "id": "named-patient-turkiye",
+   "date": "2026-12-04",
+   "slug": {
+    "tr": "turkiyede-isimli-hasta-programi",
+    "en": "named-patient-programs-turkiye"
+   },
+   "category": {
+    "tr": "Hasta Erişimi",
+    "en": "Patient Access"
+   },
+   "title": {
+    "tr": "Türkiye'de İsimli Hasta Programı: Üreticiler İçin Rehber",
+    "en": "Named Patient Programs in Türkiye: A Guide for Manufacturers"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de İsimli Hasta Programı | Orphion",
+    "en": "Named Patient Programs in Türkiye | Orphion"
+   },
+   "description": {
+    "tr": "Türkiye'de isimli hasta (yurt dışı ilaç) programı nasıl işler? Üreticiler için taraflar, adımlar, belgeler ve tedarik koordinasyonu.",
+    "en": "How named patient programs work in Türkiye: the parties involved, key steps, documentation and supply coordination for manufacturers."
+   },
+   "keywords": {
+    "tr": [
+     "isimli hasta programı",
+     "yurt dışı ilaç temini",
+     "Türkiye ilaç erişimi",
+     "TİTCK",
+     "ruhsatsız ilaç erişimi",
+     "hasta erişimi",
+     "Orphion Pharma"
+    ],
+    "en": [
+     "named patient program",
+     "named patient supply Türkiye",
+     "unlicensed medicine access",
+     "TİTCK",
+     "patient access Türkiye",
+     "early access program",
+     "Orphion Pharma"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "İsimli hasta programı, Türkiye'de ruhsatı olmayan bir ilacın belirli bir hastaya hekim talebi ve otorite onayıyla sağlanmasını mümkün kılar.",
+     "Süreçte hekim, TİTCK, geri ödeme tarafında SGK ve tedarikte TEB gibi kurumlar ile üretici ve yerel partner birlikte rol alır.",
+     "Doğru belgeler, güvenilir lojistik ve farmakovijilans planı, programın sürdürülebilir şekilde işlemesinin temelini oluşturur."
+    ],
+    "en": [
+     "A named patient program lets a medicine unauthorised in Türkiye reach a specific patient after a physician request and authority approval.",
+     "Physicians, TİTCK, SGK on the reimbursement side, TEB in supply, the manufacturer and a local partner each play a role.",
+     "Sound documentation, reliable logistics and a pharmacovigilance plan form the basis of a sustainable named patient program."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "İsimli hasta programı, Türkiye'de henüz ruhsatlı olmayan ya da piyasada bulunmayan bir ilacın, tedavi eden hekimin talebi ve yetkili otoritenin onayıyla belirli bir hastaya yurt dışından sağlanmasıdır. Üretici açısından bu yol, ruhsat süreci tamamlanmadan önce bile ihtiyacı olan hastalara kontrollü ve yasal bir erişim imkânı sunar. Programın başarısı ise büyük ölçüde doğru belgelere, şeffaf iletişime ve iyi kurgulanmış bir tedarik zincirine bağlıdır.",
+     "Orphion Pharma olarak uluslararası ilaç ve biyoteknoloji şirketlerinin yenilikçi, özel ve nadir hastalık ilaçlarını Türkiye'deki hastalara ulaştırmasına destek oluyoruz. Bu yazıda isimli hasta sürecini üreticinin bakış açısıyla ele alıyor; tarafları, adımları, gerekli belgeleri ve bu yolun hangi durumlarda uygun olabileceğini özetliyoruz. Daha geniş bir çerçeve için [isimli hasta erişimi hizmetimizi](page:services#named-patient) de inceleyebilirsiniz."
+    ],
+    "en": [
+     "A named patient program in Türkiye allows a medicine that is not yet authorised or not available on the local market to be imported for a specific patient, based on the treating physician's request and approval from the competent authority. For manufacturers, it offers a controlled and lawful way to reach patients in need, often before a marketing authorisation is in place. Its success typically depends on accurate documentation, clear communication and a well-planned supply chain.",
+     "At Orphion Pharma, we help international pharmaceutical and biotechnology companies bring innovative, specialty and rare-disease medicines to patients in Türkiye. In this article we look at the named patient pathway from the manufacturer's perspective: who is involved, how the process usually unfolds, what documentation is needed and when this route may be a good fit. For a broader overview, see our [named patient access service](page:services#named-patient)."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "İsimli hasta programı nedir ve kimler rol alır?",
+      "en": "What is a named patient program and who is involved?"
+     },
+     "intro": {
+      "tr": "İsimli hasta programı, toplu bir ticari satış modeli değil; bireysel hasta ihtiyacına dayanan, vaka bazlı bir erişim yoludur. Bu nedenle sürecin her aşamasında birden fazla tarafın koordineli çalışması gerekir.",
+      "en": "A named patient program is not a bulk commercial sales model; it is a case-by-case access route driven by an individual patient's need. Each stage therefore relies on several parties working in a coordinated way."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Yasal çerçeve ve temel mantık",
+        "en": "Legal framework and core logic"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ilaçların ruhsatlandırılması, fiyatlandırılması ve GMP denetimleri Türkiye İlaç ve Tıbbi Cihaz Kurumu (TİTCK) tarafından yürütülür. Ruhsatı bulunmayan bir ilacın yurt dışından getirilmesi ise istisnai bir yol olarak, belirli koşullar altında ve otorite onayıyla mümkündür. Temel mantık şudur: Hastanın tedavisi için uygun bir yerel alternatif yoksa, hekimin gerekçeli talebiyle ilaç o hasta adına temin edilebilir. Bu yol, ruhsat başvurusunun yerini almaz; ancak ruhsat süreci devam ederken hastaların tedaviye erişimini destekleyebilir."
+        ],
+        "en": [
+         "In Türkiye, marketing authorisation, pricing and GMP inspections for medicines are handled by the Turkish Medicines and Medical Devices Agency (TİTCK). Importing a medicine that has no local authorisation is possible as an exceptional route, under defined conditions and with authority approval. The core logic is straightforward: where no suitable local alternative exists, the medicine may be supplied for that patient on the basis of a justified physician request. This route does not replace a marketing authorisation application, but it can support patient access while registration is under way."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hekim, otorite ve kurumların rolü",
+        "en": "The role of physicians, the authority and institutions"
+       },
+       "paras": {
+        "tr": [
+         "Süreç çoğunlukla tedavi eden hekimin talebiyle başlar. Hekim, hastanın tanısını ve neden bu ilaca ihtiyaç duyulduğunu tıbbi belgelerle gerekçelendirir. Talep TİTCK tarafından değerlendirilir ve onaylanması hâlinde temin süreci başlar. Geri ödeme söz konusu olduğunda ana kamu ödeyicisi olan Sosyal Güvenlik Kurumu (SGK) devreye girer. Yurt dışından ilaç temininde Türk Eczacıları Birliği (TEB) de önemli bir rol üstlenir. Her vakanın ayrıntıları, ilacın ve hastanın durumuna göre farklılık gösterebilir."
+        ],
+        "en": [
+         "The process usually begins with a request from the treating physician, who documents the diagnosis and explains why the patient needs this specific medicine. The request is assessed by TİTCK, and once approved, supply can be arranged. Where reimbursement is involved, the Social Security Institution (SGK), the main public payer, becomes part of the picture. The Turkish Pharmacists' Association (TEB) also plays an important role in supplying medicines imported from abroad for patients. The details of each case may differ depending on the product and the patient's situation."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Üreticinin ve yerel partnerin sorumlulukları",
+        "en": "Responsibilities of the manufacturer and the local partner"
+       },
+       "paras": {
+        "tr": [
+         "Üretici, ürünün kalitesinden, güvenlilik bilgilerinden ve tedarikin sürekliliğinden sorumludur. Ancak yerel mevzuatı, kurum beklentilerini ve hekimlerle iletişimi yakından takip etmek, ülke dışından yönetildiğinde zorlaşabilir. Bu noktada yerel bir partner; belge hazırlığını, kurumlarla koordinasyonu, ithalat lojistiğini ve advers olay bildirimlerinin takibini üstlenerek üreticinin yükünü hafifletebilir. Görev dağılımının baştan yazılı olarak netleştirilmesi, ileride yaşanabilecek belirsizlikleri önemli ölçüde azaltır."
+        ],
+        "en": [
+         "The manufacturer remains responsible for product quality, safety information and continuity of supply. However, keeping track of local regulations, institutional expectations and physician communication can be difficult when managed from abroad. A local partner can ease this burden by handling document preparation, coordination with institutions, import logistics and follow-up on adverse event reports. Agreeing the division of responsibilities in writing from the outset can significantly reduce uncertainty later on."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Adım adım isimli hasta süreci",
+      "en": "The named patient process, step by step"
+     },
+     "intro": {
+      "tr": "Her vaka kendine özgü olsa da isimli hasta süreçleri genellikle benzer bir akış izler. Aşağıdaki adımlar, üreticinin hangi noktalarda hazırlıklı olması gerektiğini göstermek için genel bir çerçeve sunar.",
+      "en": "Although every case is unique, named patient processes tend to follow a similar flow. The steps below offer a general framework showing where manufacturers need to be prepared."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Talebin başlatılması ve değerlendirme",
+        "en": "Initiating the request and assessment"
+       },
+       "paras": {
+        "tr": [
+         "İlk adım, hekimin hastası için ilgili ilaca ihtiyaç duyduğunu belirlemesidir. Hekim, hastanın tıbbi durumunu, önceki tedavileri ve önerilen dozu içeren bir talep hazırlar. Bu aşamada üreticinin, hekimin ihtiyaç duyabileceği ürün bilgilerine ve referans belgelerine hızla ulaşılabilmesini sağlaması önemlidir. Talep, yetkili otorite tarafından tıbbi gereklilik ve mevcut alternatifler açısından değerlendirilir. Değerlendirme süresi, vakanın niteliğine ve dosyanın eksiksiz olup olmamasına göre değişebilir."
+        ],
+        "en": [
+         "The first step is the physician identifying that their patient needs the medicine in question. The physician prepares a request covering the patient's medical condition, previous treatments and the proposed dose. At this stage it is important for the manufacturer to make product information and reference documents readily available to the physician. The competent authority then assesses the request in terms of medical need and available alternatives. The time this takes can vary depending on the nature of the case and the completeness of the file."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Gerekli belgeler ve dosya hazırlığı",
+        "en": "Required documents and file preparation"
+       },
+       "paras": {
+        "tr": [
+         "Dosyanın içeriği vakaya göre değişmekle birlikte, genellikle hekim raporu ve gerekçesi, ürünün menşe ülkedeki ruhsat durumu, ürün bilgileri ile kalite ve üretim belgeleri talep edilebilir. Üretici tarafında güncel ürün özellikleri özeti, analiz sertifikaları ve GMP uyumuna ilişkin belgelerin düzenli tutulması süreci kolaylaştırır. Belgelerin çevirisi ve tutarlılığı da önemlidir; küçük bir eksiklik ek bilgi talebine yol açabilir. [Ruhsat ve mevzuat desteği](page:services#regulatory) bu hazırlıkta yol gösterici olabilir."
+        ],
+        "en": [
+         "While file content varies from case to case, authorities may typically request the physician's report and justification, the product's authorisation status in its country of origin, product information, and quality and manufacturing documents. On the manufacturer's side, keeping an up-to-date summary of product characteristics, certificates of analysis and GMP compliance documents in order makes the process smoother. Translation quality and consistency also matter, as a small gap can lead to a request for additional information. Our [regulatory pathway support](page:services#regulatory) can help guide this preparation."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Onay sonrası tedarik ve teslimat",
+        "en": "Supply and delivery after approval"
+       },
+       "paras": {
+        "tr": [
+         "Onayın ardından ürünün ithalatı, gümrük işlemleri ve uygun koşullarda teslimatı planlanır. Soğuk zincir gerektiren biyolojik ürünlerde sıcaklık takibi ve yedek planlar özellikle önem taşır. Teslimatın hastanın tedavi takvimiyle uyumlu olması, hekim ve hastane eczanesiyle yakın iletişim gerektirir. Geri ödemeli vakalarda tedarik, ilgili kurumların belirlediği kanallar üzerinden yürütülebilir. Her teslimatın kayıt altına alınması, izlenebilirlik ve olası denetimler açısından da fayda sağlar."
+        ],
+        "en": [
+         "Once approval is granted, import, customs clearance and delivery under appropriate conditions are planned. For biological products that require a cold chain, temperature monitoring and contingency plans are especially important. Aligning delivery with the patient's treatment schedule calls for close communication with the physician and the hospital pharmacy. In reimbursed cases, supply may be handled through channels defined by the relevant institutions. Recording every delivery also supports traceability and potential inspections."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Tedarik koordinasyonu ve farmakovijilans",
+      "en": "Supply coordination and pharmacovigilance"
+     },
+     "intro": {
+      "tr": "İsimli hasta programları tek seferlik bir ithalatla sınırlı kalmaz; tedavinin süreklilik gerektirdiği durumlarda düzenli ve öngörülebilir bir tedarik planı gerekir. Güvenlilik takibi de bu planın ayrılmaz bir parçasıdır.",
+      "en": "Named patient programs are rarely limited to a single import; where treatment is ongoing, a regular and predictable supply plan is needed. Safety monitoring is an integral part of that plan."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Talep tahmini ve stok planlaması",
+        "en": "Demand forecasting and stock planning"
+       },
+       "paras": {
+        "tr": [
+         "Vaka bazlı bir modelde talebi öngörmek kolay değildir. Yine de hekimlerden gelen geri bildirimler, tedavi süreleri ve doz bilgileri, makul bir tahmin yapmaya yardımcı olabilir. Üretici ile yerel partnerin düzenli olarak bilgi paylaşması, ürünün son kullanma tarihi, sevkiyat sıklığı ve olası gecikmeler konusunda erken önlem alınmasını sağlar. Kamu kurumlarına yönelik daha yapılandırılmış tedarik ihtiyaçları için [kurumsal tedarik hizmetimiz](page:services#institutional) ayrıca değerlendirilebilir."
+        ],
+        "en": [
+         "Forecasting demand in a case-by-case model is not easy. Even so, feedback from physicians, treatment durations and dosing information can help build a reasonable estimate. Regular information sharing between the manufacturer and the local partner allows early action on shelf life, shipment frequency and potential delays. For more structured supply needs involving public institutions, our [government and institutional supply service](page:services#institutional) may also be worth considering."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Güvenlilik izlemi ve advers olay bildirimi",
+        "en": "Safety monitoring and adverse event reporting"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsatsız bir ürün isimli hasta yoluyla kullanıldığında da farmakovijilans yükümlülükleri devam eder. Advers olayların toplanması, değerlendirilmesi ve ilgili otoriteye bildirilmesi için net bir süreç tanımlanmalıdır. Hekimlerin kime ve nasıl bildirim yapacağını bilmesi, bilgilerin üreticinin küresel güvenlilik sistemine eksiksiz aktarılması kritik önemdedir. Yerel partner, bu akışın Türkiye ayağını koordine ederek üreticinin uyum yükümlülüklerini yerine getirmesine destek olabilir."
+        ],
+        "en": [
+         "Pharmacovigilance obligations continue to apply when an unauthorised product is used through a named patient route. A clear process should be defined for collecting and assessing adverse events and reporting them to the relevant authority. It is critical that physicians know whom to contact and how, and that information flows completely into the manufacturer's global safety system. A local partner can coordinate the Türkiye side of this flow and help the manufacturer meet its compliance obligations."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, üreticilerin isimli hasta süreciyle ilgili sıklıkla sorduğu soruları kısaca yanıtlıyoruz.",
+      "en": "Below we briefly answer some of the questions manufacturers most often ask about the named patient process."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "İsimli hasta programı hangi durumlarda uygun bir seçenektir?",
+        "en": "When is a named patient program a suitable option?"
+       },
+       "paras": {
+        "tr": [
+         "Bu yol genellikle Türkiye'de ruhsatı bulunmayan, ciddi veya nadir bir hastalığın tedavisinde kullanılan ve yerel bir alternatifi olmayan ilaçlar için uygundur. Ruhsat başvurusu planlanırken ya da değerlendirme sürerken hastaların tedaviye erişimini desteklemek isteyen üreticiler için de anlamlı olabilir. Nadir hastalıklarda bu konuyu [nadir hastalık ilaçlarına erişim yazımızda](post:rare-disease-access-turkiye) daha ayrıntılı ele alıyoruz."
+        ],
+        "en": [
+         "This route is generally suitable for medicines that are not authorised in Türkiye, are used to treat serious or rare conditions and have no local alternative. It can also make sense for manufacturers who want to support patient access while a marketing authorisation application is being planned or reviewed. We explore this further for rare conditions in our article on [access to rare disease medicines](post:rare-disease-access-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "İsimli hasta programı ruhsat başvurusunun yerini alır mı?",
+        "en": "Does a named patient program replace a marketing authorisation?"
+       },
+       "paras": {
+        "tr": [
+         "Hayır. İsimli hasta yolu, bireysel ihtiyaçlara yönelik istisnai bir erişim mekanizmasıdır ve kalıcı bir pazar varlığı sağlamaz. Daha geniş hasta gruplarına ulaşmak ve sürdürülebilir bir yapı kurmak isteyen üreticilerin, uygun zamanda ruhsat ve geri ödeme stratejisini de planlaması gerekir. İki yolun birbirini tamamlayacak şekilde kurgulanması çoğu zaman en dengeli yaklaşımdır."
+        ],
+        "en": [
+         "No. The named patient route is an exceptional access mechanism for individual needs and does not provide a permanent market presence. Manufacturers who want to reach broader patient groups and build a sustainable structure will also need to plan a marketing authorisation and reimbursement strategy in due course. Designing the two routes to complement each other is often the most balanced approach."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Orphion Pharma ile nasıl başlayabiliriz?",
+        "en": "How can we get started with Orphion Pharma?"
+       },
+       "paras": {
+        "tr": [
+         "Ürününüzü, hedef hasta grubunu ve mevcut ruhsat durumunu paylaşmanız, ilk değerlendirme için yeterli bir başlangıç noktasıdır. Ardından uygun erişim yolunu ve olası adımları birlikte ele alabiliriz. Görüşme planlamak için [iletişim sayfamızdan](page:contact) bize ulaşabilirsiniz. Mevzuatın zaman içinde değişebileceğini unutmamak gerekir; bu nedenle her vakada güncel düzenlemelerin kontrol edilmesini ve gerektiğinde ilgili otoriteye danışılmasını öneriyoruz."
+        ],
+        "en": [
+         "Sharing details about your product, the target patient group and its current authorisation status is a good starting point for an initial assessment. From there, we can look together at the most suitable access route and the likely next steps. To arrange a conversation, please reach us through our [contact page](page:contact). Rules can change over time, so we recommend checking current regulations for each case and consulting the relevant authority where needed."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rare-disease-access-turkiye",
+   "date": "2026-12-04",
+   "slug": {
+    "tr": "turkiyede-nadir-hastalik-ilaclarina-erisim",
+    "en": "rare-disease-medicines-access-turkiye"
+   },
+   "category": {
+    "tr": "Nadir Hastalıklar",
+    "en": "Rare Diseases"
+   },
+   "title": {
+    "tr": "Nadir Hastalık İlaçlarını Türkiye'de Hastalara Ulaştırmak",
+    "en": "Bringing Rare Disease Medicines to Patients in Türkiye"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de Nadir Hastalık İlaçlarına Erişim",
+    "en": "Rare Disease Medicine Access in Türkiye | Orphion"
+   },
+   "description": {
+    "tr": "Nadir hastalık (yetim) ilaçlarını Türkiye'de hastalara ulaştırmanın zorlukları, erişim yolları ve yerel partnerin rolü üzerine bir rehber.",
+    "en": "A guide to bringing orphan and rare disease medicines to patients in Türkiye: key challenges, access routes and the role of a local partner."
+   },
+   "keywords": {
+    "tr": [
+     "nadir hastalık ilaçları",
+     "yetim ilaç",
+     "Türkiye ilaç erişimi",
+     "isimli hasta programı",
+     "ilaç ruhsatı",
+     "geri ödeme SGK",
+     "yerel partner"
+    ],
+    "en": [
+     "rare disease medicines",
+     "orphan drugs Türkiye",
+     "patient access Türkiye",
+     "named patient program",
+     "marketing authorisation",
+     "reimbursement SGK",
+     "local partner"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Küçük hasta popülasyonları, ruhsat ve geri ödeme süreçleri, nadir hastalık ilaçlarının Türkiye'ye gelişinde başlıca zorluklardır.",
+     "İsimli hasta, ruhsatlandırma ve geri ödeme yolları birbirini tamamlayan bir erişim stratejisi içinde planlanabilir.",
+     "Hasta odaklı planlama ve güçlü bir yerel partner, tedavinin sürekliliğini desteklemede önemli bir rol oynar."
+    ],
+    "en": [
+     "Small patient populations, registration and reimbursement are the main challenges in bringing rare disease medicines to Türkiye.",
+     "Named patient supply, registration and reimbursement can be planned as complementary parts of a single access strategy.",
+     "Patient-centric planning and a strong local partner play an important role in supporting continuity of treatment."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Nadir hastalık ilaçlarını Türkiye'deki hastalara ulaştırmak için genellikle üç yol birlikte değerlendirilir: isimli hasta programıyla bireysel temin, TİTCK nezdinde ruhsatlandırma ve SGK geri ödemesi. Hangi yolun ne zaman öne çıkacağı; ürünün geliştirme aşamasına, hasta sayısına ve üreticinin uzun vadeli planlarına bağlıdır. Doğru kurgulanmış bir strateji, hastaların tedaviye erişimini daha öngörülebilir hâle getirebilir.",
+     "Orphion Pharma olarak özel ve nadir hastalık ilaçlarına odaklanıyor, uluslararası üreticilerin Türkiye'de hastalara ulaşmasına yardımcı oluyoruz. NACFC ve World Orphan Drug Congress gibi kongrelerde sektör paydaşlarıyla bir araya gelmemiz de bu alana olan bağlılığımızın bir parçası. Bu yazıda nadir hastalık ilaçlarına özgü zorlukları, erişim yollarını ve yerel bir partnerin katkısını ele alıyoruz."
+    ],
+    "en": [
+     "Bringing rare disease medicines to patients in Türkiye usually involves weighing three routes together: individual supply through a named patient program, marketing authorisation with TİTCK, and reimbursement by SGK. Which route takes priority, and when, depends on the product's development stage, the size of the patient population and the manufacturer's long-term plans. A well-designed strategy can make patient access more predictable.",
+     "At Orphion Pharma, we focus on specialty and rare-disease medicines and help international manufacturers reach patients in Türkiye. Meeting industry stakeholders at congresses such as NACFC and the World Orphan Drug Congress is part of our commitment to this field. In this article we look at the challenges specific to rare disease medicines, the available access routes and what a local partner can contribute."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Nadir hastalık ilaçlarında temel zorluklar",
+      "en": "Key challenges for rare disease medicines"
+     },
+     "intro": {
+      "tr": "Nadir hastalık ilaçları, yaygın tedavilerden farklı dinamiklere sahiptir. Hasta sayısının azlığı; ruhsatlandırmadan fiyatlandırmaya ve lojistiğe kadar pek çok kararı doğrudan etkiler.",
+      "en": "Rare disease medicines follow different dynamics from treatments for common conditions. Small patient numbers directly affect many decisions, from registration to pricing and logistics."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Küçük ve dağınık hasta popülasyonları",
+        "en": "Small and dispersed patient populations"
+       },
+       "paras": {
+        "tr": [
+         "Nadir hastalıklarda hasta sayısı sınırlıdır ve hastalar çoğu zaman farklı şehirlerdeki uzman merkezlerde takip edilir. Bu durum, ihtiyacın doğru tahmin edilmesini ve ürünün zamanında doğru merkeze ulaştırılmasını zorlaştırabilir. Tanı süreçlerinin uzun olabilmesi de hasta sayısının öngörülmesini güçleştirir. Üreticiler için bu tablo, Türkiye pazarına girişte küçük ama özenle yönetilmesi gereken bir operasyon anlamına gelir. Hekimler ve hasta dernekleriyle sağlıklı bir iletişim, ihtiyacın daha iyi anlaşılmasına katkı sağlayabilir."
+        ],
+        "en": [
+         "Patient numbers in rare diseases are limited, and patients are often followed at specialist centres in different cities. This can make it harder to estimate demand accurately and deliver the product to the right centre on time. Lengthy diagnostic journeys also make patient numbers harder to predict. For manufacturers, this means entering Türkiye with a small operation that nonetheless needs careful management. Constructive dialogue with physicians and patient associations can help build a better understanding of actual need."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsatlandırma süreçleri",
+        "en": "Registration processes"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ruhsat başvuruları TİTCK tarafından değerlendirilir ve süreç; kalite, etkililik ve güvenlilik verilerinin yanı sıra üretim tesislerine ilişkin GMP denetimlerini de kapsayabilir. Küçük hasta popülasyonları için ruhsat dosyasının hazırlanması ve sürdürülmesi, önemli bir kaynak ayırmayı gerektirir. Bu nedenle bazı üreticiler ruhsatlandırmaya geçmeden önce talebi isimli hasta yoluyla gözlemlemeyi tercih edebilir. Hangi sıralamanın uygun olduğu, ürüne ve şirketin önceliklerine göre değişir."
+        ],
+        "en": [
+         "In Türkiye, marketing authorisation applications are assessed by TİTCK, and the process may cover quality, efficacy and safety data as well as GMP inspections of manufacturing sites. Preparing and maintaining a registration dossier for a small patient population requires a significant commitment of resources. For this reason, some manufacturers may prefer to observe demand through the named patient route before moving to registration. The right sequence depends on the product and the company's priorities."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Fiyatlandırma ve geri ödeme",
+        "en": "Pricing and reimbursement"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat tek başına hastanın ilaca erişimini garanti etmez; Türkiye'de pek çok hasta için tedaviye erişim, büyük ölçüde SGK'nın geri ödeme kararına bağlıdır. Fiyatlandırma TİTCK tarafından belirlenen kurallar çerçevesinde yürütülürken, geri ödeme değerlendirmesi ayrı bir süreç olarak ilerler. Nadir hastalık ilaçlarının yüksek maliyeti, bu değerlendirmede klinik değerin ve bütçe etkisinin net biçimde ortaya konmasını gerektirir. [Pazar erişimi ve geri ödeme hizmetimiz](page:services#market-access) bu hazırlığı desteklemek üzere kurgulanmıştır."
+        ],
+        "en": [
+         "Authorisation alone does not ensure that patients can access a medicine; for many patients in Türkiye, access depends largely on SGK's reimbursement decision. Pricing follows rules set by TİTCK, while reimbursement assessment runs as a separate process. The high cost of rare disease medicines means that clinical value and budget impact need to be presented clearly. Our [market access and reimbursement service](page:services#market-access) is designed to support this preparation."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Türkiye'de erişim yolları",
+      "en": "Access routes in Türkiye"
+     },
+     "intro": {
+      "tr": "Nadir hastalık ilaçları için tek bir doğru yol yoktur. Aşağıdaki seçenekler çoğu zaman birbirinin alternatifi değil, aynı stratejinin farklı aşamalarıdır.",
+      "en": "There is no single right route for rare disease medicines. The options below are often not alternatives to one another but different stages of the same strategy."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "İsimli hasta yoluyla erken erişim",
+        "en": "Early access through named patient supply"
+       },
+       "paras": {
+        "tr": [
+         "İsimli hasta programı, ruhsatı bulunmayan bir ilacın hekim talebi ve otorite onayıyla belirli bir hastaya sağlanmasına olanak tanır. Nadir hastalıklarda bu yol, ruhsat süreci tamamlanmadan önce hastaların tedaviye ulaşabilmesi için önemli bir köprü işlevi görebilir. Yurt dışından ilaç temininde TEB'in rolü ve geri ödeme tarafında SGK'nın değerlendirmesi de süreci etkiler. Adımların ayrıntıları için [isimli hasta programları rehberimize](post:named-patient-turkiye) göz atabilirsiniz."
+        ],
+        "en": [
+         "A named patient program allows a medicine without local authorisation to be supplied to a specific patient based on a physician request and authority approval. In rare diseases, this route can act as an important bridge, helping patients access treatment before registration is complete. TEB's role in supplying medicines imported from abroad and SGK's assessment on the reimbursement side also shape the process. For a step-by-step view, see our [guide to named patient programs](post:named-patient-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsatlandırma ile kalıcı pazar varlığı",
+        "en": "Lasting market presence through registration"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat, ürünün Türkiye'de düzenli olarak pazarlanabilmesinin ve daha geniş hasta gruplarına ulaşabilmesinin temelidir. Ruhsat sahipliği beraberinde farmakovijilans, ürün bilgilerinin güncellenmesi ve değişikliklerin yönetimi gibi sürekli yükümlülükler getirir. Yurt dışındaki bir üreticinin bu yükümlülükleri yerel düzeyde nasıl yerine getireceği, baştan planlanması gereken konulardan biridir. Ruhsat stratejisinde [mevzuat yol haritası desteğimiz](page:services#regulatory) ile yanınızda olabiliriz."
+        ],
+        "en": [
+         "Marketing authorisation is the basis for marketing a product regularly in Türkiye and reaching wider patient groups. Holding an authorisation brings ongoing obligations such as pharmacovigilance, updating product information and managing variations. How a manufacturer based abroad will meet these obligations locally is one of the questions to plan from the start. We can support your registration strategy through our [regulatory pathway support](page:services#regulatory)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Geri ödeme ve kurumsal tedarik",
+        "en": "Reimbursement and institutional supply"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat sonrasında geri ödeme listesine girmek, hastaların ilaca sürdürülebilir biçimde erişmesi açısından genellikle belirleyicidir. Bazı ürünler ise hastaneler ve kamu kurumları aracılığıyla, 4734 sayılı Kamu İhale Kanunu kapsamında ve EKAP üzerinden yürütülen ihalelerle tedarik edilebilir. Bu iki kanalın gereklilikleri birbirinden farklıdır ve ayrı bir hazırlık ister. Hangi kanalın ürün için uygun olduğu, ürünün kullanım şekline ve tedavinin uygulandığı ortama göre değişebilir."
+        ],
+        "en": [
+         "After authorisation, inclusion in the reimbursement list is usually decisive for sustainable patient access. Some products may instead be supplied through hospitals and public institutions via tenders run under Public Procurement Law No. 4734 on the EKAP platform. The requirements of these two channels differ and call for separate preparation. Which channel suits a product can depend on how it is used and the setting in which treatment is delivered."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Yerel partnerin rolü ve hasta odaklı planlama",
+      "en": "The role of a local partner and patient-centric planning"
+     },
+     "intro": {
+      "tr": "Nadir hastalık ilaçlarında başarı yalnızca mevzuat adımlarının tamamlanmasıyla ölçülmez. Asıl hedef, tedaviye ihtiyacı olan hastanın ilaca zamanında ve kesintiye uğrama riskini azaltacak şekilde ulaşmasıdır.",
+      "en": "Success with rare disease medicines is not measured only by completing regulatory steps. The real goal is for patients who need treatment to receive it on time, with the risk of interruption kept as low as possible."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Yerel partner neler katkı sağlayabilir?",
+        "en": "What a local partner can contribute"
+       },
+       "paras": {
+        "tr": [
+         "Yerel bir partner; kurumlarla iletişim, belge hazırlığı, ithalat ve depolama, farmakovijilans koordinasyonu ve hekimlerle bilgi akışı gibi pek çok konuda üreticinin Türkiye'deki temsilcisi olarak çalışabilir. Bunun yanında yerel sağlık sistemine dair bilgi birikimi, olası darboğazların önceden fark edilmesine yardımcı olabilir. Orphion Pharma'nın [özel ve nadir hastalık ilaçları](page:services#rare-disease) alanındaki yaklaşımı, bu bileşenleri tek bir koordineli yapı içinde ele almaktır."
+        ],
+        "en": [
+         "A local partner can act as the manufacturer's representative in Türkiye across many areas, including communication with institutions, document preparation, import and storage, pharmacovigilance coordination and information flow with physicians. Its knowledge of the local healthcare system can also help spot potential bottlenecks early. Orphion Pharma's approach to [specialty and rare disease medicines](page:services#rare-disease) is to bring these elements together in a single, coordinated structure."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hasta odaklı bir erişim planı kurmak",
+        "en": "Building a patient-centric access plan"
+       },
+       "paras": {
+        "tr": [
+         "Hasta odaklı planlama, sürecin her adımında hastanın tedavi takvimini merkeze almak anlamına gelir. Bu yaklaşım; erken erişimden ruhsatlandırmaya geçişte tedavinin aksamaması, stok seviyelerinin hasta ihtiyacına göre izlenmesi ve hekimlerle düzenli iletişim kurulması gibi unsurları içerir. Hasta dernekleriyle uygun ve etik sınırlar içinde yürütülen diyalog da ihtiyaçların daha iyi anlaşılmasına katkı sağlayabilir. Misyonumuzla ilgili daha fazla bilgiyi [misyon sayfamızda](page:mission) bulabilirsiniz."
+        ],
+        "en": [
+         "Patient-centric planning means keeping the patient's treatment schedule at the centre of every step. This includes avoiding gaps in treatment when moving from early access to registration, monitoring stock levels against patient needs and maintaining regular contact with physicians. Dialogue with patient associations, conducted within appropriate and ethical boundaries, can also help build a better understanding of needs. You can learn more about what drives us on our [mission page](page:mission)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Nadir hastalık ilaçlarının Türkiye'ye getirilmesiyle ilgili sık karşılaştığımız soruları aşağıda yanıtlıyoruz.",
+      "en": "Below we answer questions we often hear about bringing rare disease medicines to Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Nadir hastalık ilacı için önce ruhsat mı almak gerekir?",
+        "en": "Is marketing authorisation required first for a rare disease medicine?"
+       },
+       "paras": {
+        "tr": [
+         "Her zaman değil. Ruhsat bulunmadığında, uygun koşullar sağlanıyorsa isimli hasta yoluyla bireysel temin mümkün olabilir. Ancak daha geniş ve sürdürülebilir bir erişim için ruhsatlandırma ve geri ödeme genellikle gerekli adımlardır. Doğru sıralama, ürünün özelliklerine, hasta ihtiyacına ve şirketin önceliklerine göre belirlenmelidir. Bu iki yolun, tedavide boşluk oluşmayacak şekilde birbirine bağlanması da planlamanın önemli bir parçasıdır."
+        ],
+        "en": [
+         "Not always. Where there is no authorisation, individual supply through the named patient route may be possible if the relevant conditions are met. For broader and more sustainable access, however, registration and reimbursement are usually necessary steps. The right sequence should be set according to the product's characteristics and the company's priorities."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hasta sayısı çok az olan ürünler için Türkiye'ye girmek anlamlı mı?",
+        "en": "Does entering Türkiye make sense for products with very few patients?"
+       },
+       "paras": {
+        "tr": [
+         "Hasta sayısının az olması, ihtiyacın önemsiz olduğu anlamına gelmez. Doğru ölçeklendirilmiş bir operasyon ve uygun erişim yolu seçildiğinde, küçük hasta grupları için de anlamlı bir yapı kurulabilir. Bu değerlendirmeyi genel varsayımlar yerine ürüne özgü veriler, hekim görüşleri ve mevcut erişim seçenekleri üzerinden yapmak en sağlıklı yaklaşımdır. Bazı durumlarda isimli hasta yoluyla başlamak, ihtiyacı daha iyi anlamaya yardımcı olabilir."
+        ],
+        "en": [
+         "A small number of patients does not mean the need is insignificant. With an appropriately scaled operation and a suitable access route, a meaningful structure can be built even for small patient groups. Making this assessment on the basis of product-specific information is the soundest approach."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Orphion Pharma ile nasıl iletişime geçebiliriz?",
+        "en": "How can we contact Orphion Pharma?"
+       },
+       "paras": {
+        "tr": [
+         "Ürününüz ve hedeflediğiniz hasta grubu hakkında kısa bir bilgiyle [bizimle iletişime geçebilirsiniz](page:contact); ilk görüşmede olası erişim yollarını birlikte değerlendirebiliriz. Ekibimiz hakkında daha fazla bilgi için [hakkımızda sayfamızı](page:about) ziyaret edebilirsiniz. Mevzuat ve kurum uygulamaları zaman içinde değişebildiğinden, kararlarınızı vermeden önce güncel düzenlemeleri kontrol etmenizi ve gerektiğinde ilgili otoriteye danışmanızı öneririz."
+        ],
+        "en": [
+         "You can [get in touch with us](page:contact) with a short overview of your product and target patient group, and we can review possible access routes together in an initial conversation. To learn more about our team, visit our [about page](page:about). Regulations and institutional practices may change over time, so we recommend checking current rules and consulting the relevant authority before making decisions."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "licensing-local-partner-turkiye",
+   "date": "2026-12-04",
+   "slug": {
+    "tr": "turkiyede-lisanslama-ve-yerel-partner",
+    "en": "licensing-local-partner-turkiye"
+   },
+   "category": {
+    "tr": "Lisanslama ve Pazara Giriş",
+    "en": "Licensing & Market Entry"
+   },
+   "title": {
+    "tr": "Türkiye'de Lisanslama ve Doğru Yerel Partneri Seçmek",
+    "en": "Licensing and Choosing the Right Local Partner in Türkiye"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de Lisanslama ve Yerel Partner | Orphion",
+    "en": "Licensing & Local Partners in Türkiye | Orphion"
+   },
+   "description": {
+    "tr": "Türkiye'de lisanslama, distribütörlük ve temsil modelleri arasındaki farklar, sorumlulukların paylaşımı ve yerel partner seçimi üzerine rehber.",
+    "en": "Licensing, distribution or representation in Türkiye? How to define territory and responsibilities, and what to look for in a local partner."
+   },
+   "keywords": {
+    "tr": [
+     "Türkiye ilaç lisanslama",
+     "yerel partner seçimi",
+     "ilaç distribütörlüğü",
+     "yerel temsil",
+     "pazara giriş",
+     "ruhsat sahipliği",
+     "ticarileştirme"
+    ],
+    "en": [
+     "pharmaceutical licensing Türkiye",
+     "local partner Türkiye",
+     "exclusive distribution",
+     "local representation",
+     "market entry Türkiye",
+     "marketing authorisation holder",
+     "commercialisation"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Lisanslama, distribütörlük ve yerel temsil; sorumluluk dağılımı ve kontrol düzeyi açısından birbirinden farklı modellerdir.",
+     "Bölgenin, ruhsat sahipliğinin ve farmakovijilans sorumluluklarının baştan net tanımlanması, sağlıklı bir iş birliğinin temelidir.",
+     "Doğru partner; mevzuat yetkinliği, terapötik alan deneyimi, kurumsal ilişkiler ve şeffaf yönetişimle öne çıkar."
+    ],
+    "en": [
+     "Licensing, distribution and local representation differ in how responsibilities are shared and how much control the manufacturer keeps.",
+     "Clearly defining territory, authorisation holding and pharmacovigilance responsibilities from the start is the basis of a sound partnership.",
+     "The right partner stands out for regulatory capability, therapeutic area experience, institutional relationships and transparent governance."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye'ye girmek isteyen uluslararası bir ilaç şirketi için en temel karar, ürünü hangi iş modeliyle ve hangi yerel partnerle pazara taşıyacağıdır. Lisanslama, münhasır distribütörlük ve yerel temsil gibi seçenekler; ruhsat sahipliği, ticari sorumluluk ve kontrol düzeyi bakımından farklılık gösterir. Doğru model, ürünün özelliklerine, şirketin kaynaklarına ve uzun vadeli hedeflerine bağlıdır.",
+     "Orphion Pharma olarak lisanslama ve pazara giriş, münhasır distribütörlük ve yerel temsil alanlarında uluslararası üreticilerle çalışıyoruz. Dubai'deki merkezimiz, Ankara'daki Türkiye irtibat ofisimiz ve Ohio'daki ABD ofisimizle farklı pazarlardaki şirketlerle iletişim kuruyoruz. Bu yazıda modeller arasındaki farkları, sorumlulukların nasıl tanımlanabileceğini ve bir partnerde nelere dikkat edilmesi gerektiğini ele alıyoruz."
+    ],
+    "en": [
+     "For an international pharmaceutical company looking to enter Türkiye, the most fundamental decision is which business model to use and which local partner to work with. Options such as licensing, exclusive distribution and local representation differ in terms of who holds the marketing authorisation, who carries commercial responsibility and how much control the manufacturer keeps. The right model depends on the product, the company's resources and its long-term goals.",
+     "At Orphion Pharma, we work with international manufacturers on licensing and market entry, exclusive distribution and local representation. With our headquarters in Dubai, our Türkiye liaison office in Ankara and our US outreach office in Ohio, we engage with companies across different markets. In this article we look at how the models differ, how responsibilities can be defined and what to look for in a partner."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Lisanslama, distribütörlük ve temsil: farklar nelerdir?",
+      "en": "Licensing, distribution and representation: what are the differences?"
+     },
+     "intro": {
+      "tr": "Bu üç model sıklıkla birbirinin yerine kullanılsa da hukuki ve operasyonel açıdan farklı anlamlar taşır. Hangisinin uygun olduğuna karar vermeden önce her birinin temel özelliklerini anlamak gerekir.",
+      "en": "These three models are often used interchangeably, yet they carry different legal and operational meanings. Understanding the key features of each is essential before deciding which one fits."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Lisanslama modeli",
+        "en": "The licensing model"
+       },
+       "paras": {
+        "tr": [
+         "Lisanslama modelinde üretici, ürününü belirli bir bölgede ticarileştirme hakkını yerel bir şirkete devreder. Bu yapıda yerel partner çoğu zaman ruhsat başvurusunu kendi adına yapar, ruhsat sahibi olur ve ürünün pazardaki yaşam döngüsünü yönetir. Üretici ise genellikle ürün tedariki, bilimsel destek ve kalite güvencesi gibi alanlarda rol üstlenir. Bu model, yerel yapılanmaya yatırım yapmak istemeyen ancak ürününün hastalara ulaşmasını hedefleyen şirketler için uygun olabilir."
+        ],
+        "en": [
+         "Under a licensing model, the manufacturer grants a local company the right to commercialise its product within a defined territory. In this structure, the local partner often files the marketing authorisation application in its own name, becomes the authorisation holder and manages the product's life cycle in the market. The manufacturer typically remains involved in product supply, scientific support and quality assurance. This model may suit companies that want their product to reach patients without investing in a local organisation of their own."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Münhasır distribütörlük",
+        "en": "Exclusive distribution"
+       },
+       "paras": {
+        "tr": [
+         "Münhasır distribütörlükte ürün üzerindeki haklar ve çoğu durumda ruhsat sahipliği üreticide kalırken, yerel partner ithalat, depolama, satış ve dağıtım gibi faaliyetleri üstlenir. Münhasırlık, belirli bir bölgede yalnızca bu partnerin ürünü dağıtabileceği anlamına gelir. Bu yapı, üreticiye daha fazla kontrol imkânı tanır; ancak ruhsatla ilgili yükümlülüklerin yerel düzeyde nasıl yerine getirileceğinin ayrıca planlanmasını gerektirir. Ayrıntılar için [münhasır distribütörlük ve yerel temsil hizmetimize](page:services#distribution) göz atabilirsiniz."
+        ],
+        "en": [
+         "In exclusive distribution, rights to the product, and in many cases the marketing authorisation, stay with the manufacturer, while the local partner handles activities such as import, storage, sales and distribution. Exclusivity means that only this partner may distribute the product in a defined territory. This structure gives the manufacturer more control, but it requires separate planning for how authorisation-related obligations will be met locally. For more detail, see our [exclusive distribution and local representation service](page:services#distribution)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Yerel temsil",
+        "en": "Local representation"
+       },
+       "paras": {
+        "tr": [
+         "Yerel temsil modelinde partner, üreticinin Türkiye'deki muhatabı olarak kurumlarla iletişim, mevzuat takibi, farmakovijilans koordinasyonu ve bilgi akışı gibi görevler üstlenir. Bu model, distribütörlükle birlikte ya da ondan bağımsız olarak kurgulanabilir. Özellikle Türkiye'de kalıcı bir yapı kurmadan önce pazarı tanımak veya isimli hasta gibi erişim yollarını yönetmek isteyen üreticiler için esnek bir başlangıç noktası olabilir. Hangi görevlerin temsilciye bırakılacağı, sözleşmede açıkça belirtilmelidir."
+        ],
+        "en": [
+         "Under a local representation model, the partner acts as the manufacturer's point of contact in Türkiye, taking on tasks such as communication with institutions, regulatory monitoring, pharmacovigilance coordination and information flow. This model can be combined with distribution or set up independently. It can be a flexible starting point for manufacturers who want to understand the market, or manage access routes such as named patient supply, before establishing a permanent structure in Türkiye. The tasks delegated to the representative should be clearly set out in the agreement."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Bölge ve sorumlulukların tanımlanması",
+      "en": "Defining territory and responsibilities"
+     },
+     "intro": {
+      "tr": "Hangi model seçilirse seçilsin, iş birliğinin sağlıklı ilerlemesi için tarafların sorumluluklarının baştan ve yazılı olarak tanımlanması gerekir. Belirsizlik, özellikle mevzuat yükümlülüklerinde ciddi sorunlara yol açabilir.",
+      "en": "Whichever model is chosen, the responsibilities of each party should be defined in writing from the outset for the partnership to run smoothly. Ambiguity can cause serious problems, particularly around regulatory obligations."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Bölgenin ve kapsamın belirlenmesi",
+        "en": "Setting the territory and scope"
+       },
+       "paras": {
+        "tr": [
+         "Sözleşmenin kapsadığı bölge, ürünler ve kanallar net biçimde tanımlanmalıdır. Örneğin anlaşmanın yalnızca Türkiye'yi mi yoksa çevre pazarları da mı kapsadığı, hangi ürünleri ve ileride eklenebilecek endikasyonları içerdiği baştan konuşulmalıdır. Kamu kurumlarına satış, hastane kanalı ve isimli hasta temini gibi farklı kanalların kimin sorumluluğunda olacağı da belirlenmelidir. Bu netlik, ilerleyen dönemde yaşanabilecek anlaşmazlıkların önüne geçmeye yardımcı olur."
+        ],
+        "en": [
+         "The territory, products and channels covered by the agreement should be clearly defined. For example, the parties should discuss from the start whether the agreement covers only Türkiye or neighbouring markets too, and which products and potential future indications it includes. It should also be clear who is responsible for different channels, such as sales to public institutions, the hospital channel and named patient supply. This clarity helps prevent disagreements further down the line."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsat sahipliği ve mevzuat sorumlulukları",
+        "en": "Authorisation holding and regulatory responsibilities"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsatın kimin adına alınacağı, modelin belki de en kritik unsurudur. Ruhsat sahibi; TİTCK nezdindeki başvurular, değişiklik bildirimleri, ürün bilgilerinin güncellenmesi ve fiyatlandırma süreçlerinden sorumlu olur. Üreticinin GMP denetimlerine hazırlığı ve kalite belgelerinin sunulması gibi konularda da tarafların rolleri netleştirilmelidir. [Mevzuat yol haritası desteğimiz](page:services#regulatory), bu sorumlulukların gerçekçi biçimde planlanmasına yardımcı olabilir."
+        ],
+        "en": [
+         "Who holds the marketing authorisation is perhaps the most critical element of the model. The authorisation holder is responsible for submissions to TİTCK, variation notifications, updates to product information and pricing procedures. The parties' roles should also be clarified on matters such as the manufacturer's preparation for GMP inspections and the provision of quality documents. Our [regulatory pathway support](page:services#regulatory) can help plan these responsibilities realistically."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Farmakovijilans ve kalite güvencesi",
+        "en": "Pharmacovigilance and quality assurance"
+       },
+       "paras": {
+        "tr": [
+         "Farmakovijilans yükümlülükleri, ürün Türkiye'de kullanıldığı sürece devam eder. Advers olayların kim tarafından toplanacağı, hangi sürelerde iletileceği ve otoriteye bildirimin nasıl yapılacağı, taraflar arasında yazılı bir güvenlilik veri değişim anlaşmasıyla tanımlanabilir. Benzer şekilde, ürün şikâyetleri, geri çekme süreçleri ve depolama koşullarının izlenmesi gibi kalite konularında da sorumluluklar ayrıca belirlenmelidir. Bu belgeler, denetimlerde tarafların hazırlıklı olmasını da kolaylaştırır."
+        ],
+        "en": [
+         "Pharmacovigilance obligations continue for as long as the product is used in Türkiye. Who collects adverse events, the timeframes for passing them on and how they are reported to the authority can be defined in a written safety data exchange agreement between the parties. Similarly, responsibilities for quality matters such as product complaints, recall procedures and monitoring of storage conditions should be set out separately. These documents also help both parties stay prepared for inspections."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Ticarileştirme yaklaşımı ve partnerde aranacak nitelikler",
+      "en": "Commercialisation approach and what to look for in a partner"
+     },
+     "intro": {
+      "tr": "Doğru model kadar, o modeli hayata geçirecek partnerin nitelikleri de önemlidir. Ticarileştirme yaklaşımı, ürünün terapötik alanına ve hedeflenen hasta grubuna uygun biçimde kurgulanmalıdır.",
+      "en": "The qualities of the partner who will put the model into practice matter as much as the model itself. The commercialisation approach should be tailored to the product's therapeutic area and target patient group."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Ürüne uygun bir ticarileştirme yaklaşımı",
+        "en": "A commercialisation approach that fits the product"
+       },
+       "paras": {
+        "tr": [
+         "Özel ve nadir hastalık ilaçlarında ticarileştirme, geniş satış ekiplerinden çok uzman merkezlerle, hekimlerle ve kurumlarla kurulan nitelikli ilişkilere dayanır. Erken erişim, ruhsatlandırma, geri ödeme ve kurumsal tedarik gibi adımların birbirini destekleyecek şekilde planlanması gerekir. Örneğin isimli hasta yoluyla başlayan bir süreç, zamanla ruhsat ve geri ödeme stratejisine evrilebilir. Nadir hastalıklara özgü dinamikleri [nadir hastalık ilaçlarına erişim yazımızda](post:rare-disease-access-turkiye) ayrıntılı olarak inceledik."
+        ],
+        "en": [
+         "For specialty and rare disease medicines, commercialisation relies less on large sales forces and more on well-founded relationships with specialist centres, physicians and institutions. Steps such as early access, registration, reimbursement and institutional supply need to be planned so that they reinforce one another. For example, a process that starts with named patient supply may evolve over time into a registration and reimbursement strategy. We examine the dynamics specific to rare diseases in our article on [access to rare disease medicines](post:rare-disease-access-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "İyi bir yerel partnerde nelere dikkat edilmeli?",
+        "en": "What to look for in a good local partner"
+       },
+       "paras": {
+        "tr": [
+         "Partner seçerken mevzuat yetkinliği, ilgili terapötik alandaki deneyim, kamu kurumlarıyla çalışma pratiği ve lojistik altyapı öne çıkan kriterlerdir. Bunun yanında şeffaf raporlama, uyum kültürü ve farmakovijilans süreçlerine bakış açısı da en az ticari kapasite kadar önemlidir. Referansların ve kurumsal yapının incelenmesi, uzun vadeli uyumu değerlendirmeye yardımcı olur. Orphion Pharma'yı daha yakından tanımak için [hakkımızda](page:about) ve [iş ortaklarımız](page:partners) sayfalarına göz atabilirsiniz."
+        ],
+        "en": [
+         "When choosing a partner, regulatory capability, experience in the relevant therapeutic area, a track record of working with public institutions and logistics infrastructure are key criteria. Transparent reporting, a compliance culture and attitude towards pharmacovigilance matter at least as much as commercial capacity. Reviewing references and corporate structure helps assess long-term fit. To learn more about Orphion Pharma, see our [about](page:about) and [partners](page:partners) pages."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Türkiye'de lisanslama ve yerel partner seçimiyle ilgili sıkça karşılaştığımız soruları aşağıda yanıtlıyoruz.",
+      "en": "Below we answer questions we often hear about licensing and choosing a local partner in Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Lisanslama mı distribütörlük mü daha uygundur?",
+        "en": "Is licensing or distribution the better fit?"
+       },
+       "paras": {
+        "tr": [
+         "Tek bir doğru yanıt yoktur. Ürün üzerinde daha fazla kontrol ve ruhsat sahipliğini elinde tutmak isteyen üreticiler için distribütörlük, yerel yapılanmayı partnerine bırakmak isteyenler için ise lisanslama daha uygun olabilir. Karar; ürünün yaşam döngüsü, hasta sayısı, şirketin kaynakları ve diğer pazarlardaki stratejisi birlikte değerlendirilerek verilmelidir."
+        ],
+        "en": [
+         "There is no single right answer. Distribution may suit manufacturers who want more control over the product and to keep the marketing authorisation, while licensing may suit those who prefer to leave the local organisation to their partner. The decision should weigh the product's life cycle, patient numbers, company resources and strategy in other markets together."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Bir partnerle görüşmeye başlamadan önce neler hazırlanmalı?",
+        "en": "What should we prepare before talking to a partner?"
+       },
+       "paras": {
+        "tr": [
+         "Ürünün diğer ülkelerdeki ruhsat durumu, temel klinik ve kalite bilgileri, hedeflenen hasta grubu ve Türkiye'ye ilişkin beklentileriniz, verimli bir ilk görüşme için yeterli bir zemindir. Gizlilik sözleşmesi imzalandıktan sonra daha ayrıntılı bilgiler paylaşılabilir; böylece taraflar ürünü ve beklentileri daha sağlıklı değerlendirebilir. Modelin ve sorumlulukların netleşmesi ise genellikle karşılıklı değerlendirmelerle aşamalı olarak ilerler."
+        ],
+        "en": [
+         "The product's authorisation status in other countries, key clinical and quality information, the target patient group and your expectations for Türkiye provide a solid basis for a productive first meeting. More detailed information can be shared once a confidentiality agreement is in place. Clarifying the model and responsibilities usually progresses step by step through mutual assessment."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Orphion Pharma ile lisanslama görüşmesine nasıl başlayabiliriz?",
+        "en": "How can we start a licensing conversation with Orphion Pharma?"
+       },
+       "paras": {
+        "tr": [
+         "[Lisanslama ve pazara giriş hizmetimiz](page:services#licensing) hakkında bilgi alabilir ya da ürününüzle ilgili kısa bir özetle [iletişim sayfamızdan](page:contact) bize ulaşabilirsiniz. Ayrıca katıldığımız kongreleri [etkinlikler sayfamızda](page:events) takip edebilirsiniz. Türkiye'deki mevzuat ve kurum uygulamaları zaman içinde değişebileceğinden, her model için güncel düzenlemelerin kontrol edilmesini ve gerektiğinde ilgili otoriteye danışılmasını öneriyoruz."
+        ],
+        "en": [
+         "You can read more about our [licensing and market entry service](page:services#licensing) or reach us through our [contact page](page:contact) with a short summary of your product. You can also follow the congresses we attend on our [events page](page:events). Since regulations and institutional practices in Türkiye may change over time, we recommend checking current rules for any model and consulting the relevant authority where needed."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
