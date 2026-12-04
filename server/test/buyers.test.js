@@ -21,6 +21,8 @@ before(async () => {
   add.run('KAAN', 'danisman', 'kaan@x.com', pw, '+905050000000'); // 1
   add.run('BROKER', 'broker', 'broker@x.com', pw, '+905060000000'); // 2
   add.run('BAŞKA', 'danisman', 'baska@x.com', pw, '+905070000000'); // 3
+  // Danışman pazar ilanlarını yalnızca uzmanlık bölgesinde görür (bkz. regions.test.js); buradaki ilanların ilçeleri atanır
+  db.prepare('UPDATE users SET regions = ? WHERE id = 1').run(JSON.stringify([{ district: 'Çankaya' }, { district: 'Gölbaşı' }]));
   db.exec("INSERT INTO contacts (name, phone, type, owner_id) VALUES ('MUSTAFA UTKU', '+905464962638', 'ALICI', 3)");
 
   const listing = db.prepare(`INSERT INTO listings (ref, title, category, deal, district, rooms, area, price, user_id, active)
@@ -232,7 +234,7 @@ test('eşleşme: ölçüt yoksa aynı tür ve kategorideki her ilan uyar; en ço
   assert.ok(res.body.office.slice(0, -1).every((l) => l.score === 100 && l.reasons.length === 0));
   assert.equal(res.body.market.length, 3); // dövizli ilan bütçe yokken gelir
 
-  const many = db.prepare(`INSERT INTO market_listings (source, source_ref, title, deal, category, price) VALUES ('csv', ?, 'Toplu', 'satilik', 'konut', 1000)`);
+  const many = db.prepare(`INSERT INTO market_listings (source, source_ref, title, deal, category, district, price) VALUES ('csv', ?, 'Toplu', 'satilik', 'konut', 'Çankaya', 1000)`);
   for (let i = 0; i < 60; i++) many.run(`T${i}`);
   assert.equal((await call('GET', `/api/buyers/${b.id}/matches`, undefined, as('kaan'))).body.market.length, 50);
   db.exec("DELETE FROM market_listings WHERE source = 'csv'");

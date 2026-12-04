@@ -109,9 +109,9 @@ export function register(app, ctx) {
     // Satıcı bilgisi tutan hiçbir alan seçilmez: yalnızca ilanın kendi bilgisi
     office: db.prepare(`SELECT l.id, l.ref, l.title, l.deal, l.category, l.district, l.neighborhood, l.rooms, l.area, l.price, l.url,
       l.user_id, u.name AS user_name FROM listings l LEFT JOIN users u ON u.id = l.user_id WHERE l.active = 1`),
-    market: db.prepare(`SELECT id, source, url, title, deal, category, seller_type, district, neighborhood, rooms, area, price, currency,
+    market: db.prepare(`SELECT id, source, url, title, deal, category, seller_type, city, district, neighborhood, rooms, area, price, currency,
       first_seen_at FROM market_listings WHERE status = 'aktif' AND deal = ? AND category = ?`),
-    marketExists: db.prepare('SELECT id FROM market_listings WHERE id = ?'),
+    marketExists: db.prepare('SELECT id, title, city, district, neighborhood FROM market_listings WHERE id = ?'),
     states: db.prepare('SELECT kind, target_id, status FROM buyer_matches WHERE buyer_id = ?'),
     listingStates: db.prepare("SELECT buyer_id, status FROM buyer_matches WHERE kind = 'listing' AND target_id = ?"),
     rejected: db.prepare("SELECT buyer_id, target_id FROM buyer_matches WHERE kind = 'listing' AND status = 'ilgilenmedi'"),
@@ -290,10 +290,14 @@ export function register(app, ctx) {
       .map((row) => { const m = matchScore(buyer, row); return m && { ...row, ...m, state: states.get(`${kind}:${row.id}`) ?? null }; })
       .filter(Boolean)
       .sort((a, b) => b.score - a.score || (a.price ?? Infinity) - (b.price ?? Infinity) || b.id - a.id);
+    // Pazar ilanları uzmanlık bölgesine göre süzülür (kural market.js'te; o modül sonra kaydolduğu için istek anında okunur):
+    // danışman yalnızca kendi bölgesindeki ilanları görür, bölgesi yoksa hiçbirini; yöneticiler süzülmez.
+    const scope = ctx.marketScope(req);
+    const market = sql.market.all(buyer.deal, buyer.category).filter((row) => !scope || scope.matches(row)).map(({ city, ...row }) => row);
     res.json({
       buyer: { ...buyer, follow_due: followDue(buyer, sqlNow()) },
       office: rank(sql.office.all(), 'listing'),
-      market: rank(sql.market.all(buyer.deal, buyer.category), 'market').slice(0, 50),
+      market: rank(market, 'market').slice(0, 50),
     });
   });
 
@@ -303,7 +307,10 @@ export function register(app, ctx) {
     const { kind, target_id: targetId, status = null } = isObject(req.body) ? req.body : {};
     if (!['listing', 'market'].includes(kind)) return res.status(400).json({ error: 'Geçersiz ilan türü' });
     if (status !== null && !MATCH_STATES.includes(status)) return res.status(400).json({ error: 'Geçersiz durum' });
-    const target = Number.isInteger(targetId) && targetId > 0 ? (kind === 'listing' ? listingById : sql.marketExists).get(targetId) : null;
+    let target = Number.isInteger(targetId) && targetId > 0 ? (kind === 'listing' ? listingById : sql.marketExists).get(targetId) : null;
+    // Bölgesi dışındaki pazar ilanı danışman için "yok" sayılır (aynı 404; ilanın var olduğu da belli olmaz)
+    const scope = target && kind === 'market' ? ctx.marketScope(req) : null;
+    if (scope && !scope.matches(target)) target = null;
     if (!target) return res.status(404).json({ error: 'İlan bulunamadı' });
     if (status === null) sql.clearState.run(buyer.id, kind, targetId);
     else sql.setState.run(buyer.id, kind, targetId, status);

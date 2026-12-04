@@ -29,6 +29,10 @@ before(async () => {
   add.run('BROKER', 'broker', 'broker@x.com', pw, '+905060000000', '1000');
   add.run('BAŞKA', 'danisman', 'baska@x.com', pw, '+905070000000', '1002');
   add.run('YÖNETİCİ', 'admin', 'admin@x.com', pw, '+905080000000', '1003');
+  // Danışmanlar yalnızca uzmanlık bölgelerindeki ilanları görür (ayrıntılı denemeler regions.test.js'te);
+  // buradaki denemeler pazarın kendisini sınadığı için iki danışmana da kullanılan bütün ilçeler atanır
+  const everywhere = ['Çankaya', 'Gölbaşı', 'Sincan', 'Polatlı', 'Mamak', 'Haymana', 'Kalecik', 'Etimesgut', 'Beypazarı', 'Ulus', 'd'];
+  db.prepare("UPDATE users SET regions = ? WHERE role = 'danisman'").run(JSON.stringify(everywhere.map((district) => ({ district }))));
   base = await start({ ...baseConfig, ingestToken: INGEST }, db);
   closedBase = await start({ ...baseConfig, ingestToken: '' }, openDb(':memory:'));
   after(() => fs.rmSync(mediaDir, { recursive: true, force: true }));

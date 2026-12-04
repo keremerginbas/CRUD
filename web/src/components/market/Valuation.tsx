@@ -75,6 +75,13 @@ export function ValuationModal({ opened, onClose, districts }: { opened: boolean
                 </div>
               ))}
             </Stack>
+            {(result.hidden_comps ?? 0) > 0 && (
+              <Text size="xs" c="dimmed">
+                {result.comps.length > 0
+                  ? `Hesaba giren ${result.hidden_comps} ilan bölgeniz dışında olduğu için burada gösterilmiyor.`
+                  : 'Hesaba giren ilanlar bölgeniz dışında olduğu için tek tek gösterilmiyor.'}
+              </Text>
+            )}
           </Stack>
         )}
         {/* Rapor: hesap yapıldıysa ve en az bir benzer ilan varsa oluşturulabilir; eski raporlar her zaman listelenir */}

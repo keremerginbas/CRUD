@@ -68,6 +68,96 @@ const quantile = (sorted, p) => {
 };
 const median = (sorted) => quantile(sorted, 0.5);
 
+// ---- Uzmanlık bölgesi: danışman Pazar'da yalnızca kendisine atanan bölgelerin ilanlarını görür ----
+export const MAX_REGIONS = 20;
+const REGION_TEXT_MAX = 80;
+// Karşılaştırma biçimi: Türkçe küçük harf, aksansız (ç→c, ı→i), noktalama yerine boşluk ("ÇUKURAMBAR'da" → "cukurambar da")
+const foldTr = (s) => lowerTr(s).normalize('NFD').replace(/\p{M}+/gu, '').replace(/ı/g, 'i')
+  .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+// Mahalle adı sondaki "Mah.", "Mh.", "Mahallesi" eki olmadan karşılaştırılır ("Yeni Mah." = "Yeni Mahallesi" = "yeni")
+const hoodKey = (s) => { const k = foldTr(s); return k.replace(/ (mahallesi|mahalle|mah|mh)$/, '') || k; };
+const HOOD_SUFFIX_ONLY = new Set(['mahallesi', 'mahalle', 'mah', 'mh']);
+// Başlıkta aranmayacak mahalle adları: gündelik sözcük olanlar ("Yeni yapılmış daire", "merkezi konumda") başka
+// mahallelerin ilanlarını da getirirdi. Bu adlarda (ve 4 harften kısa adlarda) yalnızca ilanın mahalle alanına bakılır.
+const COMMON_HOOD_WORDS = new Set(`yeni merkez merkezi cumhuriyet ataturk istiklal hurriyet zafer baris birlik emek kultur
+  bahce bahceli site siteler sanayi istasyon carsi cami camii kale koy koyu sehir kent park cadde meydan sahil
+  deniz gol orman tepe dere yayla ova pinar cinar gunes yildiz bahar cicek yesil guzel huzur guven umut modern esen
+  universite universiteler hastane okul konut konutlar toki kooperatif daire villa arsa tarla dukkan ofis satilik kiralik
+  sahibinden yatirim firsat acil sifir luks`.split(/\s+/));
+const titleSearchable = (hood) => hood.replace(/ /g, '').length >= 4 && !COMMON_HOOD_WORDS.has(hood);
+// Başlıkta semt adından sonra gelebilen yer ekleri (kesme işaretsiz yazım): Çukurambarda, Çukurambardan, Çukurambardaki,
+// Ayrancıda, Ayrancı'nda … "Çukurambarlı" gibi türetmeler sayılmaz.
+const TITLE_SUFFIX = '(?:n?d[ae](?:n|ki)?|t[ae](?:n|ki)?)?';
+
+// Kayıtlı bölge listesi (JSON metni) → [{ city, district, neighborhood }]; bozuk kayıt boş liste sayılır
+export function parseRegions(raw) {
+  let list;
+  try { list = raw ? JSON.parse(raw) : []; } catch { return []; }
+  if (!Array.isArray(list)) return [];
+  const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+  return list.filter((r) => r && typeof r === 'object' && text(r.district)).slice(0, MAX_REGIONS)
+    .map((r) => ({ city: text(r.city), district: text(r.district), neighborhood: text(r.neighborhood) }));
+}
+
+// Yöneticinin gönderdiği bölge listesini denetler → { regions } ya da { error }
+export function cleanRegions(raw) {
+  if (!Array.isArray(raw)) return { error: 'Bölge listesi gerekli' };
+  if (raw.length > 200) return { error: `Bir kişiye en çok ${MAX_REGIONS} bölge atanabilir` };
+  const out = new Map();
+  for (const r of raw) {
+    if (!r || typeof r !== 'object' || Array.isArray(r)) return { error: 'Geçersiz bölge' };
+    const item = {};
+    for (const k of ['city', 'district', 'neighborhood']) {
+      const v = r[k] ?? '';
+      if (typeof v !== 'string') return { error: 'Bölge adı metin olmalı' };
+      if (/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(v)) return { error: 'Bölge adında geçersiz karakter var' };
+      const t = v.trim().replace(/\s+/g, ' ');
+      if (t.length > REGION_TEXT_MAX) return { error: `Bölge adı en çok ${REGION_TEXT_MAX} karakter olabilir` };
+      item[k] = t || null;
+    }
+    if (!item.district || !foldTr(item.district)) return { error: 'Her bölge için ilçe yazın' };
+    // Yalnızca "Mah." yazılmışsa mahalle adı yok demektir
+    if (item.neighborhood && (!foldTr(item.neighborhood) || HOOD_SUFFIX_ONLY.has(foldTr(item.neighborhood)))) return { error: 'Geçersiz mahalle adı' };
+    if (item.city && !foldTr(item.city)) return { error: 'Geçersiz il adı' };
+    // Aynı yer iki kez yazıldıysa (büyük/küçük harf, "Mah." eki farkı) tek kayıt tutulur
+    const key = `${foldTr(item.city)}|${foldTr(item.district)}|${item.neighborhood ? hoodKey(item.neighborhood) : ''}`;
+    if (!out.has(key)) out.set(key, item);
+  }
+  if (out.size > MAX_REGIONS) return { error: `Bir kişiye en çok ${MAX_REGIONS} bölge atanabilir` };
+  return { regions: [...out.values()] };
+}
+
+// İlan bu bölgelerden birinde mi? İlçe birebir (harf büyüklüğü/aksan farkı sayılmaz) tutmalı; bölgede il yazıldıysa
+// ilanın ili de aynı olmalı (ili boş ilan, il yazılmış bölgeye girmez). Mahalle yazıldıysa ya ilanın mahallesi aynıdır
+// ya da başlıkta o ad tam sözcük olarak (yer ekiyle de olabilir) geçer — Çukurambar gibi resmi mahalle adı olmayan
+// semtler için. Gündelik sözcük olan adlar başlıkta aranmaz (bkz. COMMON_HOOD_WORDS).
+export function regionMatcher(regions) {
+  const list = regions.map((r) => {
+    const hood = r.neighborhood ? hoodKey(r.neighborhood) : '';
+    // hood yalnızca harf, rakam ve boşluktan oluşur (foldTr); düzenli ifadeye güvenle girer
+    return { city: foldTr(r.city), district: foldTr(r.district), hood,
+      inTitle: hood && titleSearchable(hood) ? new RegExp(`(?:^| )${hood}${TITLE_SUFFIX}(?: |$)`) : null };
+  }).filter((r) => r.district);
+  const districts = new Set(list.map((r) => r.district));
+  const matches = (l) => {
+    const d = foldTr(l.district);
+    if (!d || !districts.has(d)) return false;
+    const c = foldTr(l.city);
+    let hood;
+    let title;
+    return list.some((r) => {
+      if (r.district !== d || (r.city && r.city !== c)) return false;
+      if (!r.hood) return true;
+      hood ??= hoodKey(l.neighborhood);
+      if (hood === r.hood) return true;
+      if (!r.inTitle) return false;
+      title ??= foldTr(l.title);
+      return r.inTitle.test(title);
+    });
+  };
+  return { matches, hasDistrict: (name) => districts.has(foldTr(name)) };
+}
+
 // Güvenli ayrıntılar: en çok 20 başlık, kişisel bilgi içerebilecekler atılır
 function safeDetails(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
@@ -118,7 +208,7 @@ function fromRecord(r) {
 }
 
 export function register(app, ctx) {
-  const { db, auth, manager, admin, config, media } = ctx;
+  const { db, auth, manager, admin, config, media, MANAGER_ROLES } = ctx;
   // Kapak görselinin dosya adı satır numarasından gelir; panele yalnızca süreli imzalı adres verilir
   const thumbFile = (id) => `${id}.jpg`;
   // Adresin sonuna görselin kaydedildiği an eklenir (v): görsel yenilenince ya da aynı numara başka ilana
@@ -252,12 +342,16 @@ export function register(app, ctx) {
   const parseDetails = (s) => { try { return s ? JSON.parse(s) : {}; } catch { return {}; } };
 
   // Satıra hesaplanan alanları ekler: yaş, m² fiyatı, fiyat değişimi, bölge ortalaması, takip bilgisi ve işaretler
-  function enrich(rows, userId, tiredDays = 60) {
+  // scope verilirse (danışman) bölge ortalaması yalnızca kendi bölgesindeki ilanlardan hesaplanır:
+  // göremediği ilanların fiyat bilgisi ortalama üzerinden de sızmaz.
+  function enrich(rows, userId, tiredDays = 60, scope = null) {
     const now = Date.now();
     const changes = new Map(lastChanges.all().map((c) => [c.market_id, c]));
     const mine = new Map(follows.all(userId).map((f) => [f.market_id, f]));
     const avg = new Map();
-    for (const c of comparables.all()) {
+    const pool = !scope ? comparables.all() : !rows.length ? []
+      : scopedRows(scope, ["status = 'aktif'", "currency = 'TRY'", 'price > 0', 'area > 0']).map((l) => ({ ...l, total: l.price / l.area, n: 1 }));
+    for (const c of pool) {
       const cur = avg.get(placeKey(c)) ?? { total: 0, n: 0 };
       avg.set(placeKey(c), { total: cur.total + c.total, n: cur.n + c.n });
     }
@@ -287,8 +381,35 @@ export function register(app, ctx) {
     });
   }
 
+  // Uzmanlık bölgesi kapsamı. Yöneticiler için null (süzülmez). Öteki herkes için yalnızca atanan bölgeler:
+  // rol ve bölgeler her istekte veritabanından okunur (oturum anahtarındaki eski bilgiye güvenilmez).
+  const userScope = db.prepare('SELECT role, regions FROM users WHERE id = ?');
+  const districtNames = db.prepare('SELECT DISTINCT district FROM market_listings WHERE district IS NOT NULL');
+  function scopeOf(req) {
+    const u = userScope.get(req.user.sub);
+    if (u && MANAGER_ROLES.has(u.role)) return null;
+    const regions = u ? parseRegions(u.regions) : [];
+    const m = regionMatcher(regions);
+    // İlçe süzgeci veritabanında yapılır: kayıtlardaki yazımlardan bölgeye uyanlar bulunur (Türkçe harf karşılaştırması SQL'de yok)
+    const names = regions.length ? districtNames.all().map((r) => r.district).filter(m.hasDistrict) : [];
+    return { regions, names, matches: m.matches };
+  }
+  ctx.marketScope = scopeOf; // öteki modüller de aynı kuralı kullanabilsin
+  // Kapsam bilgisi cevaba eklenir: panel "Bölgeniz: …" satırını ve "bölge atanmadı" uyarısını bununla gösterir
+  const scopeInfo = (scope) => ({ restricted: !!scope, regions: scope?.regions ?? [], no_region: !!scope && !scope.regions.length });
+  // Seçilen satırlar; kapsam varsa yalnızca bölgedeki ilanlar (önce ilçe SQL'de, sonra mahalle/başlık kuralı)
+  function scopedRows(scope, where = [], args = []) {
+    if (scope) {
+      if (!scope.names.length) return [];
+      where = [...where, `district IN (${scope.names.map(() => '?').join(',')})`];
+      args = [...args, ...scope.names];
+    }
+    const rows = db.prepare(`SELECT * FROM market_listings ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`).all(...args);
+    return scope ? rows.filter(scope.matches) : rows;
+  }
+
   // Ortak süzgeçler (kategori, satılık/kiralık, durum) — yalnızca sabit listelerden değer kabul edilir
-  function baseRows(query, res, defaultStatus = 'aktif') {
+  function baseRows(query, res, scope, defaultStatus = 'aktif') {
     const { category = '', deal = '', status = defaultStatus } = query;
     const bad = (error) => { res.status(400).json({ error }); return null; };
     if (category && !CATEGORIES.includes(category)) return bad('Geçersiz kategori');
@@ -299,7 +420,7 @@ export function register(app, ctx) {
     if (category) { where.push('category = ?'); args.push(category); }
     if (deal) { where.push('deal = ?'); args.push(deal); }
     if (status !== 'hepsi') { where.push('status = ?'); args.push(status); }
-    return db.prepare(`SELECT * FROM market_listings ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`).all(...args);
+    return scopedRows(scope, where, args);
   }
 
   const nullsLast = (get, dir = 1) => (a, b) => {
@@ -332,25 +453,29 @@ export function register(app, ctx) {
     const days = intParam(req.query.days, 60, 15, 365);
     if (limit === null || offset === null || days === null) return res.status(400).json({ error: 'Geçersiz sayı' });
     // "Takibim" seçiliyken durum belirtilmediyse yayından kalkanlar da gelir
-    let rows = baseRows(req.query, res, signal === 'takip' ? 'hepsi' : 'aktif');
+    const scope = scopeOf(req);
+    let rows = baseRows(req.query, res, scope, signal === 'takip' ? 'hepsi' : 'aktif');
     if (!rows) return;
     const d = lowerTr(district);
     const needle = lowerTr(search);
     rows = rows.filter((l) => (!d || lowerTr(l.district) === d) && (!seller || l.seller_type === seller) && (!source || l.source === source)
       && (!needle || [l.title, l.city, l.district, l.neighborhood, l.source_ref].some((v) => lowerTr(v).includes(needle))));
-    rows = enrich(rows, req.user.sub, days);
+    rows = enrich(rows, req.user.sub, days, scope);
     if (signal) rows = rows.filter((l) => l.signals.includes(signal));
     rows.sort(SORTS[sort]);
-    res.json({ total: rows.length, rows: rows.slice(offset, offset + limit) });
+    res.json({ total: rows.length, rows: rows.slice(offset, offset + limit), ...scopeInfo(scope) });
   });
 
   app.get('/api/market/summary', auth, (req, res) => {
-    const all = baseRows({ ...req.query, status: 'hepsi' }, res);
+    const scope = scopeOf(req);
+    const all = baseRows({ ...req.query, status: 'hepsi' }, res, scope);
     if (!all) return;
     const days = intParam(req.query.days, 60, 15, 365) ?? 60;
     const now = Date.now();
     const within = (t, n) => t && now - parseUtc(t) <= n * DAY;
-    const rich = enrich(all, req.user.sub, days);
+    const rich = enrich(all, req.user.sub, days, scope);
+    // Danışman için kaynak listesi ve son aktarım zamanı da yalnızca kendi bölgesindeki ilanlardan çıkar
+    const own = scope ? scopedRows(scope) : null;
     const active = rich.filter((l) => l.status === 'aktif');
     // Takip edilenler yayından kalksa da sayılır (kişi notunu ve ilanı gözden kaçırmasın); öteki işaretler yalnızca yayındakiler içindir
     const signals = Object.fromEntries(SIGNALS.map((s) => [s.replace('-', '_'), (s === 'takip' ? rich : active).filter((l) => l.signals.includes(s)).length]));
@@ -372,9 +497,12 @@ export function register(app, ctx) {
       removed_7d: all.filter((l) => l.status === 'pasif' && within(l.removed_at, 7)).length,
       thumbs: active.filter((l) => l.thumb_at).length,
       signals, districts,
-      sources: db.prepare('SELECT DISTINCT source FROM market_listings ORDER BY source').all().map((s) => s.source),
-      last_ingest_at: db.prepare('SELECT MAX(last_seen_at) AS t FROM market_listings').get().t ?? null,
+      sources: own ? [...new Set(own.map((l) => l.source))].sort()
+        : db.prepare('SELECT DISTINCT source FROM market_listings ORDER BY source').all().map((s) => s.source),
+      last_ingest_at: own ? own.reduce((t, l) => (l.last_seen_at && (!t || l.last_seen_at > t) ? l.last_seen_at : t), null)
+        : db.prepare('SELECT MAX(last_seen_at) AS t FROM market_listings').get().t ?? null,
       ingest_enabled: !!config?.ingestToken,
+      ...scopeInfo(scope),
     });
   });
 
@@ -384,7 +512,9 @@ export function register(app, ctx) {
   //   result → GET /api/market/valuation cevabının kendisi
   //   input  → temizlenmiş girdi (ilçe/mahalle adı kayıtlardaki yazımıyla)
   //   rows   → hesaba giren bütün ilanlar, en benzer olan önce (rapor için; satıcı bilgisi zaten hiç saklanmaz)
-  function valuate(params = {}) {
+  // scope (danışmanın bölge kapsamı) verilirse sayılar yine bütün benzer ilanlardan hesaplanır (istatistik), ama
+  // tek tek gösterilen ilanlar (comps) yalnızca kendi bölgesindekilerdir; gizlenenlerin sayısı hidden_comps'ta döner.
+  function valuate(params = {}, scope = null) {
     const { category = '', deal = 'satilik', district = '', neighborhood = '', rooms = '' } = params;
     if ([category, deal, district, neighborhood, rooms].some((v) => typeof v !== 'string')) return { error: 'Geçersiz süzgeç' };
     if (!CATEGORIES.includes(category)) return { error: 'Kategori seçin' };
@@ -431,15 +561,17 @@ export function register(app, ctx) {
     const k = (v) => Math.round((v * area) / 1000) * 1000;
     const dist = (l) => (area ? Math.abs(l.area - area) / area : Math.abs(l.m2 - per.mid) / per.mid);
     pool.sort((a, b) => dist(a) - dist(b));
+    const shown = scope ? pool.filter(scope.matches) : pool;
     return {
       input,
       result: {
         enough: true, count: pool.length, outliers: before - pool.length, level, per_m2: per,
         price: area ? { low: k(per.low), mid: k(per.mid), high: k(per.high) } : null,
-        comps: pool.slice(0, 20).map((l) => ({
+        comps: shown.slice(0, 20).map((l) => ({
           id: l.id, title: l.title, price: l.price, area: l.area, per_m2: Math.round(l.m2), status: l.status, age_days: ageDays(l, now), url: l.url,
           thumb_url: thumbUrl(l),
         })),
+        hidden_comps: pool.length - shown.length,
       },
       rows: pool.map(row),
     };
@@ -447,30 +579,61 @@ export function register(app, ctx) {
   ctx.valuate = valuate;
 
   app.get('/api/market/valuation', auth, (req, res) => {
-    const v = valuate(req.query);
+    const v = valuate(req.query, scopeOf(req));
     if (v.error) return res.status(400).json({ error: v.error });
     res.json(v.result);
   });
 
+  // Bölge atarken öneri listesi (yöneticiler): kayıtlardaki ilçeler; ?district= verilirse o ilçenin mahalleleri.
+  // En çok ilanı olan 500 yer döner.
+  app.get('/api/market/places', auth, manager, (req, res) => {
+    const { district = '' } = req.query;
+    if (typeof district !== 'string' || district.length > REGION_TEXT_MAX) return res.status(400).json({ error: 'Geçersiz ilçe' });
+    const groups = new Map();
+    const add = (key, place, n) => {
+      const g = groups.get(key);
+      if (g) g.count += n; else groups.set(key, { ...place, count: n });
+    };
+    if (!district.trim()) {
+      for (const r of db.prepare('SELECT city, district, COUNT(*) AS n FROM market_listings WHERE district IS NOT NULL GROUP BY city, district').all()) {
+        if (foldTr(r.district)) add(`${foldTr(r.city)}|${foldTr(r.district)}`, { city: r.city, district: r.district, neighborhood: null }, r.n);
+      }
+    } else {
+      const m = regionMatcher([{ district }]);
+      const names = districtNames.all().map((r) => r.district).filter(m.hasDistrict);
+      const rows = names.length ? db.prepare(`SELECT city, district, neighborhood, COUNT(*) AS n FROM market_listings
+        WHERE neighborhood IS NOT NULL AND district IN (${names.map(() => '?').join(',')}) GROUP BY city, district, neighborhood`).all(...names) : [];
+      for (const r of rows) {
+        if (foldTr(r.neighborhood)) add(`${foldTr(r.city)}|${hoodKey(r.neighborhood)}`, { city: r.city, district: r.district, neighborhood: r.neighborhood }, r.n);
+      }
+    }
+    const places = [...groups.values()].sort((a, b) => b.count - a.count
+      || (a.neighborhood ?? a.district).localeCompare(b.neighborhood ?? b.district, 'tr')).slice(0, 500);
+    res.json({ places });
+  });
+
   const byId = db.prepare('SELECT * FROM market_listings WHERE id = ?');
-  const find = (req, res) => {
-    const row = /^\d{1,15}$/.test(req.params.id) ? byId.get(Number(req.params.id)) : null;
+  // Bölgesi dışındaki ilan danışman için "yok" sayılır (aynı 404 cevabı; ilanın var olduğu da belli olmaz)
+  const find = (req, res, scope = scopeOf(req)) => {
+    let row = /^\d{1,15}$/.test(req.params.id) ? byId.get(Number(req.params.id)) : null;
+    if (row && scope && !scope.matches(row)) row = null;
     if (!row) res.status(404).json({ error: 'Pazar ilanı bulunamadı' });
     return row;
   };
 
   app.get('/api/market/:id', auth, (req, res) => {
-    const row = find(req, res);
+    const scope = scopeOf(req);
+    const row = find(req, res, scope);
     if (!row) return;
-    const [l] = enrich([row], req.user.sub);
+    const [l] = enrich([row], req.user.sub, 60, scope);
     const d = lowerTr(row.district);
     const near = (x) => (row.area && x.area ? Math.abs(x.area - row.area) / row.area : row.price && x.price ? 1 + Math.abs(x.price - row.price) / row.price : 9);
     const similar = !d ? [] : db.prepare("SELECT * FROM market_listings WHERE category = ? AND deal = ? AND status = 'aktif' AND id <> ?")
-      .all(row.category, row.deal, row.id).filter((x) => lowerTr(x.district) === d).sort((a, b) => near(a) - near(b)).slice(0, 10);
+      .all(row.category, row.deal, row.id).filter((x) => lowerTr(x.district) === d && (!scope || scope.matches(x))).sort((a, b) => near(a) - near(b)).slice(0, 10);
     res.json({
       ...l,
       prices: db.prepare('SELECT id, price, seen_at FROM market_prices WHERE market_id = ? ORDER BY seen_at, id').all(row.id),
-      similar: enrich(similar, req.user.sub),
+      similar: enrich(similar, req.user.sub, 60, scope),
     });
   });
 

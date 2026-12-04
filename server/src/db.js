@@ -298,6 +298,8 @@ const ADDED_COLUMNS = [
   ['listings', 'close_reason', 'TEXT'],                       // satildi | kiralandi | cekildi
   ['calls', 'outcome', 'TEXT'],
   ['calls', 'outcome_note', 'TEXT'], // panelden aramada önce danışmanın cebi aranır
+  // Uzmanlık bölgesi: JSON liste [{ city, district, neighborhood }]; danışman Pazar'da yalnızca bu bölgelerin ilanlarını görür
+  ['users', 'regions', 'TEXT'],
 ];
 
 function migrate(db) {

@@ -9,6 +9,7 @@ import { sendPush } from './push.js';
 import { syncCallToBitrix } from './bitrix.js';
 import { DEFAULT_SMS_TEMPLATES, createSmsClient, fillTemplate } from './sms.js';
 import { registerModules } from './modules/index.js';
+import { cleanRegions, parseRegions } from './modules/market.js';
 
 const SETTINGS_FIELDS = [
   'forward_phone', 'voice_announcement', 'call_via_mobile', 'recording_broker', 'recording_assistant',
@@ -37,7 +38,8 @@ const requireRole = (...roles) => (req, res, next) => (roles.includes(req.user.r
   ? next() : res.status(403).json({ error: 'Bu işlem için yetkiniz yok' }));
 
 // eslint-disable-next-line no-unused-vars
-const publicUser = ({ password_hash, push_token, reset_code, reset_expires, reset_attempts, ...u }) => u;
+// regions: uzmanlık bölgeleri veritabanında JSON metni durur, dışarıya liste olarak verilir
+const publicUser = ({ password_hash, push_token, reset_code, reset_expires, reset_attempts, ...u }) => ({ ...u, regions: parseRegions(u.regions) });
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 
 export function createApp({ db, provider, config, notify = sendPush, bitrix = null, sms = createSmsClient(config.sms) }) {
@@ -640,6 +642,20 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     return { value: v };
   };
 
+  // Sıradaki XRE-<n> numarası. Sayaç settings tablosunda tutulur ve hiç geri gitmez: numarası sonradan değiştirilen ya da silinen
+  // ilanın eski numarası başka ilana verilmez (eski bir Excel dosyası içe aktarılınca yanlış ilan güncellenmesin).
+  // Elle girilmiş "XRE-12" gibi numaralarla da çakışmaz.
+  const LISTING_REF_SEQ = 'listing_ref_seq';
+  const nextListingRef = () => {
+    const taken = new Set(db.prepare("SELECT upper(ref) AS ref FROM listings WHERE ref LIKE 'XRE-%'").all().map((r) => r.ref));
+    const last = Number(db.prepare('SELECT value FROM settings WHERE key = ?').get(LISTING_REF_SEQ)?.value);
+    let n = Number.isSafeInteger(last) && last > 0 ? last + 1 : 1;
+    for (const ref of taken) { const m = /^XRE-(\d{1,12})$/.exec(ref); if (m) n = Math.max(n, Number(m[1]) + 1); }
+    while (taken.has(`XRE-${n}`)) n += 1;
+    db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(LISTING_REF_SEQ, String(n));
+    return `XRE-${n}`;
+  };
+
   app.get('/api/listings', auth, (req, res) => {
     const term = `%${String(req.query.q ?? '').trim().toLocaleLowerCase('tr-TR')}%`;
     res.json(db.prepare(`${LISTING_VIEW} WHERE (? OR l.active = 1)
@@ -652,8 +668,13 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     const userId = req.body?.user_id ? Number(req.body.user_id) : req.user.sub;
     if (!isManager && userId !== req.user.sub) return res.status(403).json({ error: 'Sadece kendi adınıza ilan ekleyebilirsiniz' });
     if (!q.userById.get(userId)) return res.status(400).json({ error: 'Danışman bulunamadı' });
-    const { value: v, error } = listingBody({ ...req.body, user_id: userId });
+    // İlan no boş bırakılırsa panel kendi kısa numarasını verir (XRE-<n>); Excel içe aktarma hâlâ ilan no ister
+    const autoRef = !String(req.body?.ref ?? '').trim();
+    if (autoRef && !String(req.body?.title ?? '').trim()) return res.status(400).json({ error: 'Başlık zorunlu' });
+    // Numara ancak diğer alanlar geçerliyse alınır (hatalı istek sayaçtan numara harcamasın)
+    const { value: v, error } = listingBody({ ...req.body, user_id: userId, ...(autoRef && { ref: 'XRE' }) });
     if (error) return res.status(400).json({ error });
+    if (autoRef) v.ref = nextListingRef();
     const { lastInsertRowid } = db.prepare(`INSERT INTO listings (ref, title, category, district, price, url, user_id, active, deal, rooms, area, neighborhood, published_at, description)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(v.ref, v.title, v.category, v.district, v.price, v.url, userId, v.active, v.deal, v.rooms, v.area, v.neighborhood, v.published_at, v.description);
     if (v.price !== null) logListingPrice.run(lastInsertRowid, v.price, req.user.sub);
@@ -852,10 +873,14 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     if (!normalizeLogin(email) || !name || !normalizePhone(phone)) return res.status(400).json({ error: 'Kullanıcı adı, ad ve telefon zorunlu' });
     if (!ROLES.includes(role)) return res.status(400).json({ error: 'Geçersiz rol' });
     if (q.userByEmail.get(normalizeLogin(email))) return res.status(409).json({ error: 'Bu kullanıcı adı zaten kayıtlı' });
+    // Uzmanlık bölgesi isteğe bağlı; sonradan PUT /api/users/:id/regions ile de atanır
+    const regions = req.body?.regions == null ? { regions: [] } : cleanRegions(req.body.regions);
+    if (regions.error) return res.status(400).json({ error: regions.error });
     const password = generatePassword();
-    const { lastInsertRowid } = db.prepare(`INSERT INTO users (name, role, email, password_hash, phone, forward_phone, extension, specialties)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).run(String(name).toLocaleUpperCase('tr-TR'), role, normalizeLogin(email),
-      hashPassword(password), normalizePhone(phone), normalizePhone(phone), extension || null, specialties);
+    const { lastInsertRowid } = db.prepare(`INSERT INTO users (name, role, email, password_hash, phone, forward_phone, extension, specialties, regions)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(String(name).toLocaleUpperCase('tr-TR'), role, normalizeLogin(email),
+      hashPassword(password), normalizePhone(phone), normalizePhone(phone), extension || null, specialties,
+      regions.regions.length ? JSON.stringify(regions.regions) : null);
     res.status(201).json({ user: publicUser(q.userById.get(lastInsertRowid)), password });
   });
 
@@ -863,6 +888,17 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     if (!q.userById.get(req.params.id)) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
     db.prepare("UPDATE users SET status = 'active' WHERE id = ?").run(req.params.id);
     res.json(publicUser(q.userById.get(req.params.id)));
+  });
+
+  // Uzmanlık bölgesi: danışman Pazar'da yalnızca bu bölgelerin ilanlarını görür. Yalnızca yöneticiler atar
+  // (danışman kendi bölgesini değiştiremez). Boş liste = bölge yok.
+  app.put('/api/users/:id/regions', auth, manager, (req, res) => {
+    const u = /^\d{1,15}$/.test(req.params.id) ? q.userById.get(Number(req.params.id)) : null;
+    if (!u) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+    const { regions, error } = cleanRegions(req.body?.regions);
+    if (error) return res.status(400).json({ error });
+    db.prepare('UPDATE users SET regions = ? WHERE id = ?').run(regions.length ? JSON.stringify(regions) : null, u.id);
+    res.json(publicUser(q.userById.get(u.id)));
   });
 
   // Ekipten çıkarma: hatları boşa düşer, geçmiş aramalar kalır (kişi bağlantısı boşalır)

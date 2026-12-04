@@ -2,14 +2,14 @@ import {
   ActionIcon, Badge, Button, Chip, Group, Modal, NumberInput, Pagination, Paper, Select, SimpleGrid, Skeleton, Stack, Text, TextInput, Tooltip,
 } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { IconCalculator, IconChartBar, IconExternalLink, IconPlus, IconSearch, IconStar, IconStarFilled } from '@tabler/icons-react';
+import { IconCalculator, IconChartBar, IconExternalLink, IconMapPin, IconPlus, IconSearch, IconStar, IconStarFilled } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { toastError, toastOk } from '../components/maskedCall';
 import { MarketDrawer } from '../components/market/MarketDrawer';
 import {
-  CATEGORY_COLORS, CATEGORY_LABELS, DEAL_LABELS, SELLER_LABELS, ageText, money, options, placeText, positionText, sizeText, sourceLabel,
-  type MarketRow, type MarketSummary,
+  CATEGORY_COLORS, CATEGORY_LABELS, DEAL_LABELS, SELLER_LABELS, ageText, money, options, placeText, positionText, regionLabel, sizeText, sourceLabel,
+  type MarketRow, type MarketScope, type MarketSummary,
 } from '../components/market/shared';
 import { Thumb } from '../components/market/Thumb';
 import { ValuationModal } from '../components/market/Valuation';
@@ -47,11 +47,14 @@ export function Market() {
   useEffect(() => { setPage(1); }, [query]);
 
   const summary = useLoad(() => api<MarketSummary>(`/api/market/summary?${new URLSearchParams({ category: f.category, deal: f.deal })}`), [f.category, f.deal]);
-  const list = useLoad(() => api<{ total: number; rows: MarketRow[] }>(
+  const list = useLoad(() => api<{ total: number; rows: MarketRow[] } & MarketScope>(
     `/api/market?${new URLSearchParams({ ...f, q: query, limit: String(PAGE), offset: String((page - 1) * PAGE) })}`), [f, query, page]);
   const reload = () => { list.reload(); summary.reload(); };
   const s = summary.data;
-  const noData = !!s && !s.last_ingest_at;
+  // Danışman yalnızca uzmanlık bölgesindeki ilanları görür; bölgesi yoksa liste yerine uyarı çıkar
+  const noRegion = !!s?.no_region;
+  const noData = !!s && !noRegion && !s.last_ingest_at;
+  const myRegions = s?.restricted ? s.regions : [];
 
   const toggleFavorite = async (l: MarketRow) => {
     try {
@@ -87,6 +90,12 @@ export function Market() {
       {summary.loading && !s && <Skeleton h={80} radius={16} />}
       {summary.error && !s && <Text c="red.4">{summary.error}</Text>}
 
+      {noRegion && (
+        <Empty icon={IconMapPin} title="Size henüz bir uzmanlık bölgesi atanmadı.">
+          <Text size="sm" c="dimmed" maw={520}>Yöneticinizden bölge atamasını isteyin. Bölgeniz atanınca o bölgenin pazar ilanları burada görünür.</Text>
+        </Empty>
+      )}
+
       {noData && (
         <Empty icon={IconChartBar} title="Henüz pazar verisi yok.">
           <Text size="sm" c="dimmed" maw={520}>
@@ -100,8 +109,16 @@ export function Market() {
         </Empty>
       )}
 
-      {s && !noData && (
+      {s && !noData && !noRegion && (
         <>
+          {myRegions.length > 0 && (
+            <Group gap={6} wrap="nowrap" align="flex-start">
+              <IconMapPin size={16} style={{ flexShrink: 0, marginTop: 2, color: 'var(--mantine-color-dimmed)' }} />
+              <Text size="sm" c="dimmed" style={{ overflowWrap: 'anywhere' }}>
+                Bölgeniz: <Text span c="var(--mantine-color-text)" fw={600}>{myRegions.map(regionLabel).join(', ')}</Text>
+              </Text>
+            </Group>
+          )}
           <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="sm">
             {stats.map(([k, v]) => (
               <Paper key={k} p="md" radius="lg" className="card"><Text size="xs" c="dimmed">{k}</Text><Text fw={700} fz={k === 'Son veri' ? 'md' : 'xl'}>{v}</Text></Paper>

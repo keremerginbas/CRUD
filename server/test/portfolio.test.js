@@ -560,3 +560,43 @@ test('bir ilana en çok 12 fotoğraf eklenir; 13.sü 409', async () => {
   assert.equal((await call('DELETE', `/api/listings/${ids.taze}/photos/${last.id}`, null, { token: tokens.kaan })).status, 200);
   assert.equal((await addPhoto(ids.taze)).status, 201);
 });
+
+test('ilan no boş bırakılırsa panel çakışmayan kısa bir numara verir', async () => {
+  const add = (body) => call('POST', '/api/listings', body, { token: tokens.kaan });
+  const first = await add({ title: 'Numarasız ilan', category: 'konut' });
+  assert.equal(first.status, 201);
+  assert.match(first.body.ref, /^XRE-\d+$/);
+  const second = await add({ ref: '   ', title: 'Boşluklu numara', category: 'arazi' });
+  assert.match(second.body.ref, /^XRE-\d+$/);
+  assert.notEqual(second.body.ref, first.body.ref);
+
+  // Elle girilmiş bir XRE numarasının üstüne yazılmaz; sıradaki numara ondan sonra gelir
+  const manual = await add({ ref: 'xre-500', title: 'Elle numaralı', category: 'konut' });
+  assert.equal(manual.body.ref, 'xre-500');
+  const after = await add({ title: 'Sonraki', category: 'konut' });
+  assert.equal(after.body.ref, 'XRE-501');
+  const refs = db.prepare('SELECT upper(ref) AS ref FROM listings').all().map((r) => r.ref);
+  assert.equal(new Set(refs).size, refs.length);
+
+  // Başlık yine zorunlu; girilen ilan no olduğu gibi kalır; düzenlemede ilan no boşaltılamaz
+  const untitled = await add({ category: 'konut' });
+  assert.equal(untitled.status, 400);
+  assert.match(untitled.body.error, /Başlık/);
+  assert.equal((await add({ ref: 'ELLE-9', title: 'Numaralı', category: 'konut' })).body.ref, 'ELLE-9');
+  assert.equal((await call('PUT', `/api/listings/${first.body.id}`, { ref: '' }, { token: tokens.kaan })).status, 400);
+});
+
+test('panelin verdiği ilan no, ilanın numarası değişse ya da ilan silinse de bir daha kullanılmaz', async () => {
+  const add = (body) => call('POST', '/api/listings', body, { token: tokens.kaan });
+  const temp = await add({ title: 'Geçici numaralı', category: 'konut' });
+  assert.match(temp.body.ref, /^XRE-\d+$/);
+  const n = Number(temp.body.ref.slice(4));
+  // Geçici numara gerçek ilan numarasıyla değiştirilir
+  assert.equal((await call('PUT', `/api/listings/${temp.body.id}`, { ref: 'SAH-778899' }, { token: tokens.kaan })).status, 200);
+  const next = await add({ title: 'Sonradan eklenen', category: 'konut' });
+  assert.equal(next.body.ref, `XRE-${n + 1}`);
+  // Hatalı istek numara harcamaz; en büyük numaralı ilan silinse de numarası geri gelmez
+  assert.equal((await add({ title: 'Hatalı', category: 'yok' })).status, 400);
+  db.prepare('DELETE FROM listings WHERE id = ?').run(next.body.id);
+  assert.equal((await add({ title: 'Silinenden sonra', category: 'konut' })).body.ref, `XRE-${n + 2}`);
+});

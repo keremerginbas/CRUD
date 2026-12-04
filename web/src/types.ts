@@ -1,6 +1,9 @@
 export type Role = 'admin' | 'broker' | 'asistan' | 'danisman';
 export type PbxNumber = { did: string; type: 'personal' | 'listing' | 'hunt'; label: string; user_id: number | null; user_name?: string | null; trunk?: string | null; dial_prefix?: string | null };
 
+// Uzmanlık bölgesi: danışman Pazar'da yalnızca bu bölgelerin ilanlarını görür (mahalle boşsa ilçenin tamamı)
+export type Region = { city: string | null; district: string; neighborhood: string | null };
+
 export type User = {
   id: number; name: string; title: string; role: Role; email: string; phone: string;
   forward_phone: string | null; extension: string | null; department: string | null;
@@ -10,6 +13,7 @@ export type User = {
   sunday_enabled: number; sunday_start: string; sunday_end: string;
   numbers?: PbxNumber[];
   specialties?: string | null;
+  regions?: Region[];
   status?: 'active' | 'pending';
 };
 
