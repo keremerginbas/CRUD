@@ -1930,16 +1930,17 @@ seo("privacy", title_tr=f"KVKK ve Çerez Politikası | {_N}",
 if BRAND_KEY == "orphion":
     seo("home", title_tr="Orphion Pharma | Türkiye'de Yenilikçi İlaç Erişimi",
         title_en="Orphion Pharma | Innovative Medicine Access in Türkiye",
-        tr="Dubai merkezli Orphion Pharma; isimli hasta erişimi, kamu tedariki ve pazar erişimiyle yenilikçi ve nadir hastalık ilaçlarını Türkiye'deki hastalara ulaştırır.",
-        en="Dubai-based Orphion Pharma brings innovative and rare disease medicines to patients in Türkiye through named patient access, public supply and market access.")
+        tr="Dubai merkezli Orphion Pharma; isimli hasta erişimi, kamu tedariki ve lisanslamayla yenilikçi ve nadir hastalık ilaçlarını Türkiye'ye ulaştırır.",
+        en="Dubai-based Orphion Pharma brings innovative and rare disease medicines to Türkiye via named patient access, public supply and licensing.")
     seo("about",
         tr="Orphion Pharma, ciddi ve nadir hastalıklarda yenilikçi tedavilere hasta erişimini hızlandıran Dubai merkezli bir ilaç ve hasta erişim şirketidir.",
         en="Orphion Pharma is a Dubai-based pharmaceutical and patient-access company accelerating access to innovative therapies for serious and rare diseases.")
     seo("contact",
-        tr="Orphion Pharma ile iletişime geçin: Dubai merkez, Türkiye irtibat ve ABD ofisleri. Hasta erişimi, tedarik ve pazara giriş talepleriniz için bize yazın.")
+        tr="Orphion Pharma ile iletişime geçin: Dubai merkez, Türkiye irtibat ve ABD ofisleri. Hasta erişimi, tedarik ve pazara giriş için bize yazın.",
+        en="Contact Orphion Pharma: Dubai headquarters, Türkiye liaison and US outreach offices. Write to us about patient access, supply or market entry.")
     seo("services",
-        tr="Orphion Pharma hizmetleri: isimli hasta erişimi, kamu tedariki, pazar erişimi ve geri ödeme, regülasyon desteği, distribütörlük ve nadir hastalık ilaçları.",
-        en="Orphion Pharma capabilities: named patient access, public supply, market access and reimbursement, regulatory support, distribution and rare disease medicines.")
+        tr="Orphion Pharma hizmetleri: isimli hasta erişimi, kamu tedariki, pazar erişimi, regülasyon desteği, distribütörlük, lisanslama ve pazara giriş.",
+        en="Orphion Pharma capabilities: named patient access, public supply, market access, regulatory support, distribution, licensing and market entry.")
     seo("chairman",
         tr=f"Orphion Pharma Yönetim Kurulu Başkanı {_CH}'ın mesajı: yenilikçi tedavileri Türkiye'deki hastalara ulaştırma vizyonumuz ve değerlerimiz.",
         en=f"A message from {_CH}, Chairman of Orphion Pharma, on our vision of bringing innovative therapies to patients in Türkiye.")
@@ -1956,8 +1957,8 @@ if BRAND_KEY == "orphion":
 else:
     seo("home", title_tr="Rome Pharma | İlaç Tedariki ve Pazar Danışmanlığı",
         title_en="Rome Pharma | Pharma Supply & Turkish Market Entry",
-        tr="Rome Pharma; ilaç tedariki, devlet ihaleleri, Yurt Dışı İlaç Programı ve pazara giriş danışmanlığıyla ilaç firmalarının Türkiye pazarına erişimini sağlar.",
-        en="Rome Pharma helps international pharmaceutical companies enter the Turkish market via direct supply, government tenders, named patient programs and consulting.")
+        tr="Rome Pharma; ilaç tedariki, kamu ihaleleri, Yurt Dışı İlaç Programı ve pazara giriş danışmanlığıyla ilaç firmalarına Türkiye'de destek olur.",
+        en="Rome Pharma supports international pharmaceutical companies in Türkiye with supply, public tenders, named patient programs and market entry consulting.")
     seo("contact",
         tr="Rome Pharma ile iletişime geçin: Ankara merkez ofis, Dubai ve ABD ofislerimiz. İlaç tedariki ve pazara giriş için e-posta ya da formla bize ulaşın.",
         en="Contact Rome Pharma: our Ankara main office, Dubai and US offices. Reach us by email or the contact form about supply and Turkish market entry.")
@@ -2147,6 +2148,12 @@ if BLOG:
         TITLES[_key] = dict(_p["seo_title"])
         DESCRIPTIONS[_key] = dict(_p["description"])
         BODIES[_key] = (lambda lang, _p=_p: blog_post(_p, lang))
+
+
+for _k, _d in DESCRIPTIONS.items():
+    for _l, _v in list(_d.items()):
+        if len(_v) > 150:
+            _d[_l] = _v[:149].rsplit(" ", 1)[0].rstrip(",;:") + "…"
 
 
 def sitemap():

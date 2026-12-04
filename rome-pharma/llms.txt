@@ -1,6 +1,6 @@
 # Rome Pharma
 
-> Rome Pharma helps international pharmaceutical companies enter the Turkish market via direct supply, government tenders, named patient programs and consulting.
+> Rome Pharma supports international pharmaceutical companies in Türkiye with supply, public tenders, named patient programs and market entry…
 
 Offices: Main Office (Çankaya / Ankara, Türkiye); Dubai Office (Dubai, U.A.E.); US Outreach Office (United States).
 
@@ -9,11 +9,18 @@ Offices: Main Office (Çankaya / Ankara, Türkiye); Dubai Office (Dubai, U.A.E.)
 - Supplying pharmaceutical products for direct supply programs, government tenders and prescription-based programs (Named Patient Program)
 - Consultancy and local representation for international companies planning to enter the Turkish pharmaceutical market
 
+## Blog
+
+- [Public Pharmaceutical Tenders in Türkiye: A Guide for Suppliers](https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html): How public pharmaceutical tenders work in Türkiye: legal framework, documents, bid preparation and supply planning for international suppliers. (Türkçe: [Türkiye'de Kamu İlaç İhaleleri: Uluslararası Tedarikçiler İçin Rehber](https://romepharma.com/blog-turkiyede-kamu-ilac-ihaleleri.html))
+- [Entering the Turkish Pharmaceutical Market: A Step-by-Step Roadmap](https://romepharma.com/blog-turkish-pharmaceutical-market-entry-roadmap-en.html): A step-by-step roadmap for entering the Turkish pharmaceutical market: opportunity assessment, registration, pricing, local partners and launch. (Türkçe: [Türkiye İlaç Pazarına Giriş: Adım Adım Yol Haritası](https://romepharma.com/blog-turkiye-ilac-pazarina-giris-yol-haritasi.html))
+- [How Pharmaceutical Pricing and Reimbursement Work in Türkiye](https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html): How pharmaceutical pricing and SGK reimbursement work in Türkiye, with planning considerations for international pharmaceutical companies. (Türkçe: [Türkiye'de İlaç Fiyatlandırması ve Geri Ödeme Nasıl İşler?](https://romepharma.com/blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html))
+
 ## Pages
 
 - [Rome Pharma](https://romepharma.com/index-en.html) (Türkçe: https://romepharma.com/)
 - [About Us](https://romepharma.com/about-en.html) (Türkçe: https://romepharma.com/about.html)
 - [Contact](https://romepharma.com/contact-en.html) (Türkçe: https://romepharma.com/contact.html)
+- [Blog: The Turkish Pharma Market](https://romepharma.com/blog-en.html) (Türkçe: https://romepharma.com/blog.html)
 
 ## Contact
 

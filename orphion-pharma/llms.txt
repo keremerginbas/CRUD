@@ -1,6 +1,6 @@
 # Orphion Pharma
 
-> Dubai-based Orphion Pharma brings innovative and rare disease medicines to patients in Türkiye through named patient access, public supply and market access.
+> Dubai-based Orphion Pharma brings innovative and rare disease medicines to Türkiye via named patient access, public supply and licensing.
 
 Headquarters: Meydan Grandstand, 6th Floor, Meydan Road, Nad Al Sheba, Dubai, U.A.E.
 Offices: Headquarters – Dubai (Dubai, U.A.E.); Türkiye Liaison Office (Çankaya / Ankara, Türkiye); US Outreach Office (United States).
@@ -24,6 +24,12 @@ Chairman & Managing Partner: Fevzi Aydın.
 - [CPHI Frankfurt 2025 (Frankfurt, Germany, 2025)](https://orphionpharma.com/event-cphi-frankfurt-2025-en.html)
 - [NACFC 2025 (Seattle, USA, 2025)](https://orphionpharma.com/event-nacfc-2025-seattle-en.html)
 
+## Blog
+
+- [Named Patient Programs in Türkiye: A Guide for Manufacturers](https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html): How named patient programs work in Türkiye: the parties involved, key steps, documentation and supply coordination for manufacturers. (Türkçe: [Türkiye'de İsimli Hasta Programı: Üreticiler İçin Rehber](https://orphionpharma.com/blog-turkiyede-isimli-hasta-programi.html))
+- [Bringing Rare Disease Medicines to Patients in Türkiye](https://orphionpharma.com/blog-rare-disease-medicines-access-turkiye-en.html): A guide to bringing orphan and rare disease medicines to patients in Türkiye: key challenges, access routes and the role of a local partner. (Türkçe: [Nadir Hastalık İlaçlarını Türkiye'de Hastalara Ulaştırmak](https://orphionpharma.com/blog-turkiyede-nadir-hastalik-ilaclarina-erisim.html))
+- [Licensing and Choosing the Right Local Partner in Türkiye](https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html): Licensing, distribution or representation in Türkiye? How to define territory and responsibilities, and what to look for in a local partner. (Türkçe: [Türkiye'de Lisanslama ve Doğru Yerel Partneri Seçmek](https://orphionpharma.com/blog-turkiyede-lisanslama-ve-yerel-partner.html))
+
 ## Pages
 
 - [Orphion Pharma](https://orphionpharma.com/index-en.html) (Türkçe: https://orphionpharma.com/)
@@ -35,6 +41,7 @@ Chairman & Managing Partner: Fevzi Aydın.
 - [Our Events](https://orphionpharma.com/events-en.html) (Türkçe: https://orphionpharma.com/etkinlikler.html)
 - [Contact](https://orphionpharma.com/contact-en.html) (Türkçe: https://orphionpharma.com/contact.html)
 - [Capabilities](https://orphionpharma.com/services-en.html) (Türkçe: https://orphionpharma.com/hizmetler.html)
+- [Blog: Medicine Access in Türkiye](https://orphionpharma.com/blog-en.html) (Türkçe: https://orphionpharma.com/blog.html)
 
 ## Contact
 

@@ -1,0 +1,814 @@
+{
+ "posts": [
+  {
+   "id": "public-tenders-turkiye",
+   "date": "2026-12-04",
+   "slug": {
+    "tr": "turkiyede-kamu-ilac-ihaleleri",
+    "en": "public-pharmaceutical-tenders-turkiye"
+   },
+   "category": {
+    "tr": "İlaç Tedariki",
+    "en": "Pharmaceutical Supply"
+   },
+   "title": {
+    "tr": "Türkiye'de Kamu İlaç İhaleleri: Uluslararası Tedarikçiler İçin Rehber",
+    "en": "Public Pharmaceutical Tenders in Türkiye: A Guide for Suppliers"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de Kamu İlaç İhaleleri Rehberi | Rome Pharma",
+    "en": "Pharmaceutical Tenders in Türkiye | Rome Pharma"
+   },
+   "description": {
+    "tr": "Türkiye'de kamu ilaç ihalelerinin işleyişi, gerekli belgeler, teklif hazırlığı ve ihale sonrası tedarik planlaması için uluslararası rehber.",
+    "en": "How public pharmaceutical tenders work in Türkiye: legal framework, documents, bid preparation and supply planning for international suppliers."
+   },
+   "keywords": {
+    "tr": [
+     "kamu ilaç ihalesi",
+     "4734 sayılı Kamu İhale Kanunu",
+     "EKAP",
+     "TİTCK ruhsat",
+     "ihale koordinasyonu",
+     "Türkiye ilaç tedariki"
+    ],
+    "en": [
+     "public pharmaceutical tenders Türkiye",
+     "Public Procurement Law 4734",
+     "EKAP",
+     "TİTCK marketing authorisation",
+     "tender coordination",
+     "pharmaceutical supply Türkiye"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Türkiye'de kamu ilaç ihaleleri ağırlıklı olarak 4734 sayılı Kanun kapsamında yürütülür ve ilanlar EKAP'ta yayımlanır.",
+     "Katılım genellikle TİTCK ruhsatına, eksiksiz belgelere ve teknik şartnameye uygunluğa bağlıdır.",
+     "Kazanılan sözleşmeler süreklilik gerektiren teslimat yükümlülükleri doğurduğu için tedarik planlaması teklif öncesinde başlamalıdır."
+    ],
+    "en": [
+     "Public pharmaceutical tenders in Türkiye run mainly under Law No. 4734, with notices published through EKAP.",
+     "Eligibility typically depends on TİTCK marketing authorisation, complete documentation and compliance with technical specifications.",
+     "Supply planning should start before bidding, as awarded contracts create ongoing delivery obligations."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye'de kamu ilaç ihaleleri ağırlıklı olarak 4734 sayılı Kamu İhale Kanunu çerçevesinde yürütülür ve ihale ilanları elektronik kamu alımları platformu EKAP üzerinden yayımlanır. Uluslararası tedarikçiler, ürünleri gerekli ruhsata sahipse ve her ihalenin şartnamesinde yer alan belge, teslimat ve yerel temsil koşullarını karşılayabiliyorlarsa genellikle bu süreçlere katılabilir.",
+     "Bu rehberde sürecin genel işleyişini, sık istenen belgeleri, teklif hazırlığını ve ihale sonrası tedarik planlamasını ele alıyoruz. Rome Pharma olarak Ankara'daki merkez ofisimizden ilaç firmalarına [kurumsal tedarik ve ihale koordinasyonu](page:home) desteği sunuyoruz. Koşullar alım yapan kuruma ve ihalenin kendisine göre değiştiği için her fırsatın ayrı ayrı değerlendirilmesi gerekir."
+    ],
+    "en": [
+     "Public pharmaceutical tenders in Türkiye are conducted mainly under Public Procurement Law No. 4734, and tender notices are published through the electronic public procurement platform EKAP. International suppliers can typically take part when their product holds the required marketing authorisation and they can meet the documentation, delivery and local representation requirements set out in each tender's specifications.",
+     "This guide explains how the process generally works, what documentation is commonly requested, how a bid is prepared and what supply planning looks like after an award. At Rome Pharma, we support pharmaceutical companies with [institutional supply and tender coordination](page:home) from our main office in Ankara. Requirements depend on the purchasing institution and the specific tender, so each opportunity should be reviewed individually."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Türkiye'de kamu ilaç alımlarının işleyişi",
+      "en": "How public pharmaceutical procurement works in Türkiye"
+     },
+     "intro": {
+      "tr": "Hastaneler ve diğer kamu sağlık kuruluşları ilaç ihtiyaçlarını resmi usuller aracılığıyla karşılar. Bir ihaleye kaynak ayırmadan önce kimin alım yaptığını, ilanların nasıl yayımlandığını ve hangi kuralların geçerli olduğunu anlamak ilk adımdır.",
+      "en": "Public hospitals and other public healthcare institutions procure medicines through formal procedures. Understanding who buys, how notices are published and which rules apply is the first step before committing resources to a tender."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Yasal çerçeve: 4734 sayılı Kanun ve EKAP",
+        "en": "The legal framework: Law No. 4734 and EKAP"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de kamu alımları temel olarak 4734 sayılı Kamu İhale Kanunu ve ikincil mevzuatıyla düzenlenir. İdareler ihale ilanlarını, teknik şartnameleri ve idari şartnameleri elektronik kamu alımları platformu EKAP üzerinden yayımlar. Tedarikçilerin ihale dokümanlarına erişmek ve gerektiğinde teklifleri elektronik ortamda sunmak için genellikle platforma kayıt olması ve platformun usullerine uyması gerekir. Uygulanacak ihale usulü, kuruma ve alımın niteliğine göre farklılık gösterebilir."
+        ],
+        "en": [
+         "Public procurement in Türkiye is governed primarily by Law No. 4734 on Public Procurement (Kamu İhale Kanunu) and its secondary legislation. Contracting authorities publish notices, technical specifications and administrative terms through EKAP, the electronic public procurement platform. Suppliers usually need to register on the platform and follow its procedures to access tender documents and, where applicable, submit bids electronically. The applicable procedure may vary depending on the institution and the nature of the purchase."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "İhale yoluyla ilaç alan kurumlar",
+        "en": "Who purchases medicines through tenders"
+       },
+       "paras": {
+        "tr": [
+         "İlaç ihaleleri, alım yapısının o dönemki düzenlemesine bağlı olarak tek tek kamu hastaneleri, sağlık tesisi grupları veya diğer kamu kurumları tarafından düzenlenebilir. Bazı ürünler doğrudan bu usullerle satın alınırken pek çok ürün hastaya eczaneler aracılığıyla ve temel kamu ödeyicisi SGK'nın geri ödemesiyle ulaşır. Bir ürün için hangi kanalın geçerli olduğunu bilmek, tedarikçinin ihalelerin kendisi için gerçekten anlamlı bir yol olup olmadığına karar vermesine yardımcı olur."
+        ],
+        "en": [
+         "Pharmaceutical tenders may be organised by individual public hospitals, groups of healthcare facilities or other public bodies, depending on how purchasing is structured at the time. Some products are bought directly through these procedures, while many others reach patients through pharmacies, with reimbursement by SGK, the main public payer. Knowing which channel applies to a given product helps a supplier decide whether tenders are a relevant route for it at all."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "İhalelerin genellikle önem taşıdığı ürünler",
+        "en": "Products for which tenders are typically relevant"
+       },
+       "paras": {
+        "tr": [
+         "İhaleler en çok hastanede uygulanan ürünler, kurumsal ortamlarda kullanılan ilaçlar ve bazı uzmanlık gerektiren tedaviler için önem taşır. Ağırlıklı olarak serbest eczanelerden verilen ürünlerde ise fiyatlandırma ve geri ödeme kararları ticari açıdan çoğu zaman ihalelerden daha belirleyicidir. [Türkiye'de ilaç fiyatlandırması ve geri ödeme](post:pricing-reimbursement-turkiye) yazımızda bu mekanizmaların kurumsal alımlarla nasıl etkileştiğini anlatıyoruz."
+        ],
+        "en": [
+         "Tenders tend to matter most for hospital-administered products, medicines used in institutional settings and certain specialised therapies. For products dispensed mainly through retail pharmacies, pricing and reimbursement decisions often have a greater commercial impact than tenders. Our article on [pricing and reimbursement in Türkiye](post:pricing-reimbursement-turkiye) explains how those mechanisms interact with institutional purchasing."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Uluslararası tedarikçiler için belgeler ve katılım koşulları",
+      "en": "Documentation and eligibility for international suppliers"
+     },
+     "intro": {
+      "tr": "Katılım koşulları her ihalenin idari şartnamesinde tanımlanır. Koşullar farklılık gösterse de uluslararası tedarikçilerin düzenleyici, kurumsal ve teknik belgelerini teklif son tarihinden epey önce hazırlaması genellikle gerekir.",
+      "en": "Eligibility is defined in each tender's administrative specifications. While requirements differ, international suppliers usually need to prepare regulatory, corporate and technical documentation well before the submission deadline."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Ruhsat ve düzenleyici durum",
+        "en": "Marketing authorisation and regulatory status"
+       },
+       "paras": {
+        "tr": [
+         "Kamu ihalelerinde teklif edilen ilaçların çoğu durumda Türkiye İlaç ve Tıbbi Cihaz Kurumu (TİTCK) tarafından verilmiş geçerli bir ruhsata sahip olması gerekir. TİTCK aynı zamanda GMP denetimleri ve fiyatlandırma gibi alanlardan da sorumludur. Bir ihale değerlendirilmeden önce ürünün ruhsatlı formları ve bekleyen değişiklik başvuruları dahil düzenleyici durumu teyit edilmelidir. Mevzuat zaman içinde değişebildiğinden, herhangi bir koşula dayanmadan önce güncel kurallar ve ilgili kurumlar mutlaka kontrol edilmelidir."
+        ],
+        "en": [
+         "In most cases, medicines offered in public tenders must hold a valid marketing authorisation (ruhsat) issued by TİTCK, the Turkish Medicines and Medical Devices Agency. TİTCK is also responsible for areas such as GMP inspections and pricing. A product's regulatory status, including its authorised presentations and any pending variations, should be confirmed before a tender is considered. Regulations change over time, so the current rules and the relevant authorities should always be checked before relying on any requirement."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Kurumsal ve idari belgeler",
+        "en": "Corporate and administrative documents"
+       },
+       "paras": {
+        "tr": [
+         "İhale şartnameleri genellikle istekli firmanın tüzel kişiliğini, imza yetkisini, ihaleye katılmaya engel bir durumunun bulunmadığını ve bazı durumlarda mali ya da teknik yeterliliğini gösteren belgeler ister. Yabancı belgelerin tercüme, noter onayı veya apostil işlemlerinden geçmesi gerekebilir ve bu hazırlık zaman alır. Teklifler çoğu zaman Türkiye'de kurulu bir şirket ya da yetkili temsilci üzerinden verildiği için ihalelerde kullanılacak yapının erkenden netleştirilmesi faydalıdır."
+        ],
+        "en": [
+         "Tender specifications commonly ask for documents demonstrating the bidder's legal status, signing authority, absence of exclusion grounds and, in some cases, financial or technical capacity. Foreign documents may need translation, notarisation or an apostille, which takes time to arrange. Bids are often submitted through a locally established company or an authorised representative, so the structure to be used for tendering should be clarified early."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Teknik şartname ve ürün uygunluğu",
+        "en": "Technical specifications and product compliance"
+       },
+       "paras": {
+        "tr": [
+         "Her ihalede istenen ürünü, farmasötik formu, ambalajı, etiketlemeyi ve teslimat koşullarını tanımlayan bir teknik şartname bulunur. Küçük farklılıklar bile değerlendirmeyi etkileyebileceğinden tedarikçilerin ürünlerinin bu koşullarla tam olarak örtüşüp örtüşmediğini dikkatle kontrol etmesi gerekir. Şartnamede belirsiz noktalar varsa ihale mevzuatı genellikle belirli süreler içinde açıklama talep etme imkânı tanır; bu imkânı kullanmak önlenebilir uyumsuzlukların önüne geçebilir."
+        ],
+        "en": [
+         "Each tender includes technical specifications describing the required product, dosage form, packaging, labelling and delivery conditions. Suppliers should check carefully whether their product fully matches these requirements, since even small differences may affect the evaluation. Where specifications are unclear, procurement rules generally provide a way to request clarification within set deadlines, and using it may help avoid non-compliance that could otherwise have been prevented."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Teklif hazırlığı ve ihale sonrası tedarik planlaması",
+      "en": "Preparing a bid and planning supply after award"
+     },
+     "intro": {
+      "tr": "Rekabetçi bir teklif hem ticari koşulları hem de gerçekte teslim edilebilecek olanı yansıtır. Tedarik planlaması sözleşme imzalandıktan sonra değil, teklif verilmeden önce başlamalıdır.",
+      "en": "A competitive bid reflects both commercial terms and a realistic view of what can actually be delivered. Supply planning should begin before submission, not after the contract is signed."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Gerçekçi ve şartnameye uygun bir teklif hazırlamak",
+        "en": "Building a realistic and compliant bid"
+       },
+       "paras": {
+        "tr": [
+         "Teklif hazırlığı genellikle idari ve teknik şartnamelerin incelenmesini, fiyatın geçerli düzenleyici çerçeve içinde belirlenmesini, gerekli belgelerin toplanmasını ve EKAP üzerindeki sunum biçimlerinin kontrol edilmesini kapsar. Fiyat kararlarında ürünün düzenlenmiş fiyatı, lojistik ve depolama maliyetleri, ödeme koşulları ve sözleşmede tanımlanan gecikmeli ya da eksik teslimat yaptırımları dikkate alınmalıdır.",
+         "Üretici firmanın genel merkezindeki iç onay süreçleri beklenenden uzun sürebilir; bu nedenle karar vericileri ve onay adımlarını önceden belirlemek yararlıdır. Belgeleri, fiyat onayını ve teklif sunumundaki sorumlulukları kapsayan kısa bir iç kontrol listesi, son dakikada ortaya çıkabilecek riskleri azaltabilir."
+        ],
+        "en": [
+         "Bid preparation typically involves reviewing the administrative and technical specifications, setting the price within the applicable regulatory framework, assembling the required documents and checking submission formats on EKAP. Pricing decisions should take into account the regulated price of the product, logistics and storage costs, payment terms and any penalties for late or incomplete delivery defined in the contract.",
+         "Internal approvals at the manufacturer's headquarters can take longer than expected, so it helps to identify decision-makers and sign-off steps in advance. A short internal checklist covering documents, pricing approval and submission responsibilities may reduce last-minute risk."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Tedarik planlaması ve sözleşmenin yerine getirilmesi",
+        "en": "Supply planning and contract performance"
+       },
+       "paras": {
+        "tr": [
+         "İhaleyi kazanmak, sözleşme süresi boyunca devam edebilecek teslimat yükümlülükleri doğurur. Tedarikçilerin üretim veya stok tahsisini, ithalatı, gümrük işlemlerini, depolamayı ve dağıtımı idarenin belirlediği teslimat takvimiyle uyumlu hale getirmesi gerekir. Aksaklıklar sözleşmesel sonuçlar doğurabileceği için talep tahmini, emniyet stoku ve kurumla düzenli iletişim önemlidir. Piyasadaki her ruhsatlı ilaçta olduğu gibi farmakovijilans ve kalite yükümlülükleri de bu süreç boyunca devam eder. Pazara girişin daha geniş resmini [Türkiye pazarına giriş yol haritamızda](post:market-entry-roadmap-turkiye) bulabilirsiniz."
+        ],
+        "en": [
+         "Winning a tender creates delivery obligations that may run throughout the contract period. Suppliers need to align production or allocation, importation, customs clearance, storage and distribution with the delivery schedule set by the contracting authority. Shortfalls can have contractual consequences, so forecasting, safety stock and regular communication with the institution matter. As with any authorised medicine on the market, pharmacovigilance and quality obligations continue throughout. For the wider picture, see our [roadmap for entering the Turkish market](post:market-entry-roadmap-turkiye)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, Türkiye'deki kamu ihalelerini ilk kez inceleyen uluslararası ilaç firmalarının sık sorduğu sorulara yanıt veriyoruz.",
+      "en": "Below are answers to questions international pharmaceutical companies often ask when they first look at public tenders in Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Yabancı bir ilaç firması Türkiye'deki kamu ihalelerine doğrudan teklif verebilir mi?",
+        "en": "Can a foreign pharmaceutical company bid directly in Turkish public tenders?"
+       },
+       "paras": {
+        "tr": [
+         "Bu, ihale şartnamesine ve istekli firmanın yapısına bağlıdır. Uygulamada pek çok uluslararası firma; kayıt, belge ve teslimat koşullarını karşılayabilen yerel bir şirket, distribütör veya yetkili temsilci aracılığıyla ihalelere katılır. Doğru yaklaşım her durum için ayrıca değerlendirilmelidir; [Ankara'daki ekibimiz](page:about) seçenekleri birlikte gözden geçirmenize yardımcı olabilir."
+        ],
+        "en": [
+         "This depends on the tender's specifications and the bidder's structure. In practice, many international companies take part through a local company, distributor or authorised representative that can meet registration, documentation and delivery requirements. The right approach should be assessed case by case, and our [team in Ankara](page:about) can help you review the options."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "İhalelere katılmak için yerel bir iş ortağı gerekli mi?",
+        "en": "Is a local partner necessary for tender participation?"
+       },
+       "paras": {
+        "tr": [
+         "Yerel bir iş ortağı her zaman yasal bir zorunluluk değildir, ancak çoğu zaman pratik bir avantaj sağlar. Yerel koordinasyon; EKAP'taki ilanların takibine, belgelerin Türkçe hazırlanmasına, idarelerle iletişime ve teslimatların yönetimine katkı sunabilir. Rome Pharma olarak ihale katılımı ve koordinasyonunu ilaç tedariki hizmetlerimizin bir parçası olarak sunuyoruz; düzenleyici ve ticari kararların sorumluluğu ise üretici firmada kalır."
+        ],
+        "en": [
+         "A local partner is not always a legal requirement, but it is often practical. Local coordination can help with monitoring notices on EKAP, preparing documents in Turkish, communicating with contracting authorities and managing deliveries. At Rome Pharma, we offer tender participation and coordination as part of our pharmaceutical supply services, while the manufacturer remains responsible for its own regulatory and commercial decisions."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hastaların ihtiyaç duyduğu bir ürünün Türkiye'de ruhsatı yoksa ne olur?",
+        "en": "What if a product needed by patients has no Turkish marketing authorisation?"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ruhsatlı olmayan veya bulunmayan ilaçlar için Yurt Dışı İlaç Programı kapsamında isimli hasta tedariki bir seçenek olabilir. Bu tür ithalatlar genellikle hekim talebi ve yetkili kurumun onayını gerektirir; hastalar için yurt dışından getirilen bazı ilaçların temininde Türk Eczacıları Birliği (TEB) de rol alır. Bu yol kamu ihalelerinden ayrıdır. Belirli bir ürünü görüşmek isterseniz [bizimle iletişime geçebilirsiniz](page:contact)."
+        ],
+        "en": [
+         "For medicines that are not authorised or not available in Türkiye, named-patient supply may be an option. Such imports generally require a physician's request and approval from the competent authority, and the Turkish Pharmacists' Association (TEB) is involved in supplying certain medicines imported for patients. This route is separate from public tenders. If you would like to discuss a specific product, please [contact us](page:contact)."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "market-entry-roadmap-turkiye",
+   "date": "2026-12-04",
+   "slug": {
+    "tr": "turkiye-ilac-pazarina-giris-yol-haritasi",
+    "en": "turkish-pharmaceutical-market-entry-roadmap"
+   },
+   "category": {
+    "tr": "Danışmanlık ve Yerel Temsil",
+    "en": "Consulting & Local Representation"
+   },
+   "title": {
+    "tr": "Türkiye İlaç Pazarına Giriş: Adım Adım Yol Haritası",
+    "en": "Entering the Turkish Pharmaceutical Market: A Step-by-Step Roadmap"
+   },
+   "seo_title": {
+    "tr": "Türkiye İlaç Pazarına Giriş Rehberi | Rome Pharma",
+    "en": "Turkish Pharma Market Entry Roadmap | Rome Pharma"
+   },
+   "description": {
+    "tr": "Türkiye ilaç pazarına girişte fırsat değerlendirmesi, ruhsat, fiyatlandırma, yerel iş ortaklığı ve lansman adımlarını anlatan yol haritası.",
+    "en": "A step-by-step roadmap for entering the Turkish pharmaceutical market: opportunity assessment, registration, pricing, local partners and launch."
+   },
+   "keywords": {
+    "tr": [
+     "Türkiye ilaç pazarına giriş",
+     "TİTCK ruhsat başvurusu",
+     "ilaç pazar erişimi",
+     "SGK geri ödeme",
+     "yerel iş ortağı",
+     "ilaç danışmanlığı"
+    ],
+    "en": [
+     "Turkish pharmaceutical market entry",
+     "TİTCK registration",
+     "pharmaceutical market access Türkiye",
+     "SGK reimbursement",
+     "local partner Türkiye",
+     "pharmaceutical consulting Türkiye"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Pazara giriş genellikle fırsat değerlendirmesinden lansman ve sürekli desteğe uzanan beş adımda ilerler.",
+     "Ruhsatlandırma, fiyatlandırma ve geri ödeme birbirine bağlıdır ve birlikte planlanmaları faydalıdır.",
+     "Ticari model ve yerel iş ortağı seçimi, ürünün uzun vadede nasıl destekleneceğini belirler."
+    ],
+    "en": [
+     "Market entry typically follows five steps, from opportunity assessment to launch and ongoing support.",
+     "Registration, pricing and reimbursement are closely linked and benefit from being planned together.",
+     "The commercial model and choice of local partner shape how a product is supported over the long term."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye ilaç pazarına giriş genellikle beş adımdan oluşur: fırsatın değerlendirilmesi, TİTCK'dan ruhsat alınması, fiyatlandırma ve geri ödemenin planlanması, yerel bir iş ortağıyla ticari modelin belirlenmesi ve lansmanla birlikte sürekli destek. Bu adımların sırası ve süresi ürüne, tedavi alanına ve ürün için geçerli erişim kanallarına göre değişir.",
+     "Bu yol haritasında her adımın genellikle neleri kapsadığını ve firmaların hangi noktalarda yerel desteğe ihtiyaç duyduğunu özetliyoruz. Rome Group bünyesindeki Rome Pharma olarak Ankara'daki merkez ofisimiz ile Dubai ve ABD ofislerimizden ilaç firmalarına [danışmanlık ve yerel temsil](page:about) hizmeti veriyoruz. Vizyonumuz, Türkiye pazarına sürdürülebilir erişim arayan ilaç firmalarının güvenilir ve uzun vadeli iş ortağı olmaktır."
+    ],
+    "en": [
+     "Entering the Turkish pharmaceutical market typically involves five steps: assessing the opportunity, obtaining marketing authorisation from TİTCK, planning pricing and reimbursement, choosing a commercial model with a local partner, and launching with ongoing support. The order and duration of these steps depend on the product, its therapeutic area and the access channels that apply to it.",
+     "In this roadmap we outline what each step usually involves and where companies commonly need local input. At Rome Pharma, part of Rome Group, we provide [consulting and local representation](page:about) to pharmaceutical companies from our main office in Ankara and our offices in Dubai and the USA. Our vision is to be a trusted long-term partner for companies seeking sustainable access to the Turkish market."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "1. adım: Türkiye pazarındaki fırsatı değerlendirmek",
+      "en": "Step 1: Assessing the Turkish market opportunity"
+     },
+     "intro": {
+      "tr": "Yapılandırılmış bir fırsat değerlendirmesi, firmanın Türkiye'ye girip girmeyeceğine, ne zaman ve nasıl gireceğine karar vermesine yardımcı olur. Ayrıca düzenleyici ve ticari yatırımlardan önce hangi sorulara yanıt bulunması gerektiğini netleştirir.",
+      "en": "A structured opportunity assessment helps a company decide whether, when and how to enter Türkiye. It also clarifies which questions need answers before regulatory and commercial investments are made."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Hasta ihtiyacını ve tedavi alanını anlamak",
+        "en": "Understanding patient need and the therapeutic landscape"
+       },
+       "paras": {
+        "tr": [
+         "Başlangıç noktası genellikle ürünün karşıladığı karşılanmamış ihtiyacı, Türkiye'deki mevcut tedavi seçeneklerini ve hastaların bugün nasıl tedavi edildiğini net biçimde görmektir. Hekimler ve diğer paydaşlarla yapılan görüşmeler, kamuya açık bilgilerle birleştirildiğinde bu tabloyu oluşturmaya yardımcı olabilir. Bu aşamadaki amaç kesin bir tahmin yapmak değil; ürünün nerede konumlanabileceğini ve hangi varsayımların daha fazla doğrulama gerektirdiğini gerçekçi biçimde anlamaktır."
+        ],
+        "en": [
+         "The starting point is usually a clear view of the unmet need the product addresses, the existing treatment options in Türkiye and how patients are currently managed. Conversations with clinicians and other stakeholders, combined with publicly available information, can help build this picture. The aim at this stage is not a precise forecast but a realistic understanding of where the product could fit and which assumptions need further validation."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ürün için geçerli erişim kanallarını belirlemek",
+        "en": "Mapping the relevant access channels"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ilaçlar hastalara farklı kanallardan ulaşabilir: SGK geri ödemesi kapsamında serbest eczaneler, kamu ihaleleri aracılığıyla hastane alımları veya yurt içinde henüz bulunmayan ürünler için Yurt Dışı İlaç Programı kapsamındaki isimli hasta tedariki. Her kanalın kendine özgü kuralları, paydaşları ve ticari dinamikleri vardır. Hangi kanalların geçerli olduğunu erkenden belirlemek, sonraki düzenleyici, fiyatlandırma ve iş ortaklığı kararlarını şekillendirir. Kurumsal kanalı [kamu ilaç ihaleleri rehberimizde](post:public-tenders-turkiye) ayrıntılı olarak ele alıyoruz."
+        ],
+        "en": [
+         "Medicines in Türkiye may reach patients through different channels: retail pharmacies with reimbursement by SGK, hospital purchasing through public tenders, or named-patient supply for products not yet available locally. Each channel has its own rules, stakeholders and commercial dynamics. Mapping which channels are relevant for a specific product early on helps shape the regulatory, pricing and partnership decisions that follow. Our [guide to public pharmaceutical tenders](post:public-tenders-turkiye) covers the institutional channel in more detail."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Net karar kriterleri belirlemek",
+        "en": "Setting clear go or no-go criteria"
+       },
+       "paras": {
+        "tr": [
+         "İlerlemeden önce pazara girişi haklı kılacak kriterler üzerinde şirket içinde uzlaşmak faydalıdır; stratejik uyum, beklenen düzenleyici karmaşıklık, fiyatlandırmanın uygulanabilirliği ve mevcut kaynaklar bunlara örnek olabilir. Net kriterler, Türkiye'yi diğer pazarlarla karşılaştırmayı ve yeni bilgiler geldikçe kararı yeniden ele almayı kolaylaştırır. Ayrıca yerel iş ortaklarının firmanın önceliklerini en baştan aynı şekilde anlamasını sağlar."
+        ],
+        "en": [
+         "Before moving forward, it is useful to agree internally on the criteria that would justify entry, such as strategic fit, expected regulatory complexity, pricing feasibility and available resources. Clear criteria make it easier to compare Türkiye with other markets and to revisit the decision as new information emerges. They also give local partners a shared understanding of the company's priorities from the start."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "2. ve 3. adım: Ruhsatlandırma, fiyatlandırma ve geri ödeme planlaması",
+      "en": "Steps 2 and 3: Registration, pricing and reimbursement planning"
+     },
+     "intro": {
+      "tr": "Düzenleyici süreç ile fiyatlandırma çalışmaları çoğu zaman paralel yürür; çünkü ruhsatlandırma sırasında alınan kararlar sonraki fiyatlandırma ve geri ödeme görüşmelerini etkileyebilir. İkisini birlikte planlamak gereksiz tekrarları azaltmaya yardımcı olabilir.",
+      "en": "Regulatory and pricing work often runs in parallel, because decisions made during registration can influence later pricing and reimbursement discussions. Planning both together may help reduce avoidable rework."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "TİTCK'dan ruhsat almak",
+        "en": "Marketing authorisation with TİTCK"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye pazarına sunulan ilaçlar genellikle TİTCK tarafından verilen bir ruhsat gerektirir. Başvuru dosyası, belge gereklilikleri ve değerlendirme süreci; ürünün türüne ve diğer ülkelerdeki düzenleyici geçmişine göre farklılık gösterir. Firmaların genellikle Türkiye'de yerleşik bir ruhsat sahibine veya temsilciye ihtiyacı olur. Mevzuat zaman içinde değişebildiğinden, başvurular planlanmadan önce ilgili kurumların yayımladığı güncel kurallar ve kılavuzlar mutlaka kontrol edilmelidir."
+        ],
+        "en": [
+         "Medicines placed on the Turkish market generally require a marketing authorisation (ruhsat) issued by TİTCK. The application dossier, documentation requirements and review process depend on the type of product and its regulatory history in other jurisdictions. Companies typically need a locally established marketing authorisation holder or representative. Regulations change over time, so the current rules and guidance published by the relevant authorities should always be checked before planning submissions."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "GMP denetimleri ve kalite konuları",
+        "en": "GMP inspections and quality considerations"
+       },
+       "paras": {
+        "tr": [
+         "GMP denetimleri de TİTCK'nın sorumluluğundadır ve Türkiye pazarına ürün sağlayan üretim tesisleri denetim veya belgelendirme gerekliliklerine tabi olabilir. Kalite dokümantasyonu, Türkçe ambalaj ve etiketleme ile farmakovijilans düzenlemeleri lansmana hazırlığı etkileyebileceği için erkenden ele alınmalıdır. Farmakovijilans yükümlülükleri ürün piyasada kaldığı sürece devam eder ve genellikle sorumlu bir kişi ile yerel süreçler gerektirir."
+        ],
+        "en": [
+         "TİTCK is also responsible for GMP inspections, and manufacturing sites supplying the Turkish market may be subject to inspection or certification requirements. Quality documentation, Turkish packaging and labelling, and pharmacovigilance arrangements should be addressed early, as they can affect readiness for launch. Pharmacovigilance obligations apply for as long as a product is on the market and usually require a responsible person and local processes."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Fiyatlandırma ve geri ödemeyi planlamak",
+        "en": "Planning pricing and reimbursement"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ilaç fiyatları TİTCK tarafından düzenlenir ve genel olarak Avrupa'daki referans ülkelerin fiyatlarına ve dönemsel olarak belirlenen avro değerine dayanır. Temel kamu ödeyicisi olan SGK'nın geri ödemesi ise Sağlık Uygulama Tebliği'nde (SUT) yer alan geri ödeme listesi ve koşullarla düzenlenir. Fiyatlandırma ve geri ödeme çoğu zaman ürünün ticari açıdan uygulanabilirliğini belirlediği için ayrı bir planlama gerektirir. [Türkiye'de ilaç fiyatlandırması ve geri ödeme](post:pricing-reimbursement-turkiye) yazımız bu mekanizmaları daha ayrıntılı açıklıyor."
+        ],
+        "en": [
+         "Medicine prices in Türkiye are regulated by TİTCK and are broadly based on prices in European reference countries and a periodically set euro value. Reimbursement by SGK, the main public payer, is governed by the reimbursement list and conditions set out in the Health Implementation Communiqué (SUT). Because pricing and reimbursement often shape a product's commercial viability, they deserve dedicated planning. Our article on [pricing and reimbursement in Türkiye](post:pricing-reimbursement-turkiye) explains these mechanisms in more detail."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "4. ve 5. adım: Ticari model, yerel iş ortağı ve lansman",
+      "en": "Steps 4 and 5: Commercial model, local partner and launch"
+     },
+     "intro": {
+      "tr": "Düzenleyici ve fiyatlandırma tablosu netleştiğinde odak, ürünün nasıl ticarileştirileceğine ve zaman içinde yerelde nasıl destekleneceğine kayar.",
+      "en": "Once the regulatory and pricing picture is clear, the focus shifts to how the product will be commercialised and supported locally over time."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Ticari modeli ve yerel iş ortağını seçmek",
+        "en": "Choosing a commercial model and local partner"
+       },
+       "paras": {
+        "tr": [
+         "Firmalar yerel bir ruhsat sahibiyle çalışmak, distribütör atamak, ürünü lisanslamak ya da kendi yerel yapılanmasını kurmak gibi farklı ticari modeller arasında seçim yapabilir. Her model farklı düzeyde kontrol, yatırım ve sorumluluk içerir. Doğru seçim; ürün portföyüne, firmanın Türkiye'ye yönelik uzun vadeli planlarına ve mevcut iş ortaklarının yetkinliklerine bağlıdır.",
+         "İş ortağı seçimi genellikle düzenleyici yetkinliğin, kanal deneyiminin, uyum standartlarının ve kurumsal kültür uyumunun değerlendirilmesini içerir. Roller, sorumluluklar ve iletişim konusunda net anlaşmalar, iş birliklerinin uzun vadede sağlıklı yürümesine katkı sağlar. Bu süreç boyunca firmalara yerel iş ortağı ve paydaş koordinasyonu desteği veriyoruz."
+        ],
+        "en": [
+         "Companies may choose between different commercial models, such as working with a local marketing authorisation holder, appointing a distributor, licensing the product or building their own local presence. Each model involves different levels of control, investment and responsibility. The right choice depends on the product portfolio, the company's long-term plans for Türkiye and the capabilities of available partners.",
+         "Selecting a partner usually involves assessing regulatory capability, channel experience, compliance standards and cultural fit. Clear agreements on roles, responsibilities and communication help partnerships work well over the long term. We support companies with local partner and stakeholder coordination throughout this process."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Lansman ve sürekli yerel ticari destek",
+        "en": "Launch and ongoing local commercial support"
+       },
+       "paras": {
+        "tr": [
+         "Lansmana hazırlık genellikle tedarik ve ürün bulunabilirliği planlamasını, paydaş iletişimini, dağıtım düzenlemelerini ve uyum süreçlerini kapsar. Lansmandan sonra düzenleyici ve fiyatlandırma değişikliklerinin izlenmesi, iş ortaklarıyla koordinasyon, ihalelere yanıt verilmesi ve tedarik planlarının güncellenmesi gibi faaliyetler sürer. Pazara giriş tek seferlik bir projeden çok süregelen bir taahhüttür; bu nedenle ilaç tedariki hizmetlerimizin yanında sürekli yerel ticari destek de sunuyoruz."
+        ],
+        "en": [
+         "Launch readiness typically covers supply and availability planning, stakeholder communication, distribution arrangements and compliance processes. After launch, ongoing activities may include monitoring regulatory and pricing changes, coordinating with partners, responding to tenders and adjusting supply plans. Market entry is better seen as a continuing commitment than a one-time project, which is why we offer ongoing local commercial support alongside our pharmaceutical supply services."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Türkiye pazarını değerlendiren firmalardan sık duyduğumuz bazı soruları aşağıda yanıtlıyoruz.",
+      "en": "Here are answers to some of the questions we often hear from companies considering the Turkish market."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Türkiye ilaç pazarına giriş ne kadar sürer?",
+        "en": "How long does it take to enter the Turkish pharmaceutical market?"
+       },
+       "paras": {
+        "tr": [
+         "Tek bir süre vermek mümkün değildir. Süre; ürün türü, ruhsat dosyasının eksiksizliği, denetim gereklilikleri, fiyatlandırma ve geri ödeme süreçleri ile seçilen ticari model gibi etkenlere bağlıdır. Başlangıçta yapılan yapılandırılmış bir fırsat değerlendirmesi, belirli bir ürün için zamanlamayı en çok etkileyebilecek adımları belirlemeye yardımcı olabilir."
+        ],
+        "en": [
+         "There is no single timeline. The duration depends on factors such as the product type, the completeness of the registration dossier, inspection requirements, pricing and reimbursement processes, and the chosen commercial model. A structured opportunity assessment at the start can help identify the steps most likely to affect timing for a specific product."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Uluslararası firmaların Türkiye'de yerel bir yapılanmaya ihtiyacı var mı?",
+        "en": "Do international companies need a local presence in Türkiye?"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat ve farmakovijilans sorumlulukları genellikle Türkiye'de yerleşik bir ruhsat sahibi veya temsilci gerektirir; ancak bu, firmanın mutlaka kendi bağlı şirketini kurması gerektiği anlamına gelmez. Pek çok firma bunun yerine yerel iş ortakları veya temsilciler aracılığıyla çalışır. En uygun yapı firmanın hedeflerine bağlıdır ve uygun hukuki ve düzenleyici danışmanlıkla birlikte değerlendirilmelidir."
+        ],
+        "en": [
+         "Marketing authorisation and pharmacovigilance responsibilities generally require a locally established holder or representative, but this does not necessarily mean a company must set up its own subsidiary. Many companies work through local partners or representatives instead. The most suitable structure depends on the company's goals and should be reviewed with appropriate legal and regulatory advice."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Bir ürün Türkiye'de ruhsat almadan önce hastalara ulaşabilir mi?",
+        "en": "Can patients access a product before it is registered in Türkiye?"
+       },
+       "paras": {
+        "tr": [
+         "Bazı durumlarda Türkiye'de ruhsatı bulunmayan ilaçlar, Yurt Dışı İlaç Programı kapsamında isimli hasta yoluyla tek tek hastalara temin edilebilir. Bu yol genellikle hekim talebi ve yetkili kurumun onayını gerektirir; yurt dışından getirilen bazı ilaçların temininde TEB de rol alır. Bu yol ruhsatlandırmanın yerini tutmaz. Ürününüzle ilişkisini konuşmak için [ekibimizle iletişime geçebilirsiniz](page:contact)."
+        ],
+        "en": [
+         "In certain cases, medicines without a Turkish marketing authorisation may be supplied to individual patients through the named-patient route. This generally requires a physician's request and authority approval, and TEB is involved in supplying certain imported medicines. The route does not replace registration. To discuss how it might relate to your product, please [get in touch with our team](page:contact)."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pricing-reimbursement-turkiye",
+   "date": "2026-12-04",
+   "slug": {
+    "tr": "turkiyede-ilac-fiyatlandirma-ve-geri-odeme",
+    "en": "pharmaceutical-pricing-reimbursement-turkiye"
+   },
+   "category": {
+    "tr": "Danışmanlık ve Yerel Temsil",
+    "en": "Consulting & Local Representation"
+   },
+   "title": {
+    "tr": "Türkiye'de İlaç Fiyatlandırması ve Geri Ödeme Nasıl İşler?",
+    "en": "How Pharmaceutical Pricing and Reimbursement Work in Türkiye"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de İlaç Fiyatı ve Geri Ödeme | Rome Pharma",
+    "en": "Drug Pricing & Reimbursement in Türkiye | Rome Pharma"
+   },
+   "description": {
+    "tr": "Türkiye'de ilaç fiyatlandırması ve SGK geri ödemesinin genel işleyişi ile uluslararası ilaç firmaları için temel planlama önerileri.",
+    "en": "How pharmaceutical pricing and SGK reimbursement work in Türkiye, with planning considerations for international pharmaceutical companies."
+   },
+   "keywords": {
+    "tr": [
+     "ilaç fiyatlandırması",
+     "ilaç geri ödeme",
+     "TİTCK fiyatlandırma",
+     "SGK geri ödeme listesi",
+     "Sağlık Uygulama Tebliği",
+     "referans fiyat sistemi",
+     "alternatif geri ödeme"
+    ],
+    "en": [
+     "pharmaceutical pricing Türkiye",
+     "drug reimbursement Türkiye",
+     "TİTCK pricing",
+     "SGK reimbursement list",
+     "SUT",
+     "external reference pricing",
+     "alternative reimbursement"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Türkiye'de ilaç fiyatları TİTCK tarafından düzenlenir ve genel olarak Avrupa referans fiyatları ile dönemsel avro değerine dayanır.",
+     "Geri ödeme, geri ödeme listesi ve SUT koşullarıyla düzenlenen ayrı bir SGK kararıdır.",
+     "Fiyatlandırma ve geri ödeme, kamu ihaleleri ve isimli hasta tedarikiyle etkileşir; bu nedenle erken planlama gerektirir."
+    ],
+    "en": [
+     "Medicine prices in Türkiye are regulated by TİTCK and broadly based on European reference prices and a periodically set euro value.",
+     "Reimbursement is a separate SGK decision governed by the reimbursement list and SUT conditions.",
+     "Pricing and reimbursement interact with public tenders and named-patient supply, so they deserve early planning."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye'de ilaç fiyatları TİTCK tarafından düzenlenir ve genel olarak Avrupa'daki referans ülkelerin fiyatları ile dönemsel olarak belirlenen avro değerine dayanır. Geri ödeme ise ayrı bir karardır: temel kamu ödeyicisi SGK, geri ödeme listesine alınan ilaçları Sağlık Uygulama Tebliği'nde (SUT) belirlenen koşullar çerçevesinde karşılar.",
+     "Uluslararası firmalar için bu iki süreç, bir ürünün Türkiye'de ticari olarak sürdürülebilir olup olmayacağını çoğu zaman belirler. Bu yazıda zaman içinde değişen rakamlara girmeden genel mekanizmaları açıklıyor ve planlama açısından dikkate alınabilecek konuları özetliyoruz. Rome Pharma olarak ilaç firmalarına [Türkiye pazarına giriş ve yerel temsil](page:home) konularında destek veriyor, fiyatlandırma ve geri ödemeyi her erişim planının erken aşamalarından biri olarak görüyoruz."
+    ],
+    "en": [
+     "In Türkiye, medicine prices are regulated by TİTCK and are broadly based on prices in European reference countries combined with a periodically set euro value. Reimbursement is a separate decision: SGK, the main public payer, covers medicines included in its reimbursement list under the conditions set out in the Health Implementation Communiqué (SUT).",
+     "For international companies, these two processes often determine whether a product can be commercially sustainable in Türkiye. This article explains the general mechanisms without going into figures, which change over time, and outlines points worth considering in planning. At Rome Pharma, we support pharmaceutical companies with [Turkish market entry and local representation](page:home), and we treat pricing and reimbursement as an early part of any access plan."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Türkiye'de ilaç fiyatlandırmasının işleyişi",
+      "en": "How pharmaceutical pricing works in Türkiye"
+     },
+     "intro": {
+      "tr": "Fiyatlandırma, ruhsatın ardından gelen ilk düzenleyici adımlardan biridir. Sistemin mantığını anlamak, firmaların ürünlerinin fiyatının nasıl belirlenebileceğini öngörmesine yardımcı olur.",
+      "en": "Pricing is usually one of the first regulatory steps after marketing authorisation. Understanding the logic of the system helps companies anticipate how their product's price may be determined."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Fiyatlandırmada TİTCK'nın rolü",
+        "en": "The role of TİTCK in setting prices"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye İlaç ve Tıbbi Cihaz Kurumu (TİTCK) ruhsatlandırma, GMP denetimleri ve ilaç fiyatlandırmasından sorumludur. Bir ürünün Türkiye pazarında satışa sunulabilmesi için genellikle onaylanmış bir fiyatı olması gerekir. Firmalar destekleyici bilgilerle birlikte fiyat başvurusu yapar; kurum da başvuruyu yürürlükteki fiyatlandırma kuralları çerçevesinde değerlendirir. Usule ilişkin ayrıntılar değişebileceği için başvuru hazırlamadan önce güncel mevzuat ve kılavuzların incelenmesi önemlidir."
+        ],
+        "en": [
+         "TİTCK, the Turkish Medicines and Medical Devices Agency, is responsible for marketing authorisation, GMP inspections and the pricing of medicines. A product generally needs an approved price before it can be sold in the Turkish market. Companies submit pricing applications with supporting information, and the authority assesses them under the applicable pricing rules. Procedural details can change, so it is important to review the current legislation and guidance before preparing an application."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Dış referans fiyatlandırma ve avro değeri",
+        "en": "External reference pricing and the euro value"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'deki sistem genel olarak dış referans fiyatlandırmaya dayanır. Bir ilacın fiyatı genellikle Avrupa'daki bir grup referans ülkedeki fiyatlarıyla ilişkilendirilir; ortaya çıkan avro cinsinden referans ise yetkili makamların dönemsel olarak belirlediği avro değeri kullanılarak Türk lirasına çevrilir. Referans fiyatın nasıl seçildiği, jenerik ürünlere ve referans fiyatı bulunmayan ürünlere nasıl yaklaşıldığı gibi ayrıntılar fiyatlandırma mevzuatında tanımlanır ve zaman içinde güncellenebilir."
+        ],
+        "en": [
+         "The Turkish system is broadly based on external reference pricing. The price of a medicine is typically linked to its prices in a group of European reference countries, and the resulting euro-denominated reference is converted into Turkish lira using a euro value set periodically by the authorities. Details such as how the reference price is selected and how generics or products without a reference price are treated are defined in the pricing legislation and may be updated over time."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Fiyat güncellemelerinin planlamadaki önemi",
+        "en": "Why price updates matter for planning"
+       },
+       "paras": {
+        "tr": [
+         "Fiyatlandırmada kullanılan avro değeri piyasa kurunu sürekli izlemek yerine dönemsel olarak güncellendiği için, bir ürünün Türk lirası fiyatı ile avro karşılığı belirli dönemlerde birbirinden ayrışabilir. Referans ülkelerdeki fiyat değişiklikleri de ürünün Türkiye'deki fiyatını etkileyebilir. Bu nedenle firmalar fiyatlandırmadaki gelişmeleri yakından izler ve bunların tedarik kararlarını, pazarlar arası lansman sıralamasını ve uzun vadeli ticari planlamayı nasıl etkileyebileceğini değerlendirir."
+        ],
+        "en": [
+         "Because the euro value used in pricing is revised periodically rather than tracking market exchange rates continuously, a product's lira price and its euro equivalent may diverge for periods of time. Changes in prices in the reference countries can also affect a product's price in Türkiye. Companies therefore tend to monitor pricing developments closely and consider how they might influence supply decisions, launch sequencing across markets and long-term commercial planning."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Geri ödemenin işleyişi: SGK ve SUT",
+      "en": "How reimbursement works: SGK and the SUT"
+     },
+     "intro": {
+      "tr": "Onaylanmış bir fiyat, tek başına ilacın geri ödeme kapsamında olduğu anlamına gelmez. Geri ödeme; kendi usulleri, kriterleri ve paydaşları olan ayrı bir karardır.",
+      "en": "An approved price does not by itself mean that a medicine is reimbursed. Reimbursement is a separate decision with its own procedures, criteria and stakeholders."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Temel kamu ödeyicisi olarak SGK",
+        "en": "SGK as the main public payer"
+       },
+       "paras": {
+        "tr": [
+         "Sosyal Güvenlik Kurumu (SGK), Türkiye'de sağlık hizmetlerinin temel kamu ödeyicisidir. Pek çok ilaç için SGK'nın geri ödeme listesine girmek, hastaların ürüne serbest eczaneler üzerinden geniş ölçekte erişebilmesinde belirleyici bir etkendir. Geri ödeme başvuruları genellikle SGK bünyesindeki ilgili birimler tarafından klinik, ekonomik ve bütçesel yönleriyle değerlendirilir. Usuller ve komisyon yapıları değişebileceğinden güncel gereklilikler kurumdan teyit edilmelidir."
+        ],
+        "en": [
+         "SGK (Sosyal Güvenlik Kurumu), the Social Security Institution, is the main public payer for healthcare in Türkiye. For many medicines, inclusion in SGK's reimbursement list is a key factor in whether patients can access them through retail pharmacies at scale. Reimbursement applications are typically evaluated by the relevant bodies within SGK, which consider clinical, economic and budgetary aspects. Procedures and committee structures may change, so current requirements should be confirmed with the institution."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Geri ödeme listesi ve SUT koşulları",
+        "en": "The reimbursement list and SUT conditions"
+       },
+       "paras": {
+        "tr": [
+         "Sağlık Uygulama Tebliği (SUT), SGK'nın sağlık hizmetlerini ve ilaçları hangi kurallar çerçevesinde karşılayacağını belirler. Bazı ürünlerde geri ödeme; belirli uzman hekimlerce reçete edilme, tanımlı endikasyonlarda kullanım veya sağlık raporu gerekliliği gibi özel koşullara bağlıdır. Bu koşullar ürünün pratikte nasıl kullanılacağını önemli ölçüde etkileyebileceği için başvuru planlanırken ve lansmana hazırlanırken dikkatle ele alınmalıdır."
+        ],
+        "en": [
+         "The Health Implementation Communiqué (SUT, Sağlık Uygulama Tebliği) sets out the rules under which SGK covers healthcare services and medicines. For some products, reimbursement is subject to specific conditions, such as prescribing by certain specialists, use in defined indications or the need for a medical report. These conditions can significantly influence how a product is used in practice, so they deserve careful attention when planning an application and preparing for launch."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Alternatif geri ödeme modelleri",
+        "en": "Alternative reimbursement arrangements"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de standart listelemenin yanı sıra, örneğin bazı yenilikçi veya yüksek maliyetli ilaçlar için belirli durumlarda kullanılabilen alternatif geri ödeme düzenlemeleri de bulunur. Bu düzenlemeler genellikle ödeyici kurumla müzakere edilir ve özel ticari koşullar ya da sonuca dayalı unsurlar içerebilir. Uygulanabilirlikleri, kapsamları ve koşulları güncel çerçeveye ve ürüne bağlı olduğundan, firmaların bu modellerin geçerli olacağını varsaymak yerine her durumu ayrıca değerlendirmesi gerekir."
+        ],
+        "en": [
+         "Alongside standard listing, Türkiye has alternative reimbursement arrangements that may be used in certain cases, for example for some innovative or high-cost medicines. These arrangements are generally negotiated with the payer and may involve specific commercial or outcome-related terms. Their availability, scope and conditions depend on the current framework and on the product, so companies should assess them case by case rather than assume they will apply."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Planlama ile ihaleler ve isimli hasta tedariki arasındaki ilişki",
+      "en": "Planning considerations, tenders and named-patient supply"
+     },
+     "intro": {
+      "tr": "Fiyatlandırma ve geri ödeme tek başına işlemez. Kurumsal alımlar ve isimli hasta tedarikiyle etkileşim içindedir; bu bağlantılar bir erişim stratejisi oluştururken önem taşır.",
+      "en": "Pricing and reimbursement do not operate in isolation. They interact with institutional purchasing and with named-patient supply, and these links matter when building an access strategy."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Fiyatlandırma ve geri ödemeyi erkenden planlamak",
+        "en": "Planning pricing and reimbursement early"
+       },
+       "paras": {
+        "tr": [
+         "Firmalar fiyatlandırma ve geri ödemeyi ruhsat başvurusundan önce ele aldıklarında genellikle daha sağlam bir zemin oluşturur. Hangi referans ülkelerin önemli olduğu, ürünün uluslararası lansman sıralamasının Türkiye fiyatını nasıl etkileyebileceği, SGK'nın hangi kanıtları bekleyebileceği ve hangi geri ödeme koşullarının gerçekçi olduğu bu aşamada yanıtlanması gereken sorular arasındadır. Erken planlama; düzenleyici, medikal ve ticari ekiplerin tutarlı bir erişim planı etrafında buluşmasına yardımcı olabilir. [Türkiye pazarına giriş yol haritamız](post:market-entry-roadmap-turkiye), fiyatlandırma ve geri ödemenin genel giriş süreci içindeki yerini adım adım gösteriyor."
+        ],
+        "en": [
+         "Companies typically benefit from considering pricing and reimbursement before submitting a marketing authorisation application. Questions to address include which reference countries are relevant, how the product's international launch sequence may affect its Turkish price, what evidence SGK may expect and which reimbursement conditions are realistic. Early planning can help align regulatory, medical and commercial teams around a coherent access plan. Our [market entry roadmap for Türkiye](post:market-entry-roadmap-turkiye) shows step by step where pricing and reimbursement fit within the wider entry process."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "İhaleler ve isimli hasta tedarikiyle etkileşim",
+        "en": "Interplay with tenders and named-patient supply"
+       },
+       "paras": {
+        "tr": [
+         "Hastane ürünlerinde düzenlenmiş fiyat ve geri ödeme durumu, ürünün 4734 sayılı Kanun kapsamındaki kamu ihaleleriyle nasıl satın alındığını etkileyebilir. Türkiye'de ruhsatlı olmayan veya bulunmayan ilaçlarda ise Yurt Dışı İlaç Programı kapsamındaki isimli hasta ithalatı tek tek hastalar için erişim sağlayabilir; bu yol genellikle hekim talebi ve yetkili kurum onayı gerektirir ve temininde TEB rol alır. Bu tür ithalatların geri ödemesi de SGK kurallarına tabidir. Kurumsal kanalı [kamu ilaç ihaleleri rehberimizde](post:public-tenders-turkiye) ayrıntılı olarak anlatıyoruz."
+        ],
+        "en": [
+         "For hospital products, the regulated price and reimbursement status may influence how the product is purchased through public tenders under Law No. 4734. For medicines not authorised or not available in Türkiye, named-patient imports can provide access for individual patients; this route generally requires a physician's request and authority approval, with TEB involved in supply. Reimbursement of such imports is also subject to SGK's rules. Our [guide to public pharmaceutical tenders](post:public-tenders-turkiye) explains the institutional channel in more detail."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Türkiye'de ilaç fiyatlandırması ve geri ödemeyle ilgili sık sorulan sorulara aşağıda yanıt veriyoruz.",
+      "en": "Below are answers to common questions about pharmaceutical pricing and reimbursement in Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "İlaç firmaları Türkiye'de fiyatlarını kendileri belirleyebilir mi?",
+        "en": "Can a pharmaceutical company set its own price in Türkiye?"
+       },
+       "paras": {
+        "tr": [
+         "Genel olarak hayır. İlaç fiyatları TİTCK tarafından düzenlenir ve bir ürünün fiyatı firma tarafından serbestçe belirlenmek yerine çoğunlukla dış referans fiyatlandırma kurallarına göre belirlenir. Bununla birlikte firmalar, iyi hazırlanmış başvurular ve uluslararası fiyatlandırma ile lansman sıralamasının dikkatli planlanması yoluyla sürece etki edebilir. Mevzuat zaman içinde değişebildiğinden güncel kurallar her zaman kontrol edilmelidir."
+        ],
+        "en": [
+         "Generally, no. Medicine prices are regulated by TİTCK, and a product's price is typically determined under the external reference pricing rules rather than set freely by the company. Companies can, however, influence the process through well-prepared applications and careful planning of their international pricing and launch sequence. Regulations change over time, so the current rules should always be checked."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsat almak, ilacın geri ödeme kapsamına gireceği anlamına mı gelir?",
+        "en": "Does marketing authorisation mean a medicine will be reimbursed?"
+       },
+       "paras": {
+        "tr": [
+         "Hayır. Ruhsatlandırma, fiyatlandırma ve geri ödeme ayrı adımlardır. Bir ürün ruhsat ve fiyat almış olsa da SGK'nın geri ödeme listesinde yer almayabilir ya da yalnızca belirli SUT koşulları altında geri ödenebilir. Her adımı aralarındaki bağlantıları göz önünde tutarak ayrı ayrı planlamak, beklentilerin gerçekçi biçimde belirlenmesine yardımcı olur."
+        ],
+        "en": [
+         "No. Marketing authorisation, pricing and reimbursement are separate steps. A product may be authorised and priced but not included in SGK's reimbursement list, or it may be reimbursed only under specific SUT conditions. Planning each step separately, while keeping the links between them in mind, helps set realistic expectations."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Rome Pharma fiyatlandırma ve geri ödeme planlamasında nasıl destek olabilir?",
+        "en": "How can Rome Pharma support pricing and reimbursement planning?"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye pazar fırsatı değerlendirmesi, pazara giriş planlaması, yerel iş ortağı ve paydaş koordinasyonu ile sürekli yerel ticari destek sunuyoruz; bu kapsamda firmaların fiyatlandırma ve geri ödemenin planlarını nasıl etkileyebileceğini anlamalarına yardımcı olabiliriz. İlaç tedariki hizmetlerimizle kurumsal tedarik, ihale ve isimli hasta tedariki koordinasyonu da yapıyoruz. Ürününüzü görüşmek için [Ankara ekibimizle iletişime geçebilir](page:contact) ya da [Rome Pharma hakkında](page:about) daha fazla bilgi edinebilirsiniz."
+        ],
+        "en": [
+         "We provide Turkish market opportunity assessment, market entry planning, local partner and stakeholder coordination and ongoing local commercial support, which can include helping companies understand how pricing and reimbursement may affect their plans. Through our pharmaceutical supply services, we also coordinate institutional supply, tenders and named-patient supply. To discuss your product, please [contact our team in Ankara](page:contact) or learn more [about Rome Pharma](page:about)."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
