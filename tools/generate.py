@@ -79,6 +79,16 @@ if BRAND_KEY == "orphion":
     PAGES["services"] = {"tr": "hizmetler.html", "en": "services-en.html"}
 EVENTS = s.EVENTS if BRAND_KEY == "orphion" else []
 
+# Blog: içerik tools/blog/<marka>.json dosyasından (bkz. tools/blog/check_blog.py)
+import os  # noqa: E402
+_BLOG_FILE = Path(os.environ.get("BLOG_JSON") or (TOOLS / "blog" / f"{BRAND_KEY}.json"))
+BLOG = json.loads(_BLOG_FILE.read_text(encoding="utf-8"))["posts"] if _BLOG_FILE.exists() else []
+POSTS = {"post-" + p["id"]: p for p in BLOG}
+if BLOG:
+    PAGES["blog"] = {"tr": "blog.html", "en": "blog-en.html"}
+    for _p in BLOG:
+        PAGES["post-" + _p["id"]] = {"tr": f"blog-{_p['slug']['tr']}.html", "en": f"blog-{_p['slug']['en']}-en.html"}
+
 
 def page_url(key, lang):
     name = PAGES[key][lang]
@@ -110,6 +120,9 @@ UI = {
         "logo_alt": "{} logosu", "all_events": "Tüm etkinlikler",
         "prev_event": "Önceki etkinlik", "next_event": "Sonraki etkinlik",
         "year": "Yıl", "place": "Konum", "focus": "Odak", "drag": "Küreyi sürükleyerek çevirebilirsiniz", "to_top": "Sayfanın başına dön", "theme": "Koyu / açık tema",
+        "blog": "Blog", "read_more": "Devamını oku", "summary": "Kısaca", "related": "İlgili yazılar",
+        "toc": "Bu yazıda", "min_read": "dk okuma", "published": "Yayın tarihi", "all_posts": "Tüm yazılar",
+        "blog_cta": "Ürününüz için Türkiye'deki seçenekleri birlikte değerlendirelim.", "blog_cta_btn": "Bize ulaşın",
     },
     "en": {
         "home": "Home", "company": "Company", "about": "About Us", "chairman": "Chairman's Message",
@@ -127,6 +140,9 @@ UI = {
         "logo_alt": "{} logo", "all_events": "All events",
         "prev_event": "Previous event", "next_event": "Next event",
         "year": "Year", "place": "Location", "focus": "Focus", "drag": "Drag the globe to turn it", "to_top": "Back to top", "theme": "Dark / light theme",
+        "blog": "Blog", "read_more": "Read more", "summary": "Key takeaways", "related": "Related articles",
+        "toc": "In this article", "min_read": "min read", "published": "Published", "all_posts": "All articles",
+        "blog_cta": "Let's assess the options for your product in Türkiye together.", "blog_cta_btn": "Contact us",
     },
 }
 if BRAND_KEY == "rome":
@@ -291,10 +307,12 @@ def nav_items(lang):
                                ("hr", u["hr"])]),
             ("services", u["services"], None),
             ("events", u["events"], None),
+            *([("blog", u["blog"], None)] if BLOG else []),
             ("partners", None, [("partners", u["partners_page"]), ("partners#portfolio", u["portfolio"])]),
             ("contact", u["contact"], None),
         ]
-    return [("home", u["home"], None), ("about", u["about"], None), ("contact", u["contact"], None)]
+    return [("home", u["home"], None), ("about", u["about"], None), *([("blog", u["blog"], None)] if BLOG else []),
+            ("contact", u["contact"], None)]
 
 
 def link_of(spec, lang):
@@ -316,7 +334,7 @@ def header(page, lang):
                 f'<button class="nav-link nav-parent" type="button" aria-expanded="false">{esc(u[key])}'
                 f'{icon("chev", "chev h-3 w-3 transition-transform")}</button><ul class="submenu">{sub}</ul></li>')
         else:
-            cur = page == key or (key == "events" and page.startswith("event-"))
+            cur = page == key or (key == "events" and page.startswith("event-")) or (key == "blog" and page.startswith("post-"))
             items.append(f'<li><a class="nav-link" href="{href(key, lang)}"{" aria-current=" + chr(34) + "page" + chr(34) if cur else ""}>{esc(label)}</a></li>')
     items.append(f'<li class="mt-6 border-0 lg:hidden"><a class="btn w-full" href="{href("contact", lang, "#contact-form")}">{esc(u["cta"])}</a></li>')
     logo, w, h = LOGO["header"]
@@ -329,7 +347,7 @@ def header(page, lang):
 
     return f"""
 <header class="site-header sticky top-0 z-50 border-b border-transparent bg-white transition-colors [&.scrolled]:border-line">
-  <div class="header-row wrap flex h-[72px] items-center gap-4 lg:h-[84px] lg:gap-7">
+  <div class="header-row wrap flex h-[72px] items-center gap-4 lg:h-[84px] lg:gap-5 xl:gap-7">
     <a class="shrink-0" href="{href('home', lang)}"><img class="logo-light {'h-[60px] lg:h-[74px]' if BRAND_KEY == 'rome' else 'h-11 lg:h-16'} w-auto" src="{logo}" width="{w}" height="{h}" alt="{esc(u['logo_alt'].format(C['name']))}"><img class="logo-dark {'h-[60px] lg:h-[74px]' if BRAND_KEY == 'rome' else 'h-11 lg:h-16'} w-auto" src="{LOGO['footer'][0]}" width="{LOGO['footer'][1]}" height="{LOGO['footer'][2]}" alt="{esc(u['logo_alt'].format(C['name']))}" loading="lazy"></a>
     <nav class="main-nav lg:ml-auto" aria-label="{esc(u['menu'])}">
       <ul class="flex items-center gap-1">{''.join(items)}</ul>
@@ -366,7 +384,7 @@ def offices_html(lang, dark=False, cols=3, compact=False, full=False):
             top = "border-white/20"
             out.append(f"""
       <li class="border-t-2 {top} pt-5">
-        <h3 class="m-0 text-lg text-white">{esc(o['footer'][lang])}</h3>
+        <p class="m-0 text-lg font-bold text-white">{esc(o['footer'][lang])}</p>
       </li>""")
             continue
         top = "border-accent" if i == 0 else ("border-white/20" if dark else "border-line")
@@ -390,11 +408,27 @@ def offices_html(lang, dark=False, cols=3, compact=False, full=False):
                     f'target="_blank" rel="noopener">{"<br>".join(esc(l) for l in o["lines"])}</a></address>')
         out.append(f"""
       {li}{pin}
-        <h3 class="mb-2.5 text-lg {title}">{esc(o['title'][lang])}</h3>
+        {'<p class="mb-2.5 text-lg font-bold ' + title + '">' if dark else '<h3 class="mb-2.5 text-lg ' + title + '">'}{esc(o['title'][lang])}{'</p>' if dark else '</h3>'}
         {addr}{phones_html(o, dark)}
       </li>""")
     grid = "md:grid-cols-3" if cols == 3 else ""
     return f'<ul class="grid gap-8 {grid}">{"".join(out)}\n    </ul>'
+
+
+def footer_blog(lang):
+    """Footer'da Blog bölümü: yazı başlıkları ve bağlantıları (sayfanın dilinde)."""
+    if not BLOG:
+        return ""
+    u = UI[lang]
+    items = "".join(f'<li><a class="text-on-dark no-underline hover:text-accent" href="{href("post-" + p["id"], lang)}">{esc(p["title"][lang])}</a></li>'
+                    for p in BLOG)
+    return f"""
+    <nav class="grid gap-6 border-b border-white/10 py-10 lg:grid-cols-[4fr_8fr]" aria-label="{u['blog']}">
+      <p class="m-0"><a class="text-lg font-bold text-white no-underline hover:text-accent" href="{href('blog', lang)}">{u['blog']}</a></p>
+      <ul class="grid gap-x-10 gap-y-3 text-[15px] md:grid-cols-2">{items}
+        <li><a class="font-semibold text-accent no-underline hover:text-white" href="{href('blog', lang)}">{u['all_posts']} →</a></li>
+      </ul>
+    </nav>"""
 
 
 def footer(lang):
@@ -421,7 +455,7 @@ def footer(lang):
         <ul class="mt-6 flex flex-wrap gap-x-6 gap-y-2.5">{links_html}</ul>
       </div>
       {offices_html(lang, dark=True, compact=True)}
-    </div>
+    </div>{footer_blog(lang)}
     <div class="flex flex-wrap justify-between gap-x-8 gap-y-4 pt-7 text-sm text-on-dark-muted">
       <p>© <span data-current-year>2026</span> {esc(C['name'])}. {u['rights']}</p>
       <nav class="flex flex-wrap gap-x-6 gap-y-2" aria-label="{esc(u['privacy'])}">
@@ -480,6 +514,35 @@ INTRO_ROME = 'document.documentElement.classList.add("intro-done")'
 INTRO_ORPHION = 'setTimeout(function(){document.documentElement.classList.add("intro-done")},8000)'
 
 
+KEYWORDS = {
+    "orphion": {"tr": ["Orphion Pharma", "isimli hasta erişimi", "Yurt Dışı İlaç", "nadir hastalık ilaçları",
+                       "Türkiye pazar erişimi", "ilaç lisanslama", "hasta erişimi"],
+                "en": ["Orphion Pharma", "named patient access", "rare disease medicines", "orphan drugs Türkiye",
+                       "market access Türkiye", "pharmaceutical licensing", "patient access"]},
+    "rome": {"tr": ["Rome Pharma", "ilaç tedariki", "kamu ilaç ihaleleri", "Yurt Dışı İlaç Programı",
+                    "Türkiye ilaç pazarı", "pazara giriş danışmanlığı", "yerel temsil"],
+             "en": ["Rome Pharma", "pharmaceutical supply", "public tenders Türkiye", "named patient program",
+                    "Turkish pharmaceutical market", "market entry consulting", "local representation"]},
+}[BRAND_KEY]
+
+
+def page_keywords(page, lang):
+    if page in POSTS:
+        return POSTS[page]["keywords"][lang]
+    return KEYWORDS[lang]
+
+
+def article_meta(page, lang):
+    """Blog yazıları için Open Graph makale etiketleri."""
+    p = POSTS.get(page)
+    if not p:
+        return ""
+    tags = "".join(f'\n<meta property="article:tag" content="{esc(k)}">' for k in p["keywords"][lang])
+    return (f'\n<meta property="article:published_time" content="{p["date"]}T09:00:00+03:00">'
+            f'\n<meta property="article:modified_time" content="{p.get("modified", p["date"])}T09:00:00+03:00">'
+            f'\n<meta property="article:section" content="{esc(p["category"][lang])}">{tags}')
+
+
 def head(page, lang, title, desc, extra=""):
     other = "en" if lang == "tr" else "tr"
     og_rel = getattr(s, "OG_IMAGES", {}).get(page) if page.startswith("event-") else None
@@ -495,7 +558,7 @@ def head(page, lang, title, desc, extra=""):
         # 3D betikleri (capsules/globe) sayfa yüklendikten sonra site.js ekler: bkz. data-module
         globe_js = '\n<script>' + INTRO_ROME + '</script>'
     return f"""<!DOCTYPE html>
-<html lang="{lang}" data-brand="{BRAND_KEY}" data-storage="{BRAND_KEY}"{' data-progress' if page in READING_PAGES or page.startswith('event-') else ''}>
+<html lang="{lang}" data-brand="{BRAND_KEY}" data-storage="{BRAND_KEY}"{' data-progress' if page in READING_PAGES or page.startswith(('event-', 'post-')) else ''}>
 <head>
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="{csp(inline)}">
@@ -503,12 +566,17 @@ def head(page, lang, title, desc, extra=""):
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>{esc(title)}</title>
 <meta name="description" content="{esc(desc)}">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+<meta name="keywords" content="{esc(', '.join(page_keywords(page, lang)))}">
+<meta name="author" content="{esc(C['name'])}">
+<meta name="publisher" content="{esc(C['name'])}">
+<meta http-equiv="content-language" content="{'tr-TR' if lang == 'tr' else 'en-US'}">
 <meta name="theme-color" content="{THEME_COLOR}">
 <link rel="canonical" href="{page_url(page, lang)}">
 <link rel="alternate" hreflang="{lang}" href="{page_url(page, lang)}">
 <link rel="alternate" hreflang="{other}" href="{page_url(page, other)}">
 <link rel="alternate" hreflang="x-default" href="{page_url(page, 'en')}">
-<meta property="og:type" content="website">
+<meta property="og:type" content="{'article' if page in POSTS else 'website'}">{article_meta(page, lang)}
 <meta property="og:site_name" content="{esc(C['name'])}">
 <meta property="og:title" content="{esc(title)}">
 <meta property="og:description" content="{esc(desc)}">
@@ -516,6 +584,7 @@ def head(page, lang, title, desc, extra=""):
 <meta property="og:image" content="{og}">
 <meta property="og:image:alt" content="{esc(title)}">{og_size}
 <meta property="og:locale" content="{'tr_TR' if lang == 'tr' else 'en_US'}">
+<meta property="og:locale:alternate" content="{'en_US' if lang == 'tr' else 'tr_TR'}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/images/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/images/fav-icon.png">
@@ -575,7 +644,11 @@ def page_schema(page, lang):
     trail = [(UI[lang]["home"], page_url("home", lang))]
     if page.startswith("event-"):
         trail.append((UI[lang]["events"], page_url("events", lang)))
-    trail.append((TITLES[page][lang].split(" | ")[0], page_url(page, lang)))
+    if page in POSTS:
+        trail.append((UI[lang]["blog"], page_url("blog", lang)))
+        trail.append((POSTS[page]["title"][lang], page_url(page, lang)))
+    else:
+        trail.append((TITLES[page][lang].split(" | ")[0], page_url(page, lang)))
     graph = [{"@type": "BreadcrumbList", "itemListElement": [
         {"@type": "ListItem", "position": i + 1, "name": n, "item": u} for i, (n, u) in enumerate(trail)]}]
     if page == "services" and BRAND_KEY == "orphion":
@@ -586,7 +659,45 @@ def page_schema(page, lang):
             for i, ((_ic, t, d), (slug, *_r)) in enumerate(zip(s.CAPABILITIES, SERVICES[lang]))]})
     if page in ("about", "contact"):
         graph.append(organization(lang))
+    if page in POSTS:
+        graph += post_schema(page, lang)
+    if page == "blog":
+        graph.append({"@type": "Blog", "@id": page_url("blog", lang) + "#blog", "name": f"{C['name']} Blog",
+                      "url": page_url("blog", lang), "inLanguage": "tr-TR" if lang == "tr" else "en-US",
+                      "publisher": publisher(), "blogPost": [
+                          {"@type": "BlogPosting", "headline": p["title"][lang], "url": page_url("post-" + p["id"], lang),
+                           "datePublished": p["date"]} for p in BLOG]})
     return ld_json({"@context": "https://schema.org", "@graph": graph})
+
+
+def publisher():
+    return {"@type": "Organization", "@id": s.SITE_URL + "#organization", "name": C["name"], "url": s.SITE_URL,
+            "logo": {"@type": "ImageObject", "url": s.SITE_URL + s.BRAND["logo_png"]}}
+
+
+def post_schema(page, lang):
+    """BlogPosting + SSS (FAQPage): yayıncı, dil, tarih, anahtar kelimeler, bölümler."""
+    p = POSTS[page]
+    url = page_url(page, lang)
+    words = len(" ".join(plain(x) for x in post_texts(p, lang)).split())
+    faq = p["sections"][3]
+    return [
+        {"@type": "BlogPosting", "@id": url + "#article", "headline": p["title"][lang],
+         "description": p["description"][lang], "url": url, "mainEntityOfPage": url,
+         "inLanguage": "tr-TR" if lang == "tr" else "en-US", "datePublished": p["date"],
+         "dateModified": p.get("modified", p["date"]), "articleSection": p["category"][lang],
+         "keywords": ", ".join(p["keywords"][lang]), "wordCount": words,
+         "image": s.SITE_URL + f"assets/images/og-{lang}.jpg",
+         "author": {"@id": s.SITE_URL + "#organization"}, "publisher": publisher(),
+         "isPartOf": {"@id": page_url("blog", lang) + "#blog"},
+         "abstract": " ".join(p["summary"][lang]),
+         "hasPart": [{"@type": "WebPageElement", "name": sc["h2"][lang], "url": url + "#" + heading_id(sc["h2"][lang])}
+                     for sc in p["sections"]]},
+        {"@type": "FAQPage", "@id": url + "#faq", "mainEntity": [
+            {"@type": "Question", "name": sb["h3"][lang],
+             "acceptedAnswer": {"@type": "Answer", "text": " ".join(plain(x) for x in sb["paras"][lang])}}
+            for sb in faq["subs"]]},
+    ]
 
 
 # Resmi sosyal medya profilleri (ör. LinkedIn şirket sayfası); eklenince schema'ya "sameAs" olarak girer.
@@ -609,9 +720,14 @@ def llms_txt():
         lines += [f"Offices: " + "; ".join(f"{o['title']['en']} ({o['lines'][-1]})" for o in s.OFFICES) + ".",
                   "", "## Business lines", ""]
         lines += [f"- {l}" for l in s.BUSINESS_LINES["en"]]
+    if BLOG:
+        lines += ["", "## Blog", ""]
+        for p in BLOG:
+            lines.append(f"- [{p['title']['en']}]({page_url('post-' + p['id'], 'en')}): {p['description']['en']} "
+                         f"(Türkçe: [{p['title']['tr']}]({page_url('post-' + p['id'], 'tr')}))")
     lines += ["", "## Pages", ""]
     for key in PAGES:
-        if key.startswith("event-") or key == "privacy":
+        if key.startswith(("event-", "post-")) or key == "privacy":
             continue
         lines.append(f"- [{TITLES[key]['en'].split(' | ')[0]}]({page_url(key, 'en')}) "
                      f"(Türkçe: {page_url(key, 'tr')})")
@@ -1859,7 +1975,7 @@ def not_found_page():
     html_head = re.sub(r'\n<link rel="(canonical|alternate)"[^>]*>', "", html_head)
     html_head = re.sub(r'\n<meta property="og:url"[^>]*>', "", html_head)
     html_head = html_head.replace('<meta charset="UTF-8">', '<meta charset="UTF-8">\n<base href="/">', 1)
-    html_head = html_head.replace('<meta name="theme-color"', '<meta name="robots" content="noindex">\n<meta name="theme-color"', 1)
+    html_head = re.sub(r'<meta name="robots"[^>]*>', '<meta name="robots" content="noindex, follow">', html_head)
     links = [("home", "Ana Sayfa", "Home"), ("about", "Hakkımızda", "About us"), ("contact", "İletişim", "Contact")]
     if BRAND_KEY == "orphion":
         links.insert(2, ("services", "Hizmetlerimiz", "Capabilities"))
@@ -1886,6 +2002,153 @@ def not_found_page():
             + header("home", "tr") + f'\n<main id="main">{body}\n</main>' + footer("tr") + "\n</body>\n</html>\n")
 
 
+# ---------------------------------------------------------------------------
+# Blog
+# ---------------------------------------------------------------------------
+
+_LINK = re.compile(r"\[([^\]]+)\]\((page|post):([a-z0-9-]+)(?:#([a-z0-9-]+))?\)")
+
+
+def plain(text):
+    """Bağlantı işaretlerini kaldırılmış düz metin."""
+    return _LINK.sub(r"\1", text)
+
+
+def rich(text, lang):
+    """Metni güvenli hale getirir, [metin](page:anahtar#çapa) / [metin](post:id) işaretlerini iç bağlantıya çevirir."""
+    def link(m):
+        label, kind, key, anchor = m.groups()
+        target = href(("post-" + key) if kind == "post" else key, lang, "#" + anchor if anchor else "")
+        return f'<a class="link" href="{target}">{label}</a>'
+    return _LINK.sub(link, esc(text))
+
+
+def heading_id(text):
+    t = text.lower()
+    for a, b in (("ç", "c"), ("ğ", "g"), ("ı", "i"), ("i̇", "i"), ("ö", "o"), ("ş", "s"), ("ü", "u"), ("â", "a"), ("î", "i")):
+        t = t.replace(a, b)
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:60]
+
+
+def post_texts(p, lang):
+    out = list(p["intro"][lang])
+    for sc in p["sections"]:
+        out.append(sc["intro"][lang])
+        for sb in sc["subs"]:
+            out += sb["paras"][lang]
+    return out
+
+
+def read_minutes(p, lang):
+    return max(1, round(len(" ".join(plain(x) for x in post_texts(p, lang)).split()) / 200))
+
+
+def fmt_date(d, lang):
+    y, m, day = d.split("-")
+    months = (["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
+              if lang == "tr" else ["January", "February", "March", "April", "May", "June", "July", "August",
+                                    "September", "October", "November", "December"])
+    return f"{int(day)} {months[int(m) - 1]} {y}" if lang == "tr" else f"{months[int(m) - 1]} {int(day)}, {y}"
+
+
+def post_meta_line(p, lang, light=False):
+    cls = "text-on-dark" if light else "text-muted"
+    return (f'<p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] {cls}">'
+            f'<span class="font-semibold text-accent{"" if light else "-ink"}">{esc(p["category"][lang])}</span><span aria-hidden="true">·</span>'
+            f'<time datetime="{p["date"]}">{fmt_date(p["date"], lang)}</time><span aria-hidden="true">·</span>'
+            f'<span>{read_minutes(p, lang)} {UI[lang]["min_read"]}</span></p>')
+
+
+def blog_index(lang):
+    u = UI[lang]
+    tr = lang == "tr"
+    lead = ("Türkiye'de ilaç erişimi, tedarik ve pazara giriş üzerine uzmanlığımızı paylaştığımız yazılar."
+            if tr else "Articles sharing our expertise on medicine access, supply and market entry in Türkiye.")
+    cards = "".join(f"""
+      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="{i % 3 + 1}">
+        {post_meta_line(p, lang)}
+        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="{href('post-' + p['id'], lang)}">{esc(p['title'][lang])}</a></h2>
+        <p class="m-0 text-base text-muted">{esc(p['description'][lang])}</p>
+        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">{u['read_more']} →</p>
+      </article>""" for i, p in enumerate(BLOG))
+    return page_hero(lang, u["blog"], esc(lead)) + f"""
+<section class="section">
+  <div class="wrap grid gap-6 md:grid-cols-2 lg:grid-cols-3">{cards}
+  </div>
+</section>"""
+
+
+def blog_post(p, lang):
+    """Başlık düzeni: 1 H1 (üst bölüm), 4 H2, 11 H3; kenar çubuğu ve ilgili yazılar başlık etiketi kullanmaz."""
+    u = UI[lang]
+    summary = "".join(f'<li class="relative pl-7 before:absolute before:left-1 before:top-[.6em] before:h-2 before:w-2 before:rounded-full before:bg-accent">{esc(x)}</li>'
+                      for x in p["summary"][lang])
+    body = "".join(f"<p>{rich(x, lang)}</p>" for x in p["intro"][lang])
+    toc = []
+    for sc in p["sections"]:
+        hid = heading_id(sc["h2"][lang])
+        toc.append(f'<li><a class="block border-l-2 border-line py-1.5 pl-3.5 text-[15px] text-muted no-underline hover:border-accent hover:text-ink" href="#{hid}">{esc(sc["h2"][lang])}</a></li>')
+        body += f'<h2 class="font-sans text-[clamp(26px,2.6vw,34px)] mt-14 scroll-mt-28" id="{hid}">{esc(sc["h2"][lang])}</h2><p>{rich(sc["intro"][lang], lang)}</p>'
+        for sb in sc["subs"]:
+            body += f'<h3 class="font-sans text-[clamp(20px,1.8vw,23px)] mt-9">{esc(sb["h3"][lang])}</h3>'
+            body += "".join(f"<p>{rich(x, lang)}</p>" for x in sb["paras"][lang])
+    others = [o for o in BLOG if o["id"] != p["id"]]
+    related = "".join(f"""
+        <li><a class="group block h-full rounded-2xl border border-line bg-white p-6 no-underline transition duration-300 hover:-translate-y-1 hover:border-accent/50" href="{href('post-' + o['id'], lang)}">
+          {post_meta_line(o, lang)}
+          <p class="mb-0 mt-3 text-lg font-bold leading-snug text-ink group-hover:text-accent-ink">{esc(o['title'][lang])}</p>
+        </a></li>""" for o in others)
+    return page_hero(lang, p["title"][lang], esc(p["description"][lang]), [(href("blog", lang), u["blog"])],
+                     '<div class="mt-6">' + post_meta_line(p, lang, light=True) + "</div>") + f"""
+<section class="section">
+  <div class="wrap grid items-start gap-12 lg:grid-cols-[minmax(0,8fr)_4fr] lg:gap-16">
+    <article class="blog-article prose-serif max-w-[70ch] [&_h2]:text-ink [&_h3]:text-ink">
+      <div class="mb-10 rounded-2xl border border-line bg-mist p-6 font-sans text-base md:p-7">
+        <p class="mb-3 text-sm font-bold uppercase tracking-[0.12em] text-accent-ink">{u['summary']}</p>
+        <ul class="m-0 grid gap-2.5 text-ink">{summary}</ul>
+      </div>
+      {body}
+    </article>
+    <aside class="grid gap-6 font-sans lg:sticky lg:top-28">
+      <nav class="rounded-2xl border border-line p-6" aria-label="{u['toc']}">
+        <p class="mb-3 text-sm font-bold uppercase tracking-[0.12em] text-muted">{u['toc']}</p>
+        <ul class="grid gap-1">{''.join(toc)}</ul>
+      </nav>
+      <div class="rounded-2xl bg-ink p-6 text-on-dark">
+        <p class="mb-5 text-lg font-semibold leading-snug text-white">{u['blog_cta']}</p>
+        <a class="btn w-full" href="{href('contact', lang, '#contact-form')}">{u['blog_cta_btn']} {icon('arrow', 'h-5 w-5')}</a>
+      </div>
+    </aside>
+  </div>
+  <nav class="wrap mt-20 border-t border-line pt-12" aria-label="{u['related']}">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <p class="m-0 text-2xl font-bold text-ink">{u['related']}</p>
+      <a class="link" href="{href('blog', lang)}">{u['all_posts']}</a>
+    </div>
+    <ul class="grid gap-5 md:grid-cols-2">{related}
+    </ul>
+  </nav>
+</section>"""
+
+
+if BLOG:
+    TITLES["blog"] = {"orphion": {"tr": "Blog: Türkiye'de İlaç Erişimi | Orphion Pharma",
+                                  "en": "Blog: Medicine Access in Türkiye | Orphion Pharma"},
+                      "rome": {"tr": "Blog: Türkiye İlaç Pazarı | Rome Pharma",
+                               "en": "Blog: The Turkish Pharma Market | Rome Pharma"}}[BRAND_KEY]
+    DESCRIPTIONS["blog"] = {"orphion": {
+        "tr": "Türkiye'de isimli hasta erişimi, nadir hastalık ilaçları ve lisanslama üzerine Orphion Pharma'nın uzman yazıları.",
+        "en": "Orphion Pharma articles on named patient access, rare disease medicines and licensing in Türkiye."},
+        "rome": {
+        "tr": "Türkiye'de kamu ilaç ihaleleri, pazara giriş, fiyatlandırma ve geri ödeme üzerine Rome Pharma yazıları.",
+        "en": "Rome Pharma articles on public pharmaceutical tenders, market entry, pricing and reimbursement in Türkiye."}}[BRAND_KEY]
+    BODIES["blog"] = blog_index
+    for _key, _p in POSTS.items():
+        TITLES[_key] = dict(_p["seo_title"])
+        DESCRIPTIONS[_key] = dict(_p["description"])
+        BODIES[_key] = (lambda lang, _p=_p: blog_post(_p, lang))
+
+
 def sitemap():
     urls = []
     for key, langs in PAGES.items():
@@ -1893,7 +2156,8 @@ def sitemap():
             alts = "".join(f'\n    <xhtml:link rel="alternate" hreflang="{l}" href="{page_url(key, l)}"/>' for l in LANGS)
             alts += f'\n    <xhtml:link rel="alternate" hreflang="x-default" href="{page_url(key, "en")}"/>'
             prio = "1.0" if key == "home" else ("0.3" if key == "privacy" else "0.8")
-            urls.append(f"  <url>\n    <loc>{page_url(key, lang)}</loc>\n    <lastmod>2026-11-12</lastmod>\n"
+            lastmod = POSTS[key]["date"] if key in POSTS else max([p["date"] for p in BLOG]) if key == "blog" else "2026-12-04"
+            urls.append(f"  <url>\n    <loc>{page_url(key, lang)}</loc>\n    <lastmod>{lastmod}</lastmod>\n"
                         f"    <priority>{prio}</priority>{alts}\n  </url>")
     return ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" '
             'xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + "\n".join(urls) + "\n</urlset>\n")

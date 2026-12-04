@@ -131,7 +131,7 @@
   .hp-field { @apply absolute -left-[9999px] h-px w-px overflow-hidden; }
 
   /* Üst menü */
-  .nav-link { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2.5 text-base font-medium text-ink no-underline hover:text-accent-ink; }
+  .nav-link { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-2.5 lg:px-2.5 xl:px-3 text-base font-medium text-ink no-underline hover:text-accent-ink; }
   .nav-link[aria-current="page"], .is-current > .nav-link { @apply text-accent-ink; }
   .submenu {
     @apply invisible absolute left-0 top-[calc(100%+6px)] min-w-[240px] translate-y-1 rounded-xl border border-line bg-white p-2

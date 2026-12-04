@@ -34,6 +34,19 @@ RewriteRule (^|/)\.(?!well-known/) - [F]
 </Files>
 ServerSignature Off
 
+# Arama motorları için HTTP başlığı (meta robots ile aynı)
+<IfModule mod_headers.c>
+    <FilesMatch "\.html$">
+        Header set X-Robots-Tag "index, follow, max-image-preview:large, max-snippet:-1"
+    </FilesMatch>
+    <Files "404.html">
+        Header set X-Robots-Tag "noindex, follow"
+    </Files>
+    <FilesMatch "\.(txt|xml)$">
+        Header set X-Robots-Tag "noindex"
+    </FilesMatch>
+</IfModule>
+
 # Bulunamayan adresler için özel sayfa
 ErrorDocument 404 /404.html
 
