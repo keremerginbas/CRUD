@@ -2089,9 +2089,9 @@ def blog_post(p, lang):
     for sc in p["sections"]:
         hid = heading_id(sc["h2"][lang])
         toc.append(f'<li><a class="block border-l-2 border-line py-1.5 pl-3.5 text-[15px] text-muted no-underline hover:border-accent hover:text-ink" href="#{hid}">{esc(sc["h2"][lang])}</a></li>')
-        body += f'<h2 class="font-sans text-[clamp(26px,2.6vw,34px)] mt-14 scroll-mt-28" id="{hid}">{esc(sc["h2"][lang])}</h2><p>{rich(sc["intro"][lang], lang)}</p>'
+        body += f'<h2 class="mt-14 scroll-mt-28 font-sans text-[clamp(26px,2.6vw,34px)] leading-[1.2]" id="{hid}">{esc(sc["h2"][lang])}</h2><p>{rich(sc["intro"][lang], lang)}</p>'
         for sb in sc["subs"]:
-            body += f'<h3 class="font-sans text-[clamp(20px,1.8vw,23px)] mt-9">{esc(sb["h3"][lang])}</h3>'
+            body += f'<h3 class="mt-9 font-sans text-[clamp(20px,1.8vw,23px)] leading-[1.3]">{esc(sb["h3"][lang])}</h3>'
             body += "".join(f"<p>{rich(x, lang)}</p>" for x in sb["paras"][lang])
     others = [o for o in BLOG if o["id"] != p["id"]]
     related = "".join(f"""
@@ -2103,7 +2103,7 @@ def blog_post(p, lang):
                      '<div class="mt-6">' + post_meta_line(p, lang, light=True) + "</div>") + f"""
 <section class="section">
   <div class="wrap grid items-start gap-12 lg:grid-cols-[minmax(0,8fr)_4fr] lg:gap-16">
-    <article class="blog-article prose-serif max-w-[70ch] [&_h2]:text-ink [&_h3]:text-ink">
+    <article class="blog-article prose-serif max-w-[70ch]">
       <div class="mb-10 rounded-2xl border border-line bg-mist p-6 font-sans text-base md:p-7">
         <p class="mb-3 text-sm font-bold uppercase tracking-[0.12em] text-accent-ink">{u['summary']}</p>
         <ul class="m-0 grid gap-2.5 text-ink">{summary}</ul>
