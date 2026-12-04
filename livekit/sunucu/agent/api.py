@@ -144,6 +144,12 @@ async def arama_baslat(govde: dict):
         asistan = {**asistan, "ses_id": ov["voice"]["voiceId"]}
     if (ov.get("model") or {}).get("model"):
         asistan = {**asistan, "model": ov["model"]["model"]}
+    if ov.get("firstMessage"):  # akış açılışı kendisi gönderdiyse isimli açılış kullanılmaz
+        asistan = {k: v for k, v in asistan.items() if k != "ilk_mesaj_isimli"}
+    degiskenler = dict(ov.get("variableValues") or {})
+    musteri_adi = str(musteri.get("name") or degiskenler.get("musteri_adi") or "").strip()
+    if "hitap" not in degiskenler:  # "Ahmet Bey" / "Ayşe Hanım"; ad tanınmıyorsa boş kalır
+        degiskenler["hitap"] = ortak.hitap_bul(musteri_adi)
     cid = str(uuid.uuid4())
     # Çift tetiklenen akışlar (aynı müşteri, aynı asistan, aynı hat, saniyeler içinde iki istek) müşteriyi iki kez aratıyordu:
     # 25 saniye içindeki ikinci istek yeni arama başlatmaz, ilk aramanın kaydını döndürür.
@@ -159,10 +165,11 @@ async def arama_baslat(govde: dict):
         "customer": {"number": numara, **({"name": musteri["name"]} if musteri.get("name") else {})},
         "phoneNumber": {"number": ortak.e164(hat.get("numara"))},
         "metadata": govde.get("metadata") or {}, "name": govde.get("name"), "asistanAdi": asistan.get("ad"),
-        "degiskenler": ov.get("variableValues") or {},   # panelde müşteri kartına (Bitrix) bağlantı için lead numarası buradan okunur
+        "degiskenler": degiskenler,   # panelde müşteri kartına (Bitrix) bağlantı için lead numarası buradan okunur
     }
     await ortak.cagri_yaz(r, cagri)
-    meta = {**cagri, "asistan": asistan, "variableValues": ov.get("variableValues") or {},
+    await ortak.son_giden_yaz(r, hat.get("numara"), numara, musteri_adi, str(degiskenler.get("hitap") or ""))
+    meta = {**cagri, "asistan": asistan, "variableValues": degiskenler,
             # Aranan numara her iki hatta da 0XXXXXXXXXX biçiminde gider (gerçek hatta denendi: trunk'ta 90XXX… biçimi
             # 25 sn sonra "500, cause=127" veriyor, 0XXX… biçimi bağlanıyor). Dahili hatta başına NetSantral ön eki eklenir.
             "aranacak": ("" if (hat.get("hat") or "dahili") == "trunk" else str(hat.get("on_ek") or "")) + ortak.santral_numarasi(numara),

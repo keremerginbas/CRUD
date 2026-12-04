@@ -502,6 +502,10 @@ class Gorusme:
             self.meta["phoneNumberId"] = n.get("vapi_id") or n.get("id")
             self.asistan = ortak.asistan_bul(n.get("gelen_asistan") or os.environ.get("VARSAYILAN_GELEN_ASISTAN")) or {}
             self.degiskenler.setdefault("customer_phone", self.musteri_no)
+            # Bu hattan daha önce aradığımız müşteri geri arıyorsa adını biliyoruz: asistan isimle karşılar
+            for k, v in (await ortak.son_giden_oku(self.r, self.hat_no, self.musteri_no)).items():
+                if v:
+                    self.degiskenler.setdefault(k, v)
             await ortak.cagri_yaz(self.r, {**self.call_nesnesi(), "status": "in-progress", "createdAt": ortak.simdi_iso()})
             if not self.asistan:
                 log.error("gelen arama için asistan tanımlı değil: %s", self.hat_no)
@@ -651,7 +655,8 @@ class Gorusme:
         sinir = asyncio.create_task(sure_siniri())
         ctx.add_shutdown_callback(lambda: _iptal(sinir))
 
-        ilk = ortak.sablon_doldur(a.get("ilk_mesaj", ""), d).strip()
+        # ilk_mesaj_isimli: müşterinin hitabı ("Ahmet Bey") biliniyorsa kullanılan açılış; bilinmiyorsa ilk_mesaj söylenir
+        ilk = ortak.sablon_doldur((a.get("ilk_mesaj_isimli") if d.get("hitap") and a.get("ilk_mesaj_isimli") else "") or a.get("ilk_mesaj", ""), d).strip()
         ilk = re.sub(r"\bXRE(?=[\s'’.,!?]|$)", "iksre", ilk)  # seslendirme "XRE"yi harf harf okuyor; n8n'den gelen açılışlarda da düzelsin
         bekle = a.get("ilk_mesaj_modu", "asistan") == "musteri_bekle"
         self.acilis_kesilebilir = bool(a.get("ilk_mesaj_kesilebilir", True))

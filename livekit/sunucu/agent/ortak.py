@@ -242,6 +242,77 @@ def sablon_doldur(metin: str | None, degiskenler: dict) -> str:
     return _SABLON.sub(degistir, metin or "")
 
 
+# ---------- müşteriye hitap ("Ahmet Bey", "Ayşe Hanım") ----------
+# Yalnızca cinsiyeti belli olan yaygın adlar; iki cinste de kullanılan adlar (Deniz, Ümit, Derya...) bilerek yok:
+# yanlış "Bey/Hanım" demektense isimsiz açılış yapılır.
+_ERKEK_ADLAR = frozenset("""
+abdulkadir abdulkerim abdullah abdulsamet abdurrahim abdurrahman abdülkadir adem adil adnan ahmed ahmet akif akın ali alican alihan alp alparslan
+alper alperen altan anıl arda arif atakan atalay atilla atıf aydemir aydın ayhan aykut aytaç aytekin azat aziz azmi bahadır bahri baki baran battal
+batuhan bayram bedir bekir berat berk berkan berkay beytullah bilal birkan birol bora burak burhan buğra bülent bünyamin cafer cahit can caner celal
+celalettin celil cem cemal cemil cengiz cenk cevdet ceyhun cihan cihat coşkun cumali cumhur cüneyt davut derviş dinçer doğan doğukan duran durmuş
+dursun ebubekir efe egemen ekrem emin emir emircan emirhan emrah emre emrullah ender enes engin ensar enver eray ercan erdal erdem erdi erdinç erdoğan
+eren ergün erhan erkan erkin erman erol ersan ersen ersin ersoy ertan ertuğrul esat ethem eyyüp eyüp eşref fahrettin fahri faruk fatih fazlı fehmi
+ferdi ferhat ferit fevzi feyzi feyzullah fikret fuat furkan fırat galip gazi gökay gökhan gökmen görkem gültekin gürbüz gürcan gürkan gürsel habib
+hacı hakan hakkı halil halim halit haluk hamdi hamit hamza hanifi harun hasan hayati haydar hayrettin hayri hikmet hulusi hüsamettin hüseyin hüsnü
+hıdır ibrahim idris ihsan ilhami ilhan ilker ilyas irfan isa iskender ismail ismet izzet kaan kadir kadri kamil kasım kayhan kazım kağan kemal kenan
+kerem kerim koray kubilay köksal kürşat latif levent lokman lütfi mahir mahmut mazlum mehmed mehmet melih memduh mert mertcan mesut mete metehan metin
+mevlüt mikail muammer muhammed muhammet muharrem muhiddin muhittin muhsin murat musa mustafa muzaffer mücahit mümin münir mürsel müslüm naci nadir
+nail nazmi nazım necati necdet necip necmettin nedim nejat nevzat nihat niyazi nizamettin nuh numan nurettin nuri nurullah okan oktay onur orhan orçun
+osman ozan oğuz oğuzhan polat rahmi ramazan rasim raşit recep refik remzi resul reşat rüştü rıdvan rıfat rıza sabahattin sabri sadık saffet sait salih
+salim samet sami savaş sebahattin sedat sefa sefer selahattin selami selim selman selçuk semih sercan serdal serdar serhan serhat serkan servet
+seyfettin seyit seyithan sezer sezgin sinan soner suat süleyman sıtkı tacettin taha tahir tahsin talat talha talip tamer taner tanju tarık tayfun
+tayfur taylan tekin teoman tevfik timur tolga tufan tugay tunahan tuncay tuncer tunç turan turgay turgut turhan tuğrul türker ufuk utku uğur uğurcan
+vahap vahit vedat veli veysel veysi volkan vural yahya yakup yalçın yasin yasir yavuz yaşar yener yiğit yunus yusuf yücel yıldıray yıldırım yılmaz
+zafer zekai zekeriya zeki zeynel zihni ziya zülfikar zülküf çağatay çağdaş çağlar çetin ömer önder öner özkan ünal üzeyir şaban şahin şakir şener
+şenol şerafettin şeref şerif şevket şeyhmus şükrü
+""".split())
+_KADIN_ADLAR = frozenset("""
+afife ahu alev aliye arzu asiye aslı asuman ayfer aygül ayla aylin aynur aysel aysun ayten ayça ayşe ayşegül ayşenur azize bahar başak bedriye belgin
+bengü beril berna berrin betül beyza birgül birsen buket burcu buse büşra canan cansu cemile cennet ceren damla demet didem dilan dilara dilber dilek
+dudu duygu döndü ebru ece eda ela elanur elif elmas elçin emel emine esin esma esra ezgi fadime fatma fatmagül fatoş feride feyza figen filiz funda
+gamze gizem gonca gönül gözde gül gülay gülbahar gülcan gülden gülhan gülistan gülizar gülnur gülperi gülser gülseren gülsüm gülten gülşah gülşen
+hacer hafize halime hamide handan hande hanife hatice hatun havva havvanur hayriye hayrünnisa hazel hediye hilal hülya hümeyra hürrem ilknur ipek irem
+jale kader kadriye kamile kardelen kevser kezban keziban kübra kıymet lale leyla lütfiye makbule medine mehtap melahat melek melike melis melisa
+meltem meral merve meryem mevlüde mihriban mine miray muazzez mukaddes müge müjgan münevver müzeyyen naciye nadide nagihan naime nalan naz nazife
+nazlı nazmiye nebahat necla necmiye nermin neslihan nesrin nevin nezahat neşe nihal nilay nilgün nimet nisa nuran nuray nurcan nurcihan nurdan nurgül
+nurhan nuriye nursel nurten nurşen oya pelin perihan pınar rabia rahime rana remziye reyhan rukiye rümeysa saadet sabiha sabriye safiye sakine saliha
+saniye sare sebahat seda sedef seher selcan selda selin selma sema semiha semra sena serap serpil serra sevda sevde sevgi sevil sevim sevinç seçil
+sibel simge sinem songül sude sultan suna sümeyye sıdıka tansu tenzile tuba tuğba tuğçe tülay tülin türkan ummuhan vesile vildan yadigar yasemin
+yağmur yeliz yeşim yonca yıldız zahide zehra zekiye zeliha zerrin zeynep zuhal zübeyde zümrüt çağla çiğdem öykü özge özlem öznur ülkü ülkühan
+ümmügülsüm ümmühan ümran ırmak şahika şaziye şebnem şenay şengül şerife şeyma şule şükran şükriye
+""".split())
+
+
+def hitap_bul(ad_soyad: str | None) -> str:
+    """'ahmet y.' -> 'Ahmet Bey'; ad tanınmıyorsa ya da boşsa ''."""
+    ilk = re.sub(r"[^a-zA-ZçğıöşüÇĞİÖŞÜâîû]", "", (str(ad_soyad or "").strip().split() or [""])[0])
+    k = ilk.replace("I", "ı").replace("İ", "i").lower()
+    if len(k) < 2:
+        return ""
+    unvan = "Bey" if k in _ERKEK_ADLAR else "Hanım" if k in _KADIN_ADLAR else ""
+    if not unvan:
+        return ""
+    bas = {"i": "İ", "ı": "I"}.get(k[0], k[0].upper())
+    return f"{bas}{k[1:]} {unvan}"
+
+
+# Giden aramada bilinen müşteri adı, müşteri aynı hattı geri aradığında tanınsın diye saklanır.
+def _son_giden_anahtar(hat_no: str, musteri_no: str) -> str:
+    return f"son-giden:{e164(hat_no)}:{e164(musteri_no)}"
+
+
+async def son_giden_yaz(r, hat_no: str, musteri_no: str, musteri_adi: str, hitap: str) -> None:
+    if musteri_adi or hitap:
+        await r.set(_son_giden_anahtar(hat_no, musteri_no), json.dumps({"musteri_adi": musteri_adi, "hitap": hitap}, ensure_ascii=False), ex=60 * 86400)
+
+
+async def son_giden_oku(r, hat_no: str, musteri_no: str) -> dict:
+    try:
+        return json.loads(await r.get(_son_giden_anahtar(hat_no, musteri_no)) or "{}")
+    except Exception:
+        return {}
+
+
 # ---------- çağrı kayıtları (GET /call bunları döner) ----------
 def redis_baglan() -> aioredis.Redis:
     return aioredis.from_url(REDIS_URL, decode_responses=True)
