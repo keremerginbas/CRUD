@@ -104,6 +104,29 @@ def _sonucu_duzle(sd):
     return {**ek, **sd}
 
 
+def _randevu_tarihi_tamamla(sd, simdi=None):
+    """Asistan gün ve saat sormadan randevu açıyorsa (YAML: tarihsiz_randevu: true) analiz "randevu" der ama tarih boş kalır.
+    Bazı n8n akışları tarihi boş olan randevuyu randevu saymaz; o yüzden boş tarih aramanın yapıldığı an ile doldurulur
+    (Türkiye saati, YYYY-AA-GGTSS:DD:SS+03:00). Müşterinin kendi söylediği tarih varsa ona dokunulmaz."""
+    from datetime import datetime
+
+    an = (simdi or datetime.now(ortak.TR)).strftime("%Y-%m-%dT%H:%M:%S+03:00")
+
+    def gez(d):
+        if not isinstance(d, dict):
+            return
+        kirpik = {k.strip(): k for k in d if isinstance(k, str)}   # alan adlarının sonunda boşluk olabilir
+        if "arama_sonucu" in kirpik and str(d[kirpik["arama_sonucu"]] or "").strip().lower() == "randevu":
+            for k in [k for k in d if isinstance(k, str) and k.strip() == "appointment_date"] or ["appointment_date"]:
+                if not str(d.get(k) or "").strip():
+                    d[k] = an
+        for v in d.values():
+            gez(v)
+
+    gez(sd)
+    return sd
+
+
 def SESSIZLIK_CUMLESI(a: dict) -> str:
     return str(a.get("sessizlik_cumlesi") or "Sesiniz bana ulaşmıyor, beni duyabiliyor musunuz?")
 
@@ -763,7 +786,10 @@ class Gorusme:
             except Exception:
                 pass
             v = json.loads(y.choices[0].message.content or "{}")
-            return {"summary": str(v.get("summary", "")), "structuredData": _anahtarlari_kirp(v.get("structuredData") or {})}
+            sd = _anahtarlari_kirp(v.get("structuredData") or {})
+            if self.asistan.get("tarihsiz_randevu"):
+                sd = _randevu_tarihi_tamamla(sd)
+            return {"summary": str(v.get("summary", "")), "structuredData": sd}
         except Exception as e:
             log.error("analiz başarısız: %s", e)
             return {"summary": "", "structuredData": {}}
