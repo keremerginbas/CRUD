@@ -1061,10 +1061,10 @@ ACCESS_FLOW = [
      {"tr": "Uygun erişim ya da pazara giriş yaklaşımını ve tarafların sorumluluklarını belirlemek.",
       "en": "Defining the relevant access or market-entry approach and each party’s responsibilities."}),
     ({"tr": "Uygulama ve Tedarik Koordinasyonu", "en": "Implementation & Supply Coordination"},
-     {"tr": "Üzerinde anlaşılan yerel faaliyetleri, dokümantasyonu ve tedarik düzenlemelerini koordine etmek; "
-            "güvenilir tedarik koordinasyonu ve süreklilik planlaması.",
-      "en": "Coordinating agreed local activities, documentation, and supply arrangements, with reliable supply "
-            "coordination and continuity planning."}),
+     {"tr": "Üzerinde anlaşılan yerel faaliyetleri, dokümantasyonu ve tedarik süreçlerini; süreklilik ve açık "
+            "sorumluluklar çerçevesinde koordine ediyoruz.",
+      "en": "We coordinate agreed local activities, documentation and supply arrangements, with a focus on "
+            "continuity and clear responsibilities."}),
     ({"tr": "Sürekli Ortaklık", "en": "Ongoing Partnership"},
      {"tr": "İletişimi sürdürmek; ilerlemeyi, sorumlulukları ve sonraki adımları birlikte gözden geçirmek.",
       "en": "Maintaining communication and reviewing progress, responsibilities, and next steps."}),

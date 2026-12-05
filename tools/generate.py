@@ -1076,15 +1076,6 @@ def loader_html(lang):
 def story_html(lang):
     st = STORY[lang]
     u = UI[lang]
-    facts = "".join(f"""
-        <li class="group rounded-[1.4rem] bg-gradient-to-b from-white/90 via-white/40 to-white/10 p-px shadow-[0_14px_40px_-12px_rgb(var(--ink)/.25)] transition-transform duration-300 hover:-translate-y-0.5">
-          <div class="relative overflow-hidden rounded-[1.35rem] bg-white/80 px-6 py-5">
-            <span class="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-white to-transparent"></span>
-            <div class="mb-2 flex items-center justify-between text-[13px] font-semibold text-muted"><span>{esc(k)}</span><span class="h-2 w-2 rounded-full bg-accent shadow-[0_0_8px_rgb(var(--accent)/.7)]"></span></div>
-            <p class="m-0 text-lg font-semibold text-ink">{esc(v)}</p>
-            <p class="m-0 text-sm text-muted">{esc(d)}</p>
-          </div>
-        </li>""" for k, v, d in st["facts"])
     actions = (f'<a class="btn" href="{href("contact", lang, "#contact-form")}">{esc(s.HERO[lang]["cta_partner"])}</a>'
                f'<a class="btn bg-white/60 text-ink shadow-[inset_0_0_0_1.5px_rgb(var(--ink)/.25)] hover:bg-white" href="{href("services", lang)}">{esc(s.HERO[lang]["cta_caps"])}</a>')
     return f"""
@@ -1116,8 +1107,6 @@ def story_html(lang):
         <h2 class="halo h-section m-0 w-fit text-[clamp(38px,5.4vw,76px)] leading-[0.98]" data-reveal>{lines_html(st['drop_h'])}</h2>
         <p class="halo lead mt-8 max-w-lg" data-reveal data-reveal-delay="1">{esc(st['drop_p'])}</p>
       </div>
-      <ul class="pointer-events-auto grid gap-3.5 lg:col-span-5 lg:pt-3" data-reveal data-reveal-delay="2">{facts}
-      </ul>
     </div>
   </section>
 
@@ -1140,6 +1129,39 @@ def story_html(lang):
     </div>
   </section>
 </div>"""
+
+
+# Terapötik odak alanları. Yalnızca gerçek portföy ve deneyimle desteklenen alanlar eklenmeli
+# (Fevzi Bey'in onayıyla genişletilebilir: ör. onkoloji, hematoloji, pulmonoloji).
+THERAPY_AREAS = [
+    ("dna", {"tr": "Nadir hastalıklar ve yetim ilaçlar", "en": "Rare diseases & orphan medicines"},
+     {"tr": "Az sayıda tedavi seçeneği bulunan ve hasta grubuna özel erişim modeli gerektiren tedaviler.",
+      "en": "Therapies with few treatment alternatives that need access models built around the patient group."}),
+    ("stethoscope", {"tr": "Kistik fibrozis", "en": "Cystic fibrosis"},
+     {"tr": "NACFC gibi uluslararası kongrelerde yakından takip ettiğimiz ve ortaklıklar kurduğumuz alan.",
+      "en": "An area we follow closely and build partnerships in at congresses such as NACFC."}),
+    ("pill", {"tr": "Özel (specialty) tedaviler", "en": "Specialty medicines"},
+     {"tr": "Uzman hekim takibi ve özenli tedarik planlaması gerektiren yenilikçi tedaviler.",
+      "en": "Innovative therapies that require specialist care and careful supply planning."}),
+]
+
+
+def therapy_focus(lang):
+    tr = lang == "tr"
+    cards = "".join(f"""
+      <li class="rounded-2xl border border-line bg-white p-7" data-reveal data-reveal-delay="{i + 1}">
+        <span class="mb-5 grid h-12 w-12 place-items-center rounded-xl bg-accent/15 text-accent-ink">{icon(ic, 'h-6 w-6')}</span>
+        <h3 class="mb-2 text-xl">{esc(t[lang])}</h3>
+        <p class="m-0 text-base text-muted">{esc(d[lang])}</p>
+      </li>""" for i, (ic, t, d) in enumerate(THERAPY_AREAS))
+    return f"""
+<section class="section bg-mist">
+  <div class="wrap">
+    {section_head('Terapötik odak alanlarımız' if tr else 'Therapeutic focus', f'<p class="m-0">{"Hizmet alanlarımızdan ayrı olarak, deneyim ve ortaklıklarımızın yoğunlaştığı tedavi alanları." if tr else "Separate from our service areas: the therapeutic areas where our experience and partnerships are concentrated."}</p>')}
+    <ul class="grid gap-5 md:grid-cols-3">{cards}
+    </ul>
+  </div>
+</section>"""
 
 
 def orphion_home(lang):
@@ -1167,7 +1189,7 @@ def orphion_home(lang):
     {orphion_caps(lang)}
   </div>
 </section>
-
+{therapy_focus(lang)}
 <section class="section bg-ink">
   <div class="wrap">
     {section_head(h['path_h'], f'<p class="m-0 text-on-dark">{esc(h["path_p"])}</p>', dark=True)}
@@ -1618,9 +1640,9 @@ def rome_stage(lang):
 
 STATS = {
     "orphion": {
-        "tr": [(3, "", "Ofis", "Dubai, Ankara ve Ohio"), (7, "", "Uzmanlık alanı", "Hasta erişiminden distribütörlüğe"),
+        "tr": [(3, "", "Ofis", "Dubai, Ankara ve Ohio"), (7, "", "Hizmet alanı", "İsimli hasta erişiminden lisanslamaya"),
                (5, "", "Uluslararası kongre", "2025–2026, ABD ve Avrupa")],
-        "en": [(3, "", "Offices", "Dubai, Ankara and Ohio"), (7, "", "Areas of expertise", "From patient access to distribution"),
+        "en": [(3, "", "Offices", "Dubai, Ankara and Ohio"), (7, "", "Service areas", "From named patient access to licensing"),
                (5, "", "International congresses", "2025–2026, USA and Europe")],
     },
     "rome": {
