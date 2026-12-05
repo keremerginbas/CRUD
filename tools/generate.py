@@ -186,6 +186,10 @@ ICON_PATHS = {
               '<circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>'),
     "file": ('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>'
              '<path d="M8 13h8"/><path d="M8 17h5"/>'),
+    "microscope": ('<path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0 0-14h-1"/><path d="M9 14h2"/>'
+                   '<path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>'),
+    "droplet": '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+    "wind": '<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>',
     "shield": '<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1Z"/><path d="m9 12 2 2 4-4"/>',
     "check": '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
     "eye": '<path d="M2.1 12.3a1 1 0 0 1 0-.6 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.8 10.8 0 0 1-19.8 0"/><circle cx="12" cy="12" r="3"/>',
@@ -627,7 +631,7 @@ def organization(lang):
         data["sameAs"] = SAME_AS
     if BRAND_KEY == "orphion":
         data["slogan"] = tagline(lang)
-        data["knowsAbout"] = [t[lang] for _i, t, _d in s.CAPABILITIES]
+        data["knowsAbout"] = [t[lang] for _i, t, _d in s.CAPABILITIES] + [t[lang] for _i, t, _d in THERAPY_AREAS]
         data["founder"] = {"@type": "Person", "name": s.CHAIRMAN["name"], "jobTitle": s.CHAIRMAN["role"]}
     return data
 
@@ -713,6 +717,8 @@ def llms_txt():
                   f"Chairman & Managing Partner: {s.CHAIRMAN['name']}.", "",
                   "## Capabilities", ""]
         lines += [f"- {t['en']}: {d['en']}" for _ic, t, d in s.CAPABILITIES]
+        lines += ["", "## Therapeutic focus", ""]
+        lines += [f"- {t['en']}: {d['en']}" for _ic, t, d in THERAPY_AREAS]
         lines += ["", "## Events", ""]
         lines += [f"- [{e['name']} ({e['place']['en']}, {e['year']})]({page_url('event-' + e['slug'], 'en')})"
                   for e in EVENTS]
@@ -1132,33 +1138,39 @@ def story_html(lang):
 
 
 # Terapötik odak alanları. Yalnızca gerçek portföy ve deneyimle desteklenen alanlar eklenmeli
-# (Fevzi Bey'in onayıyla genişletilebilir: ör. onkoloji, hematoloji, pulmonoloji).
+# (Liste Orphion yönetimince onaylandı; kistik fibrozis pulmonoloji altında.)
 THERAPY_AREAS = [
-    ("dna", {"tr": "Nadir hastalıklar ve yetim ilaçlar", "en": "Rare diseases & orphan medicines"},
-     {"tr": "Az sayıda tedavi seçeneği bulunan ve hasta grubuna özel erişim modeli gerektiren tedaviler.",
-      "en": "Therapies with few treatment alternatives that need access models built around the patient group."}),
-    ("stethoscope", {"tr": "Kistik fibrozis", "en": "Cystic fibrosis"},
-     {"tr": "NACFC gibi uluslararası kongrelerde yakından takip ettiğimiz ve ortaklıklar kurduğumuz alan.",
-      "en": "An area we follow closely and build partnerships in at congresses such as NACFC."}),
-    ("pill", {"tr": "Özel (specialty) tedaviler", "en": "Specialty medicines"},
-     {"tr": "Uzman hekim takibi ve özenli tedarik planlaması gerektiren yenilikçi tedaviler.",
-      "en": "Innovative therapies that require specialist care and careful supply planning."}),
+    ("dna", {"tr": "Nadir hastalıklar", "en": "Rare diseases"},
+     {"tr": "Az sayıda tedavi seçeneği bulunan ve hasta grubuna özel erişim modeli gerektiren hastalıklar.",
+      "en": "Conditions with few treatment options that need access models built around the patient group."}),
+    ("pill", {"tr": "Yetim (orphan) ilaçlar", "en": "Orphan drugs"},
+     {"tr": "Nadir hastalıklar için geliştirilen ve isimli hasta programlarıyla hastaya ulaşabilen ilaçlar.",
+      "en": "Medicines developed for rare diseases that can reach patients through named patient programs."}),
+    ("microscope", {"tr": "Onkoloji", "en": "Oncology"},
+     {"tr": "Yenilikçi kanser tedavilerinin Türkiye'deki hastalara ulaşmasına yönelik erişim çözümleri.",
+      "en": "Access solutions that help innovative cancer therapies reach patients in Türkiye."}),
+    ("droplet", {"tr": "Hematoloji", "en": "Hematology"},
+     {"tr": "Kan hastalıklarında uzman hekim takibi ve özenli tedarik planlaması gerektiren tedaviler.",
+      "en": "Therapies for blood disorders that require specialist care and careful supply planning."}),
+    ("wind", {"tr": "Pulmonoloji", "en": "Pulmonology"},
+     {"tr": "Kistik fibrozis dahil solunum yolu hastalıklarına yönelik tedaviler.",
+      "en": "Therapies for respiratory diseases, including cystic fibrosis."}),
 ]
 
 
 def therapy_focus(lang):
     tr = lang == "tr"
     cards = "".join(f"""
-      <li class="rounded-2xl border border-line bg-white p-7" data-reveal data-reveal-delay="{i + 1}">
+      <li class="rounded-2xl border border-line bg-white p-6" data-reveal data-reveal-delay="{i % 3 + 1}">
         <span class="mb-5 grid h-12 w-12 place-items-center rounded-xl bg-accent/15 text-accent-ink">{icon(ic, 'h-6 w-6')}</span>
-        <h3 class="mb-2 text-xl">{esc(t[lang])}</h3>
+        <h3 class="mb-2 text-lg">{esc(t[lang])}</h3>
         <p class="m-0 text-base text-muted">{esc(d[lang])}</p>
       </li>""" for i, (ic, t, d) in enumerate(THERAPY_AREAS))
     return f"""
 <section class="section bg-mist">
   <div class="wrap">
     {section_head('Terapötik odak alanlarımız' if tr else 'Therapeutic focus', f'<p class="m-0">{"Hizmet alanlarımızdan ayrı olarak, deneyim ve ortaklıklarımızın yoğunlaştığı tedavi alanları." if tr else "Separate from our service areas: the therapeutic areas where our experience and partnerships are concentrated."}</p>')}
-    <ul class="grid gap-5 md:grid-cols-3">{cards}
+    <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-5">{cards}
     </ul>
   </div>
 </section>"""
