@@ -293,7 +293,9 @@ class Gorusme:
                     await self.r.expire(f"ses-sayac:{k}", 86400)
                 if kez >= 3 and await self.r.set(f"ses-uretiliyor:{k}", "1", nx=True, ex=120):
                     t = asyncio.create_task(self._ses_uret_sakla(metin, k))
-                    self.ctx.add_shutdown_callback(lambda t=t: _iptal(t))
+                    # Dikkat: kapanış geri çağrısına 'neden' metni verilir; lambda bunu yutmazsa t'nin yerine geçer,
+                    # _iptal patlar ve aynı anda çalışan rapor_gonder yarıda kalır (arama "görüşmede" takılı kalıyordu).
+                    self.ctx.add_shutdown_callback(lambda *_a, t=t: _iptal(t))
             except Exception as e:
                 log.warning("ses önbelleği okunamadı: %s", e)
 
@@ -799,6 +801,11 @@ class Gorusme:
         mesajlar = self._mesajlar()
         transkript = "\n".join(f"{'User' if m['role'] == 'user' else 'AI'}: {m['message']}" for m in mesajlar)
         neden = self.bitis_nedeni or "customer-ended-call"
+        # Önce kaydı kapat: analiz ya da n8n gecikir ve süreç yarıda kesilirse arama "görüşmede" kalıp hattı meşgul göstermesin
+        try:
+            await self.durum("ended", endedReason=neden, endedAt=ortak.simdi_iso(), durationSeconds=sure, asistanAdi=self.asistan.get("ad"), mesajlar=mesajlar)
+        except Exception as e:
+            log.warning("arama kaydı kapatılamadı: %s", e)
         analiz = await self._analiz(transkript)
         iso = lambda t: (time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t)) + "Z") if t else None  # noqa: E731
         call = {**self.call_nesnesi(), "status": "ended", "endedReason": neden, "startedAt": iso(self.baslangic), "endedAt": iso(bitis)}
@@ -853,7 +860,8 @@ class Gorusme:
 
 
 async def _iptal(gorev: asyncio.Task) -> None:
-    gorev.cancel()
+    if isinstance(gorev, asyncio.Task):
+        gorev.cancel()
 
 
 async def entrypoint(ctx: JobContext) -> None:
@@ -865,4 +873,5 @@ async def entrypoint(ctx: JobContext) -> None:
 
 
 if __name__ == "__main__":
-    cli.run_app(WorkerOptions(entrypoint_fnc=entrypoint, agent_name=ortak.AJAN_ADI, port=8081))
+    # shutdown_process_timeout: görüşme bitince analiz + n8n raporu için tanınan süre (varsayılan 10 sn yetmiyor, rapor yarıda kesiliyordu)
+    cli.run_app(WorkerOptions(entrypoint_fnc=entrypoint, agent_name=ortak.AJAN_ADI, port=8081, shutdown_process_timeout=60.0))
