@@ -7,6 +7,7 @@ import json
 import re
 import logging
 import os
+from datetime import datetime
 import time
 import uuid
 
@@ -788,7 +789,9 @@ class Gorusme:
             v = json.loads(y.choices[0].message.content or "{}")
             sd = _anahtarlari_kirp(v.get("structuredData") or {})
             if self.asistan.get("tarihsiz_randevu"):
+                once = json.dumps(sd, sort_keys=True, ensure_ascii=False)
                 sd = _randevu_tarihi_tamamla(sd)
+                self.randevu_tarihi_otomatik = json.dumps(sd, sort_keys=True, ensure_ascii=False) != once   # müşteri gün/saat söylemedi
             return {"summary": str(v.get("summary", "")), "structuredData": sd}
         except Exception as e:
             log.error("analiz başarısız: %s", e)
@@ -882,7 +885,31 @@ class Gorusme:
                 except Exception as e:
                     log.error("rapor gönderilemedi (%s. deneme): %s", deneme + 1, e)
                     await asyncio.sleep(3)
+        await self._randevu_bildir(kayit)
         await self.r.aclose()
+
+    async def _randevu_bildir(self, kayit: str) -> None:
+        """Görüşme randevuyla bittiyse RANDEVU_BILDIRIM_URL adresine kısa bir bildirim gönderir (hangi asistan olursa olsun).
+        O adresteki n8n akışı Bitrix'ten sorumlu kişiyi bulur ve Telegram grubuna yazar. Adres tanımlı değilse hiçbir şey yapılmaz."""
+        url = os.environ.get("RANDEVU_BILDIRIM_URL", "").strip()
+        if not url or KURU_MOD:
+            return
+        try:
+            import panel   # randevu tanıma kuralları paneldeki "Randevular" sayfasıyla aynı olsun
+
+            c = await ortak.cagri_oku(self.r, self.id)
+            if not c or not panel._randevu_mu(c):
+                return
+            satir = panel._randevu_satiri(c)
+            if getattr(self, "randevu_tarihi_otomatik", False):
+                satir["randevu"] = ""   # tarih müşteriden gelmedi, arama anıyla dolduruldu: "belirlenmedi" diye bildirilir
+            satir.update(yon="giden" if self.tur == "outboundPhoneCall" else "gelen", kayit=kayit, asistanId=str(self.asistan.get("id") or ""),
+                         zaman=datetime.now(ortak.TR).strftime("%d.%m.%Y %H:%M"))
+            async with httpx.AsyncClient(timeout=20) as h:
+                (await h.post(url, json={"tip": "randevu", "randevu": satir})).raise_for_status()
+            log.info("randevu bildirimi gönderildi id=%s", self.id)
+        except Exception as e:
+            log.error("randevu bildirimi gönderilemedi: %s", e)
 
 
 async def _iptal(gorev: asyncio.Task) -> None:
