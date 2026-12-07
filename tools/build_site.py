@@ -877,8 +877,8 @@ DESCRIPTIONS = {
 
 BUSINESS_LINES = {
     "tr": [
-        "Doğrudan tedarik programları, devlet ihaleleri ve reçeteye dayalı programlar (Yurt Dışı İlaç Programı) için farmasötik ürünlerin tedarik edilmesi",
-        "Türkiye ilaç pazarına girmeyi planlayan uluslararası firmalara danışmanlık verilmesi ve yerel temsilcilik yapılması",
+        "Doğrudan tedarik programları, kamu ihaleleri ve reçeteye dayalı programlar (Yurt Dışı İlaç Programı) için farmasötik ürün tedarik ediyoruz.",
+        "Türkiye ilaç pazarına girmeyi planlayan uluslararası şirketlere danışmanlık ve yerel temsilcilik hizmeti veriyoruz.",
     ],
     "en": [
         "Supplying pharmaceutical products for direct supply programs, government tenders and prescription-based programs (Named Patient Program)",

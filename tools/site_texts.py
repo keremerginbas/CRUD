@@ -69,7 +69,7 @@ SERVICES = {
 HOME = {
     "tr": {
         "caps_h": "Türkiye'ye giriş ve hasta erişimi için tek ortak",
-        "caps_p": "Yabancı bir ilaç firmasının ürününü Türkiye'de hastaya ulaştırması için gereken ticari, regülatuvar ve kurumsal köprüyü kuruyoruz.",
+        "caps_p": "Uluslararası bir üreticinin ürününü Türkiye'de hastaya ulaştırması için gereken ticari, regülasyon ve kurumsal köprüyü kuruyoruz.",
         "caps_link": "Hizmetlerimizi inceleyin",
         "path_h": "Bilimden hastaya giden yol",
         "path_p": "Bir tedavinin hastaya ulaşması dört aşamada ilerler. Her birinde ortaklarımızın yanındayız.",

@@ -115,8 +115,8 @@ ROME_ABOUT = {
         "vision": ("Türkiye pazarına sürdürülebilir erişim arayan ilaç şirketleri için güvenilir ve uzun vadeli "
                    "bir iş ortağı olmak."),
         "mission_t": "Misyonumuz",
-        "mission": ("Misyonumuz, Türkiye'de ilaç tedarik eden uluslararası firmalar ile Türk bürokrasisi ve ilaç "
-                    "tedarikçisi kurumlar arasında sürdürülebilir ilişkiler kurarak sinerji yaratmaktır."),
+        "mission": ("Türkiye'ye ilaç tedarik eden uluslararası şirketler ile yerel kurumlar ve ilaç tedarikçileri "
+                    "arasında sürdürülebilir ilişkiler kurarak sinerji yaratmak."),
         "quote": "“Türkiye pazarında uzun vadeli, güvenilir bir iş ortaklığı.”",
         "why_t": 'Neden <span lang="en">Rome Pharma</span>?',
         "why": ("Rome Pharma, uluslararası ilaç firmalarıyla birlikte çalışır. Türkiye pazarına giriş sürecini "
