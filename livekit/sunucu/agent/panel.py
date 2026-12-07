@@ -546,12 +546,10 @@ _kur_onbellek: tuple[float, float] = (0.0, 0.0)   # (okunma zamanı, 1 USD kaç 
 
 
 async def _kur(fiyat: dict) -> tuple[float, str]:
-    """1 ABD doları kaç TL: panelde elle girildiyse o, yoksa Merkez Bankası'nın günlük döviz satış kuru (6 saat önbellek)."""
+    """1 ABD doları kaç TL: Merkez Bankası'nın günlük döviz satış kuru, kendiliğinden güncellenir (1 saat önbellek).
+    Merkez Bankası'na ulaşılamazsa son okunan kur, o da yoksa panelde elle girilmiş kur kullanılır."""
     global _kur_onbellek
-    elle = float(fiyat.get("kur") or 0)
-    if elle > 0:
-        return elle, "elle girildi"
-    if _kur_onbellek[1] and time.time() - _kur_onbellek[0] < 6 * 3600:
+    if _kur_onbellek[1] and time.time() - _kur_onbellek[0] < 3600:
         return _kur_onbellek[1], "Merkez Bankası"
     try:
         import httpx
@@ -564,7 +562,10 @@ async def _kur(fiyat: dict) -> tuple[float, str]:
             return _kur_onbellek[1], "Merkez Bankası"
     except Exception:
         pass
-    return (_kur_onbellek[1], "Merkez Bankası (eski)") if _kur_onbellek[1] else (0.0, "alınamadı")
+    if _kur_onbellek[1]:
+        return _kur_onbellek[1], "Merkez Bankası (eski)"
+    elle = float(fiyat.get("kur") or 0)
+    return (elle, "elle girilen yedek") if elle > 0 else (0.0, "alınamadı")
 
 
 def _fiyat_temizle(g: dict) -> dict:

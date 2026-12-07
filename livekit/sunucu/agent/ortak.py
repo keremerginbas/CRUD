@@ -32,10 +32,11 @@ VARSAYILAN_FIYATLAR = {
         "gpt-4.1": {"girdi": 2.0, "onbellek": 0.50, "cikti": 8.0},
     },
     "stt": {"nova-3": 0.0077},              # ABD doları / dakika (Deepgram, canlı)
-    "tts": {"eleven_flash_v2_5": 0.04},     # ABD doları / 1000 karakter (ElevenLabs)
+    "tts": {"eleven_flash_v2_5": 0.04,      # ABD doları / 1000 karakter (ElevenLabs)
+            "voxcpm2": 0.0},                # kendi ses sunucumuz: karakter başına ücret yok
     "tel": {"giden_tl_dk": 0.0, "gelen_tl_dk": 0.0},   # NetGSM dakika ücreti (TL); paketiniz dakikayı içeriyorsa 0
     "sabit": [],                            # aylık sabit giderler: [{"ad": "...", "tutar": 0, "birim": "TL" | "USD"}]
-    "kur": 0.0,                             # 1 USD kaç TL; 0 = Merkez Bankası'ndan otomatik
+    "kur": 0.0,                             # 1 USD kaç TL; yalnızca Merkez Bankası'na ulaşılamazsa kullanılan yedek
 }
 SAGLAYICI = {"llm": "OpenAI", "stt": "Deepgram", "tts": "ElevenLabs", "tel": "NetGSM"}
 
@@ -83,7 +84,7 @@ def maliyet_hesapla(kullanim: dict, fiyat: dict) -> dict:
                 k["usd"] += miktar / 60 * float(f)
         elif tur == "tts":
             f = (fiyat.get("tts") or {}).get(model)
-            k = kalemler.setdefault(("tts", model), {"tur": "tts", "saglayici": "ElevenLabs", "model": model, "karakter": 0, "usd": 0.0, "tl": 0.0})
+            k = kalemler.setdefault(("tts", model), {"tur": "tts", "saglayici": "Kendi sunucumuz" if model == "voxcpm2" else "ElevenLabs", "model": model, "karakter": 0, "usd": 0.0, "tl": 0.0})
             k["karakter"] += miktar
             if f is None:
                 fiyatsiz.add(model)
