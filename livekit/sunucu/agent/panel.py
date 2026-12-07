@@ -149,6 +149,29 @@ async def sayfa():
     return HTMLResponse(SAYFA.read_text(encoding="utf-8"), headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"})
 
 
+# ---------- yeni panel (derlenmiş tek sayfalık uygulama) ----------
+# Derleme çıktısı agent/yeni klasöründedir. Sayfa adresleri (ör. /yeni/aramalar) tarayıcıda çözülür;
+# bu yüzden dosya olmayan her adres uygulamanın kabuğunu döndürür. Veriler /panel/api/* uçlarından, oturum çereziyle gelir.
+YENI_KLASOR = Path(__file__).with_name("yeni").resolve()
+
+
+@router.get("/yeni")
+@router.get("/yeni/{yol:path}")
+async def yeni_panel(yol: str = ""):
+    if yol:
+        f = (YENI_KLASOR / yol).resolve()
+        if f.is_file() and YENI_KLASOR in f.parents:
+            # assets/ altındaki dosyaların adında içerik özeti var: içerik değişirse ad da değişir, uzun süre saklanabilir
+            sakla = "public, max-age=31536000, immutable" if yol.startswith("assets/") else "public, max-age=3600"
+            return FileResponse(f, headers={"Cache-Control": sakla})
+        if yol.startswith("assets/") or "." in yol.rsplit("/", 1)[-1]:
+            raise HTTPException(404, "Dosya bulunamadı")
+    kabuk = YENI_KLASOR / "_shell.html"
+    if not kabuk.is_file():
+        raise HTTPException(404, "Yeni panel bu sunucuda kurulu değil")
+    return FileResponse(kabuk, media_type="text/html", headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"})
+
+
 VARLIKLAR = {"logo_beyaz.png", "logo_lacivert.png", "isaret_beyaz.png", "isaret_lacivert.png", "chart.umd.js"}  # chart.umd.js: Chart.js 4.4.1 (MIT)
 # Panelin yazı tipleri (SIL OFL 1.1; lisans metinleri varlik klasöründe). Yalnızca bu listedeki adlar sunulur.
 # Dosya adları sabit olduğu için uzun süre önbelleğe alınır: bir yazı tipi değişirse yeni bir adla eklenmelidir.
@@ -978,6 +1001,23 @@ def gunluk_rapor(kayitlar: list[tuple[float, dict | None]], asistanlar: list[dic
     if suren:
         m += ["", f"Şu an süren {suren} arama rapora dahil değil."]
     return {"gun": gun, "toplam": toplam, "projeler": satirlar, "hatlar": hat_satirlari, "suren": suren, "metin": "\n".join(m)}
+
+@router.get("/panel/api/rapor")
+async def rapor(gun: str = "", _k: dict = Depends(oturum)):
+    """Bir günün (Türkiye saatiyle; verilmezse bugün) proje proje ve hat hat arama özeti. Akşam raporuyla aynı sayılar."""
+    from datetime import datetime, timedelta
+
+    bas = _gun_coz(gun) or datetime.now(ortak.TR).replace(hour=0, minute=0, second=0, microsecond=0)
+    r = ortak.redis_baglan()
+    try:
+        idler = await r.zrangebyscore("cagrilar", bas.timestamp(), (bas + timedelta(days=1)).timestamp(), withscores=True)
+        kayitlar = await _kayitlari_oku(r, [cid for cid, _ in idler])
+    finally:
+        await r.aclose()
+    sonuc = gunluk_rapor([(t, c) for (_cid, t), c in zip(idler, kayitlar)], ortak.asistanlari_oku(), bas.strftime("%Y-%m-%d"))
+    sonuc.pop("metin", None)
+    return sonuc
+
 
 BITRIX_ADRES = os.environ.get("BITRIX_ADRES", "https://xre.bitrix24.com.tr").rstrip("/")
 

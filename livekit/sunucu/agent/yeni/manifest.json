@@ -1,0 +1,15 @@
+{
+  "short_name": "XRE Arama",
+  "name": "XRE Arama Paneli",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "48x48 32x32 16x16",
+      "type": "image/x-icon"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#25325E",
+  "background_color": "#ffffff"
+}
