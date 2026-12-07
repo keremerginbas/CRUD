@@ -931,7 +931,7 @@ def gunluk_rapor(kayitlar: list[tuple[float, dict | None]], asistanlar: list[dic
         hat = re.sub(r"\D", "", str((c.get("phoneNumber") or {}).get("number") or ""))[-10:]
         p["arama"] += 1
         p["numaralar"].add(numara)
-        h = hatlar.setdefault(hat, {"arama": 0, "numaralar": set(), "ulasilan": 0, "randevu": 0}) if hat else None
+        h = hatlar.setdefault(hat, {"arama": 0, "numaralar": set(), "ulasilan": set(), "randevu": 0}) if hat else None
         if h:
             p["hatlar"].add(hat)
             h["arama"] += 1
@@ -943,7 +943,7 @@ def gunluk_rapor(kayitlar: list[tuple[float, dict | None]], asistanlar: list[dic
             randevu = _randevu_mu(c)
             p["randevu"] += randevu
             if h:
-                h["ulasilan"] += 1
+                h["ulasilan"].add(numara)
                 h["randevu"] += randevu
     satir = lambda ad, p: {"proje": ad, "arama": p["arama"], "numara": len(p["numaralar"]), "ulasilan_kisi": len(p["ulasilan_numaralar"]),  # noqa: E731
                            "randevu": p["randevu"], "konusma_dk": round(p["konusma_sn"] / 60), "hat": len(p["hatlar"])}
@@ -967,10 +967,10 @@ def gunluk_rapor(kayitlar: list[tuple[float, dict | None]], asistanlar: list[dic
         for s in dolu:
             m += [f"<b>{s['proje']}</b>", f"   {_bin(s['arama'])} arama · {_bin(s['numara'])} numara · {_bin(s['ulasilan_kisi'])} ulaşılan · {s['randevu']} randevu · {_bin(s['konusma_dk'])} dk"]
     hat_satirlari = sorted(({"hat": f"0{k[:3]} {k[3:6]} {k[6:8]} {k[8:]}" if len(k) == 10 else k, "arama": v["arama"], "numara": len(v["numaralar"]),
-                             "ulasilan": v["ulasilan"], "randevu": v["randevu"]} for k, v in hatlar.items()), key=lambda s: (-s["randevu"], -s["arama"]))
+                             "ulasilan": len(v["ulasilan"]), "randevu": v["randevu"]} for k, v in hatlar.items()), key=lambda s: (-s["randevu"], -s["arama"]))
     if hat_satirlari:
-        m += ["", "<b>Hat hat</b> (hangi numaramız kaç kişiyi aradı)"]
-        m += [f"☎️ {s['hat']} — {_bin(s['numara'])} kişi arandı · {_bin(s['ulasilan'])} ulaşılan · <b>{s['randevu']} randevu</b>" for s in hat_satirlari]
+        m += ["", "<b>Hat hat</b> (numaramız başına görüşülen kişi)"]
+        m += [f"☎️ {s['hat']} — {_bin(s['numara'])} kişi · {_bin(s['ulasilan'])} ulaşılan · <b>{s['randevu']} randevu</b>" for s in hat_satirlari]
     yok = [s["proje"] for s in satirlar if not s["arama"]]
     if yok:
         m += ["", "Bugün arama yapılmayan: " + ", ".join(yok)]
