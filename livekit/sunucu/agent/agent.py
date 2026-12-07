@@ -71,6 +71,10 @@ sonra açılış cümlesindeki teklifi baştan, eksiksiz söyle. Teklifi duymam�
 _HAYALET = {"sınırı yoktur", "yoktur", "gitmiştir", "umarım", "umarım iyisinizdir", "iyisinizdir", "ıyisinizdir", "ederiz", "teşekkür ederiz", "merhaba ederiz", "zamankinden dur"}
 
 
+ANLASILMADI_CUMLESI = "Sizi tam duyamadım, tekrar eder misiniz?"
+ANLASILMADI_ALT_GUVEN = 0.25   # bunun altı arka plan sesi sayılır, tekrar istenmez
+
+
 def hayalet_mi(metin: str) -> bool:
     return re.sub(r"[^a-zçğıöşü ]", "", str(metin or "").replace("İ", "i").replace("I", "ı").lower()).strip() in _HAYALET
 
@@ -176,6 +180,23 @@ class Asistan(Agent):
         guven = getattr(new_message, "transcript_confidence", None)
         metin = (getattr(new_message, "text_content", "") or "").strip()
         if guven is not None and guven < g.guven_esigi and len(metin.split()) <= 4:
+            # Açılışı bekliyorsak müşteri telefonu açıp bir şey söylemiştir ("Efendim", "Alo" çoğu kez düşük güvenle
+            # yazıya dökülüyor): sözü yok sayıp 8 sn susmak yerine açılışı söyle.
+            if g.acilis_bekliyor and self._ilk and g.bekle_modu and not hayalet_mi(metin):
+                log.info("düşük güvenli söz (%.2f) açılışı başlattı: %s", guven, metin)
+                g.acilis_soyle(self._ilk)
+                raise StopResponse()
+            # Asistan susmuş dinlerken gelen, yarı anlaşılmış kısa söz çoğunlukla müşterinin gerçek cevabıdır
+            # ("ilgilenirim" → "Yarın" diye dökülüp kayboluyordu). Yanlış dökümü modele vermeden tekrarını iste.
+            konusuyor = getattr(g.session, "agent_state", "") == "speaking"
+            if guven >= ANLASILMADI_ALT_GUVEN and not g.acilis_bekliyor and not konusuyor and g.anlasilmadi < 2:
+                g.anlasilmadi += 1
+                log.info("düşük güvenli söz (%.2f) için tekrar istendi: %s", guven, metin)
+                try:
+                    g.soyle(ANLASILMADI_CUMLESI, allow_interruptions=True)
+                except Exception as e:
+                    log.warning("tekrar isteme cümlesi söylenemedi: %s", e)
+                raise StopResponse()
             log.info("düşük güvenli söz yok sayıldı (%.2f): %s", guven, metin)
             raise StopResponse()
         if hayalet_mi(metin):
@@ -250,6 +271,7 @@ class Gorusme:
         self.kendi_tts = None
         self.hazir_ses: dict = {}   # metin -> (pcm, hz, kanal): önbellekten gelen hazır sesler
         self.acilis_tekrar = 0
+        self.anlasilmadi = 0        # düşük güvenli söz için kaç kez "tekrar eder misiniz" dendi
         self.gecikme: dict[str, list[float]] = {"soz_bitti": [], "yaziya_cevirme": [], "model": [], "ses": []}
 
     def gecikme_ozeti(self) -> dict:
