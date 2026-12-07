@@ -913,6 +913,7 @@ def gunluk_rapor(kayitlar: list[tuple[float, dict | None]], asistanlar: list[dic
     bos = lambda: {"arama": 0, "numaralar": set(), "ulasilan": 0, "ulasilan_numaralar": set(), "randevu": 0, "konusma_sn": 0, "hatlar": set()}  # noqa: E731
     projeler = {on: bos() for on, _ in RAPOR_PROJELERI}
     suren = 0
+    hatlar: dict[str, dict] = {}                   # bizim hattımız → o hattan yapılan aramalar
     for t, c in kayitlar:
         if not c:
             continue
@@ -930,14 +931,20 @@ def gunluk_rapor(kayitlar: list[tuple[float, dict | None]], asistanlar: list[dic
         hat = re.sub(r"\D", "", str((c.get("phoneNumber") or {}).get("number") or ""))[-10:]
         p["arama"] += 1
         p["numaralar"].add(numara)
-        if hat:
+        h = hatlar.setdefault(hat, {"arama": 0, "numaralar": set(), "ulasilan": 0, "randevu": 0}) if hat else None
+        if h:
             p["hatlar"].add(hat)
+            h["arama"] += 1
+            h["numaralar"].add(numara)
         if _ulasildi(c):
             p["ulasilan"] += 1
             p["ulasilan_numaralar"].add(numara)
             p["konusma_sn"] += c.get("durationSeconds") or 0
-            if _randevu_mu(c):
-                p["randevu"] += 1
+            randevu = _randevu_mu(c)
+            p["randevu"] += randevu
+            if h:
+                h["ulasilan"] += 1
+                h["randevu"] += randevu
     satir = lambda ad, p: {"proje": ad, "arama": p["arama"], "numara": len(p["numaralar"]), "ulasilan_kisi": len(p["ulasilan_numaralar"]),  # noqa: E731
                            "randevu": p["randevu"], "konusma_dk": round(p["konusma_sn"] / 60), "hat": len(p["hatlar"])}
     satirlar = [satir(ad, projeler[on]) for on, ad in RAPOR_PROJELERI]
@@ -959,12 +966,17 @@ def gunluk_rapor(kayitlar: list[tuple[float, dict | None]], asistanlar: list[dic
         m += ["", "<b>Proje proje</b>"]
         for s in dolu:
             m += [f"<b>{s['proje']}</b>", f"   {_bin(s['arama'])} arama · {_bin(s['numara'])} numara · {_bin(s['ulasilan_kisi'])} ulaşılan · {s['randevu']} randevu · {_bin(s['konusma_dk'])} dk"]
+    hat_satirlari = sorted(({"hat": f"0{k[:3]} {k[3:6]} {k[6:8]} {k[8:]}" if len(k) == 10 else k, "arama": v["arama"], "numara": len(v["numaralar"]),
+                             "ulasilan": v["ulasilan"], "randevu": v["randevu"]} for k, v in hatlar.items()), key=lambda s: (-s["randevu"], -s["arama"]))
+    if hat_satirlari:
+        m += ["", "<b>Hat hat</b> (hangi numaramız kaç kişiyi aradı)"]
+        m += [f"☎️ {s['hat']} — {_bin(s['numara'])} kişi arandı · {_bin(s['ulasilan'])} ulaşılan · <b>{s['randevu']} randevu</b>" for s in hat_satirlari]
     yok = [s["proje"] for s in satirlar if not s["arama"]]
     if yok:
         m += ["", "Bugün arama yapılmayan: " + ", ".join(yok)]
     if suren:
         m += ["", f"Şu an süren {suren} arama rapora dahil değil."]
-    return {"gun": gun, "toplam": toplam, "projeler": satirlar, "suren": suren, "metin": "\n".join(m)}
+    return {"gun": gun, "toplam": toplam, "projeler": satirlar, "hatlar": hat_satirlari, "suren": suren, "metin": "\n".join(m)}
 
 BITRIX_ADRES = os.environ.get("BITRIX_ADRES", "https://xre.bitrix24.com.tr").rstrip("/")
 
