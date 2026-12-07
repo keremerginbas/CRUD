@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Paneldeki "Ses karşılaştır" sayfası için seslendirme sağlayıcılarının anahtarlarını sunucuya ekler.
+# Seslendirme sağlayıcılarının anahtarlarını sunucuya ekler (panel "Ses karşılaştır" + görüşmelerdeki ElevenLabs).
 # Anahtarı yazarken ekranda görünmez; yalnızca bu sunucudaki .env dosyasına kaydedilir.
 #   sudo bash /opt/xre-ai/ses_anahtar.sh
 set -euo pipefail
@@ -31,14 +31,15 @@ anahtar_sor() {
   done
 }
 
-DEGISTI=0
+DEGISTI=0; ELEVEN_DEGISTI=0
 while :; do
   echo
   echo "Hangi sağlayıcının anahtarını gireceksiniz?"
   echo "  1) Azure Speech   ($(durum AZURE_SPEECH_KEY))"
   echo "  2) Google Cloud   ($(durum GOOGLE_TTS_KEY))"
   echo "  3) Cartesia       ($(durum CARTESIA_API_KEY))"
-  read -rp "Seçiminiz (1-3, bitirmek için Enter): " SECIM || SECIM=""
+  echo "  4) ElevenLabs     ($(durum ELEVEN_API_KEY)) — görüşmelerde kullanılan ses; hesap değiştirince buradan girin"
+  read -rp "Seçiminiz (1-4, bitirmek için Enter): " SECIM || SECIM=""
   case "$SECIM" in
     1)
       echo "Azure portalında: Speech kaynağınız → 'Keys and Endpoint' → KEY 1 ve Location/Region."
@@ -79,8 +80,36 @@ while :; do
           echo "Ses kimliği girilmedi: panelde Cartesia 'ses kimliği eklenmemiş' görünür. Sonra bu komutla ekleyebilirsiniz."
         fi
       fi ;;
+    4)
+      echo "ElevenLabs'te: sol altta adınız → 'API Keys' → 'Create API Key' (Text to Speech izni açık olmalı)."
+      if anahtar_sor ELEVEN_API_KEY "ElevenLabs API anahtarı (yazarken görünmez)"; then
+        SES_VARSAYILAN=$(eski ELEVEN_VOICE_ID)
+        SESLER_EL=$( { echo "$SES_VARSAYILAN"; grep -rhoE '^ses_id:[[:space:]]*"?[A-Za-z0-9]{15,30}' "$HEDEF/asistanlar" 2>/dev/null | grep -oE '[A-Za-z0-9]{15,30}$' || true; } | grep -v '^$' | sort -u)
+        # Anahtar curl'e dosyadan verilir; işlem listesinde görünmez.
+        printf 'xi-api-key: %s\n' "$ANAHTAR" > "$GECICI"
+        IYI=0; KOTU=0; YETKI=0
+        for S in $SESLER_EL; do
+          K=$(curl -s -o /dev/null -m 25 -w '%{http_code}' -X POST "https://api.elevenlabs.io/v1/text-to-speech/$S?output_format=mp3_22050_32" \
+                -H @"$GECICI" -H 'Content-Type: application/json' \
+                -d '{"text":"Merhaba.","model_id":"eleven_flash_v2_5","language_code":"tr"}' || echo 000)
+          if [ "$K" = 200 ]; then IYI=$((IYI+1)); echo "  ✓ ses $S bu hesapta çalışıyor"
+          else KOTU=$((KOTU+1)); [ "$K" = 401 ] && YETKI=1; echo "  ✗ ses $S — hata kodu $K"; fi
+        done
+        : > "$GECICI"
+        if [ "$YETKI" = 1 ] && [ "$IYI" = 0 ]; then
+          echo "✗ ElevenLabs bu anahtarı kabul etmedi (401). Anahtar kaydedilmedi; eski anahtar duruyor."
+          echo "  Anahtarı ElevenLabs'te yeniden oluşturup 'Text to Speech' iznini açın, sonra bu komutu tekrar çalıştırın."
+        elif [ "$IYI" = 0 ]; then
+          echo "✗ Anahtar denenemedi ya da hiçbir ses bu hesapta çalışmadı. Anahtar kaydedilmedi; eski anahtar duruyor."
+          echo "  404 = ses bu hesapta yok (ElevenLabs'te 'Voices' bölümünden sesi hesaba ekleyin) · 402 = hesapta kredi/paket yok · 000 = internet yok."
+        else
+          yaz ELEVEN_API_KEY "$ANAHTAR"; DEGISTI=1; ELEVEN_DEGISTI=1
+          echo "✓ ElevenLabs anahtarı kaydedildi."
+          [ "$KOTU" -gt 0 ] && echo "  DİKKAT: yukarıda ✗ olan ses yeni hesapta yok; o sesi kullanan asistan konuşamaz. Sesi ElevenLabs'te hesaba ekleyin."
+        fi
+      fi ;;
     "") break ;;
-    *) echo "1, 2 ya da 3 yazın." ;;
+    *) echo "1, 2, 3 ya da 4 yazın." ;;
   esac
 done
 
@@ -90,6 +119,11 @@ echo "== Panel yeniden başlatılıyor (anahtarlar yüklensin diye; birkaç sani
 cd "$HEDEF"
 # Yalnızca paneli ve API'yi sunan kapsayıcı yenilenir; görüşmeleri yürüten yapay zekâ kapsayıcısına dokunulmaz.
 docker compose up -d --no-deps --force-recreate api 2>&1 | tail -1
+if [ "$ELEVEN_DEGISTI" = 1 ]; then
+  # ElevenLabs anahtarını görüşmeleri yürüten kapsayıcı da kullanır; o da yenilenir (süren görüşme varsa kesilir).
+  echo "== Yapay zekâ yeniden başlatılıyor (yeni ElevenLabs anahtarı için) =="
+  docker compose up -d --no-deps --force-recreate ajan 2>&1 | tail -1
+fi
 KOD=000
 for _ in $(seq 1 30); do KOD=$(curl -s -o /dev/null -m 3 -w '%{http_code}' http://127.0.0.1:8080/saglik || true); [ "$KOD" = 200 ] && break; sleep 2; done
 if [ "$KOD" = 200 ]; then
