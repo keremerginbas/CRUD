@@ -236,6 +236,18 @@ async def arama(cid: str):
     return disari(c)
 
 
+@app.get("/rapor/gunluk", dependencies=[Depends(yetki)])
+async def gunluk_rapor(gun: str = ""):
+    """Akşam raporu: seçili projelerde o gün (Türkiye saatiyle; verilmezse bugün) kaç arama yapıldı, kaç numara arandı,
+    kaç kişiye ulaşıldı, kaç randevu alındı, kaç dakika konuşuldu. `metin` Telegram'a olduğu gibi gönderilebilir."""
+    from datetime import timedelta
+
+    bas = panel._gun_coz(gun) or datetime.now(ortak.TR).replace(hour=0, minute=0, second=0, microsecond=0)
+    idler = await r.zrangebyscore("cagrilar", bas.timestamp(), (bas + timedelta(days=1)).timestamp(), withscores=True)
+    kayitlar = await panel._kayitlari_oku(r, [cid for cid, _ in idler])
+    return panel.gunluk_rapor([(t, c) for (_cid, t), c in zip(idler, kayitlar)], ortak.asistanlari_oku(), bas.strftime("%Y-%m-%d"))
+
+
 @app.get("/assistant", dependencies=[Depends(yetki)])
 async def asistanlar():
     return [{"id": a.get("vapi_id") or a["id"], "name": a.get("ad")} for a in ortak.asistanlari_oku()]

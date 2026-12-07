@@ -886,6 +886,86 @@ async def ozet(gun: int = 14, bas: str = "", bit: str = "", _k: dict = Depends(o
     return sonuc
 
 
+
+# Akşam raporunda yer alan projeler: asistan dosya adının başı → raporda görünen ad.
+# Bir projenin gelen, giden ve potansiyel asistanları tek satırda toplanır.
+RAPOR_PROJELERI = [
+    ("iz-royal", "İz Royal"), ("canakkale-biga", "Çanakkale Biga"), ("imas-iz-taspinar", "İz Taşpınar"),
+    ("ankaport-hisse", "Ankaport Hisse"), ("efas-n-tepe", "Efas N-Tepe"), ("finest-yasamkent", "Finest Yaşamkent"),
+    ("fortex-yasamkent", "Fortex Yaşamkent"), ("maximum-life", "Maximum Life"), ("motto-saraykent", "Motto Saraykent"),
+    ("natura-paryal", "Natura Paryal"),
+]
+
+
+def _bin(n: int) -> str:
+    return f"{n:,}".replace(",", ".")
+
+
+def gunluk_rapor(kayitlar: list[tuple[float, dict | None]], asistanlar: list[dict], gun: str, simdi: float | None = None) -> dict:
+    """Bir günün aramalarından proje proje akşam raporu çıkarır. `kayitlar`: (zaman, arama kaydı) çiftleri.
+    Süren aramalar sayılmaz; yarım saattir bitmemiş (takılmış) kayıt ulaşılamayan arama sayılır."""
+    simdi = simdi or time.time()
+    kimlik = {}                                   # aramadaki asistan kimliği (dosya adı, eski Vapi kimliği ya da ad) → dosya adı
+    for a in asistanlar:
+        for k in (a.get("id"), a.get("vapi_id"), a.get("ad")):
+            if k:
+                kimlik[str(k).strip().lower()] = str(a.get("id") or "").lower()
+    bos = lambda: {"arama": 0, "numaralar": set(), "ulasilan": 0, "ulasilan_numaralar": set(), "randevu": 0, "konusma_sn": 0, "hatlar": set()}  # noqa: E731
+    projeler = {on: bos() for on, _ in RAPOR_PROJELERI}
+    suren = 0
+    for t, c in kayitlar:
+        if not c:
+            continue
+        aid = kimlik.get(str(c.get("assistantId") or "").strip().lower()) or kimlik.get(str(c.get("asistanAdi") or "").strip().lower()) or ""
+        on = next((o for o, _ in RAPOR_PROJELERI if aid == o or aid.startswith(o + "-")), None)
+        if not on:
+            continue
+        if c.get("status") != "ended":
+            if simdi - t <= 1800:
+                suren += 1
+                continue
+            c = {**c, "status": "ended", "endedReason": "call.in-progress.error-zaman-asimi", "durationSeconds": 0}
+        p = projeler[on]
+        numara = re.sub(r"\D", "", str((c.get("customer") or {}).get("number") or ""))[-10:] or str(c.get("id"))
+        hat = re.sub(r"\D", "", str((c.get("phoneNumber") or {}).get("number") or ""))[-10:]
+        p["arama"] += 1
+        p["numaralar"].add(numara)
+        if hat:
+            p["hatlar"].add(hat)
+        if _ulasildi(c):
+            p["ulasilan"] += 1
+            p["ulasilan_numaralar"].add(numara)
+            p["konusma_sn"] += c.get("durationSeconds") or 0
+            if _randevu_mu(c):
+                p["randevu"] += 1
+    satir = lambda ad, p: {"proje": ad, "arama": p["arama"], "numara": len(p["numaralar"]), "ulasilan_kisi": len(p["ulasilan_numaralar"]),  # noqa: E731
+                           "randevu": p["randevu"], "konusma_dk": round(p["konusma_sn"] / 60), "hat": len(p["hatlar"])}
+    satirlar = [satir(ad, projeler[on]) for on, ad in RAPOR_PROJELERI]
+    tum = bos()
+    for p in projeler.values():
+        for k, v in p.items():
+            tum[k] = tum[k] | v if isinstance(v, set) else tum[k] + v
+    toplam = satir("Toplam", tum)
+    yil, ay, gn = gun.split("-")
+    m = [f"📊 <b>Günlük Arama Raporu</b> — {gn}.{ay}.{yil}", "",
+         f"📞 Toplam arama: <b>{_bin(toplam['arama'])}</b>",
+         f"📱 Aranan numara: <b>{_bin(toplam['numara'])}</b>",
+         f"✅ Ulaşılan kişi: <b>{_bin(toplam['ulasilan_kisi'])}</b>",
+         f"📅 Alınan randevu: <b>{_bin(toplam['randevu'])}</b>",
+         f"⏱ Toplam konuşma: <b>{_bin(toplam['konusma_dk'])} dk</b>",
+         f"☎️ Arama yapan hat: <b>{toplam['hat']}</b>"]
+    dolu = sorted((s for s in satirlar if s["arama"]), key=lambda s: -s["arama"])
+    if dolu:
+        m += ["", "<b>Proje proje</b>"]
+        for s in dolu:
+            m += [f"<b>{s['proje']}</b>", f"   {_bin(s['arama'])} arama · {_bin(s['numara'])} numara · {_bin(s['ulasilan_kisi'])} ulaşılan · {s['randevu']} randevu · {_bin(s['konusma_dk'])} dk"]
+    yok = [s["proje"] for s in satirlar if not s["arama"]]
+    if yok:
+        m += ["", "Bugün arama yapılmayan: " + ", ".join(yok)]
+    if suren:
+        m += ["", f"Şu an süren {suren} arama rapora dahil değil."]
+    return {"gun": gun, "toplam": toplam, "projeler": satirlar, "suren": suren, "metin": "\n".join(m)}
+
 BITRIX_ADRES = os.environ.get("BITRIX_ADRES", "https://xre.bitrix24.com.tr").rstrip("/")
 
 
