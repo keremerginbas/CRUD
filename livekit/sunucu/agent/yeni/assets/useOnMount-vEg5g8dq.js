@@ -1,0 +1,1 @@
+import{m as e,o as t,y as n}from"./dist-B1waMgTQ.js";var r=n(e(),1);function i(e){r.useEffect(e,t)}export{i as t};

@@ -1,0 +1,1 @@
+import{m as e,y as t}from"./dist-B1waMgTQ.js";import{$ as n,it as r,j as i}from"./createBaseUIEventDetails-Bnl7oaU4.js";var a=n(`check`,[[`path`,{d:`M20 6 9 17l-5-5`,key:`1gmf2c`}]]),o=t(e(),1);function s(e,t){let n=o.useRef(e),a=i(t);r(()=>{n.current!==e&&a(n.current),n.current=e},[e,a])}export{a as n,s as t};
