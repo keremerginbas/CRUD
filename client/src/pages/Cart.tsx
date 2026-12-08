@@ -1,78 +1,67 @@
-import { Link, useLocation } from "wouter";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { Link } from "wouter";
+import PageLayout from "@/components/PageLayout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { useCartStore } from "@/stores/cartStore";
-import { ShoppingCart, Trash2, Plus, Minus, ArrowRight, Layers, Tag } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { MAX_QUANTITY, getItemUnitPrice, useCartStore } from "@/stores/cartStore";
+import { formatPrice, formatSize } from "@/lib/orderStatus";
+import { ShoppingCart, Trash2, Plus, Minus, ArrowRight, Lock, PenTool } from "lucide-react";
 
 export default function Cart() {
-  const [, navigate] = useLocation();
-  const { items, removeItem, updateQty, getTotalPrice, clearCart } = useCartStore();
-  const total = getTotalPrice();
+  const items = useCartStore((state) => state.items);
+  const removeItem = useCartStore((state) => state.removeItem);
+  const updateQty = useCartStore((state) => state.updateQty);
+  const clearCart = useCartStore((state) => state.clearCart);
+
+  const total = items.reduce((sum, item) => sum + getItemUnitPrice(item) * item.quantity, 0);
 
   if (items.length === 0) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
-        <Navbar />
-        <div className="pt-24 pb-16 container">
-          <div className="max-w-md mx-auto text-center py-20">
-            <div className="w-24 h-24 rounded-full bg-card border border-border flex items-center justify-center mx-auto mb-6">
-              <ShoppingCart className="w-10 h-10 text-muted-foreground" />
+      <PageLayout className="pb-16 pt-28">
+        <div className="container">
+          <div className="mx-auto max-w-md py-16 text-center">
+            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full border border-border bg-card">
+              <ShoppingCart className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
             </div>
-            <h2 className="text-2xl font-bold mb-3">Sepetiniz Boş</h2>
-            <p className="text-muted-foreground mb-8">
-              Henüz sepetinize ürün eklemediniz. 3D editörümüzle kendi brandanızı tasarlayın!
+            <h1 className="display-font mb-3 text-2xl font-bold">Sepetiniz boş</h1>
+            <p className="mb-8 text-muted-foreground">
+              Henüz sepetinize ürün eklemediniz. Tasarım editöründe brandanızı ölçünüze göre oluşturabilirsiniz.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link href="/tasarim-editoru">
-                <Button className="bg-primary text-primary-foreground hover:bg-primary/90 glow-gold">
-                  Hemen Tasarla
-                </Button>
-              </Link>
-              <Link href="/katalog">
-                <Button variant="outline" className="border-border">
-                  Kataloğa Bak
-                </Button>
-              </Link>
+            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+              <Button asChild>
+                <Link href="/tasarim-editoru">
+                  <PenTool className="h-4 w-4" aria-hidden="true" /> Hemen Tasarla
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/katalog">Ürünleri İncele</Link>
+              </Button>
             </div>
           </div>
         </div>
-        <Footer />
-      </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
-      <div className="pt-24 pb-16">
-        <div className="container">
-          <div className="mb-8">
-            <h1 className="text-3xl font-black font-['Montserrat'] mb-2">
-              Alışveriş <span className="text-gold-gradient">Sepetim</span>
-            </h1>
-            <p className="text-muted-foreground">{items.length} ürün</p>
-          </div>
+    <PageLayout className="pb-16 pt-28">
+      <div className="container">
+        <div className="mb-8">
+          <h1 className="display-font mb-2 text-3xl font-bold">Sepetim</h1>
+          <p className="text-muted-foreground">{items.length} kalem</p>
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Cart Items */}
-            <div className="lg:col-span-2 space-y-4">
-              <AnimatePresence>
-                {items.map((item) => (
-                  <motion.div
-                    key={item.id}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -20 }}
-                    layout
-                  >
-                    <Card className="bg-card border-border">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <ul className="space-y-4">
+              {items.map((item) => {
+                const unitPrice = getItemUnitPrice(item);
+                return (
+                  <li key={item.id}>
+                    <Card className="border-border bg-card py-0">
                       <CardContent className="p-5">
                         <div className="flex gap-4">
-                          <div className="w-24 h-20 rounded-lg bg-muted flex items-center justify-center flex-shrink-0 border border-border overflow-hidden">
+                          <div className="flex h-20 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted">
                             {item.designImage ? (
                               <img
                                 src={item.designImage}
@@ -81,66 +70,80 @@ export default function Cart() {
                               />
                             ) : (
                               <div
-                                className="w-12 h-12 rounded"
-                                style={{ backgroundColor: item.color || "#333" }}
+                                className="h-12 w-12 rounded border border-border"
+                                style={{ backgroundColor: item.color || "var(--muted-foreground)" }}
                               />
                             )}
                           </div>
 
-                          <div className="flex-1 min-w-0">
-                            <h3 className="font-semibold text-sm mb-1 truncate">{item.productName}</h3>
-                            <div className="flex flex-wrap gap-2 mb-3">
-                              {item.width && item.height && (
-                                <Badge variant="outline" className="text-xs border-border text-muted-foreground">
-                                  {item.width}×{item.height}m
-                                </Badge>
-                              )}
+                          <div className="min-w-0 flex-1">
+                            <h2 className="mb-1 truncate text-sm font-semibold">{item.productName}</h2>
+                            <div className="mb-3 flex flex-wrap gap-2">
+                              <Badge variant="outline" className="text-xs text-muted-foreground">
+                                {formatSize(item.width, item.height)}
+                              </Badge>
                               {item.material && (
-                                <Badge variant="outline" className="text-xs border-border text-muted-foreground">
+                                <Badge variant="outline" className="text-xs text-muted-foreground">
                                   {item.material}
                                 </Badge>
                               )}
                               {item.color && (
-                                <Badge variant="outline" className="text-xs border-border text-muted-foreground flex items-center gap-1">
-                                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                                  {item.color}
+                                <Badge variant="outline" className="flex items-center gap-1 text-xs text-muted-foreground">
+                                  <span
+                                    className="h-3 w-3 rounded-full border border-border"
+                                    style={{ backgroundColor: item.color }}
+                                    aria-hidden="true"
+                                  />
+                                  Renk
+                                </Badge>
+                              )}
+                              {item.customText && (
+                                <Badge variant="outline" className="max-w-full truncate text-xs text-muted-foreground">
+                                  Yazı: {item.customText}
                                 </Badge>
                               )}
                             </div>
 
-                            <div className="flex items-center justify-between">
-                              {/* Quantity controls */}
+                            <div className="flex items-center justify-between gap-3">
                               <div className="flex items-center gap-2">
                                 <Button
                                   variant="outline"
-                                  size="icon"
-                                  className="h-7 w-7 border-border"
-                                  onClick={() => item.quantity > 1 ? updateQty(item.id, item.quantity - 1) : removeItem(item.id)}
+                                  size="icon-sm"
+                                  aria-label={`${item.productName} adedini azalt`}
+                                  disabled={item.quantity <= 1}
+                                  onClick={() => updateQty(item.id, item.quantity - 1)}
                                 >
-                                  <Minus className="w-3 h-3" />
+                                  <Minus className="h-3 w-3" aria-hidden="true" />
                                 </Button>
-                                <span className="w-8 text-center text-sm font-medium">{item.quantity}</span>
+                                <span className="w-8 text-center text-sm font-medium" aria-label={`Adet: ${item.quantity}`}>
+                                  {item.quantity}
+                                </span>
                                 <Button
                                   variant="outline"
-                                  size="icon"
-                                  className="h-7 w-7 border-border"
+                                  size="icon-sm"
+                                  aria-label={`${item.productName} adedini artır`}
+                                  disabled={item.quantity >= MAX_QUANTITY}
                                   onClick={() => updateQty(item.id, item.quantity + 1)}
                                 >
-                                  <Plus className="w-3 h-3" />
+                                  <Plus className="h-3 w-3" aria-hidden="true" />
                                 </Button>
                               </div>
 
                               <div className="flex items-center gap-3">
-                                <span className="font-bold text-primary">
-                                  {(item.unitPrice * item.quantity).toLocaleString("tr-TR")} ₺
-                                </span>
+                                <div className="text-right">
+                                  <div className="font-bold text-primary">{formatPrice(unitPrice * item.quantity)}</div>
+                                  {item.quantity > 1 && (
+                                    <div className="text-xs text-muted-foreground">Adet: {formatPrice(unitPrice)}</div>
+                                  )}
+                                </div>
                                 <Button
                                   variant="ghost"
-                                  size="icon"
-                                  className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                                  size="icon-sm"
+                                  className="text-muted-foreground hover:text-destructive"
+                                  aria-label={`${item.productName} ürününü sepetten çıkar`}
                                   onClick={() => removeItem(item.id)}
                                 >
-                                  <Trash2 className="w-4 h-4" />
+                                  <Trash2 className="h-4 w-4" aria-hidden="true" />
                                 </Button>
                               </div>
                             </div>
@@ -148,95 +151,73 @@ export default function Cart() {
                         </div>
                       </CardContent>
                     </Card>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
+                  </li>
+                );
+              })}
+            </ul>
 
-              <div className="flex justify-between items-center pt-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-muted-foreground hover:text-destructive"
-                  onClick={() => clearCart()}
-                >
-                  <Trash2 className="w-4 h-4 mr-2" />
-                  Sepeti Temizle
-                </Button>
+            <div className="flex items-center justify-between pt-2">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground hover:text-destructive"
+                onClick={() => clearCart()}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                Sepeti Temizle
+              </Button>
+              <Button asChild variant="outline" size="sm">
                 <Link href="/tasarim-editoru">
-                  <Button variant="outline" size="sm" className="border-border">
-                    + Ürün Ekle
-                  </Button>
+                  <Plus className="h-4 w-4" aria-hidden="true" /> Yeni Tasarım Ekle
                 </Link>
-              </div>
+              </Button>
             </div>
+          </div>
 
-            {/* Order Summary */}
-            <div>
-              <Card className="bg-card border-border sticky top-24">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg">Sipariş Özeti</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {/* Items summary */}
-                  <div className="space-y-2">
-                    {items.map(item => (
-                      <div key={item.id} className="flex justify-between text-sm">
-                        <span className="text-muted-foreground truncate flex-1 mr-2">
-                          {item.productName} ×{item.quantity}
-                        </span>
-                        <span className="font-medium shrink-0">
-                          {(item.unitPrice * item.quantity).toLocaleString("tr-TR")} ₺
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="border-t border-border pt-3 space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Ara Toplam</span>
-                      <span>{total.toLocaleString("tr-TR")} ₺</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Kargo</span>
-                      <span className={total >= 500 ? "text-green-400" : ""}>
-                        {total >= 500 ? "Ücretsiz" : "Hesaplanacak"}
+          <div>
+            <Card className="sticky top-24 border-border bg-card">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-lg">
+                  <h2>Sipariş Özeti</h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <ul className="space-y-2">
+                  {items.map((item) => (
+                    <li key={item.id} className="flex justify-between text-sm">
+                      <span className="mr-2 flex-1 truncate text-muted-foreground">
+                        {item.productName} × {item.quantity}
                       </span>
-                    </div>
-                    {total >= 500 && (
-                      <div className="flex items-center gap-2 text-xs text-green-400 bg-green-400/10 rounded-lg p-2">
-                        <Tag className="w-3 h-3" />
-                        Ücretsiz kargo kazandınız!
-                      </div>
-                    )}
-                  </div>
+                      <span className="shrink-0 font-medium">{formatPrice(getItemUnitPrice(item) * item.quantity)}</span>
+                    </li>
+                  ))}
+                </ul>
 
-                  <div className="border-t border-border pt-3">
-                    <div className="flex justify-between font-bold text-lg">
-                      <span>Toplam</span>
-                      <span className="text-primary">{total.toLocaleString("tr-TR")} ₺</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">KDV dahil</p>
+                <div className="border-t border-border pt-3">
+                  <div className="flex justify-between text-lg font-bold">
+                    <span>Toplam</span>
+                    <span className="text-primary">{formatPrice(total)}</span>
                   </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Fiyatlar m² üzerinden hesaplanır. Kargo ve teslimat bilgisi sipariş sonrasında paylaşılır.
+                  </p>
+                </div>
 
-                  <Button
-                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90 glow-gold font-bold py-6"
-                    onClick={() => navigate("/odeme")}
-                  >
-                    Ödemeye Geç
-                    <ArrowRight className="w-5 h-5 ml-2" />
-                  </Button>
+                <Button asChild size="lg" className="h-12 w-full font-bold">
+                  <Link href="/odeme">
+                    Siparişi Tamamla
+                    <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                  </Link>
+                </Button>
 
-                  <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
-                    <span>🔒 Güvenli Ödeme</span>
-                    <span>🚚 Hızlı Kargo</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </div>
+                <p className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
+                  <Lock className="h-3 w-3" aria-hidden="true" /> Ödeme adımı güvenli bağlantı üzerinden yapılır
+                </p>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>
-      <Footer />
-    </div>
+    </PageLayout>
   );
 }

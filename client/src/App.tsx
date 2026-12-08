@@ -1,62 +1,97 @@
+import { lazy, Suspense, useEffect } from "react";
+import { Route, Switch, useLocation } from "wouter";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
-import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
+import Seo from "./components/Seo";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import Home from "./pages/Home";
-import Catalog from "./pages/Catalog";
-import ProductDetail from "./pages/ProductDetail";
-import Designer from "./pages/Designer";
-import Cart from "./pages/Cart";
-import Checkout from "./pages/Checkout";
-import PaymentSuccess from "./pages/PaymentSuccess";
-import PaymentFail from "./pages/PaymentFail";
-import OrderDetail from "./pages/OrderDetail";
-import MyOrders from "./pages/MyOrders";
-import Blog from "./pages/Blog";
-import BlogPost from "./pages/BlogPost"; // 1. YENİ SAYFAMIZI İÇE AKTARDIK
-import Contact from "./pages/Contact";
-import KVKK from "./pages/KVKK";
-import Privacy from "./pages/Privacy";
-import About from "./pages/About";
-import Portfolio from "./pages/Portfolio";
+
+// Her sayfa ayrı parça olarak yüklenir; three.js yalnızca tasarım editöründe indirilir.
+const Home = lazy(() => import("./pages/Home"));
+const Catalog = lazy(() => import("./pages/Catalog"));
+const ProductDetail = lazy(() => import("./pages/ProductDetail"));
+const Designer = lazy(() => import("./pages/Designer"));
+const Cart = lazy(() => import("./pages/Cart"));
+const Checkout = lazy(() => import("./pages/Checkout"));
+const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
+const PaymentFail = lazy(() => import("./pages/PaymentFail"));
+const OrderDetail = lazy(() => import("./pages/OrderDetail"));
+const MyOrders = lazy(() => import("./pages/MyOrders"));
+const Blog = lazy(() => import("./pages/Blog"));
+const BlogPost = lazy(() => import("./pages/BlogPost"));
+const Contact = lazy(() => import("./pages/Contact"));
+const KVKK = lazy(() => import("./pages/KVKK"));
+const Privacy = lazy(() => import("./pages/Privacy"));
+const About = lazy(() => import("./pages/About"));
+const Portfolio = lazy(() => import("./pages/Portfolio"));
+const NotFound = lazy(() => import("./pages/NotFound"));
+const AdminLogin = lazy(() => import("./pages/admin/AdminLogin"));
+const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
+const AdminOrderDetail = lazy(() => import("./pages/admin/AdminOrderDetail"));
+const AdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
+
+/** Sayfa değişince en üste anında dön (global yumuşak kaydırma burada devre dışı). */
+function ScrollToTop() {
+  const [pathname] = useLocation();
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
+
+  return null;
+}
+
+function PageFallback() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-background" role="status" aria-live="polite">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
+      <span className="sr-only">Sayfa yükleniyor</span>
+    </div>
+  );
+}
 
 function Router() {
   return (
-    <Switch>
-      <Route path="/" component={Home} />
-      <Route path="/katalog" component={Catalog} />
-      <Route path="/katalog/:slug" component={ProductDetail} />
-      <Route path="/tasarim-editoru" component={Designer} />
-      <Route path="/tasarim-editoru/:slug" component={Designer} />
-      
-      <Route path="/blog" component={Blog} />
-      <Route path="/blog/:slug" component={BlogPost} /> {/* 2. ROTAMIZI BURAYA EKLEDİK */}
-      
-      <Route path="/iletisim" component={Contact} />
-      <Route path="/hakkimizda" component={About} />
-      <Route path="/gecmis-calismalar" component={Portfolio} />
-      <Route path="/kvkk" component={KVKK} />
-      <Route path="/gizlilik" component={Privacy} />
-      <Route path="/sepet" component={Cart} />
-      <Route path="/odeme" component={Checkout} />
-      <Route path="/odeme-basarili" component={PaymentSuccess} />
-      <Route path="/odeme-basarisiz" component={PaymentFail} />
-      <Route path="/siparislerim" component={MyOrders} />
-      <Route path="/siparis/:orderNumber" component={OrderDetail} />
-      <Route path="/404" component={NotFound} />
-      <Route component={NotFound} />
-    </Switch>
+    <Suspense fallback={<PageFallback />}>
+      <Switch>
+        <Route path="/" component={Home} />
+        <Route path="/katalog" component={Catalog} />
+        <Route path="/katalog/:slug" component={ProductDetail} />
+        <Route path="/tasarim-editoru" component={Designer} />
+        <Route path="/tasarim-editoru/:slug" component={Designer} />
+        <Route path="/blog" component={Blog} />
+        <Route path="/blog/:slug" component={BlogPost} />
+        <Route path="/iletisim" component={Contact} />
+        <Route path="/hakkimizda" component={About} />
+        <Route path="/gecmis-calismalar" component={Portfolio} />
+        <Route path="/kvkk" component={KVKK} />
+        <Route path="/gizlilik" component={Privacy} />
+        <Route path="/sepet" component={Cart} />
+        <Route path="/odeme" component={Checkout} />
+        <Route path="/odeme-basarili" component={PaymentSuccess} />
+        <Route path="/odeme-basarisiz" component={PaymentFail} />
+        <Route path="/siparislerim" component={MyOrders} />
+        <Route path="/siparis/:orderNumber" component={OrderDetail} />
+        <Route path="/yonetim/giris" component={AdminLogin} />
+        <Route path="/yonetim" component={AdminDashboard} />
+        <Route path="/yonetim/siparisler" component={AdminOrders} />
+        <Route path="/yonetim/siparis/:id" component={AdminOrderDetail} />
+        <Route path="/yonetim/mesajlar" component={AdminMessages} />
+        <Route component={NotFound} />
+      </Switch>
+    </Suspense>
   );
 }
 
 function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="dark">
+      <ThemeProvider>
         <TooltipProvider>
           <Toaster richColors position="top-right" />
+          <ScrollToTop />
+          <Seo />
           <Router />
         </TooltipProvider>
       </ThemeProvider>

@@ -1,119 +1,111 @@
 import { useParams, Link } from "wouter";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import { Badge } from "@/components/ui/badge";
-import { CalendarDays, Clock, ArrowLeft } from "lucide-react";
+import PageLayout from "@/components/PageLayout";
+import NotFound from "@/pages/NotFound";
+import { Button } from "@/components/ui/button";
+import { CalendarDays, Clock, ArrowLeft, PenTool } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { usePageSeo } from "@/hooks/usePageSeo";
 
 export default function BlogPost() {
-  // URL'den (örneğin /blog/branda-bakimi) slug kısmını alıyoruz
   const { slug } = useParams<{ slug: string }>();
 
-  // Backend'e gidip "bana sadece bu slug'a ait yazıyı getir" diyoruz
-  const { data: post, isLoading } = trpc.blog.bySlug.useQuery(
-    { slug: slug || "" },
-    { enabled: !!slug } // Slug boş değilse çalıştır
-  );
+  const { data: post, isLoading, isError } = trpc.blog.bySlug.useQuery({ slug: slug || "" }, { enabled: !!slug });
 
+  // Yüklenirken undefined, bulunamadıysa null, bulunduysa yazının verisi.
+  const settled = !isLoading && !isError;
   usePageSeo({
-    title: post ? `${post.title} - Brandan` : "Blog Yazısı Yükleniyor...",
-    description: post?.excerpt || "",
-    // ... diğer SEO ayarları
+    blogPost: post
+      ? { slug: post.slug, title: post.title, excerpt: post.excerpt, date: post.date, author: post.author }
+      : settled
+        ? null
+        : undefined,
   });
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
-        <Navbar />
-        <main className="pt-28 pb-16">
-          <div className="container">
-            <p className="text-muted-foreground">Blog yazısı yükleniyor...</p>
-          </div>
-        </main>
-        <Footer />
-      </div>
+      <PageLayout className="pb-16 pt-28">
+        <div className="container max-w-3xl" role="status" aria-label="Yazı yükleniyor">
+          <div className="h-10 w-3/4 animate-pulse rounded bg-card" />
+          <div className="mt-6 h-64 animate-pulse rounded bg-card" />
+        </div>
+      </PageLayout>
     );
   }
 
-  if (!post) {
+  if (isError) {
     return (
-      <div className="min-h-screen bg-background text-foreground">
-        <Navbar />
-        <main className="pt-28 pb-16">
-          <div className="container text-center">
-            <p className="text-muted-foreground mb-4">Blog yazısı bulunamadı.</p>
-            <Link href="/blog" className="text-primary hover:underline">
-              ← Blog'a dön
-            </Link>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
-      <main className="pt-28 pb-16">
-        <div className="container max-w-3xl">
-          {/* Geri Dön Butonu */}
-          <Link href="/blog" className="inline-flex items-center gap-2 text-primary hover:underline mb-6">
-            <ArrowLeft className="h-4 w-4" />
-            Blog'a Dön
-          </Link>
-
-          {/* Başlık ve Meta Bilgiler */}
-          <article>
-            <h1 className="display-font text-4xl md:text-5xl font-bold mb-4">{post.title}</h1>
-            
-            <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-8">
-              {post.date && (
-                <span className="flex items-center gap-2">
-                  <CalendarDays className="h-4 w-4" />
-                  {post.date}
-                </span>
-              )}
-              {post.readTime && (
-                <span className="flex items-center gap-2">
-                  <Clock className="h-4 w-4" />
-                  {post.readTime}
-                </span>
-              )}
-              {post.author && <span>Yazar: {post.author}</span>}
-            </div>
-
-            {/* Etiketler */}
-            {post.tags && Array.isArray(post.tags) && post.tags.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-8">
-                {post.tags.map((tag: string) => (
-                  <Badge key={tag} variant="outline">
-                    {tag}
-                  </Badge>
-                ))}
-              </div>
-            )}
-
-            {/* İçerik */}
-            <div className="prose prose-invert max-w-none mb-8">
-              <p className="text-muted-foreground">{post.excerpt}</p>
-              {post.content && (
-                <div className="mt-6 text-foreground whitespace-pre-wrap">
-                  {post.content}
-                </div>
-              )}
-            </div>
-          </article>
-
-          {/* Geri Dön Butonu (Alt) */}
-          <Link href="/blog" className="inline-flex items-center gap-2 text-primary hover:underline mt-8">
-            <ArrowLeft className="h-4 w-4" />
-            Blog'a Dön
+      <PageLayout className="pb-16 pt-28">
+        <div className="container max-w-3xl text-center">
+          <p className="mb-4 text-muted-foreground" role="alert">
+            Yazı şu anda yüklenemedi. Lütfen daha sonra tekrar deneyin.
+          </p>
+          <Link href="/blog" className="inline-flex items-center gap-2 text-primary hover:underline">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Blog’a dön
           </Link>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </PageLayout>
+    );
+  }
+
+  if (!post) return <NotFound />;
+
+  const paragraphs = (post.content ?? "")
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
+
+  return (
+    <PageLayout className="pb-16 pt-28">
+      <div className="container max-w-3xl">
+        <Link href="/blog" className="mb-6 inline-flex items-center gap-2 rounded text-primary hover:underline">
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Blog’a dön
+        </Link>
+
+        <article>
+          <h1 className="display-font mb-4 text-4xl font-bold md:text-5xl">{post.title}</h1>
+
+          <div className="mb-8 flex flex-wrap gap-4 text-sm text-muted-foreground">
+            {post.date && (
+              <span className="flex items-center gap-2">
+                <CalendarDays className="h-4 w-4" aria-hidden="true" />
+                <time dateTime={post.date}>{post.date}</time>
+              </span>
+            )}
+            {post.readTime && (
+              <span className="flex items-center gap-2">
+                <Clock className="h-4 w-4" aria-hidden="true" />
+                {post.readTime}
+              </span>
+            )}
+            {post.author && <span>Yazar: {post.author}</span>}
+          </div>
+
+          <p className="text-lg leading-8 text-muted-foreground">{post.excerpt}</p>
+
+          {paragraphs.length > 0 && (
+            <div className="mt-6 space-y-5 text-base leading-8 text-foreground">
+              {paragraphs.map((paragraph, index) => (
+                <p key={index} className="whitespace-pre-line">
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          )}
+        </article>
+
+        <aside className="industrial-card mt-12 rounded-3xl p-6">
+          <h2 className="display-font text-xl font-bold">Brandanızı şimdi tasarlayın</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Ölçünüzü girin, rengini seçin ve fiyatı anında görün.
+          </p>
+          <Button asChild className="mt-4">
+            <Link href="/tasarim-editoru">
+              <PenTool className="h-4 w-4" aria-hidden="true" /> Tasarım Editörünü Aç
+            </Link>
+          </Button>
+        </aside>
+      </div>
+    </PageLayout>
   );
 }

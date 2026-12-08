@@ -1,90 +1,90 @@
 import { useEffect } from "react";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import { CheckCircle, Package, Home, ShieldCheck, MessageCircle } from "lucide-react";
+import PageLayout from "@/components/PageLayout";
+import { CheckCircle, PackageSearch, Home, ShieldCheck } from "lucide-react";
 import { useCartStore } from "@/stores/cartStore";
-import { motion } from "framer-motion";
+import { trpc } from "@/lib/trpc";
+import { formatPrice, getPaymentStatus } from "@/lib/orderStatus";
 
 export default function PaymentSuccess() {
-  const clearCart = useCartStore(s => s.clearCart);
-  const orderNumber = new URLSearchParams(window.location.search).get("order");
+  const clearCart = useCartStore((state) => state.clearCart);
+  const orderNumber = new URLSearchParams(useSearch()).get("order") ?? "";
 
   useEffect(() => {
     clearCart();
   }, [clearCart]);
 
+  // Ödeme sonucu PayTR bildirimiyle kesinleşir; durum sunucudan okunur.
+  const { data: order } = trpc.orders.byOrderNumber.useQuery(
+    { orderNumber },
+    { enabled: !!orderNumber, retry: false }
+  );
+  const payment = order ? getPaymentStatus(order.paymentStatus) : null;
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
-      <div className="pt-24 pb-16 container">
-        <div className="max-w-lg mx-auto text-center py-16">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 200, damping: 15 }}
-            className="w-24 h-24 rounded-full bg-green-500/10 border border-green-500/30 flex items-center justify-center mx-auto mb-6"
-          >
-            <CheckCircle className="w-12 h-12 text-green-400" />
-          </motion.div>
+    <PageLayout className="pb-16 pt-28">
+      <div className="container">
+        <div className="mx-auto max-w-lg py-10 text-center">
+          <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full border border-success/30 bg-success/10">
+            <CheckCircle className="h-12 w-12 text-success" aria-hidden="true" />
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <h1 className="text-3xl font-black font-['Montserrat'] mb-3">
-              Brandan ödemeniz <span className="text-gold-gradient">alındı!</span>
-            </h1>
-            <p className="text-muted-foreground mb-8">
-              PayTR ödeme bildirimi alındıktan sonra siparişiniz üretim sırasına alınır.
-              Sipariş ve tasarım bilgileriniz Brandan ekibi tarafından kontrol edilecektir.
-            </p>
+          <h1 className="display-font mb-3 text-3xl font-bold">Ödemeniz alındı</h1>
+          <p className="mb-8 text-muted-foreground">
+            Teşekkür ederiz. Ödeme onayı ulaştığında siparişiniz üretim sırasına alınır; sipariş ve tasarım
+            bilgileriniz ekibimiz tarafından kontrol edilir.
+          </p>
 
-            <Card className="bg-card border-border mb-8 text-left">
-              <CardContent className="p-5 space-y-3">
-                <div className="flex items-center gap-3">
-                  <ShieldCheck className="w-5 h-5 text-primary" />
-                  <div>
-                    <div className="font-semibold text-sm">Ödeme ve Sipariş Durumu</div>
-                    <div className="text-xs text-muted-foreground">Ödeme sonucu PayTR bildirimiyle doğrulanır</div>
+          <Card className="mb-8 border-border bg-card text-left">
+            <CardContent className="space-y-3">
+              {orderNumber && (
+                <dl className="space-y-2 text-sm">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-muted-foreground">Sipariş numarası</dt>
+                    <dd className="font-mono font-semibold">{orderNumber}</dd>
                   </div>
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  Ölçüye özel üretimlerde Brandan ekibi gerekirse sizi arayarak ölçü, renk, baskı ve montaj detaylarını teyit eder. Kargo veya teslimat bilgileri sipariş sonrasında paylaşılır.
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              {orderNumber ? (
-                <Link href={`/siparis/${orderNumber}`}>
-                  <Button className="bg-primary text-primary-foreground hover:bg-primary/90 glow-gold">
-                    <MessageCircle className="w-4 h-4 mr-2" />
-                    Siparişi ve Görseli Gönder
-                  </Button>
-                </Link>
-              ) : (
-                <Link href="/siparislerim">
-                  <Button className="bg-primary text-primary-foreground hover:bg-primary/90 glow-gold">
-                    <Package className="w-4 h-4 mr-2" />
-                    Siparişlerimi Gör
-                  </Button>
-                </Link>
+                  {order && (
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">Tutar</dt>
+                      <dd className="font-semibold text-primary">{formatPrice(order.totalAmount)}</dd>
+                    </div>
+                  )}
+                  {payment && (
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-muted-foreground">Ödeme durumu</dt>
+                      <dd>{payment.label}</dd>
+                    </div>
+                  )}
+                </dl>
               )}
-              <Link href="/">
-                <Button variant="outline" className="border-border">
-                  <Home className="w-4 h-4 mr-2" />
-                  Ana Sayfaya Dön
-                </Button>
+              <div className="flex items-start gap-3 border-t border-border pt-3">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+                <p className="text-sm text-muted-foreground">
+                  Ölçüye özel üretimlerde gerekirse sizi arayarak ölçü, renk, baskı ve montaj detaylarını teyit ederiz.
+                  Kargo ve teslimat bilgileri sipariş sonrasında paylaşılır.
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="flex flex-col justify-center gap-3 sm:flex-row">
+            <Button asChild>
+              <Link href={orderNumber ? `/siparis/${orderNumber}` : "/siparislerim"}>
+                <PackageSearch className="h-4 w-4" aria-hidden="true" />
+                {orderNumber ? "Sipariş Durumunu Gör" : "Sipariş Sorgula"}
               </Link>
-            </div>
-          </motion.div>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/">
+                <Home className="h-4 w-4" aria-hidden="true" />
+                Ana Sayfaya Dön
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
-      <Footer />
-    </div>
+    </PageLayout>
   );
 }

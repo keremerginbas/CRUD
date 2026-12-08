@@ -1,347 +1,448 @@
 import { useState } from "react";
-import { useLocation } from "wouter";
-import Navbar from "@/components/Navbar";
+import { Link } from "wouter";
+import PageLayout from "@/components/PageLayout";
+import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { useCartStore } from "@/stores/cartStore";
+import { getItemUnitPrice, useCartStore } from "@/stores/cartStore";
+import { formatPrice, formatSize } from "@/lib/orderStatus";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { Lock, CreditCard, ShoppingBag, ArrowLeft } from "lucide-react";
-import { Link } from "wouter";
+import { Lock, ShoppingBag, ArrowLeft, CheckCircle2, Loader2, PackageSearch } from "lucide-react";
+
+type OrderResult = {
+  orderNumber: string;
+  iframeToken: string | null;
+  paymentMode: "paytr" | "manual";
+  paymentNotice: string | null;
+  totalAmount: number;
+  ownerWhatsAppUrl: string | null;
+};
+
+const emptyForm = {
+  customerName: "",
+  customerEmail: "",
+  customerPhone: "",
+  shippingAddress: "",
+  city: "",
+  district: "",
+  postalCode: "",
+  notes: "",
+};
+
+function rememberOrderNumber(orderNumber: string) {
+  try {
+    const saved = JSON.parse(localStorage.getItem("brandan-order-numbers") || "[]") as unknown;
+    const list = Array.isArray(saved) ? saved.filter((value): value is string => typeof value === "string") : [];
+    localStorage.setItem(
+      "brandan-order-numbers",
+      JSON.stringify(Array.from(new Set([orderNumber, ...list])).slice(0, 20))
+    );
+  } catch {
+    // Kayıt yapılamazsa sipariş akışı etkilenmez.
+  }
+}
 
 export default function Checkout() {
-  const [, navigate] = useLocation();
-  const { items, getTotalPrice, clearCart } = useCartStore();
-  const total = getTotalPrice();
+  const items = useCartStore((state) => state.items);
+  const clearCart = useCartStore((state) => state.clearCart);
+  const estimatedTotal = items.reduce((sum, item) => sum + getItemUnitPrice(item) * item.quantity, 0);
 
-  const [form, setForm] = useState({
-    customerName: "",
-    customerEmail: "",
-    customerPhone: "",
-    shippingAddress: "",
-    city: "",
-    district: "",
-    postalCode: "",
-    notes: "",
-  });
-
-  const [iframeToken, setIframeToken] = useState<string | null>(null);
-  const [orderNumber, setOrderNumber] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
+  const [result, setResult] = useState<OrderResult | null>(null);
+  const [submittedEstimate, setSubmittedEstimate] = useState(0);
 
   const createOrder = trpc.orders.create.useMutation({
     onSuccess: (data) => {
-      const savedOrders = JSON.parse(localStorage.getItem("brandan-order-numbers") || "[]") as string[];
-      localStorage.setItem("brandan-order-numbers", JSON.stringify(Array.from(new Set([data.orderNumber, ...savedOrders])).slice(0, 20)));
-
-      if (data.iframeToken) {
-        setIframeToken(data.iframeToken);
-        setOrderNumber(data.orderNumber);
-        toast.success("PayTR ödeme ekranı hazırlandı", {
-          description: data.paymentNotice || `Sipariş No: ${data.orderNumber}`,
-        });
-      } else {
-        toast.success("Sipariş oluşturuldu", {
-          description: data.paymentNotice || `Sipariş No: ${data.orderNumber}`,
-        });
-        clearCart();
-        if (data.ownerWhatsAppUrl) {
-          window.open(data.ownerWhatsAppUrl, "_blank", "noopener,noreferrer");
-        }
-        navigate(`/siparis/${data.orderNumber}`);
-      }
+      const order: OrderResult = {
+        orderNumber: data.orderNumber,
+        iframeToken: data.iframeToken ?? null,
+        paymentMode: data.paymentMode,
+        paymentNotice: data.paymentNotice ?? null,
+        totalAmount: Number(data.totalAmount),
+        ownerWhatsAppUrl: data.ownerWhatsAppUrl ?? null,
+      };
+      rememberOrderNumber(order.orderNumber);
+      setResult(order);
+      // Kartla ödemede sepet, ödeme başarılı sayfasında temizlenir.
+      if (!order.iframeToken) clearCart();
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     },
-    onError: (err) => {
-      toast.error("Sipariş oluşturulamadı", { description: err.message });
+    onError: (error) => {
+      toast.error("Sipariş oluşturulamadı", { description: error.message });
     },
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const update = (field: keyof typeof emptyForm, value: string) => setForm((prev) => ({ ...prev, [field]: value }));
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
     if (items.length === 0) {
       toast.error("Sepetiniz boş");
       return;
     }
 
+    setSubmittedEstimate(estimatedTotal);
     createOrder.mutate({
-      ...form,
-      items: items.map(item => ({
-        productId: item.productId || undefined,
-        productName: item.productName,
+      customerName: form.customerName.trim(),
+      customerEmail: form.customerEmail.trim(),
+      customerPhone: form.customerPhone.trim(),
+      shippingAddress: form.shippingAddress.trim(),
+      city: form.city.trim(),
+      district: form.district.trim() || undefined,
+      postalCode: form.postalCode.trim() || undefined,
+      notes: form.notes.trim() || undefined,
+      items: items.map((item) => ({
+        productSlug: item.productSlug,
         quantity: item.quantity,
-        unitPrice: String(item.unitPrice),
-        totalPrice: String(item.unitPrice * item.quantity),
         width: item.width,
         height: item.height,
-        color: item.color,
-        material: item.material,
-        customText: item.customText,
+        color: item.color || undefined,
+        material: item.material || undefined,
+        customText: item.customText || undefined,
         designData: item.designData,
-        designImage: item.designImage,
+        designImage: item.designImage?.startsWith("data:") ? item.designImage : undefined,
       })),
-      totalAmount: String(total),
-      origin: window.location.origin,
     });
   };
 
-  const update = (field: string, value: string) =>
-    setForm(prev => ({ ...prev, [field]: value }));
+  const totalDiffers = result !== null && Math.abs(result.totalAmount - submittedEstimate) >= 0.01;
 
-  if (items.length === 0 && !iframeToken) {
+  // Sipariş oluşturuldu: kartla ödeme ekranı veya sipariş onayı.
+  if (result) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-24 container text-center py-20">
-          <p className="text-muted-foreground mb-4">Sepetiniz boş.</p>
-          <Link href="/sepet">
-            <Button>Sepete Dön</Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
+      <PageLayout className="pb-16 pt-28">
+        <div className="container">
+          <div className="mx-auto max-w-2xl">
+            {result.iframeToken ? (
+              <>
+                <div className="mb-2 flex items-center gap-2">
+                  <Lock className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <h1 className="display-font text-2xl font-bold">Güvenli Ödeme</h1>
+                </div>
+                <p className="mb-6 text-sm text-muted-foreground">
+                  Sipariş No: <strong className="text-foreground">{result.orderNumber}</strong> · Ödenecek tutar:{" "}
+                  <strong className="text-primary">{formatPrice(result.totalAmount)}</strong>
+                </p>
+              </>
+            ) : (
+              <div className="mb-6 text-center">
+                <CheckCircle2 className="mx-auto mb-4 h-14 w-14 text-success" aria-hidden="true" />
+                <h1 className="display-font text-3xl font-bold">Siparişiniz alındı</h1>
+                <p className="mt-3 text-muted-foreground">
+                  Sipariş No: <strong className="text-foreground">{result.orderNumber}</strong> · Toplam:{" "}
+                  <strong className="text-primary">{formatPrice(result.totalAmount)}</strong>
+                </p>
+              </div>
+            )}
 
-  // PayTR iframe göster
-  if (iframeToken) {
-    return (
-      <div className="min-h-screen bg-background text-foreground">
-        <Navbar />
-        <div className="pt-24 pb-16 container">
-          <div className="max-w-2xl mx-auto">
-            <div className="flex items-center gap-2 mb-6">
-              <Lock className="w-5 h-5 text-primary" />
-              <h1 className="text-2xl font-bold">Güvenli Ödeme</h1>
-              <Badge className="bg-green-500/10 text-green-400 border-green-500/20">SSL Korumalı</Badge>
-            </div>
-            <Card className="bg-card border-border">
-              <CardContent className="p-0">
-                <iframe
-                  src={`https://www.paytr.com/odeme/guvenli/${iframeToken}`}
-                  id="paytriframe"
-                  frameBorder="0"
-                  scrolling="no"
-                  style={{ width: "100%", height: "600px" }}
-                  title="PayTR Ödeme"
-                />
-              </CardContent>
-            </Card>
-            <p className="text-xs text-muted-foreground text-center mt-4">
-              Ödeme işlemi PayTR güvenli altyapısı üzerinden gerçekleştirilmektedir.
-              Kart bilgileriniz şifrelenerek iletilmektedir.
-            </p>
-            {orderNumber && (
-              <div className="mt-4 text-center">
-                <Link href={`/siparis/${orderNumber}`}>
-                  <Button variant="outline" size="sm" className="border-border">
-                    Sipariş Detayını Gör
+            {totalDiffers && (
+              <p role="status" className="mb-4 rounded-xl border border-warning/30 bg-warning/10 p-3 text-sm text-warning">
+                Kesin tutar güncel fiyatlarla {formatPrice(result.totalAmount)} olarak hesaplandı (sepetteki tahmini
+                tutar: {formatPrice(submittedEstimate)}).
+              </p>
+            )}
+
+            {result.paymentNotice && (
+              <p className="mb-4 rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                {result.paymentNotice}
+              </p>
+            )}
+
+            {result.iframeToken ? (
+              <>
+                <Card className="overflow-hidden border-border bg-card py-0">
+                  <CardContent className="p-0">
+                    <iframe
+                      src={`https://www.paytr.com/odeme/guvenli/${result.iframeToken}`}
+                      id="paytriframe"
+                      style={{ width: "100%", height: "720px", border: 0 }}
+                      title="PayTR güvenli ödeme formu"
+                    />
+                  </CardContent>
+                </Card>
+                <p className="mt-4 text-center text-xs text-muted-foreground">
+                  Ödeme işlemi PayTR altyapısı üzerinden gerçekleşir; kart bilgileriniz sitemizde saklanmaz.
+                </p>
+              </>
+            ) : (
+              <div className="flex flex-col justify-center gap-3 sm:flex-row">
+                {result.ownerWhatsAppUrl && (
+                  <Button asChild size="lg">
+                    <a href={result.ownerWhatsAppUrl} target="_blank" rel="noopener noreferrer">
+                      <WhatsAppIcon className="h-5 w-5" /> Siparişi WhatsApp’tan İlet
+                    </a>
                   </Button>
-                </Link>
+                )}
+                <Button asChild size="lg" variant="outline">
+                  <Link href={`/siparis/${result.orderNumber}`}>
+                    <PackageSearch className="h-5 w-5" aria-hidden="true" /> Sipariş Durumunu Gör
+                  </Link>
+                </Button>
+              </div>
+            )}
+
+            {result.iframeToken && (
+              <div className="mt-4 text-center">
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/siparis/${result.orderNumber}`}>Sipariş Durumunu Gör</Link>
+                </Button>
               </div>
             )}
           </div>
         </div>
-      </div>
+      </PageLayout>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <PageLayout className="pb-16 pt-28">
+        <div className="container py-16 text-center">
+          <h1 className="display-font mb-3 text-2xl font-bold">Sepetiniz boş</h1>
+          <p className="mb-6 text-muted-foreground">Sipariş verebilmek için önce sepetinize ürün ekleyin.</p>
+          <Button asChild>
+            <Link href="/tasarim-editoru">Hemen Tasarla</Link>
+          </Button>
+        </div>
+      </PageLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
-      <div className="pt-24 pb-16">
-        <div className="container">
-          <div className="flex items-center gap-3 mb-8">
-            <Link href="/sepet">
-              <Button variant="ghost" size="sm" className="text-muted-foreground">
-                <ArrowLeft className="w-4 h-4 mr-1" />
-                Sepete Dön
-              </Button>
-            </Link>
-            <div className="h-4 w-px bg-border" />
-            <h1 className="text-2xl font-black font-['Montserrat']">
-              Sipariş <span className="text-gold-gradient">Bilgileri</span>
-            </h1>
-          </div>
+    <PageLayout className="pb-16 pt-28">
+      <div className="container">
+        <div className="mb-8">
+          <Link href="/sepet" className="mb-3 inline-flex items-center gap-1 rounded text-sm text-muted-foreground hover:text-primary">
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Sepete Dön
+          </Link>
+          <h1 className="display-font text-3xl font-bold">Sipariş Bilgileri</h1>
+        </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-            {/* Form */}
-            <div className="lg:col-span-2">
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <Card className="bg-card border-border">
-                  <CardHeader>
-                    <CardTitle className="text-base">İletişim Bilgileri</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <Label className="text-sm text-muted-foreground mb-1.5 block">Ad Soyad *</Label>
-                        <Input
-                          required
-                          value={form.customerName}
-                          onChange={e => update("customerName", e.target.value)}
-                          placeholder="Ahmet Yılmaz"
-                          className="bg-background border-border"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-sm text-muted-foreground mb-1.5 block">E-posta *</Label>
-                        <Input
-                          required
-                          type="email"
-                          value={form.customerEmail}
-                          onChange={e => update("customerEmail", e.target.value)}
-                          placeholder="ahmet@example.com"
-                          className="bg-background border-border"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <Label className="text-sm text-muted-foreground mb-1.5 block">Telefon *</Label>
-                      <Input
-                        required
-                        type="tel"
-                        value={form.customerPhone}
-                        onChange={e => update("customerPhone", e.target.value)}
-                        placeholder="05XX XXX XX XX"
-                        className="bg-background border-border"
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="bg-card border-border">
-                  <CardHeader>
-                    <CardTitle className="text-base">Teslimat Adresi</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div>
-                      <Label className="text-sm text-muted-foreground mb-1.5 block">Adres *</Label>
-                      <Textarea
-                        required
-                        value={form.shippingAddress}
-                        onChange={e => update("shippingAddress", e.target.value)}
-                        placeholder="Mahalle, cadde, sokak, bina no, daire no..."
-                        className="bg-background border-border"
-                        rows={3}
-                      />
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div>
-                        <Label className="text-sm text-muted-foreground mb-1.5 block">Şehir *</Label>
-                        <Input
-                          required
-                          value={form.city}
-                          onChange={e => update("city", e.target.value)}
-                          placeholder="İstanbul"
-                          className="bg-background border-border"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-sm text-muted-foreground mb-1.5 block">İlçe</Label>
-                        <Input
-                          value={form.district}
-                          onChange={e => update("district", e.target.value)}
-                          placeholder="Kadıköy"
-                          className="bg-background border-border"
-                        />
-                      </div>
-                      <div>
-                        <Label className="text-sm text-muted-foreground mb-1.5 block">Posta Kodu</Label>
-                        <Input
-                          value={form.postalCode}
-                          onChange={e => update("postalCode", e.target.value)}
-                          placeholder="34000"
-                          className="bg-background border-border"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <Label className="text-sm text-muted-foreground mb-1.5 block">Sipariş Notu</Label>
-                      <Textarea
-                        value={form.notes}
-                        onChange={e => update("notes", e.target.value)}
-                        placeholder="Özel istekleriniz, logo dosyası bağlantısı..."
-                        className="bg-background border-border"
-                        rows={2}
-                      />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Button
-                  type="submit"
-                  disabled={createOrder.isPending}
-                  className="w-full bg-primary text-primary-foreground hover:bg-primary/90 glow-gold font-bold py-6 text-base"
-                >
-                  {createOrder.isPending ? (
-                    "İşleniyor..."
-                  ) : (
-                    <>
-                      <Lock className="w-5 h-5 mr-2" />
-                      Güvenli Ödemeye Geç
-                      <CreditCard className="w-5 h-5 ml-2" />
-                    </>
-                  )}
-                </Button>
-              </form>
-            </div>
-
-            {/* Order Summary */}
-            <div>
-              <Card className="bg-card border-border sticky top-24">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <ShoppingBag className="w-4 h-4" />
-                    Sipariş Özeti
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            <form onSubmit={handleSubmit} className="space-y-6">
+              <Card className="border-border bg-card">
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    <h2>İletişim Bilgileri</h2>
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                  {items.map(item => (
-                    <div key={item.id} className="flex justify-between text-sm">
-                      <span className="text-muted-foreground truncate flex-1 mr-2">
-                        {item.productName} ×{item.quantity}
-                      </span>
-                      <span className="font-medium shrink-0">
-                        {(item.unitPrice * item.quantity).toLocaleString("tr-TR")} ₺
-                      </span>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <div>
+                      <Label htmlFor="checkout-name" className="mb-1.5 block text-sm">
+                        Ad Soyad *
+                      </Label>
+                      <Input
+                        id="checkout-name"
+                        name="name"
+                        autoComplete="name"
+                        required
+                        minLength={2}
+                        maxLength={256}
+                        value={form.customerName}
+                        onChange={(event) => update("customerName", event.target.value)}
+                        placeholder="Adınız Soyadınız"
+                        className="bg-background"
+                      />
                     </div>
-                  ))}
-
-                  <div className="border-t border-border pt-3 space-y-2">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Ara Toplam</span>
-                      <span>{total.toLocaleString("tr-TR")} ₺</span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Kargo</span>
-                      <span className={total >= 500 ? "text-green-400" : ""}>
-                        {total >= 500 ? "Ücretsiz" : "Hesaplanacak"}
-                      </span>
-                    </div>
-                    <div className="flex justify-between font-bold text-lg border-t border-border pt-2">
-                      <span>Toplam</span>
-                      <span className="text-primary">{total.toLocaleString("tr-TR")} ₺</span>
+                    <div>
+                      <Label htmlFor="checkout-email" className="mb-1.5 block text-sm">
+                        E-posta *
+                      </Label>
+                      <Input
+                        id="checkout-email"
+                        name="email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        maxLength={320}
+                        value={form.customerEmail}
+                        onChange={(event) => update("customerEmail", event.target.value)}
+                        placeholder="ornek@eposta.com"
+                        className="bg-background"
+                      />
                     </div>
                   </div>
-
-                  <div className="bg-primary/5 border border-primary/20 rounded-lg p-3 space-y-1.5 text-xs text-muted-foreground">
-                    <div className="flex items-center gap-2">
-                      <Lock className="w-3 h-3 text-primary" />
-                      <span>SSL korumalı sipariş formu</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <CreditCard className="w-3 h-3 text-primary" />
-                      <span>PayTR bilgileri tanımlanınca kartla güvenli ödeme açılır</span>
-                    </div>
+                  <div>
+                    <Label htmlFor="checkout-phone" className="mb-1.5 block text-sm">
+                      Telefon *
+                    </Label>
+                    <Input
+                      id="checkout-phone"
+                      name="tel"
+                      type="tel"
+                      autoComplete="tel"
+                      required
+                      minLength={10}
+                      maxLength={20}
+                      value={form.customerPhone}
+                      onChange={(event) => update("customerPhone", event.target.value)}
+                      placeholder="05XX XXX XX XX"
+                      className="bg-background"
+                    />
                   </div>
                 </CardContent>
               </Card>
-            </div>
+
+              <Card className="border-border bg-card">
+                <CardHeader>
+                  <CardTitle className="text-base">
+                    <h2>Teslimat Adresi</h2>
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div>
+                    <Label htmlFor="checkout-address" className="mb-1.5 block text-sm">
+                      Adres *
+                    </Label>
+                    <Textarea
+                      id="checkout-address"
+                      name="street-address"
+                      autoComplete="street-address"
+                      required
+                      minLength={10}
+                      value={form.shippingAddress}
+                      onChange={(event) => update("shippingAddress", event.target.value)}
+                      placeholder="Mahalle, cadde, sokak, bina no, daire no"
+                      className="bg-background"
+                      rows={3}
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                    <div>
+                      <Label htmlFor="checkout-city" className="mb-1.5 block text-sm">
+                        İl *
+                      </Label>
+                      <Input
+                        id="checkout-city"
+                        name="city"
+                        autoComplete="address-level1"
+                        required
+                        maxLength={128}
+                        value={form.city}
+                        onChange={(event) => update("city", event.target.value)}
+                        className="bg-background"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="checkout-district" className="mb-1.5 block text-sm">
+                        İlçe
+                      </Label>
+                      <Input
+                        id="checkout-district"
+                        name="district"
+                        autoComplete="address-level2"
+                        maxLength={128}
+                        value={form.district}
+                        onChange={(event) => update("district", event.target.value)}
+                        className="bg-background"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="checkout-postal" className="mb-1.5 block text-sm">
+                        Posta Kodu
+                      </Label>
+                      <Input
+                        id="checkout-postal"
+                        name="postal-code"
+                        autoComplete="postal-code"
+                        inputMode="numeric"
+                        maxLength={10}
+                        value={form.postalCode}
+                        onChange={(event) => update("postalCode", event.target.value)}
+                        className="bg-background"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <Label htmlFor="checkout-notes" className="mb-1.5 block text-sm">
+                      Sipariş Notu
+                    </Label>
+                    <Textarea
+                      id="checkout-notes"
+                      name="notes"
+                      maxLength={1000}
+                      value={form.notes}
+                      onChange={(event) => update("notes", event.target.value)}
+                      placeholder="Kuşgözü aralığı, kenar detayı gibi özel istekleriniz"
+                      className="bg-background"
+                      rows={2}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Button type="submit" size="lg" disabled={createOrder.isPending} className="h-14 w-full text-base font-bold">
+                {createOrder.isPending ? (
+                  <>
+                    <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> Siparişiniz oluşturuluyor...
+                  </>
+                ) : (
+                  <>
+                    <Lock className="h-5 w-5" aria-hidden="true" />
+                    Siparişi Onayla
+                  </>
+                )}
+              </Button>
+              <p className="text-center text-xs text-muted-foreground">
+                Siparişi onaylayarak{" "}
+                <Link href="/kvkk" className="text-primary hover:underline">
+                  KVKK Aydınlatma Metni
+                </Link>
+                ’ni okuduğunuzu kabul etmiş olursunuz.
+              </p>
+            </form>
+          </div>
+
+          <div>
+            <Card className="sticky top-24 border-border bg-card">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <ShoppingBag className="h-4 w-4" aria-hidden="true" />
+                  <h2>Sipariş Özeti</h2>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <ul className="space-y-3">
+                  {items.map((item) => (
+                    <li key={item.id} className="flex justify-between gap-2 text-sm">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">
+                          {item.productName} × {item.quantity}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">{formatSize(item.width, item.height)}</span>
+                      </span>
+                      <span className="shrink-0 font-medium">{formatPrice(getItemUnitPrice(item) * item.quantity)}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="border-t border-border pt-3">
+                  <div className="flex justify-between text-lg font-bold">
+                    <span>Toplam</span>
+                    <span className="text-primary">{formatPrice(estimatedTotal)}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Kesin tutar sipariş oluşturulurken güncel fiyatlarla hesaplanır. Kargo ve teslimat bilgisi sipariş
+                    sonrasında paylaşılır.
+                  </p>
+                </div>
+
+                <p className="flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
+                  <Lock className="h-3 w-3 shrink-0 text-primary" aria-hidden="true" />
+                  Kart bilgileriniz sitemizde saklanmaz.
+                </p>
+              </CardContent>
+            </Card>
           </div>
         </div>
       </div>
-    </div>
+    </PageLayout>
   );
 }

@@ -1,31 +1,19 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import { usePageSeo } from "@/hooks/usePageSeo";
+import PageLayout from "@/components/PageLayout";
+import { company } from "@shared/site";
 
 export default function KVKK() {
-  usePageSeo({
-    title: "KVKK Aydınlatma Metni | Brandan",
-    description: "Brandan'da kişisel verilerinizin korunması hakkında bilgi. KVKK kapsamında veri işleme politikamız.",
-    keywords: "kvkk, kişisel veriler, gizlilik, veri koruması",
-    ogTitle: "KVKK Aydınlatma Metni | Brandan",
-    ogDescription: "Kişisel verilerinizin korunması hakkında bilgi.",
-  });
-
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
-      <main className="py-20">
+    <PageLayout className="pb-20 pt-32">
         <div className="container max-w-4xl">
           <div className="mb-12">
-            <h1 className="text-4xl font-bold mb-4">KVKK Aydınlatma Metni</h1>
-            <p className="text-muted-foreground">Son güncellenme: {new Date().toLocaleDateString('tr-TR')}</p>
+            <h1 className="display-font text-4xl font-bold">KVKK Aydınlatma Metni</h1>
           </div>
 
-          <article className="prose prose-invert max-w-none space-y-6">
+          <article className="max-w-none space-y-8 leading-7 text-muted-foreground [&_h2]:text-foreground [&_strong]:text-foreground">
             <section>
               <h2 className="text-2xl font-bold mb-4">1. Veri Sorumlusu</h2>
               <p>
-                Brandan Tasarım Atölyesi (Ömür Delibal) tarafından işletilen bu web sitesi, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında kişisel verilerinizi korumakla yükümlüdür.
+                {company.legalName} (Ömür Delibal) tarafından işletilen bu web sitesi, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında kişisel verilerinizi korumakla yükümlüdür.
               </p>
             </section>
 
@@ -93,7 +81,7 @@ export default function KVKK() {
                 <li>Veri taşınabilirliği hakkı</li>
               </ul>
               <p className="mt-4">
-                Bu haklarınızı kullanmak için <strong>info@brandan.com.tr</strong> adresine yazabilirsiniz.
+                Bu haklarınızı kullanmak için <a href={`mailto:${company.email}`} className="font-semibold text-primary hover:underline">{company.email}</a> adresine yazabilirsiniz.
               </p>
             </section>
 
@@ -109,10 +97,11 @@ export default function KVKK() {
               <p>
                 KVKK ile ilgili sorularınız veya şikayetleriniz için:
               </p>
-              <div className="bg-muted p-4 rounded-lg mt-4">
-                <p><strong>Email:</strong> info@brandan.com.tr</p>
-                <p><strong>Telefon:</strong> +90 541 866 3030</p>
-                <p><strong>Adres:</strong> Ömür Delibal - Brandan Tasarım Atölyesi</p>
+              <div className="mt-4 rounded-lg border border-border bg-card p-4">
+                <p><strong>E-posta:</strong> {company.email}</p>
+                <p><strong>Telefon:</strong> {company.phone}</p>
+                <p><strong>Veri sorumlusu:</strong> Ömür Delibal – {company.legalName}</p>
+                <p><strong>Adres:</strong> {company.address}</p>
               </div>
             </section>
 
@@ -124,8 +113,6 @@ export default function KVKK() {
             </section>
           </article>
         </div>
-      </main>
-      <Footer />
-    </div>
+    </PageLayout>
   );
 }

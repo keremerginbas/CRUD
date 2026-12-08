@@ -1,62 +1,53 @@
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { Button } from "@/components/ui/button";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import PageLayout from "@/components/PageLayout";
 import { XCircle, RefreshCw, ShoppingCart, PhoneCall } from "lucide-react";
-import { motion } from "framer-motion";
 
 export default function PaymentFail() {
+  const orderNumber = new URLSearchParams(useSearch()).get("order") ?? "";
+
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
-      <div className="pt-24 pb-16 container">
-        <div className="max-w-lg mx-auto text-center py-16">
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ type: "spring", stiffness: 200, damping: 15 }}
-            className="w-24 h-24 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center mx-auto mb-6"
-          >
-            <XCircle className="w-12 h-12 text-red-400" />
-          </motion.div>
+    <PageLayout className="pb-16 pt-28">
+      <div className="container">
+        <div className="mx-auto max-w-lg py-10 text-center">
+          <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full border border-destructive/30 bg-destructive/10">
+            <XCircle className="h-12 w-12 text-destructive" aria-hidden="true" />
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-          >
-            <h1 className="text-3xl font-black font-['Montserrat'] mb-3">
-              Brandan ödeme işlemi <span className="text-red-400">tamamlanamadı</span>
-            </h1>
-            <p className="text-muted-foreground mb-8">
-              PayTR ödeme ekranı işlemi tamamlayamadı. Kart limitinizi, 3D Secure onayını veya bağlantınızı kontrol ederek yeniden deneyebilirsiniz.
-              Sepetiniz korunur; isterseniz Brandan ekibiyle manuel sipariş için iletişime geçebilirsiniz.
+          <h1 className="display-font mb-3 text-3xl font-bold">Ödeme tamamlanamadı</h1>
+          <p className="mb-8 text-muted-foreground">
+            Ödeme işlemi sonuçlanmadı. Kart limitinizi, 3D Secure onayını veya
+            internet bağlantınızı kontrol ederek yeniden deneyebilirsiniz. Sepetiniz korunuyor.
+          </p>
+
+          {orderNumber && (
+            <p className="mb-6 text-sm text-muted-foreground">
+              Sipariş numarası: <strong className="font-mono text-foreground">{orderNumber}</strong>
             </p>
+          )}
 
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+          <div className="flex flex-col justify-center gap-3 sm:flex-row">
+            <Button asChild>
               <Link href="/odeme">
-                <Button className="bg-primary text-primary-foreground hover:bg-primary/90 glow-gold">
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                  Tekrar Dene
-                </Button>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Tekrar Dene
               </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/sepet">
-                <Button variant="outline" className="border-border">
-                  <ShoppingCart className="w-4 h-4 mr-2" />
-                  Sepete Dön
-                </Button>
+                <ShoppingCart className="h-4 w-4" aria-hidden="true" />
+                Sepete Dön
               </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/iletisim">
-                <Button variant="outline" className="border-border">
-                  <PhoneCall className="w-4 h-4 mr-2" />
-                  Destek Al
-                </Button>
+                <PhoneCall className="h-4 w-4" aria-hidden="true" />
+                Destek Al
               </Link>
-            </div>
-          </motion.div>
+            </Button>
+          </div>
         </div>
       </div>
-      <Footer />
-    </div>
+    </PageLayout>
   );
 }

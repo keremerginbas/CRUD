@@ -1,31 +1,19 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import { usePageSeo } from "@/hooks/usePageSeo";
+import PageLayout from "@/components/PageLayout";
+import { company } from "@shared/site";
 
 export default function Privacy() {
-  usePageSeo({
-    title: "Gizlilik Politikası | Brandan",
-    description: "Brandan'ın gizlilik politikası. Web sitesini kullanırken verilerinizin nasıl korunduğu hakkında bilgi.",
-    keywords: "gizlilik, politika, veri koruması, güvenlik",
-    ogTitle: "Gizlilik Politikası | Brandan",
-    ogDescription: "Brandan gizlilik politikası ve veri koruması hakkında bilgi.",
-  });
-
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
-      <main className="py-20">
+    <PageLayout className="pb-20 pt-32">
         <div className="container max-w-4xl">
           <div className="mb-12">
-            <h1 className="text-4xl font-bold mb-4">Gizlilik Politikası</h1>
-            <p className="text-muted-foreground">Son güncellenme: {new Date().toLocaleDateString('tr-TR')}</p>
+            <h1 className="display-font text-4xl font-bold">Gizlilik Politikası</h1>
           </div>
 
-          <article className="prose prose-invert max-w-none space-y-6">
+          <article className="max-w-none space-y-8 leading-7 text-muted-foreground [&_h2]:text-foreground [&_strong]:text-foreground">
             <section>
               <h2 className="text-2xl font-bold mb-4">1. Giriş</h2>
               <p>
-                Brandan ("biz", "bizim" veya "Şirket"), brandan.com.tr web sitesinin ("Site") işletmecisidir. Bu Gizlilik Politikası, Site'yi ziyaret ettiğinizde kişisel bilgilerinizin nasıl toplandığını, kullanıldığını ve korunduğunu açıklamaktadır.
+                {company.name} ("biz", "bizim" veya "Şirket"), {company.domain} web sitesinin ("Site") işletmecisidir. Bu Gizlilik Politikası, Site'yi ziyaret ettiğinizde kişisel bilgilerinizin nasıl toplandığını, kullanıldığını ve korunduğunu açıklamaktadır.
               </p>
             </section>
 
@@ -129,9 +117,9 @@ export default function Privacy() {
               <p>
                 Gizlilik hakkında sorularınız varsa, lütfen bizimle iletişime geçin:
               </p>
-              <div className="bg-muted p-4 rounded-lg mt-4">
-                <p><strong>Email:</strong> info@brandan.com.tr</p>
-                <p><strong>Telefon:</strong> +90 541 866 3030</p>
+              <div className="mt-4 rounded-lg border border-border bg-card p-4">
+                <p><strong>E-posta:</strong> {company.email}</p>
+                <p><strong>Telefon:</strong> {company.phone}</p>
               </div>
             </section>
 
@@ -143,8 +131,6 @@ export default function Privacy() {
             </section>
           </article>
         </div>
-      </main>
-      <Footer />
-    </div>
+    </PageLayout>
   );
 }
