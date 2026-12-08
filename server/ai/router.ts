@@ -100,7 +100,7 @@ export const aiRouter = router({
         if (await isFlagged(input.description)) rejectFlagged();
         await consumeDailyBudget("image", ENV.ai.imageDailyLimit);
         const design = sanitizeDesign(input.design);
-        const size = pickImageSize(design.width, design.height, ENV.ai.imageLongEdge);
+        const size = pickImageSize(design.width, design.height);
         const buffer = await generatePrintImage(buildPrintPrompt(input.description, design), size);
         const kind = sniffImage(buffer);
         if (!kind) throw new AiUnavailableError("OpenAI'dan gelen dosya görsel değil.");

@@ -1,6 +1,9 @@
 import { SITE_URL } from "@shared/site";
 
-const isProduction = process.env.NODE_ENV === "production";
+// Sunucu her zaman üretim modunda çalışır; geliştirme modu yalnızca "npm run dev"
+// (--dev) ile açılır. Barındırma panelindeki veya .env içindeki NODE_ENV değeri
+// yanlış olsa bile canlı site derlenmiş dosyaları sunar.
+const isProduction = !process.argv.includes("--dev");
 
 export const ENV = {
   isProduction,
@@ -30,8 +33,6 @@ export const ENV = {
     textModel: process.env.OPENAI_TEXT_MODEL || "gpt-6-luna",
     imageModel: process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.6-flare",
     imageQuality: process.env.OPENAI_IMAGE_QUALITY || "medium",
-    /** Üretilen görselin uzun kenarı (piksel). Büyüdükçe maliyet artar. */
-    imageLongEdge: Math.min(3840, Math.max(1024, parseInt(process.env.OPENAI_IMAGE_LONG_EDGE || "1536", 10) || 1536)),
     chatPerHour: parseInt(process.env.AI_CHAT_PER_HOUR || "30", 10) || 30,
     imagePerVisitorPerDay: parseInt(process.env.AI_IMAGE_PER_VISITOR || "5", 10) || 5,
     imageDailyLimit: parseInt(process.env.AI_IMAGE_DAILY_LIMIT || "200", 10) || 200,
