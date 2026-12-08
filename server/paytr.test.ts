@@ -13,6 +13,7 @@ vi.mock("./_core/env", () => ({
 const order = { orderNumber: "BCTEST1", totalAmount: "1020.00", paymentStatus: "pending", customerName: "Ayşe", customerPhone: "0555" };
 const webhook = vi.hoisted(() => ({ sendOrderWebhook: vi.fn().mockResolvedValue(true) }));
 vi.mock("./_core/webhook", () => webhook);
+vi.mock("./_core/mail", () => ({ notifyOwnerByEmail: vi.fn().mockResolvedValue(true) }));
 const db = vi.hoisted(() => ({
   getOrderByNumber: vi.fn(),
   markOrderPaid: vi.fn(),

@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import path from "path";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { calculateUnitPrice, getProductBySlug, isSizeAllowed, products } from "@shared/catalog";
@@ -28,7 +29,7 @@ import {
   updateOrderStatus,
 } from "./db";
 import { generatePayTRPostData } from "./paytr";
-import { decodeImageDataUrl, saveImage } from "./storage";
+import { decodeImageDataUrl, saveImage, UPLOADS_DIR } from "./storage";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -293,7 +294,13 @@ export const appRouter = router({
       ].join("\n");
 
       // Bildirim siparişi bekletmez; hata olursa yalnızca kayda geçer.
-      void notifyOwnerByEmail(`Yeni sipariş: ${orderNumber} (${formatTRY(totalAmount)})`, summary);
+      // Tasarım görselleri e-postaya ek olarak da konur; atölye bağlantıya tıklamadan görür.
+      const mailAttachments = items.flatMap((item, index) =>
+        item.designImagePath
+          ? [{ filename: `${orderNumber}-${index + 1}${path.extname(item.designImagePath)}`, path: path.join(UPLOADS_DIR, item.designImagePath.replace(/^\/uploads\//, "")) }]
+          : []
+      );
+      void notifyOwnerByEmail(`Yeni sipariş: ${orderNumber} (${formatTRY(totalAmount)})`, summary, mailAttachments);
       void sendOrderWebhook("order.created", {
         orderNumber,
         totalAmount,
