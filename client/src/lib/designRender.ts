@@ -90,7 +90,11 @@ export function drawDesignOverlay(
     const { iw, ih } = imageSize(images.logo);
     const scale = Math.min((w * 0.38 * design.logoScale) / iw, (h * 0.38 * design.logoScale) / ih);
     ctx.save();
-    ctx.translate(w / 2 + design.logoX * w * 0.28, h / 2 - design.logoY * h * 0.28);
+    // -1 ve 1 logoyu kenara yaslar (küçük bir payla); böylece köşeler erişilebilir olur.
+    const margin = Math.min(w, h) * 0.04;
+    const travelX = Math.max(0, w / 2 - (iw * scale) / 2 - margin);
+    const travelY = Math.max(0, h / 2 - (ih * scale) / 2 - margin);
+    ctx.translate(w / 2 + design.logoX * travelX, h / 2 - design.logoY * travelY);
     ctx.rotate((-design.logoRotation * Math.PI) / 180);
     ctx.drawImage(images.logo, (-iw * scale) / 2, (-ih * scale) / 2, iw * scale, ih * scale);
     ctx.restore();
@@ -119,8 +123,12 @@ export function drawDesignOverlay(
 
   const lineHeight = fontPx * lineRatio;
   const blockHeight = lineHeight * lines.length;
-  const cx = w / 2 + design.textX * w * 0.25;
-  const cy = h / 2 - design.textY * h * 0.25;
+  // Yazı bloğu hangi konuma alınırsa alınsın brandanın dışına taşmaz.
+  const edge = Math.min(w, h) * 0.03;
+  const within = (value: number, half: number, size: number) =>
+    half * 2 + edge * 2 >= size ? size / 2 : Math.min(size - half - edge, Math.max(half + edge, value));
+  const cx = within(w / 2 + design.textX * w * 0.25, widest / 2, w);
+  const cy = within(h / 2 - design.textY * h * 0.25, blockHeight / 2, h);
 
   ctx.save();
   ctx.textAlign = "center";
