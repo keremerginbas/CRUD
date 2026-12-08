@@ -2,7 +2,9 @@ import "dotenv/config";
 import compression from "compression";
 import express, { type NextFunction, type Request, type Response } from "express";
 import helmet from "helmet";
+import fs from "fs";
 import { createServer } from "http";
+import path from "path";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerPayTRCallbackRoutes } from "../paytrCallback";
 import { appRouter } from "../routers";
@@ -121,6 +123,44 @@ export async function createApp() {
   return { app, server };
 }
 
+/**
+ * Yeni sürüm yüklendiğinde sunucuyu kendiliğinden yeniden başlatır.
+ * Derlenmiş dosyalar değişip 20 saniye boyunca sabit kaldığında süreç kapanır;
+ * barındırma tarafındaki uygulama yöneticisi (Passenger) bir sonraki istekte
+ * yeni dosyalarla yeniden açar. Böylece güncellemeden sonra elle yeniden
+ * başlatmayı unutmak eski sürümün yayında kalmasına yol açmaz.
+ */
+function restartWhenBuildChanges(server: import("http").Server) {
+  const files = [import.meta.filename, path.resolve(import.meta.dirname, "template.html")];
+  const stamp = () =>
+    files
+      .map(file => {
+        try {
+          return fs.statSync(file).mtimeMs;
+        } catch {
+          return 0;
+        }
+      })
+      .join(":");
+  const started = stamp();
+  let changed = "";
+  let stableChecks = 0;
+  setInterval(() => {
+    const current = stamp();
+    if (current === started) return;
+    if (current !== changed) {
+      changed = current;
+      stableChecks = 0;
+      return;
+    }
+    stableChecks += 1;
+    if (stableChecks < 2 || current.includes("0:") || current.endsWith(":0")) return;
+    console.log("[Server] Yeni sürüm algılandı, yeniden başlatılıyor.");
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 5000).unref();
+  }, 10_000).unref();
+}
+
 async function start() {
   const { server } = await createApp();
 
@@ -134,6 +174,7 @@ async function start() {
     console.error(`[Server] ${ENV.port} portu dinlenemedi:`, error);
     process.exit(1);
   });
+  if (ENV.isProduction) restartWhenBuildChanges(server);
   server.listen(ENV.port, () => {
     console.log(`Brandan ${ENV.isProduction ? "üretim" : "geliştirme"} sunucusu: http://localhost:${ENV.port}/`);
   });
