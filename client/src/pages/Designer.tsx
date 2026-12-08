@@ -407,7 +407,7 @@ export default function Designer() {
         <aside
           id="designer-settings-panel"
           aria-label="Tasarım ayarları"
-          className={`custom-scrollbar order-4 bg-card p-4 lg:order-1 lg:w-[380px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-border xl:w-[410px] ${mobileTab === "settings" ? "" : "max-lg:hidden"} ${isSettingsOpen ? "" : "lg:hidden"}`}
+          className={`custom-scrollbar order-4 max-lg:[&_*]:scroll-mt-[calc(42vh+6.5rem)] max-lg:[&_*]:scroll-mb-28 bg-card p-4 lg:order-1 lg:w-[380px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-border xl:w-[410px] ${mobileTab === "settings" ? "" : "max-lg:hidden"} ${isSettingsOpen ? "" : "lg:hidden"}`}
         >
           <h2 className="mb-1 text-base font-bold">Tasarım ayarları</h2>
           <p className="mb-4 text-xs text-muted-foreground">Ölçü, renk, metin ve logoyu buradan yönetin; ön izleme anında güncellenir.</p>
@@ -427,7 +427,7 @@ export default function Designer() {
         <aside
           id="designer-order-panel"
           aria-label="Sipariş özeti"
-          className={`custom-scrollbar order-5 flex-col gap-5 bg-card p-4 lg:order-3 lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-border lg:p-5 xl:w-[340px] ${mobileTab === "summary" ? "flex" : "max-lg:hidden"} ${isSummaryOpen ? "lg:flex" : "lg:hidden"}`}
+          className={`custom-scrollbar order-5 max-lg:[&_*]:scroll-mt-[calc(42vh+6.5rem)] max-lg:[&_*]:scroll-mb-28 flex-col gap-5 bg-card p-4 lg:order-3 lg:w-80 lg:shrink-0 lg:overflow-y-auto lg:border-l lg:border-border lg:p-5 xl:w-[340px] ${mobileTab === "summary" ? "flex" : "max-lg:hidden"} ${isSummaryOpen ? "lg:flex" : "lg:hidden"}`}
         >
           <h2 className="flex items-center gap-2 text-base font-bold">
             <ShoppingCart className="h-4 w-4 text-primary" aria-hidden="true" /> Sipariş özeti

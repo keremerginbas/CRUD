@@ -39,7 +39,6 @@ import {
   Type,
   CalendarDays,
 } from "lucide-react";
-import { motion } from "framer-motion";
 
 const heroBenefits = [
   "Özel ölçü üretim",
@@ -170,7 +169,7 @@ export default function Home() {
         <div className="absolute right-[-6rem] top-36 h-80 w-80 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
 
         <div className="container relative grid items-center gap-12 lg:grid-cols-[1.05fr_.95fr]">
-          <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.55 }}>
+          <div className="animate-in fade-in slide-in-from-bottom-6 duration-500">
             <Badge className="mb-5 border-primary/30 bg-primary/12 text-primary">
               {company.domain} | Online branda tasarım ve sipariş
             </Badge>
@@ -208,14 +207,9 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6 }}
-            className="relative"
-          >
+          <div className="relative animate-in fade-in zoom-in-95 duration-500">
             <div className="absolute -inset-8 rounded-[3rem] bg-primary/20 blur-3xl" aria-hidden="true" />
 
             <Link
@@ -263,7 +257,7 @@ export default function Home() {
                 </div>
               </div>
             </Link>
-          </motion.div>
+          </div>
         </div>
       </section>
 

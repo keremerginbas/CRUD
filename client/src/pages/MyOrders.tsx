@@ -8,16 +8,26 @@ import { company } from "@shared/site";
 import { PackageSearch, Search } from "lucide-react";
 
 /** Sipariş sorgulama: üyelik yoktur, sipariş numarasıyla durum görüntülenir. */
+function readRecentOrderNumbers(): string[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem("brandan-order-numbers") || "[]") as unknown;
+    return Array.isArray(saved) ? saved.filter((value): value is string => typeof value === "string").slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+}
+
 export default function MyOrders() {
   const [, navigate] = useLocation();
+  const [recentOrders] = useState(readRecentOrderNumbers);
   const [orderNumber, setOrderNumber] = useState("");
   const [error, setError] = useState("");
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     const value = orderNumber.trim().replace(/^#/, "");
-    if (!value) {
-      setError("Lütfen sipariş numaranızı yazın.");
+    if (value.length < 6 || value.length > 32) {
+      setError("Lütfen sipariş numaranızı eksiksiz yazın.");
       return;
     }
     navigate(`/siparis/${encodeURIComponent(value)}`);
@@ -62,6 +72,24 @@ export default function MyOrders() {
               <Search className="h-4 w-4" aria-hidden="true" /> Siparişi Sorgula
             </Button>
           </form>
+
+          {recentOrders.length > 0 && (
+            <div className="mt-6 border-t border-border pt-5">
+              <h2 className="text-sm font-semibold">Bu cihazdan verdiğiniz son siparişler</h2>
+              <ul className="mt-2 flex flex-wrap gap-2">
+                {recentOrders.map((number) => (
+                  <li key={number}>
+                    <Link
+                      href={`/siparis/${encodeURIComponent(number)}`}
+                      className="inline-block rounded-full border border-border bg-background px-3 py-1 font-mono text-xs hover:border-primary/50 hover:text-primary"
+                    >
+                      {number}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <p className="mt-6 text-sm text-muted-foreground">
             Sipariş numaranızı bulamıyorsanız{" "}

@@ -1,279 +1,294 @@
+import { useEffect, useState } from "react";
 import { useParams, Link } from "wouter";
 import { trpc } from "@/lib/trpc";
-import Navbar from "@/components/Navbar";
+import DashboardLayout from "@/components/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAuth } from "@/_core/hooks/useAuth";
+import {
+  ORDER_STATUSES,
+  type OrderStatus,
+  formatDate,
+  formatPrice,
+  formatSize,
+  getOrderStatus,
+  getPaymentStatus,
+  orderStatusConfig,
+} from "@/lib/orderStatus";
 import { toast } from "sonner";
-import { ArrowLeft, Package, Save } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, Image as ImageIcon, Loader2, Save } from "lucide-react";
 
-const statusOptions = [
-  { value: "pending", label: "Beklemede" },
-  { value: "confirmed", label: "Onaylandı" },
-  { value: "production", label: "Üretimde" },
-  { value: "shipped", label: "Kargoda" },
-  { value: "delivered", label: "Teslim Edildi" },
-  { value: "cancelled", label: "İptal Edildi" },
-];
+function getDesignImage(designData: unknown): string | null {
+  if (!designData || typeof designData !== "object") return null;
+  const data = designData as Record<string, unknown>;
+  if (typeof data.designImagePath === "string") return data.designImagePath;
+  if (typeof data.designImageUrl === "string") return data.designImageUrl;
+  return null;
+}
 
-const statusConfig: Record<string, { label: string; color: string }> = {
-  pending: { label: "Beklemede", color: "bg-yellow-500/10 text-yellow-400 border-yellow-500/20" },
-  confirmed: { label: "Onaylandı", color: "bg-blue-500/10 text-blue-400 border-blue-500/20" },
-  production: { label: "Üretimde", color: "bg-purple-500/10 text-purple-400 border-purple-500/20" },
-  shipped: { label: "Kargoda", color: "bg-orange-500/10 text-orange-400 border-orange-500/20" },
-  delivered: { label: "Teslim Edildi", color: "bg-green-500/10 text-green-400 border-green-500/20" },
-  cancelled: { label: "İptal Edildi", color: "bg-red-500/10 text-red-400 border-red-500/20" },
-};
-
-export default function AdminOrderDetail() {
-  const params = useParams<{ id: string }>();
-  const { user, isAuthenticated } = useAuth();
+function OrderContent({ id }: { id: number }) {
   const utils = trpc.useUtils();
+  const { data: order, isLoading, error } = trpc.admin.orderById.useQuery({ id }, { enabled: id > 0, retry: false });
 
-  const { data: order, isLoading } = trpc.admin.orderById.useQuery(
-    { id: parseInt(params.id || "0") },
-    { enabled: isAuthenticated && user?.role === "admin" && !!params.id }
-  );
-
-  const [newStatus, setNewStatus] = useState("");
+  const [status, setStatus] = useState<OrderStatus>("pending");
   const [trackingNumber, setTrackingNumber] = useState("");
 
+  // Form, sunucudaki güncel değerlerle doldurulur.
+  useEffect(() => {
+    if (!order) return;
+    setStatus(order.status as OrderStatus);
+    setTrackingNumber(order.trackingNumber ?? "");
+  }, [order?.id, order?.status, order?.trackingNumber]);
+
   const updateOrder = trpc.admin.updateOrderStatus.useMutation({
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success("Sipariş güncellendi");
-      utils.admin.orderById.invalidate({ id: parseInt(params.id || "0") });
+      await Promise.all([utils.admin.orderById.invalidate({ id }), utils.admin.invalidate()]);
     },
     onError: (err) => toast.error("Güncelleme başarısız", { description: err.message }),
   });
 
-  if (!isAuthenticated || user?.role !== "admin") {
-    return (
-      <div className="min-h-screen bg-background text-foreground">
-        <Navbar />
-        <div className="pt-24 container text-center py-20">
-          <p className="text-muted-foreground">Erişim reddedildi.</p>
-        </div>
-      </div>
-    );
-  }
-
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-24 container">
-          <div className="animate-pulse space-y-4 max-w-3xl mx-auto">
-            <div className="h-8 bg-card rounded w-1/3" />
-            <div className="h-48 bg-card rounded" />
-          </div>
-        </div>
+      <div className="space-y-4" role="status" aria-label="Sipariş yükleniyor">
+        <div className="h-8 w-1/3 animate-pulse rounded bg-card" />
+        <div className="h-48 animate-pulse rounded bg-card" />
       </div>
     );
   }
 
   if (!order) {
     return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="pt-24 container text-center py-20">
-          <p className="text-muted-foreground mb-4">Sipariş bulunamadı.</p>
-          <Link href="/admin/siparisler">
-            <Button>Siparişlere Dön</Button>
-          </Link>
-        </div>
+      <div className="py-10 text-center">
+        <p className="mb-4 text-muted-foreground" role="alert">
+          {error?.message ?? "Sipariş bulunamadı."}
+        </p>
+        <Button asChild>
+          <Link href="/yonetim/siparisler">Siparişlere Dön</Link>
+        </Button>
       </div>
     );
   }
 
-  const status = statusConfig[order.status] || statusConfig.pending;
+  const currentStatus = getOrderStatus(order.status);
+  const payment = getPaymentStatus(order.paymentStatus);
   const items = Array.isArray(order.items) ? order.items : [];
-
-  const handleUpdate = () => {
-    updateOrder.mutate({
-      id: order.id,
-      status: (newStatus || order.status) as "pending" | "confirmed" | "production" | "shipped" | "delivered" | "cancelled",
-      trackingNumber: trackingNumber || undefined,
-    });
-  };
+  const addressLine = [order.shippingAddress, order.district, order.city, order.postalCode].filter(Boolean).join(", ");
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <Navbar />
-      <div className="pt-24 pb-16">
-        <div className="container max-w-4xl">
-          <div className="flex items-center gap-3 mb-8">
-            <Link href="/admin/siparisler">
-              <Button variant="ghost" size="sm" className="text-muted-foreground">
-                <ArrowLeft className="w-4 h-4 mr-1" />
-                Siparişler
-              </Button>
-            </Link>
-          </div>
+    <div>
+      <Link
+        href="/yonetim/siparisler"
+        className="mb-6 inline-flex items-center gap-1 rounded text-sm text-muted-foreground hover:text-primary"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Siparişler
+      </Link>
 
-          <div className="flex items-start justify-between mb-6">
-            <div>
-              <h1 className="text-2xl font-black font-['Montserrat'] mb-1">
-                Sipariş #{order.orderNumber}
-              </h1>
-              <p className="text-muted-foreground text-sm">
-                {new Date(order.createdAt).toLocaleDateString("tr-TR", {
-                  year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit"
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h2 className="display-font text-2xl font-bold">Sipariş {order.orderNumber}</h2>
+          <p className="text-sm text-muted-foreground">{formatDate(order.createdAt, true)}</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Badge className={`${currentStatus.className} px-3 py-1.5`}>{currentStatus.label}</Badge>
+          <Badge className={`${payment.className} px-3 py-1.5`}>{payment.label}</Badge>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <Card className="border-border bg-card">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">
+                <h3>Sipariş Kalemleri</h3>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul>
+                {items.map((item) => {
+                  const details = [formatSize(item.width, item.height), item.material, item.color].filter(Boolean);
+                  const image = getDesignImage(item.designData);
+                  return (
+                    <li key={item.id} className="flex items-start justify-between gap-4 border-b border-border py-3 last:border-0">
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium">{item.productName}</div>
+                        {details.length > 0 && (
+                          <div className="mt-0.5 text-xs text-muted-foreground">{details.join(" • ")}</div>
+                        )}
+                        {item.customText && (
+                          <div className="mt-0.5 text-xs text-muted-foreground">Yazı: “{item.customText}”</div>
+                        )}
+                        {image && (
+                          <a href={image} target="_blank" rel="noopener noreferrer" className="group mt-3 block rounded-xl">
+                            <span className="mb-2 flex items-center gap-2 text-xs text-primary">
+                              <ImageIcon className="h-4 w-4" aria-hidden="true" /> Tasarım görselini aç
+                            </span>
+                            <img
+                              src={image}
+                              alt={`${item.productName} tasarım görseli`}
+                              loading="lazy"
+                              className="max-h-56 w-full max-w-md rounded-xl border border-border object-contain group-hover:border-primary/60"
+                            />
+                          </a>
+                        )}
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <div className="text-sm font-semibold">{formatPrice(item.totalPrice)}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {item.quantity} adet × {formatPrice(item.unitPrice)}
+                        </div>
+                      </div>
+                    </li>
+                  );
                 })}
-              </p>
-            </div>
-            <Badge className={`${status.color} flex items-center gap-1.5 px-3 py-1.5`}>
-              {status.label}
-            </Badge>
-          </div>
+              </ul>
+              <div className="flex justify-between pt-3 font-bold">
+                <span>Toplam</span>
+                <span className="text-primary">{formatPrice(order.totalAmount)}</span>
+              </div>
+            </CardContent>
+          </Card>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Main content */}
-            <div className="lg:col-span-2 space-y-6">
-              {/* Order Items */}
-              <Card className="bg-card border-border">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Sipariş Kalemleri</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {items.map((item: Record<string, unknown>, i: number) => (
-                    <div key={i} className="flex justify-between items-start py-2 border-b border-border last:border-0">
-                      <div>
-                        <div className="font-medium text-sm">{String(item.productName || "")}</div>
-                        <div className="text-xs text-muted-foreground mt-0.5 space-x-2">
-                          {!!(item.width && item.height) && <span>{String(item.width)}×{String(item.height)}m</span>}
-                          {!!item.material && <span>• {String(item.material)}</span>}
-                          {!!item.color && <span>• {String(item.color)}</span>}
-                          {!!item.customText && <span>• Metin: &ldquo;{String(item.customText)}&rdquo;</span>}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-semibold text-sm">
-                          {parseFloat(String(item.totalPrice || 0)).toLocaleString("tr-TR")} ₺
-                        </div>
-                        <div className="text-xs text-muted-foreground">×{String(item.quantity || 1)}</div>
-                      </div>
-                    </div>
-                  ))}
-                  <div className="flex justify-between font-bold pt-2">
-                    <span>Toplam</span>
-                    <span className="text-primary">
-                      {parseFloat(String(order.totalAmount)).toLocaleString("tr-TR")} ₺
-                    </span>
+          <Card className="border-border bg-card">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">
+                <h3>Müşteri Bilgileri</h3>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <dl className="grid gap-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-muted-foreground">Ad Soyad</dt>
+                  <dd className="font-medium">{order.customerName}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted-foreground">Telefon</dt>
+                  <dd className="font-medium">
+                    <a href={`tel:${order.customerPhone}`} className="hover:text-primary">
+                      {order.customerPhone}
+                    </a>
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted-foreground">E-posta</dt>
+                  <dd className="break-all font-medium">
+                    <a href={`mailto:${order.customerEmail}`} className="hover:text-primary">
+                      {order.customerEmail}
+                    </a>
+                  </dd>
+                </div>
+                <div className="sm:col-span-2">
+                  <dt className="text-xs text-muted-foreground">Teslimat adresi</dt>
+                  <dd className="font-medium">{addressLine}</dd>
+                </div>
+                {order.notes && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-xs text-muted-foreground">Sipariş notu</dt>
+                    <dd className="whitespace-pre-line font-medium">{order.notes}</dd>
                   </div>
-                </CardContent>
-              </Card>
+                )}
+              </dl>
+            </CardContent>
+          </Card>
+        </div>
 
-              {/* Customer Info */}
-              <Card className="bg-card border-border">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Müşteri Bilgileri</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm">
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <span className="text-muted-foreground block text-xs">Ad Soyad</span>
-                      <span className="font-medium">{order.customerName}</span>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground block text-xs">E-posta</span>
-                      <span className="font-medium">{order.customerEmail}</span>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground block text-xs">Telefon</span>
-                      <span className="font-medium">{order.customerPhone}</span>
-                    </div>
-                    <div>
-                      <span className="text-muted-foreground block text-xs">Şehir</span>
-                      <span className="font-medium">{order.city || "-"}</span>
-                    </div>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground block text-xs">Adres</span>
-                    <span className="font-medium">{order.shippingAddress}</span>
-                  </div>
-                  {order.notes && (
-                    <div>
-                      <span className="text-muted-foreground block text-xs">Sipariş Notu</span>
-                      <span className="font-medium">{order.notes}</span>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            </div>
+        <div>
+          <Card className="border-border bg-card lg:sticky lg:top-24">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">
+                <h3>Siparişi Güncelle</h3>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="order-status" className="mb-1.5 block text-xs text-muted-foreground">
+                  Sipariş durumu
+                </Label>
+                <Select value={status} onValueChange={(value) => setStatus(value as OrderStatus)}>
+                  <SelectTrigger id="order-status" className="w-full bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ORDER_STATUSES.map((value) => (
+                      <SelectItem key={value} value={value}>
+                        {orderStatusConfig[value].label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-            {/* Actions */}
-            <div>
-              <Card className="bg-card border-border sticky top-24">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base">Sipariş Güncelle</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Sipariş Durumu</Label>
-                    <Select
-                      value={newStatus || order.status}
-                      onValueChange={setNewStatus}
-                    >
-                      <SelectTrigger className="bg-background border-border">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {statusOptions.map(opt => (
-                          <SelectItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+              <div>
+                <Label htmlFor="order-tracking" className="mb-1.5 block text-xs text-muted-foreground">
+                  Kargo takip numarası
+                </Label>
+                <Input
+                  id="order-tracking"
+                  value={trackingNumber}
+                  maxLength={128}
+                  onChange={(event) => setTrackingNumber(event.target.value)}
+                  className="bg-background"
+                />
+              </div>
 
-                  <div>
-                    <Label className="text-xs text-muted-foreground mb-1.5 block">Kargo Takip No</Label>
-                    <Input
-                      value={trackingNumber || order.trackingNumber || ""}
-                      onChange={e => setTrackingNumber(e.target.value)}
-                      placeholder="Kargo takip numarası"
-                      className="bg-background border-border"
-                    />
-                  </div>
+              <Button
+                className="w-full"
+                disabled={updateOrder.isPending}
+                onClick={() =>
+                  updateOrder.mutate({ id: order.id, status, trackingNumber: trackingNumber.trim() || undefined })
+                }
+              >
+                {updateOrder.isPending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Kaydediliyor...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4" aria-hidden="true" /> Kaydet
+                  </>
+                )}
+              </Button>
 
-                  <Button
-                    onClick={handleUpdate}
-                    disabled={updateOrder.isPending}
-                    className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
-                  >
-                    <Save className="w-4 h-4 mr-2" />
-                    {updateOrder.isPending ? "Kaydediliyor..." : "Kaydet"}
-                  </Button>
-
-                  <div className="border-t border-border pt-3 space-y-2 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Ödeme Durumu</span>
-                      <Badge className={order.paymentStatus === "paid"
-                        ? "bg-green-500/10 text-green-400 border-green-500/20"
-                        : "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"
-                      }>
-                        {order.paymentStatus === "paid" ? "Ödendi" : "Bekliyor"}
-                      </Badge>
-                    </div>
-                    {order.paytrMerchantOid && (
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">PayTR ID</span>
-                        <span className="font-mono text-xs">{order.paytrMerchantOid}</span>
-                      </div>
-                    )}
+              <dl className="space-y-2 border-t border-border pt-3 text-sm">
+                {order.paidAt && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">Ödeme tarihi</dt>
+                    <dd>{formatDate(order.paidAt, true)}</dd>
                   </div>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
+                )}
+                {order.paytrMerchantOid && (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted-foreground">PayTR işlem no</dt>
+                    <dd className="break-all font-mono text-xs">{order.paytrMerchantOid}</dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted-foreground">Müşteri sayfası</dt>
+                  <dd>
+                    <Link href={`/siparis/${order.orderNumber}`} className="text-primary hover:underline">
+                      Görüntüle
+                    </Link>
+                  </dd>
+                </div>
+              </dl>
+            </CardContent>
+          </Card>
         </div>
       </div>
     </div>
+  );
+}
+
+export default function AdminOrderDetail() {
+  const params = useParams<{ id: string }>();
+  const id = Number.parseInt(params.id ?? "", 10);
+
+  return (
+    <DashboardLayout title="Sipariş Detayı">
+      <OrderContent id={Number.isFinite(id) ? id : 0} />
+    </DashboardLayout>
   );
 }
