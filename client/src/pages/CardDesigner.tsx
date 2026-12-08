@@ -29,6 +29,7 @@ import {
   type CardOptions,
   type CardTemplateId,
 } from "@shared/cards";
+import { CARD_FIELD_LABELS, placeholderFields } from "@shared/cards";
 import { company } from "@shared/site";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
@@ -332,7 +333,18 @@ export default function CardDesigner() {
     return `https://wa.me/${company.whatsapp}?text=${encodeURIComponent(lines.join("\n"))}`;
   }, [backStyle.name, clean, font.name, logoImage, optionSummary, palette, template.name]);
 
+  /** Kartta örnek metin ("Ad Soyad", "ad@firma.com") kaldıysa devam etmeden önce uyarır. */
+  const hasPlaceholders = () => {
+    const leftovers = placeholderFields(clean);
+    if (leftovers.length === 0) return false;
+    toast.warning("Kartta hâlâ örnek bilgiler var.", {
+      description: `${leftovers.map((key) => CARD_FIELD_LABELS[key]).join(", ")}: kendi bilginizi yazın ya da alanı boş bırakın.`,
+    });
+    return true;
+  };
+
   const requestQuote = () => {
+    if (hasPlaceholders()) return;
     window.open(whatsappUrl, "_blank", "noopener,noreferrer");
   };
 
@@ -348,6 +360,7 @@ export default function CardDesigner() {
   };
 
   const addToCart = () => {
+    if (hasPlaceholders()) return;
     let added = false;
     try {
       const print = exportPrintImages(clean, images);

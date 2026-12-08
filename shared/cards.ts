@@ -210,3 +210,20 @@ export const CARD_FAQS: ReadonlyArray<readonly [question: string, answer: string
   ["Arka yüze karekod koyabilir miyim?", "Evet. Arka yüz için karekod seçerseniz web sitenize ya da rehbere kaydedilecek iletişim bilgilerinize giden karekod otomatik oluşturulur."],
   ["Tasarımı kendim yapmak zorunda mıyım?", "Hayır. Tasarım asistanına mesleğinizi ve bilgilerinizi yazmanız yeterli; şablonu, renkleri ve yerleşimi sizin için hazırlar, siz düzeltirsiniz."],
 ];
+
+export const CARD_FIELD_LABELS: Record<keyof CardFields, string> = {
+  name: "Ad soyad",
+  title: "Unvan",
+  company: "Firma",
+  phone: "Telefon",
+  email: "E-posta",
+  website: "Web sitesi",
+  address: "Adres",
+};
+
+/** Hâlâ örnek metni ("Ad Soyad", "ad@firma.com" gibi) taşıyan alanlar; bunlar basılmamalıdır. */
+export function placeholderFields(design: CardDesign): Array<keyof CardFields> {
+  return (Object.keys(CARD_FIELD_LIMITS) as Array<keyof CardFields>).filter(
+    key => DEFAULT_CARD_DESIGN.fields[key] !== "" && design.fields[key].trim() === DEFAULT_CARD_DESIGN.fields[key]
+  );
+}

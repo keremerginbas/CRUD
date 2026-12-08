@@ -10,6 +10,7 @@ import {
   DEFAULT_CARD_DESIGN,
   DEFAULT_CARD_OPTIONS,
   describeCardOptions,
+  placeholderFields,
   sanitizeCardDesign,
   sanitizeCardOptions,
 } from "@shared/cards";
@@ -107,6 +108,14 @@ describe("kartvizit siparişi", () => {
   });
 });
 
+describe("örnek bilgi denetimi", () => {
+  it("örnek metni taşıyan alanları bildirir, doldurulan ve boşaltılanları bildirmez", () => {
+    expect(placeholderFields(DEFAULT_CARD_DESIGN)).toEqual(["name", "title", "company", "phone", "email", "website"]);
+    const design = sanitizeCardDesign({ fields: { name: "Ayşe Yılmaz", title: "", company: "", phone: "0555 111 22 33", email: "" } });
+    expect(placeholderFields(design)).toEqual(["website"]);
+  });
+});
+
 describe("kartvizit asistanı", () => {
   it("yönerge şablonları, kâğıtları ve uydurma yasağını içerir", () => {
     const text = buildCardInstructions();
@@ -128,6 +137,23 @@ describe("kartvizit asistanı", () => {
     expect(next.background).toBe("#4a0d18");
     expect(next.options.quantity).toBe(1000);
     expect(next.options.paper).toBe(current.options.paper);
+  });
+
+  it("müşteri bilgilerini verince doldurulmayan alanlardaki örnek metni temizler", () => {
+    const next = sanitizeCardDesign(applyCardPatch(DEFAULT_CARD_DESIGN, { ...noChange, reply: "", name: "Mehmet Demir", phone: "0532 111 22 33" }), DEFAULT_CARD_DESIGN);
+    expect(next.fields).toEqual({ name: "Mehmet Demir", title: "", company: "", phone: "0532 111 22 33", email: "", website: "", address: "" });
+  });
+
+  it("yalnızca stil değişirse örnek metinlere dokunmaz", () => {
+    const next = sanitizeCardDesign(applyCardPatch(DEFAULT_CARD_DESIGN, { ...noChange, reply: "", background: "#000000" }), DEFAULT_CARD_DESIGN);
+    expect(next.fields).toEqual(DEFAULT_CARD_DESIGN.fields);
+  });
+
+  it("müşterinin kendi yazdığı alanı korur", () => {
+    const current = sanitizeCardDesign({ fields: { email: "ayse@ornek.com" } });
+    const next = sanitizeCardDesign(applyCardPatch(current, { ...noChange, reply: "", name: "Ayşe Yılmaz" }), current);
+    expect(next.fields.email).toBe("ayse@ornek.com");
+    expect(next.fields.website).toBe("");
   });
 
   it("boş dize alanı boşaltır", () => {

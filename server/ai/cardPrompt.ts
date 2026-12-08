@@ -6,7 +6,9 @@ import {
   CARD_PAPERS,
   CARD_QUANTITIES,
   CARD_TEMPLATES,
+  DEFAULT_CARD_DESIGN,
   type CardDesign,
+  type CardFields,
 } from "@shared/cards";
 
 /** Modelin doldurabileceği alanlar. `null` "değiştirme" demektir. */
@@ -119,6 +121,15 @@ export function describeCurrentCard(design: CardDesign, logoUploaded = false): s
 /** Modelin doldurduğu alanları mevcut tasarımın üzerine uygular; her değer doğrulanır. */
 export function applyCardPatch(current: CardDesign, patch: AiCardPatch): Record<string, unknown> {
   const keep = <T>(value: T | null | undefined, fallback: T) => (value === null || value === undefined ? fallback : value);
+  // Müşteri gerçek bilgilerini verdiyse, doldurmadığı alanlarda örnek metin ("ad@firma.com" gibi)
+  // kalmamalı; aksi halde örnek bilgi karta basılır.
+  const fieldKeys: Array<keyof CardFields> = ["name", "title", "company", "phone", "email", "website", "address"];
+  const gaveRealInfo = fieldKeys.some(key => typeof patch[key] === "string" && patch[key]!.trim() !== "");
+  const field = (key: keyof CardFields) => {
+    const value = patch[key];
+    if (value !== null && value !== undefined) return value;
+    return gaveRealInfo && current.fields[key] === DEFAULT_CARD_DESIGN.fields[key] ? "" : current.fields[key];
+  };
   return {
     templateId: keep(patch.templateId, current.templateId),
     orientation: keep(patch.orientation, current.orientation),
@@ -129,13 +140,13 @@ export function applyCardPatch(current: CardDesign, patch: AiCardPatch): Record<
     backStyle: keep(patch.backStyle, current.backStyle),
     logoScale: current.logoScale,
     fields: {
-      name: keep(patch.name, current.fields.name),
-      title: keep(patch.title, current.fields.title),
-      company: keep(patch.company, current.fields.company),
-      phone: keep(patch.phone, current.fields.phone),
-      email: keep(patch.email, current.fields.email),
-      website: keep(patch.website, current.fields.website),
-      address: keep(patch.address, current.fields.address),
+      name: field("name"),
+      title: field("title"),
+      company: field("company"),
+      phone: field("phone"),
+      email: field("email"),
+      website: field("website"),
+      address: field("address"),
     },
     options: {
       paper: keep(patch.paper, current.options.paper),
