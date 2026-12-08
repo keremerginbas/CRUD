@@ -8,10 +8,11 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link, useLocation, useParams } from "wouter";
 import { toast } from "sonner";
-import { ChevronRight, Download, FileJson, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus, ShoppingCart, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, Download, FileJson, Minus, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus, ShoppingCart, SlidersHorizontal, Sparkles } from "lucide-react";
 import { calculateUnitPrice, getProductBySlug, isSizeAllowed, products } from "@shared/catalog";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
+import AssistantPanel, { PENDING_PROMPT_KEY } from "@/components/designer/AssistantPanel";
 import SceneBoundary from "@/components/designer/SceneBoundary";
 import SettingsPanel, { type DesignerLogo } from "@/components/designer/SettingsPanel";
 import { designerFocusRing } from "@/components/designer/fields";
@@ -32,7 +33,16 @@ const DesignerScene = lazy(() => import("@/components/designer/DesignerScene"));
 const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp", "image/svg+xml"];
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 
-type MobileTab = "settings" | "summary";
+type MobileTab = "assistant" | "settings" | "summary";
+
+/** Ana sayfadan tarifle gelindiyse mobilde asistan sekmesi açık başlar. */
+function initialMobileTab(): MobileTab {
+  try {
+    return window.sessionStorage.getItem(PENDING_PROMPT_KEY) ? "assistant" : "settings";
+  } catch {
+    return "settings";
+  }
+}
 
 const formatPrice = (value: number) => `${value.toLocaleString("tr-TR")} ₺`;
 const formatNumber = (value: number) => value.toLocaleString("tr-TR");
@@ -64,7 +74,8 @@ export default function Designer() {
   const [printImageLoading, setPrintImageLoading] = useState(false);
   const [fontVersion, setFontVersion] = useState(0);
   const [sceneReady, setSceneReady] = useState(false);
-  const [mobileTab, setMobileTab] = useState<MobileTab>("settings");
+  const [mobileTab, setMobileTab] = useState<MobileTab>(initialMobileTab);
+  const [aiPrompt, setAiPrompt] = useState<string | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(true);
   const [isSummaryOpen, setIsSummaryOpen] = useState(true);
 
@@ -238,6 +249,8 @@ export default function Designer() {
     totalPrice,
     logoIncluded: Boolean(logo),
     logoFileName: logo?.name ?? null,
+    // Asistana yazılan tarif; atölye baskı görselini yorumlarken kullanır.
+    aiPrompt,
     createdAt: new Date().toISOString(),
   });
 
@@ -379,11 +392,12 @@ export default function Designer() {
         </section>
 
         {/* Mobil panel seçimi */}
-        <div className="order-3 grid grid-cols-2 gap-1 border-b border-border bg-card p-2 lg:hidden" role="group" aria-label="Görüntülenecek bölüm">
+        <div className="order-3 grid grid-cols-3 gap-1 border-b border-border bg-card p-2 lg:hidden" role="group" aria-label="Görüntülenecek bölüm">
           {(
             [
+              { value: "assistant", label: "Asistan", icon: Sparkles, controls: "designer-settings-panel" },
               { value: "settings", label: "Tasarım", icon: SlidersHorizontal, controls: "designer-settings-panel" },
-              { value: "summary", label: "Sipariş Özeti", icon: ShoppingCart, controls: "designer-order-panel" },
+              { value: "summary", label: "Özet", icon: ShoppingCart, controls: "designer-order-panel" },
             ] as const
           ).map(({ value, label, icon: Icon, controls }) => {
             const active = mobileTab === value;
@@ -407,8 +421,12 @@ export default function Designer() {
         <aside
           id="designer-settings-panel"
           aria-label="Tasarım ayarları"
-          className={`custom-scrollbar order-4 max-lg:[&_*]:scroll-mt-[calc(42vh+6.5rem)] max-lg:[&_*]:scroll-mb-28 bg-card p-4 lg:order-1 lg:w-[380px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-border xl:w-[410px] ${mobileTab === "settings" ? "" : "max-lg:hidden"} ${isSettingsOpen ? "" : "lg:hidden"}`}
+          className={`custom-scrollbar order-4 max-lg:[&_*]:scroll-mt-[calc(42vh+6.5rem)] max-lg:[&_*]:scroll-mb-28 bg-card p-4 lg:order-1 lg:w-[380px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-border xl:w-[410px] ${mobileTab === "summary" ? "max-lg:hidden" : ""} ${isSettingsOpen ? "" : "lg:hidden"}`}
         >
+          <div className={`lg:mb-5 ${mobileTab === "assistant" ? "" : "max-lg:hidden"}`}>
+            <AssistantPanel design={design} onApply={applyDesign} onPrompt={setAiPrompt} />
+          </div>
+          <div className={mobileTab === "settings" ? "" : "max-lg:hidden"}>
           <h2 className="mb-1 text-base font-bold">Tasarım ayarları</h2>
           <p className="mb-4 text-xs text-muted-foreground">Ölçü, renk, metin ve logoyu buradan yönetin; ön izleme anında güncellenir.</p>
           <SettingsPanel
@@ -421,6 +439,7 @@ export default function Designer() {
             onLogoRemove={removeLogo}
             printImageLoading={printImageLoading}
           />
+          </div>
         </aside>
 
         {/* Sipariş özeti */}

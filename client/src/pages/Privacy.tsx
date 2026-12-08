@@ -62,6 +62,11 @@ export default function Privacy() {
               <ul className="list-disc list-inside space-y-2 ml-4">
                 <li><strong>PayTR:</strong> Ödeme işlemleri için</li>
                 <li><strong>Kargo Şirketleri:</strong> Teslimat için</li>
+                <li>
+                  <strong>OpenAI:</strong> Tasarım asistanına yazdığınız tarif ve editördeki tasarım bilgileri (ürün, ölçü,
+                  renk, yazı), tasarım önerisi ve baskı görseli üretmek için OpenAI'a gönderilir. Ad, telefon, e-posta ve
+                  adres bilgileriniz gönderilmez. Asistanı kullanmadan da tasarım yapıp sipariş verebilirsiniz.
+                </li>
                 <li><strong>Analitik Araçları:</strong> Site kullanımı analizi için</li>
               </ul>
               <p className="mt-4">

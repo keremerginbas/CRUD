@@ -46,7 +46,7 @@ export function buildDesignInstructions(): string {
       product =>
         `- ${product.slug} (${product.name}): ${product.shortDescription} Kullanım: ${product.applications.join(", ")}. ` +
         `Genişlik ${product.minWidth}-${product.maxWidth} m, yükseklik ${product.minHeight}-${product.maxHeight} m. ` +
-        `Malzemeler: ${product.materials.map(material => `"${material}"`).join(", ")}. Hazır renkler: ${product.colors.join(", ")}.`
+        `Malzemeler: ${product.materials.map(material => `"${material}"`).join(", ")}. Önerilen renkler: ${product.colors.join(", ")}.`
     )
     .join("\n");
 
@@ -63,7 +63,8 @@ export function buildDesignInstructions(): string {
     "- \"4x3\", \"4'e 3\" gibi ifadelerde ilk sayı genişlik, ikincisi yüksekliktir; birim verilmemişse metre kabul et, santimetreyi metreye çevir.",
     "- Müşteri ölçü vermediyse width ve height alanlarını null bırak ve question alanında ölçüyü sor.",
     "- Değiştirilmesi istenmeyen her alanı null bırak; null \"mevcut değeri koru\" demektir.",
-    "- Renkleri #rrggbb olarak yaz (ör. lacivert #1e3a8a, kırmızı #dc2626, beyaz #f8fafc, siyah #111827). Yazı rengi zeminle yüksek kontrast oluştursun.",
+    "- Renk serbesttir: müşteri hangi rengi isterse onu #rrggbb olarak yaz (ör. lacivert #1e3a8a, kırmızı #dc2626, beyaz #f8fafc, siyah #111827). Katalogdaki önerilen renkler yalnızca müşteri renk belirtmediğinde kullanılır.",
+    "- Yazı rengi zeminle yüksek kontrast oluştursun.",
     "- text yalnızca brandaya basılacak yazıdır (en fazla 80 karakter). Müşteri yazıyı kaldırmak isterse boş dize yaz.",
     "- Fiyat, indirim, teslim süresi veya kargo hakkında hiçbir şey söyleme; fiyatı sistem ayrıca gösterir.",
     "- Branda tasarımı dışındaki isteklerde kibarca konuya dön ve tüm tasarım alanlarını null bırak.",

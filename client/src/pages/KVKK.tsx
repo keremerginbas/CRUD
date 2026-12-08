@@ -53,6 +53,10 @@ export default function KVKK() {
               <ul className="list-disc list-inside space-y-2 ml-4">
                 <li>Kargo şirketleri (teslimat amacıyla)</li>
                 <li>Ödeme işlemcileri (PayTR)</li>
+                <li>
+                  Yapay zeka hizmet sağlayıcısı (OpenAI): yalnızca tasarım asistanına yazdığınız tarif ve tasarım bilgileri
+                  iletilir; kimlik ve iletişim bilgileriniz iletilmez
+                </li>
                 <li>Yasal makamlar (mahkeme kararı ile)</li>
               </ul>
             </section>

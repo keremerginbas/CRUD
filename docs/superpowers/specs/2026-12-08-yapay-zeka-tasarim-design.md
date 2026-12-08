@@ -107,9 +107,10 @@ Mobilde asistan, editörün alt sekmelerinden biri olur.
   birkaç metrelik reklam brandasında baskı için yine düşük kalır. Bu yüzden
   görsel müşteriye "taslak görsel" olarak sunulur; büyük ebatta atölyenin
   üretimden önce görseli büyütmesi veya yeniden çizmesi gerekir. Bu, sipariş
-  sayfasında ve yönetim panelinde açıkça belirtilir. Ön izleme için düşük
-  kalite/küçük boyut, sipariş verilince yüksek kalite üretilir; böylece
-  beğenilmeyen denemeler ucuza gelir.
+  sayfasında ve yönetim panelinde açıkça belirtilir. Görsel tek kalitede
+  üretilir (`OPENAI_IMAGE_QUALITY`, varsayılan orta); siparişte yeniden
+  üretilmez, çünkü yeniden üretim müşterinin gördüğünden farklı bir görsel
+  verir.
 
 ### Maliyet ve kötüye kullanım
 

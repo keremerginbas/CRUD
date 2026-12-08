@@ -21,6 +21,15 @@ import {
 import { toast } from "sonner";
 import { ArrowLeft, Image as ImageIcon, Loader2, Save } from "lucide-react";
 
+/** Yapay zeka asistanıyla hazırlanan siparişlerde müşterinin tarifi ve üretilen baskı görseli. */
+function getAiDetails(designData: unknown): { prompt: string | null; printImage: string | null } {
+  const data = designData && typeof designData === "object" ? (designData as Record<string, unknown>) : {};
+  return {
+    prompt: typeof data.aiPrompt === "string" && data.aiPrompt.trim() ? data.aiPrompt : null,
+    printImage: typeof data.printImageUrl === "string" && data.printImageUrl.startsWith("/uploads/ai/") ? data.printImageUrl : null,
+  };
+}
+
 function getDesignImage(designData: unknown): string | null {
   if (!designData || typeof designData !== "object") return null;
   const data = designData as Record<string, unknown>;
@@ -111,6 +120,7 @@ function OrderContent({ id }: { id: number }) {
                 {items.map((item) => {
                   const details = [formatSize(item.width, item.height), item.material, item.color].filter(Boolean);
                   const image = getDesignImage(item.designData);
+                  const ai = getAiDetails(item.designData);
                   return (
                     <li key={item.id} className="flex items-start justify-between gap-4 border-b border-border py-3 last:border-0">
                       <div className="min-w-0">
@@ -120,6 +130,21 @@ function OrderContent({ id }: { id: number }) {
                         )}
                         {item.customText && (
                           <div className="mt-0.5 text-xs text-muted-foreground">Yazı: “{item.customText}”</div>
+                        )}
+                        {ai.prompt && (
+                          <div className="mt-2 rounded-lg border border-border bg-muted/40 p-2 text-xs">
+                            <span className="font-semibold">Müşterinin asistana tarifi:</span> {ai.prompt}
+                          </div>
+                        )}
+                        {ai.printImage && (
+                          <p className="mt-2 text-xs">
+                            <a href={ai.printImage} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+                              Yapay zeka baskı görselini aç
+                            </a>{" "}
+                            <span className="text-muted-foreground">
+                              (taslak çözünürlük; büyük ebat baskıdan önce müşteriyle teyit edin)
+                            </span>
+                          </p>
                         )}
                         {image && (
                           <a href={image} target="_blank" rel="noopener noreferrer" className="group mt-3 block rounded-xl">

@@ -115,3 +115,5 @@ client/public/__manus__/version.json
 # Customer-uploaded design files (runtime data)
 uploads/designs/*
 !uploads/designs/.gitkeep
+uploads/ai/*
+!uploads/ai/.gitkeep

@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { useMemo, useState } from "react";
+import DescribeBox from "@/components/DescribeBox";
 import PageLayout from "@/components/PageLayout";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
@@ -182,6 +183,8 @@ export default function Home() {
               PVC branda, şeffaf branda, kamyon brandası, mesh, gölgelik ve reklam brandası için ölçünüzü girin,
               rengini seçin, yazınızı ekleyin; fiyatı anında görün ve birkaç adımda sipariş verin.
             </p>
+
+            <DescribeBox />
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg">
