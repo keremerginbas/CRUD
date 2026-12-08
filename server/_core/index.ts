@@ -41,6 +41,9 @@ export async function createApp() {
             },
           }
         : false,
+      // Alt alan adları (webmail, mail) başka sunucu ve sertifikalarla çalışabilir;
+      // HTTPS zorunluluğu yalnızca bu site için bildirilir.
+      hsts: { maxAge: 15552000, includeSubDomains: false },
       crossOriginEmbedderPolicy: false,
     })
   );
