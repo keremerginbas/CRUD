@@ -28,6 +28,11 @@ export const ENV = {
     from: process.env.SMTP_FROM ?? "",
     notifyTo: process.env.NOTIFY_EMAIL ?? "",
   },
+  /** Sipariş olaylarının gönderileceği otomasyon adresi (n8n, Make vb.). https zorunludur (yerel deneme hariç). */
+  orderWebhook: {
+    url: /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(process.env.ORDER_WEBHOOK_URL ?? "") ? (process.env.ORDER_WEBHOOK_URL as string) : "",
+    secret: process.env.ORDER_WEBHOOK_SECRET ?? "",
+  },
   ai: {
     apiKey: process.env.OPENAI_API_KEY ?? "",
     textModel: process.env.OPENAI_TEXT_MODEL || "gpt-6-luna",

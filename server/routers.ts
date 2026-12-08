@@ -5,6 +5,7 @@ import { calculateUnitPrice, getProductBySlug, isSizeAllowed, products } from "@
 import { endAdminSession, startAdminSession, verifyAdminPassword } from "./_core/auth";
 import { ENV, isAdminLoginConfigured, isPayTRConfigured } from "./_core/env";
 import { notifyOwnerByEmail } from "./_core/mail";
+import { sendOrderWebhook } from "./_core/webhook";
 import { clientIp, enforceRateLimit } from "./_core/rateLimit";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { aiRouter } from "./ai/router";
@@ -293,6 +294,40 @@ export const appRouter = router({
 
       // Bildirim siparişi bekletmez; hata olursa yalnızca kayda geçer.
       void notifyOwnerByEmail(`Yeni sipariş: ${orderNumber} (${formatTRY(totalAmount)})`, summary);
+      void sendOrderWebhook("order.created", {
+        orderNumber,
+        totalAmount,
+        paymentMode,
+        /** WhatsApp'a olduğu gibi gönderilebilecek hazır Türkçe özet. */
+        message: `🟠 Yeni Brandan siparişi\n${summary}`,
+        /** İlk kalemin tasarım görseli; WhatsApp mesajına resim olarak eklenebilir. */
+        imageUrl: items.find(item => item.designImagePath) ? `${ENV.siteUrl}${items.find(item => item.designImagePath)!.designImagePath}` : null,
+        notifyWhatsapp: ENV.ownerWhatsapp,
+        customer: {
+          name: input.customerName,
+          phone: input.customerPhone,
+          email: input.customerEmail,
+          address: input.shippingAddress,
+          district: input.district ?? null,
+          city: input.city,
+          notes: input.notes ?? null,
+        },
+        items: items.map(item => ({
+          productName: item.product.name,
+          width: item.width,
+          height: item.height,
+          quantity: item.quantity,
+          material: item.material,
+          color: item.color ?? null,
+          text: item.customText ?? null,
+          unitPrice: item.unitPrice,
+          totalPrice: item.totalPrice,
+          designImageUrl: item.designImagePath ? `${ENV.siteUrl}${item.designImagePath}` : null,
+          printImageUrl: typeof item.designData.printImageUrl === "string" ? `${ENV.siteUrl}${item.designData.printImageUrl}` : null,
+          aiPrompt: item.designData.aiPrompt ?? null,
+        })),
+        orderUrl: `${ENV.siteUrl}/siparis/${orderNumber}`,
+      });
 
       const ownerWhatsAppUrl = `https://wa.me/${ENV.ownerWhatsapp}?text=${encodeURIComponent(
         `Merhaba, ${orderNumber} numaralı siparişimi oluşturdum.\n${ENV.siteUrl}/siparis/${orderNumber}`

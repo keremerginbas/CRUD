@@ -1,5 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { ENV } from "./_core/env";
+import { sendOrderWebhook } from "./_core/webhook";
 import { getOrderByNumber, markOrderPaid, markOrderPaymentFailed } from "./db";
 import { verifyPayTRCallback } from "./paytr";
 
@@ -55,6 +56,16 @@ export async function handlePayTRCallback(body: Record<string, unknown>): Promis
   }
 
   await markOrderPaid(merchantOid, hash);
+  // Tekrar gelen bildirimde ikinci kez mesaj gitmesin.
+  if (order.paymentStatus !== "paid") {
+    void sendOrderWebhook("order.paid", {
+      orderNumber: merchantOid,
+      totalAmount: parseFloat(String(order.totalAmount)),
+      message: `✅ Ödeme alındı\nSipariş No: ${merchantOid}\nTutar: ${parseFloat(String(order.totalAmount)).toLocaleString("tr-TR")} ₺\nMüşteri: ${order.customerName} (${order.customerPhone})`,
+      notifyWhatsapp: ENV.ownerWhatsapp,
+      orderUrl: `${ENV.siteUrl}/siparis/${merchantOid}`,
+    });
+  }
   return { status: 200, text: "OK" };
 }
 

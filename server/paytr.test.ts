@@ -2,10 +2,17 @@ import crypto from "crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("./_core/env", () => ({
-  ENV: { paytr: { merchantId: "1", merchantKey: "test-key", merchantSalt: "test-salt", testMode: true } },
+  ENV: {
+    siteUrl: "https://brandan.com.tr",
+    ownerWhatsapp: "905418663030",
+    orderWebhook: { url: "", secret: "" },
+    paytr: { merchantId: "1", merchantKey: "test-key", merchantSalt: "test-salt", testMode: true },
+  },
 }));
 
-const order = { orderNumber: "BCTEST1", totalAmount: "1020.00", paymentStatus: "pending" };
+const order = { orderNumber: "BCTEST1", totalAmount: "1020.00", paymentStatus: "pending", customerName: "Ayşe", customerPhone: "0555" };
+const webhook = vi.hoisted(() => ({ sendOrderWebhook: vi.fn().mockResolvedValue(true) }));
+vi.mock("./_core/webhook", () => webhook);
 const db = vi.hoisted(() => ({
   getOrderByNumber: vi.fn(),
   markOrderPaid: vi.fn(),
@@ -44,6 +51,13 @@ describe("PayTR bildirimi", () => {
     const result = await handlePayTRCallback({ merchant_oid: "BCTEST1", status: "success", total_amount: "102000", hash: sign("BCTEST1", "success", "102000") });
     expect(result).toEqual({ status: 200, text: "OK" });
     expect(db.markOrderPaid).toHaveBeenCalledOnce();
+    expect(webhook.sendOrderWebhook).toHaveBeenCalledWith("order.paid", expect.objectContaining({ orderNumber: "BCTEST1", totalAmount: 1020 }));
+  });
+
+  it("zaten ödenmiş siparişte tekrar gelen bildirim ikinci kez mesaj göndermez", async () => {
+    db.getOrderByNumber.mockResolvedValue({ ...order, paymentStatus: "paid" });
+    await handlePayTRCallback({ merchant_oid: "BCTEST1", status: "success", total_amount: "102000", hash: sign("BCTEST1", "success", "102000") });
+    expect(webhook.sendOrderWebhook).not.toHaveBeenCalled();
   });
 
   it("eksik ödenen tutarı ödendi saymaz", async () => {

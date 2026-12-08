@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const env = vi.hoisted(() => ({
   ENV: {
     siteUrl: "https://brandan.com.tr",
+    orderWebhook: { url: "", secret: "" },
     ai: { apiKey: "test", textModel: "t", imageModel: "i", imageQuality: "low", chatPerHour: 30, imagePerVisitorPerDay: 5, imageDailyLimit: 2, chatDailyLimit: 1000 },
     paytr: { merchantId: "", merchantKey: "", merchantSalt: "", testMode: false },
   },
