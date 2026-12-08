@@ -6,11 +6,12 @@ import { renderPage } from "../seo";
 /** Üretimde derlenmiş istemciyi sunar; her sayfa adresine kendi başlığı ve içeriği gömülür. */
 export function serveStatic(app: Express) {
   const distPath = path.resolve(import.meta.dirname, "public");
-  const indexPath = path.join(distPath, "index.html");
-  if (!fs.existsSync(indexPath)) {
-    throw new Error(`Derlenmiş istemci bulunamadı: ${indexPath}. Önce "npm run build" çalıştırın.`);
+  // Şablon belge kökünün dışında durur (bkz. scripts/postbuild.mjs).
+  const templatePath = path.resolve(import.meta.dirname, "template.html");
+  if (!fs.existsSync(templatePath)) {
+    throw new Error(`Derlenmiş istemci bulunamadı: ${templatePath}. Önce "npm run build" çalıştırın.`);
   }
-  const template = fs.readFileSync(indexPath, "utf-8");
+  const template = fs.readFileSync(templatePath, "utf-8");
 
   // Dosya adında içerik özeti bulunan derleme çıktıları kalıcı olarak önbelleğe alınabilir.
   app.use("/assets", express.static(path.join(distPath, "assets"), { immutable: true, maxAge: "1y", fallthrough: false }));

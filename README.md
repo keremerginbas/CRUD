@@ -23,7 +23,7 @@ SQL dosyaları tekrar çalıştırılabilir.
 | Komut | Ne yapar |
 |---|---|
 | `npm run dev` | Geliştirme sunucusu (http://localhost:3000) |
-| `npm run build` | İstemciyi ve sunucuyu `dist/` altına derler |
+| `npm run build` | İstemciyi ve sunucuyu `dist/` altına derler (sayfa şablonu `dist/template.html`) |
 | `npm start` | Derlenmiş sürümü üretim modunda çalıştırır |
 | `npm test` | Sunucu testleri |
 | `npm run check` | Tip denetimi |

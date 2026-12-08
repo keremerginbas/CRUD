@@ -8,11 +8,15 @@ Plesk > brandan.com.tr > **Dosyalar**: mevcut uygulama klasörünü (içinde `di
 ile veritabanının da yedeğini alın. Bir sorun olursa bu ikisiyle eski hale dönersiniz.
 
 ## 1. Dosyaları yükleyin
-1. Uygulama klasöründe eski `dist` klasörünün adını `dist-eski` yapın.
+1. Uygulama klasöründe (`httpdocs`) eski `dist` klasörünün adını `dist-eski`,
+   eski `node_modules` klasörünün adını `node_modules-eski` yapın. Varsa
+   `pnpm-lock.yaml` dosyasını silin.
 2. `brandan-canli.zip` dosyasını uygulama klasörüne yükleyip **Dosyaları çıkar** deyin.
 3. Şunlara **dokunmayın**: `uploads/` (müşteri tasarım görselleri) ve `.env`.
    Zip bu ikisinin üzerine yazmaz.
 4. Zip'ten çıkan `package.json` ve `package-lock.json` eskilerinin üzerine yazılmalı.
+5. `dist-eski/public/.well-known` klasörü varsa yeni `dist/public` içine kopyalayın
+   (SSL sertifikası yenilemesi bu klasörü kullanır).
 
 ## 2. Veritabanını güncelleyin
 Plesk > **Veritabanları** > phpMyAdmin > veritabanınızı seçin > **İçe aktar** >
@@ -34,9 +38,11 @@ Tüm ayarların listesi `.env.example` dosyasındadır.
 
 ## 4. Paketleri kurun ve yeniden başlatın
 Plesk > brandan.com.tr > **Node.js**:
-1. Uygulama başlangıç dosyası: `dist/index.js` (değişmedi).
-2. **NPM install** düğmesine basın.
-3. **Uygulamayı yeniden başlat** düğmesine basın.
+1. Belge kökü `/httpdocs/dist/public`, uygulama kökü `/httpdocs`, başlangıç dosyası
+   `dist/index.js` olarak kalır (değişmedi).
+2. **Paket Yöneticisi** satırındaki kalemle `pnpm` yerine `npm` seçin.
+3. **NPM kurulumu** düğmesine basın, bitmesini bekleyin.
+4. **Uygulamayı yeniden başlat** düğmesine basın.
 
 ## 5. Kontrol edin
 - `https://brandan.com.tr/` açılıyor, ilk girişte "brandan" açılış ekranı görünüyor.
@@ -50,5 +56,6 @@ Plesk > brandan.com.tr > **Node.js**:
 ## Sorun olursa
 Plesk > Node.js > günlükler (veya Dosyalar > `logs/`) içindeki hata satırına bakın.
 `[Config]` ile başlayan satırlar eksik ayarı söyler. Eski haline dönmek için
-yeni `dist` klasörünü silip `dist-eski` adını tekrar `dist` yapın, 0. adımdaki
-`package.json` dosyasını geri koyun ve uygulamayı yeniden başlatın.
+yeni `dist` ve `node_modules` klasörlerini silip `dist-eski` ile `node_modules-eski`
+adlarını eski haline getirin, 0. adımdaki `package.json` dosyasını geri koyun,
+paket yöneticisini tekrar `pnpm` yapın ve uygulamayı yeniden başlatın.
