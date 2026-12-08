@@ -32,54 +32,6 @@ export interface PayTRParams {
   lang?: string;
 }
 
-export function generatePayTRToken(config: PayTRConfig, params: PayTRParams): string {
-  const {
-    merchantId,
-    merchantKey,
-    merchantSalt,
-  } = config;
-
-  const {
-    merchantOid,
-    email,
-    paymentAmount,
-    currency,
-    userName,
-    userAddress,
-    userPhone,
-    merchantOkUrl,
-    merchantFailUrl,
-    userBasket,
-    userIp,
-    debugOn = 0,
-    testMode = 0,
-    noInstallment = 0,
-    maxInstallment = 0,
-    timeoutLimit = 30,
-    lang = "tr",
-  } = params;
-
-  const userBasketEncoded = Buffer.from(JSON.stringify(userBasket.map(item => [item.name, item.price, item.quantity]))).toString("base64");
-
-  const hashStr = [
-    merchantId,
-    userIp,
-    merchantOid,
-    email,
-    paymentAmount,
-    userBasketEncoded,
-    noInstallment,
-    maxInstallment,
-    currency,
-    testMode,
-    merchantSalt,
-  ].join("");
-
-  const paytrToken = crypto.createHmac("sha256", merchantKey).update(hashStr).digest("base64");
-
-  return paytrToken;
-}
-
 export function generatePayTRPostData(config: PayTRConfig, params: PayTRParams) {
   const {
     merchantId,
@@ -149,14 +101,18 @@ export function generatePayTRPostData(config: PayTRConfig, params: PayTRParams) 
 }
 
 export function verifyPayTRCallback(
-  config: PayTRConfig,
+  config: Pick<PayTRConfig, "merchantKey" | "merchantSalt">,
   merchantOid: string,
   status: string,
   totalAmount: string,
   hash: string
 ): boolean {
   const { merchantKey, merchantSalt } = config;
-  const hashStr = merchantOid + merchantSalt + status + totalAmount;
-  const expectedHash = crypto.createHmac("sha256", merchantKey).update(hashStr).digest("base64");
-  return expectedHash === hash;
+  if (!merchantKey || !merchantSalt) return false;
+  const expected = crypto
+    .createHmac("sha256", merchantKey)
+    .update(merchantOid + merchantSalt + status + totalAmount)
+    .digest();
+  const received = Buffer.from(hash, "base64");
+  return received.length === expected.length && crypto.timingSafeEqual(received, expected);
 }

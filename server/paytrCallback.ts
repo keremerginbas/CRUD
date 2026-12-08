@@ -1,57 +1,72 @@
 import type { Express, Request, Response } from "express";
-import { updateOrderPayment } from "./db";
+import { ENV } from "./_core/env";
+import { getOrderByNumber, markOrderPaid, markOrderPaymentFailed } from "./db";
 import { verifyPayTRCallback } from "./paytr";
-
-function hasPayTRSecrets() {
-  return Boolean(process.env.PAYTR_MERCHANT_KEY && process.env.PAYTR_MERCHANT_SALT);
-}
 
 /**
  * PayTR panelindeki Bildirim URL alanına şu adres yazılmalıdır:
- * https://brandacim.com/api/paytr/callback
+ * https://brandan.com.tr/api/paytr/callback
  *
- * PayTR bu adrese form-urlencoded POST isteği gönderir ve başarılı işlemde düz metin OK cevabı bekler.
+ * PayTR bu adrese form-urlencoded POST gönderir ve düz metin "OK" bekler;
+ * "OK" almazsa aynı bildirimi tekrar tekrar gönderir. Bu yüzden işlem
+ * tekrarlandığında sonucu değiştirmeyecek şekilde yazılmıştır.
  */
+export async function handlePayTRCallback(body: Record<string, unknown>): Promise<{ status: number; text: "OK" | "FAIL" }> {
+  const merchantOid = String(body.merchant_oid ?? "");
+  const status = String(body.status ?? "");
+  const totalAmount = String(body.total_amount ?? "");
+  const hash = String(body.hash ?? "");
+
+  if (!merchantOid || !status || !totalAmount || !hash) {
+    return { status: 400, text: "FAIL" };
+  }
+
+  const { merchantKey, merchantSalt } = ENV.paytr;
+  if (!merchantKey || !merchantSalt) {
+    console.error("[PayTR] Bildirim geldi fakat PAYTR_MERCHANT_KEY / PAYTR_MERCHANT_SALT tanımlı değil.");
+    return { status: 500, text: "FAIL" };
+  }
+
+  if (!verifyPayTRCallback({ merchantKey, merchantSalt }, merchantOid, status, totalAmount, hash)) {
+    console.error("[PayTR] Bildirim imzası doğrulanamadı:", { merchantOid, status });
+    return { status: 400, text: "FAIL" };
+  }
+
+  const order = await getOrderByNumber(merchantOid);
+  if (!order) {
+    // İmza geçerli ama sipariş yok: PayTR'nin sonsuza dek tekrar denememesi için OK dönülür.
+    console.error("[PayTR] Bilinmeyen sipariş için bildirim:", merchantOid);
+    return { status: 200, text: "OK" };
+  }
+
+  if (status !== "success") {
+    await markOrderPaymentFailed(merchantOid);
+    return { status: 200, text: "OK" };
+  }
+
+  // PayTR tutarları kuruş olarak gönderir. payment_amount sipariş tutarıdır;
+  // total_amount taksit farkı nedeniyle daha yüksek olabilir ama düşük olamaz.
+  const expectedKurus = Math.round(parseFloat(String(order.totalAmount)) * 100);
+  const paidKurus = Number(body.payment_amount ?? totalAmount);
+  if (!Number.isFinite(paidKurus) || paidKurus < expectedKurus || Number(totalAmount) < expectedKurus) {
+    console.error("[PayTR] Ödenen tutar sipariş tutarıyla uyuşmuyor:", { merchantOid, expectedKurus, paidKurus, totalAmount });
+    await markOrderPaymentFailed(merchantOid);
+    return { status: 200, text: "OK" };
+  }
+
+  await markOrderPaid(merchantOid, hash);
+  return { status: 200, text: "OK" };
+}
+
 export function registerPayTRCallbackRoutes(app: Express) {
   app.post("/api/paytr/callback", async (req: Request, res: Response) => {
-    const merchantOid = String(req.body?.merchant_oid || "");
-    const status = String(req.body?.status || "");
-    const totalAmount = String(req.body?.total_amount || "");
-    const hash = String(req.body?.hash || "");
-
-    if (!merchantOid || !status || !totalAmount || !hash) {
-      console.error("PayTR callback eksik veri:", req.body);
-      return res.status(400).send("FAIL");
+    try {
+      const result = await handlePayTRCallback((req.body ?? {}) as Record<string, unknown>);
+      res.status(result.status).type("text/plain").send(result.text);
+    } catch (error) {
+      // Veritabanı hatasında OK dönülmez; PayTR bildirimi daha sonra yeniden gönderir.
+      console.error("[PayTR] Bildirim işlenemedi:", error);
+      res.status(500).type("text/plain").send("FAIL");
     }
-
-    if (!hasPayTRSecrets()) {
-      console.error("PayTR callback geldi fakat PAYTR_MERCHANT_KEY veya PAYTR_MERCHANT_SALT tanımlı değil.");
-      return res.status(500).send("FAIL");
-    }
-
-    const isValid = verifyPayTRCallback(
-      {
-        merchantId: process.env.PAYTR_MERCHANT_ID || "",
-        merchantKey: process.env.PAYTR_MERCHANT_KEY || "",
-        merchantSalt: process.env.PAYTR_MERCHANT_SALT || "",
-      },
-      merchantOid,
-      status,
-      totalAmount,
-      hash
-    );
-
-    if (!isValid) {
-      console.error("PayTR callback hash doğrulanamadı:", { merchantOid, status, totalAmount });
-      return res.status(400).send("FAIL");
-    }
-
-    if (status === "success") {
-      await updateOrderPayment(merchantOid, hash);
-    } else {
-      console.warn("PayTR başarısız ödeme bildirimi:", { merchantOid, status });
-    }
-
-    return res.status(200).send("OK");
   });
 }

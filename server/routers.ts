@@ -1,347 +1,183 @@
-import { COOKIE_NAME } from "@shared/const";
-import { getSessionCookieOptions } from "./_core/cookies";
-import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
-import { z } from "zod";
+import crypto from "crypto";
 import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { calculateUnitPrice, getProductBySlug, isSizeAllowed, products } from "@shared/catalog";
+import { endAdminSession, startAdminSession, verifyAdminPassword } from "./_core/auth";
+import { ENV, isAdminLoginConfigured, isPayTRConfigured } from "./_core/env";
+import { notifyOwnerByEmail } from "./_core/mail";
+import { clientIp, enforceRateLimit } from "./_core/rateLimit";
+import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import {
-  getAllCategories,
-  getAllProducts,
-  getFeaturedProducts,
-  getProductBySlug,
-  getProductById,
-  getProductsByCategory,
-  createProduct,
-  updateProduct,
-  deleteProduct,
-  createOrder,
-  getOrderByNumber,
-  getOrderById,
-  getOrderItems,
-  getUserOrders,
-  getAllOrders,
-  updateOrderStatus,
-  updateOrderPayment,
-  getOrderStats,
-  getAllBlogPosts,
-  getBlogPostBySlug,
   createBlogPost,
-  updateBlogPost,
+  createContactMessage,
+  createOrder,
   deleteBlogPost,
+  getAllBlogPostsForAdmin,
+  getAllOrders,
+  getBlogPostBySlug,
+  getContactMessages,
+  getOrderById,
+  getOrderByNumber,
+  getOrderItems,
+  getOrderStats,
+  getPublishedBlogPosts,
+  setContactMessageRead,
+  updateBlogPost,
+  updateOrderStatus,
 } from "./db";
-import { generatePayTRPostData, verifyPayTRCallback } from "./paytr";
-import { nanoid } from "nanoid";
-import { notifyOwner } from "./_core/notification";
-import { storagePut } from "./storage";
+import { generatePayTRPostData } from "./paytr";
+import { decodeImageDataUrl, saveImage } from "./storage";
 
-// Admin middleware
-const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
-  if (ctx.user.role !== "admin") {
-    throw new TRPCError({ code: "FORBIDDEN", message: "Admin yetkisi gereklidir" });
-  }
-  return next({ ctx });
+const HOUR = 60 * 60 * 1000;
+
+const text = (max: number) => z.string().trim().min(1).max(max);
+const optionalText = (max: number) => z.string().trim().max(max).optional();
+
+const orderItemInput = z.object({
+  productSlug: z.string().max(64).optional(),
+  /** Eski sepetlerde yalnızca ürün adı bulunur; ürün eşleştirmesi için kullanılır, fiyatı etkilemez. */
+  productName: z.string().max(256).optional(),
+  quantity: z.number().int().min(1).max(100),
+  width: z.coerce.number().positive().max(100),
+  height: z.coerce.number().positive().max(100),
+  color: optionalText(64),
+  material: optionalText(128),
+  customText: optionalText(200),
+  designData: z.record(z.string(), z.unknown()).optional(),
+  designImage: z.string().max(3_000_000).optional(),
 });
 
-const OWNER_WHATSAPP_NUMBER = process.env.OWNER_WHATSAPP_NUMBER || "905418663030";
+const orderInput = z.object({
+  customerName: text(120),
+  customerEmail: z.string().trim().email().max(320),
+  customerPhone: z
+    .string()
+    .trim()
+    .regex(/^[0-9+() -]{10,20}$/, "Geçerli bir telefon numarası girin."),
+  shippingAddress: text(600),
+  city: text(128),
+  district: optionalText(128),
+  postalCode: optionalText(10),
+  notes: optionalText(1000),
+  items: z.array(orderItemInput).min(1).max(20),
+});
 
-function dataUrlToBuffer(dataUrl?: string): { buffer: Buffer; ext: "png" | "jpg" | "jpeg" | "webp"; contentType: string } | null {
-  if (!dataUrl) return null;
-  const match = dataUrl.match(/^data:(image\/(png|jpe?g|webp));base64,(.+)$/);
-  if (!match) return null;
+const ORDER_STATUSES = ["pending", "paid", "confirmed", "production", "preparing", "shipped", "delivered", "cancelled"] as const;
 
-  const contentType = match[1];
-  const ext = match[2] === "jpeg" ? "jpg" : (match[2] as "png" | "jpg" | "webp");
-  return { buffer: Buffer.from(match[3], "base64"), ext, contentType };
+/** PayTR sipariş numarasında yalnızca harf ve rakam kabul eder. */
+export function generateOrderNumber(): string {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const random = Array.from(crypto.randomBytes(10), byte => alphabet[byte % alphabet.length]).join("");
+  return `BC${Date.now().toString(36).toUpperCase()}${random}`;
 }
 
-function buildOwnerWhatsAppMessage(args: {
-  orderNumber: string;
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  shippingAddress: string;
-  city: string;
-  district?: string;
-  totalAmount: string;
-  items: Array<Record<string, unknown>>;
-  orderUrl: string;
-}) {
-  const lines = [
-    "🟠 Yeni Brandan Siparişi",
-    `Sipariş No: ${args.orderNumber}`,
-    `Müşteri: ${args.customerName}`,
-    `Telefon: ${args.customerPhone}`,
-    `E-posta: ${args.customerEmail}`,
-    `Adres: ${args.shippingAddress}`,
-    `Şehir: ${args.city}${args.district ? ` / ${args.district}` : ""}`,
-    "",
-    "Sipariş Kalemleri:",
-    ...args.items.flatMap((item, index) => {
-      const designData = (item.designData || {}) as Record<string, unknown>;
-      return [
-        `${index + 1}) ${String(item.productName || "Ürün")}`,
-        `   Ölçü: ${String(item.width || "-")} x ${String(item.height || "-")} m`,
-        `   Malzeme: ${String(item.material || "-")}`,
-        `   Renk: ${String(item.color || "-")}`,
-        `   Yazı: ${String(item.customText || "-")}`,
-        `   Adet: ${String(item.quantity || 1)}`,
-        `   Tutar: ${Number(item.totalPrice || 0).toLocaleString("tr-TR")} ₺`,
-        designData.designImageUrl ? `   Tasarım Görseli: ${String(designData.designImageUrl)}` : "   Tasarım Görseli: Görsel alınamadı",
-      ];
-    }),
-    "",
-    `Toplam: ${Number(args.totalAmount).toLocaleString("tr-TR")} ₺`,
-    `Sipariş Linki: ${args.orderUrl}`,
-  ];
-
-  return lines.join("\n");
+function resolveProduct(item: z.infer<typeof orderItemInput>) {
+  return (
+    (item.productSlug && getProductBySlug(item.productSlug)) ||
+    (item.productName && products.find(product => product.name === item.productName)) ||
+    undefined
+  );
 }
 
-function buildOwnerWhatsAppUrl(message: string) {
-  return `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+/**
+ * Sipariş kalemlerinin fiyatını katalogdan hesaplar. İstemcinin gönderdiği
+ * hiçbir fiyat kullanılmaz; ölçü ürün sınırlarının dışındaysa sipariş reddedilir.
+ */
+export function priceOrderItems(items: z.infer<typeof orderItemInput>[]) {
+  const priced = items.map(item => {
+    const product = resolveProduct(item);
+    if (!product) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "Sepetteki bir ürün artık satışta değil. Lütfen sepeti güncelleyin." });
+    }
+    const width = Math.round(item.width * 100) / 100;
+    const height = Math.round(item.height * 100) / 100;
+    if (!isSizeAllowed(product, width, height)) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: `${product.name} için ölçü ${product.minWidth}-${product.maxWidth} m genişlik ve ${product.minHeight}-${product.maxHeight} m yükseklik arasında olmalıdır.`,
+      });
+    }
+    const unitPrice = calculateUnitPrice(product, width, height);
+    return {
+      product,
+      width,
+      height,
+      quantity: item.quantity,
+      unitPrice,
+      totalPrice: unitPrice * item.quantity,
+      color: item.color,
+      material: item.material && product.materials.includes(item.material) ? item.material : product.materials[0],
+      customText: item.customText,
+      designData: item.designData ?? {},
+      designImage: item.designImage,
+    };
+  });
+  const totalAmount = priced.reduce((sum, item) => sum + item.totalPrice, 0);
+  return { priced, totalAmount };
+}
+
+function maskName(name: string) {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map(part => `${part[0]}${"*".repeat(Math.min(Math.max(part.length - 1, 1), 6))}`)
+    .join(" ");
+}
+
+function formatTRY(amount: number) {
+  return `${amount.toLocaleString("tr-TR")} ₺`;
 }
 
 export const appRouter = router({
-  system: systemRouter,
-
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(({ ctx }) => ctx.user),
+
+    login: publicProcedure.input(z.object({ password: z.string().min(1).max(200) })).mutation(async ({ ctx, input }) => {
+      enforceRateLimit(ctx.req, "admin-login", 5, 15 * 60 * 1000);
+      if (!isAdminLoginConfigured()) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Yönetici girişi yapılandırılmamış. Sunucuda ADMIN_PASSWORD ve JWT_SECRET tanımlanmalı.",
+        });
+      }
+      if (!verifyAdminPassword(input.password)) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: "Şifre hatalı." });
+      }
+      await startAdminSession(ctx.res);
+      return { success: true } as const;
+    }),
+
     logout: publicProcedure.mutation(({ ctx }) => {
-      const cookieOptions = getSessionCookieOptions(ctx.req);
-      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
+      endAdminSession(ctx.res);
       return { success: true } as const;
     }),
   }),
 
-  // ─── Categories ──────────────────────────────────────────────────────────
-  categories: router({
-    list: publicProcedure.query(async () => {
-      return getAllCategories();
-    }),
-  }),
-
-  // ─── Products ────────────────────────────────────────────────────────────
-  products: router({
-    list: publicProcedure.query(async () => {
-      return getAllProducts();
-    }),
-    featured: publicProcedure.query(async () => {
-      return getFeaturedProducts();
-    }),
-    bySlug: publicProcedure
-      .input(z.object({ slug: z.string() }))
-      .query(async ({ input }) => {
-        const product = await getProductBySlug(input.slug);
-        if (!product) throw new TRPCError({ code: "NOT_FOUND", message: "Ürün bulunamadı" });
-        return product;
-      }),
-    byCategory: publicProcedure
-      .input(z.object({ categoryId: z.number() }))
-      .query(async ({ input }) => {
-        return getProductsByCategory(input.categoryId);
-      }),
-    create: adminProcedure
-      .input(z.object({
-        categoryId: z.number(),
-        name: z.string(),
-        slug: z.string(),
-        description: z.string().optional(),
-        shortDescription: z.string().optional(),
-        basePrice: z.string(),
-        pricePerSqm: z.string(),
-        imageUrl: z.string().optional(),
-        materials: z.array(z.string()).optional(),
-        colors: z.array(z.string()).optional(),
-        isFeatured: z.boolean().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        await createProduct({
-          ...input,
-          materials: input.materials ? JSON.stringify(input.materials) as unknown as string[] : undefined,
-          colors: input.colors ? JSON.stringify(input.colors) as unknown as string[] : undefined,
-        });
-        return { success: true };
-      }),
-    update: adminProcedure
-      .input(z.object({
-        id: z.number(),
-        name: z.string().optional(),
-        description: z.string().optional(),
-        basePrice: z.string().optional(),
-        pricePerSqm: z.string().optional(),
-        isActive: z.boolean().optional(),
-        isFeatured: z.boolean().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const { id, ...data } = input;
-        await updateProduct(id, data);
-        return { success: true };
-      }),
-    delete: adminProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await deleteProduct(input.id);
-        return { success: true };
-      }),
-  }),
-
-  // ─── Orders ──────────────────────────────────────────────────────────────
   orders: router({
-    create: publicProcedure
-      .input(z.object({
-        customerName: z.string(),
-        customerEmail: z.string().email(),
-        customerPhone: z.string(),
-        shippingAddress: z.string(),
-        city: z.string(),
-        district: z.string().optional(),
-        postalCode: z.string().optional(),
-        notes: z.string().optional(),
-        sessionId: z.string().optional(),
-        items: z.array(z.object({
-          productId: z.number().optional(),
-          productName: z.string(),
-          quantity: z.number(),
-          unitPrice: z.string(),
-          totalPrice: z.string(),
-          width: z.string().optional(),
-          height: z.string().optional(),
-          color: z.string().optional(),
-          material: z.string().optional(),
-          customText: z.string().optional(),
-          logoUrl: z.string().optional(),
-          designData: z.record(z.string(), z.unknown()).optional(),
-          designImage: z.string().optional(),
-        })),
-        totalAmount: z.string(),
-        origin: z.string(),
-      }))
-      .mutation(async ({ ctx, input }) => {
-        const userId = ctx.user?.id;
-        const orderNumber = `BC-${Date.now()}-${nanoid(6).toUpperCase()}`;
-        const siteUrl = (process.env.PUBLIC_SITE_URL || input.origin || "https://brandan.com.tr").replace(/\/$/, "");
+    create: publicProcedure.input(orderInput).mutation(async ({ ctx, input }) => {
+      enforceRateLimit(ctx.req, "order-create", 10, HOUR);
 
-        const enrichedItems = await Promise.all(input.items.map(async (item, index) => {
-          const designData = { ...(item.designData || {}) } as Record<string, unknown>;
-          const image = dataUrlToBuffer(item.designImage);
+      const { priced, totalAmount } = priceOrderItems(input.items);
+      const orderNumber = generateOrderNumber();
 
+      const items = await Promise.all(
+        priced.map(async (item, index) => {
+          const designData: Record<string, unknown> = { ...item.designData };
+          delete designData.designImage;
+          const image = decodeImageDataUrl(item.designImage);
+          let designImagePath: string | null = null;
           if (image) {
-            const upload = await storagePut(
-              `designs/${orderNumber}-${index + 1}.${image.ext}`,
-              image.buffer,
-              image.contentType
-            );
-            designData.designImagePath = upload.url;
-            designData.designImageUrl = `${siteUrl}${upload.url}`;
+            const saved = await saveImage("designs", `${orderNumber}-${index + 1}`, image.buffer, image.kind);
+            designImagePath = saved.url;
+            designData.designImagePath = saved.url;
+            designData.designImageUrl = `${ENV.siteUrl}${saved.url}`;
           }
+          return { ...item, designData, designImagePath };
+        })
+      );
 
-          return { ...item, designData };
-        }));
-
-        const order = await createOrder(
-          {
-            userId,
-            orderNumber,
-            customerName: input.customerName,
-            customerEmail: input.customerEmail,
-            customerPhone: input.customerPhone,
-            shippingAddress: input.shippingAddress,
-            city: input.city,
-            district: input.district,
-            postalCode: input.postalCode,
-            notes: input.notes,
-            totalAmount: input.totalAmount,
-            status: "pending",
-          },
-          enrichedItems.map(item => ({
-            orderId: 0,
-            productId: item.productId,
-            productName: item.productName,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            totalPrice: item.totalPrice,
-            width: item.width,
-            height: item.height,
-            color: item.color,
-            material: item.material,
-            customText: item.customText,
-            logoUrl: item.logoUrl,
-            designData: item.designData,
-          }))
-        );
-
-        // PayTR token oluştur. PayTR canlıya alınmadan önce .env içindeki üç zorunlu değer tanımlanmalıdır.
-        const merchantId = process.env.PAYTR_MERCHANT_ID || "";
-        const merchantKey = process.env.PAYTR_MERCHANT_KEY || "";
-        const merchantSalt = process.env.PAYTR_MERCHANT_SALT || "";
-        const paytrEnabled = Boolean(merchantId && merchantKey && merchantSalt);
-        const paytrTestMode = process.env.PAYTR_TEST_MODE === "1" || process.env.NODE_ENV === "development";
-
-        let iframeToken = "";
-        let paymentMode: "paytr" | "manual" = "manual";
-        let paymentNotice = paytrEnabled
-          ? "PayTR ödeme sayfası hazırlanıyor."
-          : "PayTR bilgileri henüz tanımlı olmadığı için sipariş ödeme bekliyor olarak oluşturuldu.";
-
-        if (paytrEnabled) {
-          try {
-            const paymentAmount = Math.round(parseFloat(input.totalAmount) * 100);
-            const userIp = (ctx.req.headers['x-forwarded-for'] as string || ctx.req.socket.remoteAddress || "127.0.0.1").split(",")[0].trim().replace("::ffff:", "");
-
-            const postData = generatePayTRPostData(
-              { merchantId, merchantKey, merchantSalt },
-              {
-                merchantOid: orderNumber,
-                email: input.customerEmail,
-                paymentAmount,
-                currency: "TL",
-                userName: input.customerName,
-                userAddress: `${input.shippingAddress}, ${input.city}`,
-                userPhone: input.customerPhone,
-                merchantOkUrl: `${siteUrl}/odeme-basarili?order=${orderNumber}`,
-                merchantFailUrl: `${siteUrl}/odeme-basarisiz?order=${orderNumber}`,
-                userBasket: enrichedItems.map(item => ({
-                  name: item.productName,
-                  price: String(Math.round(parseFloat(item.unitPrice) * 100) / 100),
-                  quantity: item.quantity,
-                })),
-                userIp,
-                debugOn: paytrTestMode ? 1 : 0,
-                testMode: paytrTestMode ? 1 : 0,
-                timeoutLimit: 30,
-                noInstallment: 0,
-                maxInstallment: 0,
-              }
-            );
-
-            const formData = new URLSearchParams();
-            Object.entries(postData).forEach(([k, v]) => formData.append(k, String(v)));
-
-            const response = await fetch("https://www.paytr.com/odeme/api/get-token", {
-              method: "POST",
-              body: formData,
-              headers: { "Content-Type": "application/x-www-form-urlencoded" },
-            });
-            const data = await response.json() as { status: string; token?: string; reason?: string };
-            if (data.status === "success" && data.token) {
-              iframeToken = data.token;
-              paymentMode = "paytr";
-              paymentNotice = "PayTR güvenli ödeme ekranına yönlendiriliyorsunuz.";
-            } else {
-              console.error("PayTR token error:", data.reason);
-              throw new TRPCError({
-                code: "BAD_REQUEST",
-                message: `PayTR ödeme ekranı hazırlanamadı: ${data.reason || "PayTR cevap vermedi"}`,
-              });
-            }
-          } catch (e) {
-            if (e instanceof TRPCError) throw e;
-            console.error("PayTR request failed:", e);
-            throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "PayTR bağlantısı kurulamadı. Lütfen PayTR bilgilerinizin doğru olduğundan emin olun." });
-          }
-        }
-
-        const ownerWhatsAppMessage = buildOwnerWhatsAppMessage({
+      await createOrder(
+        {
           orderNumber,
           customerName: input.customerName,
           customerEmail: input.customerEmail,
@@ -349,194 +185,249 @@ export const appRouter = router({
           shippingAddress: input.shippingAddress,
           city: input.city,
           district: input.district,
-          totalAmount: input.totalAmount,
-          items: enrichedItems,
-          orderUrl: `${siteUrl}/siparis/${orderNumber}`,
+          postalCode: input.postalCode,
+          notes: input.notes,
+          totalAmount: totalAmount.toFixed(2),
+          status: "pending",
+          paymentStatus: "pending",
+        },
+        items.map(item => ({
+          productId: item.product.id,
+          productName: item.product.name,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice.toFixed(2),
+          totalPrice: item.totalPrice.toFixed(2),
+          width: item.width.toFixed(2),
+          height: item.height.toFixed(2),
+          color: item.color,
+          material: item.material,
+          customText: item.customText,
+          designData: item.designData,
+        }))
+      );
+
+      let iframeToken = "";
+      let paymentMode: "paytr" | "manual" = "manual";
+      let paymentNotice = "Siparişiniz alındı. Ödeme ve üretim detayları için sizinle iletişime geçeceğiz.";
+
+      if (isPayTRConfigured()) {
+        const postData = generatePayTRPostData(ENV.paytr, {
+          merchantOid: orderNumber,
+          email: input.customerEmail,
+          paymentAmount: Math.round(totalAmount * 100),
+          currency: "TL",
+          userName: input.customerName,
+          userAddress: `${input.shippingAddress}, ${input.city}`,
+          userPhone: input.customerPhone,
+          merchantOkUrl: `${ENV.siteUrl}/odeme-basarili?order=${orderNumber}`,
+          merchantFailUrl: `${ENV.siteUrl}/odeme-basarisiz?order=${orderNumber}`,
+          userBasket: items.map(item => ({ name: item.product.name, price: item.unitPrice.toFixed(2), quantity: item.quantity })),
+          userIp: clientIp(ctx.req),
+          debugOn: ENV.paytr.testMode ? 1 : 0,
+          testMode: ENV.paytr.testMode ? 1 : 0,
+          timeoutLimit: 30,
+          noInstallment: 0,
+          maxInstallment: 0,
         });
-        const ownerWhatsAppUrl = buildOwnerWhatsAppUrl(ownerWhatsAppMessage);
 
-        // Admin bildirimi
+        let data: { status?: string; token?: string; reason?: string };
         try {
-          await notifyOwner({
-            title: `🛒 Yeni Sipariş: ${orderNumber}`,
-            content: `${input.customerName} tarafından ${parseFloat(input.totalAmount).toLocaleString("tr-TR")} ₺ tutarında yeni sipariş oluşturuldu.\nMüşteri: ${input.customerEmail} | Tel: ${input.customerPhone}\nWhatsApp: ${ownerWhatsAppUrl}`,
+          const response = await fetch("https://www.paytr.com/odeme/api/get-token", {
+            method: "POST",
+            body: new URLSearchParams(Object.entries(postData).map(([key, value]) => [key, String(value)])),
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            signal: AbortSignal.timeout(20_000),
           });
-        } catch (e) {
-          console.error("Notification failed:", e);
+          data = (await response.json()) as typeof data;
+        } catch (error) {
+          console.error("[PayTR] Ödeme ekranı isteği başarısız:", error);
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: `Ödeme ekranı açılamadı. Siparişiniz ${orderNumber} numarasıyla kaydedildi; lütfen bizimle iletişime geçin.`,
+          });
         }
-
-        return { orderNumber, iframeToken, orderId: order?.id, paymentMode, paymentNotice, ownerWhatsAppUrl };
-      }),
-
-    byOrderNumber: publicProcedure
-      .input(z.object({ orderNumber: z.string() }))
-      .query(async ({ ctx, input }) => {
-        const order = await getOrderByNumber(input.orderNumber);
-        if (!order) throw new TRPCError({ code: "NOT_FOUND" });
-        if (ctx.user && ctx.user.role !== "admin" && order.userId !== ctx.user.id) {
-          throw new TRPCError({ code: "FORBIDDEN" });
+        if (data.status !== "success" || !data.token) {
+          console.error("[PayTR] Token alınamadı:", data.reason);
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Ödeme ekranı hazırlanamadı. Siparişiniz ${orderNumber} numarasıyla kaydedildi; lütfen bizimle iletişime geçin.`,
+          });
         }
-        const items = await getOrderItems(order.id);
-        return { ...order, items };
-      }),
+        iframeToken = data.token;
+        paymentMode = "paytr";
+        paymentNotice = "Güvenli ödeme ekranına yönlendiriliyorsunuz.";
+      }
 
-    myOrders: protectedProcedure.query(async ({ ctx }) => {
-      return getUserOrders(ctx.user.id);
+      const summary = [
+        `Sipariş No: ${orderNumber}`,
+        `Müşteri: ${input.customerName}`,
+        `Telefon: ${input.customerPhone}`,
+        `E-posta: ${input.customerEmail}`,
+        `Adres: ${input.shippingAddress}, ${input.district ? `${input.district} / ` : ""}${input.city}`,
+        "",
+        ...items.flatMap((item, index) => [
+          `${index + 1}) ${item.product.name}: ${item.width} x ${item.height} m, ${item.quantity} adet, ${formatTRY(item.totalPrice)}`,
+          `   Malzeme: ${item.material} | Renk: ${item.color ?? "-"} | Yazı: ${item.customText ?? "-"}`,
+          ...(item.designImagePath ? [`   Tasarım: ${ENV.siteUrl}${item.designImagePath}`] : []),
+        ]),
+        "",
+        `Toplam: ${formatTRY(totalAmount)}`,
+        `Sipariş: ${ENV.siteUrl}/siparis/${orderNumber}`,
+      ].join("\n");
+
+      // Bildirim siparişi bekletmez; hata olursa yalnızca kayda geçer.
+      void notifyOwnerByEmail(`Yeni sipariş: ${orderNumber} (${formatTRY(totalAmount)})`, summary);
+
+      const ownerWhatsAppUrl = `https://wa.me/${ENV.ownerWhatsapp}?text=${encodeURIComponent(
+        `Merhaba, ${orderNumber} numaralı siparişimi oluşturdum.\n${ENV.siteUrl}/siparis/${orderNumber}`
+      )}`;
+
+      return { orderNumber, iframeToken, paymentMode, paymentNotice, totalAmount, ownerWhatsAppUrl };
     }),
 
-    paytrCallback: publicProcedure
-      .input(z.object({
-        merchant_oid: z.string(),
-        status: z.string(),
-        total_amount: z.string(),
-        hash: z.string(),
-      }))
-      .mutation(async ({ input }) => {
-        const merchantKey = process.env.PAYTR_MERCHANT_KEY || "";
-        const merchantSalt = process.env.PAYTR_MERCHANT_SALT || "";
+    /** Herkese açık sipariş takibi: iletişim ve adres bilgisi döndürmez. */
+    byOrderNumber: publicProcedure.input(z.object({ orderNumber: z.string().trim().min(6).max(32) })).query(async ({ ctx, input }) => {
+      enforceRateLimit(ctx.req, "order-lookup", 60, HOUR);
+      const order = await getOrderByNumber(input.orderNumber);
+      if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Sipariş bulunamadı." });
+      const items = await getOrderItems(order.id);
+      return {
+        orderNumber: order.orderNumber,
+        status: order.status,
+        paymentStatus: order.paymentStatus,
+        totalAmount: String(order.totalAmount),
+        createdAt: order.createdAt,
+        paidAt: order.paidAt,
+        trackingNumber: order.trackingNumber,
+        customerName: maskName(order.customerName),
+        city: order.city,
+        items: items.map(item => ({
+          productName: item.productName,
+          quantity: item.quantity,
+          width: item.width,
+          height: item.height,
+          color: item.color,
+          material: item.material,
+          customText: item.customText,
+          unitPrice: String(item.unitPrice),
+          totalPrice: String(item.totalPrice),
+          designImagePath: typeof item.designData?.designImagePath === "string" ? item.designData.designImagePath : null,
+        })),
+      };
+    }),
+  }),
 
-        if (merchantKey && merchantSalt) {
-          const isValid = verifyPayTRCallback(
-            { merchantId: "", merchantKey, merchantSalt },
-            input.merchant_oid,
-            input.status,
-            input.total_amount,
-            input.hash
-          );
-          if (!isValid) {
-            throw new TRPCError({ code: "BAD_REQUEST", message: "Geçersiz hash" });
-          }
-        }
-
-        if (input.status === "success") {
-          await updateOrderPayment(input.merchant_oid, input.hash);
-        }
-
-        return "OK";
+  contact: router({
+    send: publicProcedure
+      .input(
+        z.object({
+          name: text(128),
+          phone: z.string().trim().regex(/^[0-9+() -]{10,20}$/, "Geçerli bir telefon numarası girin."),
+          email: z.union([z.literal(""), z.string().trim().email().max(320)]).optional(),
+          message: text(4000),
+          /** Gizli alan: gerçek kullanıcılar boş bırakır, botlar doldurur. */
+          website: z.string().max(200).optional(),
+        })
+      )
+      .mutation(async ({ ctx, input }) => {
+        enforceRateLimit(ctx.req, "contact", 5, HOUR);
+        if (input.website) return { success: true } as const;
+        await createContactMessage({
+          name: input.name,
+          phone: input.phone,
+          email: input.email || null,
+          message: input.message,
+        });
+        void notifyOwnerByEmail(
+          `Yeni iletişim mesajı: ${input.name}`,
+          `Ad: ${input.name}\nTelefon: ${input.phone}\nE-posta: ${input.email || "-"}\n\n${input.message}`
+        );
+        return { success: true } as const;
       }),
   }),
 
-  // ─── Blog Posts ──────────────────────────────────────────────────────────
   blog: router({
-    list: publicProcedure.query(async () => {
-      return getAllBlogPosts();
+    list: publicProcedure.query(() => getPublishedBlogPosts()),
+
+    bySlug: publicProcedure.input(z.object({ slug: z.string().max(256) })).query(async ({ input }) => {
+      const post = await getBlogPostBySlug(input.slug);
+      if (!post) throw new TRPCError({ code: "NOT_FOUND", message: "Blog yazısı bulunamadı." });
+      return post;
     }),
 
-    bySlug: publicProcedure
-      .input(z.object({ slug: z.string() }))
-      .query(async ({ input }) => {
-        const post = await getBlogPostBySlug(input.slug);
-        if (!post) throw new TRPCError({ code: "NOT_FOUND", message: "Blog yazısı bulunamadı" });
-        return post;
-      }),
+    adminList: adminProcedure.query(() => getAllBlogPostsForAdmin()),
 
     create: adminProcedure
-      .input(z.object({
-        slug: z.string(),
-        title: z.string(),
-        excerpt: z.string(),
-        content: z.string().optional(),
-        date: z.string(),
-        readTime: z.string().optional(),
-        author: z.string().optional(),
-        category: z.string().optional(),
-        tags: z.array(z.string()).optional(),
-        imageUrl: z.string().optional(),
-        isPublished: z.boolean().optional(),
-      }))
+      .input(
+        z.object({
+          slug: z.string().trim().regex(/^[a-z0-9-]{3,200}$/, "Adres yalnızca küçük harf, rakam ve tire içerebilir."),
+          title: text(512),
+          excerpt: text(1000),
+          content: z.string().max(60_000).optional(),
+          date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+          readTime: optionalText(32),
+          author: optionalText(128),
+          category: optionalText(128),
+          tags: z.array(z.string().max(64)).max(12).optional(),
+          isPublished: z.boolean().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
-        await createBlogPost({
-          ...input,
-          tags: input.tags || [],
-        });
-        return { success: true };
+        await createBlogPost({ ...input, tags: input.tags ?? [] });
+        return { success: true } as const;
       }),
 
     update: adminProcedure
-      .input(z.object({
-        id: z.number(),
-        slug: z.string().optional(),
-        title: z.string().optional(),
-        excerpt: z.string().optional(),
-        content: z.string().optional(),
-        date: z.string().optional(),
-        readTime: z.string().optional(),
-        author: z.string().optional(),
-        category: z.string().optional(),
-        tags: z.array(z.string()).optional(),
-        imageUrl: z.string().optional(),
-        isPublished: z.boolean().optional(),
-      }))
+      .input(
+        z.object({
+          id: z.number().int(),
+          title: text(512).optional(),
+          excerpt: text(1000).optional(),
+          content: z.string().max(60_000).optional(),
+          date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+          readTime: optionalText(32),
+          author: optionalText(128),
+          category: optionalText(128),
+          tags: z.array(z.string().max(64)).max(12).optional(),
+          isPublished: z.boolean().optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         const { id, ...data } = input;
         await updateBlogPost(id, data);
-        return { success: true };
+        return { success: true } as const;
       }),
 
-    delete: adminProcedure
-      .input(z.object({ id: z.number() }))
-      .mutation(async ({ input }) => {
-        await deleteBlogPost(input.id);
-        return { success: true };
-      }),
+    delete: adminProcedure.input(z.object({ id: z.number().int() })).mutation(async ({ input }) => {
+      await deleteBlogPost(input.id);
+      return { success: true } as const;
+    }),
   }),
 
-  // ─── Designer ───────────────────────────────────────────────────────────
-  designer: router({
-    uploadLogo: publicProcedure
-      .input(z.object({ file: z.instanceof(File) }))
-      .mutation(async ({ input }) => {
-        try {
-          const buffer = await input.file.arrayBuffer();
-          const fileName = `logo-${nanoid(8)}.${input.file.name.split(".").pop()}`;
-          const { url } = await storagePut(fileName, new Uint8Array(buffer), input.file.type);
-          return { url };
-        } catch (err) {
-          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Logo yüklenirken hata oluştu" });
-        }
-      }),
-  }),
-
-  // ─── Admin ───────────────────────────────────────────────────────────────
   admin: router({
-    stats: adminProcedure.query(async () => {
-      const raw = await getOrderStats();
-      return {
-        totalOrders: raw.total ?? 0,
-        pendingOrders: raw.pending ?? 0,
-        shippedOrders: raw.shipped ?? 0,
-        totalRevenue: raw.totalRevenue ?? 0,
-      };
-    }),
+    stats: adminProcedure.query(() => getOrderStats()),
+    allOrders: adminProcedure.query(() => getAllOrders()),
+    recentOrders: adminProcedure.query(async () => (await getAllOrders()).slice(0, 10)),
 
-    allOrders: adminProcedure.query(async () => {
-      return getAllOrders();
+    orderById: adminProcedure.input(z.object({ id: z.number().int() })).query(async ({ input }) => {
+      const order = await getOrderById(input.id);
+      if (!order) throw new TRPCError({ code: "NOT_FOUND", message: "Sipariş bulunamadı." });
+      return { ...order, items: await getOrderItems(order.id) };
     }),
-
-    recentOrders: adminProcedure.query(async () => {
-      const all = await getAllOrders();
-      return all.slice(0, 10);
-    }),
-
-    orderById: adminProcedure
-      .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
-        const order = await getOrderById(input.id);
-        if (!order) throw new TRPCError({ code: "NOT_FOUND" });
-        const items = await getOrderItems(order.id);
-        return { ...order, items };
-      }),
 
     updateOrderStatus: adminProcedure
-      .input(z.object({
-        id: z.number(),
-        status: z.enum(["pending", "confirmed", "production", "shipped", "delivered", "cancelled"]),
-        trackingNumber: z.string().optional(),
-      }))
+      .input(z.object({ id: z.number().int(), status: z.enum(ORDER_STATUSES), trackingNumber: optionalText(128) }))
       .mutation(async ({ input }) => {
         await updateOrderStatus(input.id, input.status, input.trackingNumber);
-        return { success: true };
+        return { success: true } as const;
       }),
+
+    messages: adminProcedure.query(() => getContactMessages()),
+
+    setMessageRead: adminProcedure.input(z.object({ id: z.number().int(), isRead: z.boolean() })).mutation(async ({ input }) => {
+      await setContactMessageRead(input.id, input.isRead);
+      return { success: true } as const;
+    }),
   }),
 });
 

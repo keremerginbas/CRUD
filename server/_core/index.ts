@@ -1,82 +1,145 @@
 import "dotenv/config";
-import express from "express";
+import compression from "compression";
+import express, { type NextFunction, type Request, type Response } from "express";
+import helmet from "helmet";
 import { createServer } from "http";
-import net from "net";
-import path from "path";
-import fs from "fs";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
-import { registerOAuthRoutes } from "./oauth";
-import { registerStorageProxy } from "./storageProxy";
-import { appRouter } from "../routers";
 import { registerPayTRCallbackRoutes } from "../paytrCallback";
+import { appRouter } from "../routers";
+import { renderLlmsTxt, renderRobots, renderSitemap } from "../seo";
+import { UPLOADS_DIR } from "../storage";
 import { createContext } from "./context";
-import { serveStatic, setupVite } from "./vite";
+import { ENV, isAdminLoginConfigured, isPayTRConfigured } from "./env";
+import { clientIp, takeToken } from "./rateLimit";
 
-function isPortAvailable(port: number): Promise<boolean> {
-  return new Promise(resolve => {
-    const server = net.createServer();
-    server.listen(port, () => {
-      server.close(() => resolve(true));
-    });
-    server.on("error", () => resolve(false));
-  });
-}
-
-async function findAvailablePort(startPort: number = 3000): Promise<number> {
-  for (let port = startPort; port < startPort + 20; port++) {
-    if (await isPortAvailable(port)) {
-      return port;
-    }
-  }
-  throw new Error(`No available port found starting from ${startPort}`);
-}
-
-async function startServer() {
+export async function createApp() {
   const app = express();
   const server = createServer(app);
-  
-  // Configure body parser with larger size limit for file uploads
-  app.use(express.json({ limit: "50mb" }));
-  app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
-  // Local uploads directory
-  const uploadsDir = path.resolve(process.cwd(), "uploads");
-  if (!fs.existsSync(uploadsDir)) {
-    fs.mkdirSync(uploadsDir, { recursive: true });
-  }
-  app.use("/uploads", express.static(uploadsDir));
+  // Plesk/nginx arkasında gerçek ziyaretçi IP'si ve https bilgisi için.
+  app.set("trust proxy", 1);
+  app.disable("x-powered-by");
 
-  registerStorageProxy(app);
-  registerOAuthRoutes(app);
+  app.use(
+    helmet({
+      // Geliştirmede Vite satır içi betik kullandığı için içerik politikası yalnızca üretimde açılır.
+      contentSecurityPolicy: ENV.isProduction
+        ? {
+            directives: {
+              defaultSrc: ["'self'"],
+              scriptSrc: ["'self'", "https://www.paytr.com"],
+              styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+              fontSrc: ["'self'", "https://fonts.gstatic.com", "data:"],
+              imgSrc: ["'self'", "data:", "blob:"],
+              connectSrc: ["'self'", "blob:", "data:"],
+              workerSrc: ["'self'", "blob:"],
+              frameSrc: ["https://www.paytr.com"],
+              objectSrc: ["'none'"],
+              baseUri: ["'self'"],
+              formAction: ["'self'", "https://www.paytr.com"],
+              frameAncestors: ["'self'"],
+            },
+          }
+        : false,
+      crossOriginEmbedderPolicy: false,
+    })
+  );
+  app.use(compression());
+
+  // PayTR bildirimi form verisi gönderir; diğer istekler JSON'dur.
+  app.use(express.urlencoded({ limit: "100kb", extended: false }));
+  app.use(express.json({ limit: "12mb" }));
+
+  // Yalnızca görsel dosyaları sunulur; yüklenen bir dosya asla sayfa olarak çalıştırılamaz.
+  app.use("/uploads", (req, res, next) => {
+    if (!/\.(png|jpe?g|webp)$/i.test(req.path)) {
+      res.status(404).end();
+      return;
+    }
+    res.setHeader("X-Robots-Tag", "noindex");
+    next();
+  });
+  app.use("/uploads", express.static(UPLOADS_DIR, { index: false, dotfiles: "deny", maxAge: "30d", fallthrough: false }));
+
   registerPayTRCallbackRoutes(app);
 
-  // tRPC API
+  app.use("/api/trpc", (req: Request, res: Response, next: NextFunction) => {
+    if (!takeToken(`api:${clientIp(req)}`, 240, 60_000)) {
+      res.status(429).json({ error: "Çok fazla istek. Lütfen biraz sonra tekrar deneyin." });
+      return;
+    }
+    next();
+  });
   app.use(
     "/api/trpc",
     createExpressMiddleware({
       router: appRouter,
       createContext,
+      onError({ error, path }) {
+        if (error.code === "INTERNAL_SERVER_ERROR") console.error(`[API] ${path}:`, error);
+      },
     })
   );
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ error: "Not found" });
+  });
 
-  // Yerel geliştirmede NODE_ENV çoğu Windows terminalinde boş gelebilir.
-  // Sadece açıkça production verilirse statik build klasörü sunulur; diğer durumlarda Vite middleware kullanılır.
-  if (process.env.NODE_ENV === "production") {
+  app.get("/robots.txt", (_req, res) => {
+    res.type("text/plain").send(renderRobots());
+  });
+  app.get("/sitemap.xml", async (_req, res, next) => {
+    try {
+      res.type("application/xml").send(await renderSitemap());
+    } catch (error) {
+      next(error);
+    }
+  });
+  app.get("/llms.txt", async (_req, res, next) => {
+    try {
+      res.type("text/plain").send(await renderLlmsTxt());
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  if (ENV.isProduction) {
+    const { serveStatic } = await import("./static");
     serveStatic(app);
   } else {
+    const { setupVite } = await import("./vite");
     await setupVite(app, server);
   }
 
-  const preferredPort = parseInt(process.env.PORT || "3000");
-  const port = await findAvailablePort(preferredPort);
+  app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error("[Server]", error);
+    if (!res.headersSent) res.status(500).type("text/plain").send("Sunucu hatası");
+  });
 
-  if (port !== preferredPort) {
-    console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
+  return { app, server };
+}
+
+async function start() {
+  const { server } = await createApp();
+
+  if (ENV.isProduction) {
+    if (!ENV.databaseUrl) console.warn("[Config] DATABASE_URL tanımlı değil: sipariş, blog ve iletişim formu çalışmaz.");
+    if (!isPayTRConfigured()) console.warn("[Config] PayTR bilgileri eksik: siparişler ödeme alınmadan kaydedilir.");
+    if (!isAdminLoginConfigured()) console.warn("[Config] ADMIN_PASSWORD (en az 10 karakter) ve JWT_SECRET (en az 32 karakter) tanımlı değil: yönetim paneline girilemez.");
   }
 
-  server.listen(port, () => {
-    console.log(`Server running on http://localhost:${port}/`);
+  server.on("error", error => {
+    console.error(`[Server] ${ENV.port} portu dinlenemedi:`, error);
+    process.exit(1);
+  });
+  server.listen(ENV.port, () => {
+    console.log(`Brandan ${ENV.isProduction ? "üretim" : "geliştirme"} sunucusu: http://localhost:${ENV.port}/`);
   });
 }
 
-startServer().catch(console.error);
+// Testler createApp'i içe aktarır; sunucu yalnızca doğrudan çalıştırıldığında başlar.
+if (!process.env.VITEST) {
+  start().catch(error => {
+    console.error(error);
+    process.exit(1);
+  });
+}
