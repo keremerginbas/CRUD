@@ -2,6 +2,7 @@ import { Link } from "wouter";
 import { useMemo, useState } from "react";
 import DescribeBox from "@/components/DescribeBox";
 import PageLayout from "@/components/PageLayout";
+import VhsBackdrop from "@/components/VhsBackdrop";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -166,6 +167,7 @@ export default function Home() {
     <PageLayout>
       <section className="grain-bg relative overflow-hidden pb-20 pt-32 lg:pb-28 lg:pt-40">
         <div className="hero-grid absolute inset-x-0 bottom-0 h-80" aria-hidden="true" />
+        <VhsBackdrop />
         <div className="absolute left-[-8rem] top-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl" aria-hidden="true" />
         <div className="absolute right-[-6rem] top-36 h-80 w-80 rounded-full bg-primary/10 blur-3xl" aria-hidden="true" />
 
@@ -175,7 +177,7 @@ export default function Home() {
               {company.domain} | Online branda tasarım ve sipariş
             </Badge>
 
-            <h1 className="display-font max-w-4xl text-5xl font-bold tracking-tight md:text-7xl">
+            <h1 className="vhs-title display-font max-w-4xl text-5xl font-bold tracking-tight md:text-7xl">
               Ölçünüze özel brandanızı tasarlayın, güvenle sipariş verin.
             </h1>
 

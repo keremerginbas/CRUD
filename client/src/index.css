@@ -113,6 +113,29 @@
   .grain-bg { position: relative; overflow: hidden; }
   .grain-bg::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .23; background-image: radial-gradient(circle at 20% 20%, rgba(255,255,255,.2) 0 1px, transparent 1px), radial-gradient(circle at 80% 10%, rgba(251,146,60,.14), transparent 24%), linear-gradient(135deg, rgba(251,146,60,.08), transparent 45%); background-size: 24px 24px, 100% 100%, 100% 100%; }
   .hero-grid { background-image: linear-gradient(rgba(251,146,60,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(251,146,60,.12) 1px, transparent 1px); background-size: 42px 42px; mask-image: linear-gradient(to bottom, black, transparent 78%); }
+  /* VHS / 8-bit karşılama arka planı (yalnızca koyu temada). */
+  .vhs-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: none; }
+  .dark .vhs-layer { display: block; }
+  .vhs-scanlines { position: absolute; inset: 0; background: repeating-linear-gradient(to bottom, rgba(255,255,255,.045) 0 1px, transparent 1px 4px); mask-image: linear-gradient(to bottom, black 55%, transparent); }
+  .vhs-noise { position: absolute; inset: -60px; opacity: .1; mix-blend-mode: screen; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); animation: vhs-noise .5s steps(4) infinite; }
+  .vhs-band { position: absolute; left: 0; right: 0; top: -18%; height: 16%; background: linear-gradient(to bottom, transparent, rgba(255,255,255,.05) 45%, rgba(120,170,255,.07) 55%, transparent); animation: vhs-band 7s linear infinite; }
+  .vhs-osd { position: absolute; font-family: "Courier New", ui-monospace, monospace; font-weight: 700; font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.55); text-shadow: 1.5px 0 rgba(255,0,60,.55), -1.5px 0 rgba(0,220,255,.55); }
+  .vhs-osd-play { top: 6.25rem; left: max(1rem, 3vw); color: #4ade80; }
+  .vhs-osd-time { top: 6.25rem; right: max(1rem, 3vw); }
+  .vhs-osd-label { bottom: 1.25rem; left: max(1rem, 3vw); font-size: 11px; }
+  .vhs-blink { animation: vhs-blink 1.2s steps(2) infinite; }
+  /* Başlıkta arada bir beliren kısa renk kayması. */
+  .dark .vhs-title { animation: vhs-glitch 6s steps(1) infinite; }
+  @media (max-width: 1023px) { .vhs-osd-label { display: none; } .vhs-osd { font-size: 11px; } }
+  @keyframes vhs-noise { 0% { transform: translate(0,0); } 25% { transform: translate(-22px,14px); } 50% { transform: translate(16px,-26px); } 75% { transform: translate(-9px,31px); } 100% { transform: translate(0,0); } }
+  @keyframes vhs-band { to { transform: translateY(760%); } }
+  @keyframes vhs-blink { 50% { opacity: 0; } }
+  @keyframes vhs-glitch {
+    0%, 91%, 100% { text-shadow: none; transform: none; }
+    92% { text-shadow: 3px 0 rgba(255,0,60,.75), -3px 0 rgba(0,220,255,.75); transform: translateX(2px); }
+    94% { text-shadow: -4px 0 rgba(255,0,60,.75), 4px 0 rgba(0,220,255,.75); transform: translateX(-3px) skewX(-1deg); }
+    96% { text-shadow: 2px 0 rgba(255,0,60,.6), -2px 0 rgba(0,220,255,.6); transform: none; }
+  }
   .cloth-wave { transform-origin: top center; animation: cloth-sway 4.8s ease-in-out infinite; }
   .cloth-wave::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,.18) 22%, transparent 38%, rgba(0,0,0,.15) 58%, transparent 78%); mix-blend-mode: soft-light; animation: light-sweep 3.8s ease-in-out infinite; }
   /* Ürün ön izleme sahnesi: iki temada da koyu kalan, bilinçli olarak sabit zemin. */
