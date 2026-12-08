@@ -1341,8 +1341,14 @@ async def _ses_kendi_sunucu() -> dict:
     else:
         durum, eksik = "yukleniyor", "Model yükleniyor… Birkaç dakika sürebilir; sonra sayfayı yenileyin."
     var = v.get("sesler") if isinstance(v, dict) and durum == "hazir" and isinstance(v.get("sesler"), list) else None
+    # Sonradan eklenen örnek sesler (ses_ornek_ekle.sh → "<ad>-sabit") listede adı yazılı olmasa da görünür
+    bilinen = {i for i, _ in VOXCPM_SESLER}
+    eklenen = sorted(str(i) for i in (var or []) if isinstance(i, str) and i not in bilinen and "-sabit" in i
+                     and re.fullmatch(r"[a-z0-9-]{2,40}", i))
+    etiket = lambda i: f"{i.split('-sabit')[0].capitalize()} sesi – SABİT" + (", hızlı mod (aramalar için)" if i.endswith("-hizli") else "")
     return {"id": "voxcpm", "ad": "Kendi sunucumuz (VoxCPM2)", "anahtar": "", "hazir": durum == "hazir", "eksik": eksik, "fiyat_usd_1m": 0.0,
-            "sesler": [{"id": i, "ad": a} for i, a in VOXCPM_SESLER if var is None or i in var], "durum": durum, "yerel": True}
+            "sesler": [{"id": i, "ad": etiket(i)} for i in eklenen] + [{"id": i, "ad": a} for i, a in VOXCPM_SESLER if var is None or i in var],
+            "durum": durum, "yerel": True}
 
 
 async def _ses_iste(url: str, basliklar: dict, *, govde: dict | None = None, icerik: bytes | None = None,
