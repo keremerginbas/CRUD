@@ -80,6 +80,8 @@ export default function Designer() {
   const [isSummaryOpen, setIsSummaryOpen] = useState(true);
 
   const captureRef = useRef<(() => string | null) | null>(null);
+  const designRef = useRef(design);
+  designRef.current = design;
   const logoUrlRef = useRef<string | null>(null);
   const logoRequestRef = useRef(0);
 
@@ -220,7 +222,11 @@ export default function Designer() {
           setLogo({ url, name: file.name });
           setLogoImage(image);
           setLogoLoading(false);
-          toast.success("Logo yüklendi.");
+          // Logo ve yazı ikisi de tam ortadaysa üst üste biner: logoyu üste, yazıyı alta al.
+          const current = designRef.current;
+          const centered = current.logoX === 0 && current.logoY === 0 && current.textX === 0 && current.textY === 0;
+          if (centered && current.text.trim()) patch({ logoY: 0.55, logoScale: 0.8, textY: -1.1 });
+          toast.success("Logo yüklendi.", { description: "Konumunu ve boyutunu Logo sekmesinden ya da asistana yazarak değiştirebilirsiniz." });
         })
         .catch(() => {
           URL.revokeObjectURL(url);
@@ -229,7 +235,7 @@ export default function Designer() {
           toast.error("Logo okunamadı.", { description: "Dosya bozuk olabilir; lütfen başka bir dosya deneyin." });
         });
     },
-    [releaseLogoUrl],
+    [releaseLogoUrl, patch],
   );
 
   const images = useMemo<DesignImages>(() => ({ logo: logoImage, print: printImage }), [logoImage, printImage]);
@@ -424,7 +430,7 @@ export default function Designer() {
           className={`custom-scrollbar order-4 max-lg:[&_*]:scroll-mt-[calc(42vh+6.5rem)] max-lg:[&_*]:scroll-mb-28 bg-card p-4 lg:order-1 lg:w-[380px] lg:shrink-0 lg:overflow-y-auto lg:border-r lg:border-border xl:w-[410px] ${mobileTab === "summary" ? "max-lg:hidden" : ""} ${isSettingsOpen ? "" : "lg:hidden"}`}
         >
           <div className={`lg:mb-5 ${mobileTab === "assistant" ? "" : "max-lg:hidden"}`}>
-            <AssistantPanel design={design} onApply={applyDesign} onPrompt={setAiPrompt} />
+            <AssistantPanel design={design} hasLogo={Boolean(logo)} onApply={applyDesign} onPrompt={setAiPrompt} />
           </div>
           <div className={mobileTab === "settings" ? "" : "max-lg:hidden"}>
           <h2 className="mb-1 text-base font-bold">Tasarım ayarları</h2>

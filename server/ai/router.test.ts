@@ -40,7 +40,7 @@ import { aiRouter } from "./router";
 const seffaf = products.find(product => product.slug === "seffaf-branda")!;
 const caller = () =>
   aiRouter.createCaller({ req: { ip: "1.2.3.4", headers: {}, socket: {} } as never, res: {} as never, user: null });
-const noChange = { productSlug: null, width: null, height: null, color: null, text: null, textColor: null, textFont: null, material: null, quantity: null, reply: "Tamam.", question: null };
+const noChange = { productSlug: null, width: null, height: null, color: null, text: null, textColor: null, textFont: null, material: null, quantity: null, textSize: null, textX: null, textY: null, logoScale: null, logoX: null, logoY: null, logoRotation: null, reply: "Tamam.", question: null };
 const ask = (content: string, design: unknown = {}) => caller().design({ messages: [{ role: "user", content }], design });
 
 beforeEach(() => {
@@ -76,6 +76,26 @@ describe("ai.design", () => {
     openai.requestDesign.mockResolvedValue({ ...noChange, color: "#1e3a8a" });
     const { design } = await ask("rengi lacivert yap", { productSlug: "kamyon-brandasi", width: 6, height: 2.5, text: "NAKLİYAT" });
     expect(design).toMatchObject({ productSlug: "kamyon-brandasi", width: 6, height: 2.5, text: "NAKLİYAT", color: "#1e3a8a" });
+  });
+
+  it("yazı büyüklüğünü ve konumunu uygular, sınırların dışına taşırmaz", async () => {
+    openai.requestDesign.mockResolvedValue({ ...noChange, textSize: 9, textY: -1.1 });
+    const { design } = await ask("yazıyı çok büyüt ve alta al");
+    expect(design.textSize).toBe(1.2);
+    expect(design.textY).toBe(-1.1);
+  });
+
+  it("logo yüklüyse yerleşimini uygular ve modele logonun yüklü olduğunu bildirir", async () => {
+    openai.requestDesign.mockResolvedValue({ ...noChange, logoScale: 0.6, logoX: 0.8, logoY: 0.7 });
+    const result = await caller().design({ messages: [{ role: "user", content: "logoyu sağ üste al" }], design: {}, logoUploaded: true });
+    expect(result.design).toMatchObject({ logoScale: 0.6, logoX: 0.8, logoY: 0.7 });
+    expect(openai.requestDesign.mock.calls[0][2]).toBe(true);
+  });
+
+  it("logo yüklü değilken modelin logo ayarlarını yok sayar", async () => {
+    openai.requestDesign.mockResolvedValue({ ...noChange, logoScale: 2, logoX: 1 });
+    const { design } = await ask("logoyu büyüt");
+    expect(design).toMatchObject({ logoScale: 1, logoX: 0 });
   });
 
   it("600 karakterden uzun mesajı modele göndermeden reddeder", async () => {

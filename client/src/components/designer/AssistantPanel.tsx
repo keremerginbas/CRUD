@@ -28,13 +28,15 @@ const formatPrice = (value: number) => `${value.toLocaleString("tr-TR")} ₺`;
 
 type Props = {
   design: DesignState;
+  /** Müşteri editöre logo yüklediyse true; asistan logoyu ancak o zaman yerleştirebilir. */
+  hasLogo: boolean;
   /** Asistanın önerdiği alanları editördeki tasarıma uygular. */
   onApply: (partial: Partial<DesignState>) => void;
   /** Müşterinin tarifini siparişe eklenmek üzere editöre bildirir. */
   onPrompt: (prompt: string) => void;
 };
 
-export default function AssistantPanel({ design, onApply, onPrompt }: Props) {
+export default function AssistantPanel({ design, hasLogo, onApply, onPrompt }: Props) {
   const status = trpc.ai.status.useQuery(undefined, { staleTime: 5 * 60_000 });
   const designMutation = trpc.ai.design.useMutation();
   const imageMutation = trpc.ai.printImage.useMutation();
@@ -48,6 +50,8 @@ export default function AssistantPanel({ design, onApply, onPrompt }: Props) {
   const listRef = useRef<HTMLDivElement>(null);
   const designRef = useRef(design);
   designRef.current = design;
+  const hasLogoRef = useRef(hasLogo);
+  hasLogoRef.current = hasLogo;
 
   const busy = designMutation.isPending || imagePending;
 
@@ -77,7 +81,7 @@ export default function AssistantPanel({ design, onApply, onPrompt }: Props) {
       setInput("");
       onPrompt(describe(history));
       designMutation.mutate(
-        { messages: history, design: outgoingDesign() },
+        { messages: history, design: outgoingDesign(), logoUploaded: hasLogoRef.current },
         {
           onSuccess: (result) => {
             // Baskı görseli ve logo yerleşimi editörde kalır; asistan yalnızca tasarım alanlarını değiştirir.

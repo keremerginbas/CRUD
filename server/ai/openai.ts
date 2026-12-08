@@ -28,13 +28,13 @@ async function post(path: string, body: unknown, timeoutMs: number): Promise<any
 }
 
 /** Konuşmayı ve mevcut tasarımı gönderir; şemaya bağlı tasarım değişikliğini alır. */
-export async function requestDesign(messages: ChatMessage[], current: DesignState): Promise<AiDesignPatch> {
+export async function requestDesign(messages: ChatMessage[], current: DesignState, logoUploaded = false): Promise<AiDesignPatch> {
   const data = await post(
     "/responses",
     {
       model: ENV.ai.textModel,
       instructions: buildDesignInstructions(),
-      input: [{ role: "developer", content: describeCurrentDesign(current) }, ...messages],
+      input: [{ role: "developer", content: describeCurrentDesign(current, logoUploaded) }, ...messages],
       max_output_tokens: 1200,
       store: false,
       text: { format: { type: "json_schema", name: "branda_tasarimi", strict: true, schema: designJsonSchema } },

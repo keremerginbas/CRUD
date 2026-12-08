@@ -62,6 +62,8 @@ export const aiRouter = router({
           .min(1)
           .max(40),
         design: z.unknown(),
+        /** Müşteri editöre logo yüklediyse true; asistan logoyu ancak o zaman yerleştirir. */
+        logoUploaded: z.boolean().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -78,7 +80,9 @@ export const aiRouter = router({
       try {
         if (await isFlagged(last.content)) rejectFlagged();
         const current = sanitizeDesign(input.design);
-        const patch = await requestDesign(messages, current);
+        const logoUploaded = input.logoUploaded === true;
+        const patch = await requestDesign(messages, current, logoUploaded);
+        if (!logoUploaded) Object.assign(patch, { logoScale: null, logoX: null, logoY: null, logoRotation: null });
         const design = applyAiPatch(current, patch);
         return {
           reply: String(patch.reply ?? "").slice(0, 600),

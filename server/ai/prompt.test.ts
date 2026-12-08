@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { products } from "@shared/catalog";
 import { defaultDesignFor } from "@shared/design";
-import { buildDesignInstructions, buildPrintPrompt, designJsonSchema, pickImageSize } from "./prompt";
+import { buildDesignInstructions, buildPrintPrompt, describeCurrentDesign, designJsonSchema, pickImageSize } from "./prompt";
 
 describe("tasarım yönergesi", () => {
   it("her ürünün adresini, ölçü sınırını ve malzemelerini içerir", () => {
@@ -22,6 +22,17 @@ describe("tasarım yönergesi", () => {
     expect(slugSchema.enum).toEqual(products.map(product => product.slug));
     expect([...designJsonSchema.required].sort()).toEqual(Object.keys(designJsonSchema.properties).sort());
     expect(designJsonSchema.additionalProperties).toBe(false);
+  });
+});
+
+describe("mevcut tasarım özeti", () => {
+  it("logonun yüklü olup olmadığını ve yazı yerleşimini modele bildirir", () => {
+    const design = defaultDesignFor(products[0]);
+    expect(describeCurrentDesign(design, true)).toContain('"logoYuklu":true');
+    expect(describeCurrentDesign(design, true)).toContain('"logoScale":1');
+    expect(describeCurrentDesign(design, false)).toContain('"logoYuklu":false');
+    expect(describeCurrentDesign(design, false)).not.toContain("logoScale");
+    expect(describeCurrentDesign(design)).toContain('"textSize":0.36');
   });
 });
 

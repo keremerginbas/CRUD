@@ -14,6 +14,13 @@ export type AiDesignPatch = {
   textFont: "sans" | "serif" | "mono" | null;
   material: string | null;
   quantity: number | null;
+  textSize: number | null;
+  textX: number | null;
+  textY: number | null;
+  logoScale: number | null;
+  logoX: number | null;
+  logoY: number | null;
+  logoRotation: number | null;
   reply: string;
   question: string | null;
 };
@@ -24,7 +31,10 @@ const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type:
 export const designJsonSchema = {
   type: "object",
   additionalProperties: false,
-  required: ["productSlug", "width", "height", "color", "text", "textColor", "textFont", "material", "quantity", "reply", "question"],
+  required: [
+    "productSlug", "width", "height", "color", "text", "textColor", "textFont", "material", "quantity",
+    "textSize", "textX", "textY", "logoScale", "logoX", "logoY", "logoRotation", "reply", "question",
+  ],
   properties: {
     productSlug: nullable({ type: "string", enum: products.map(product => product.slug) }),
     width: nullable({ type: "number", description: "Genişlik, metre" }),
@@ -35,6 +45,13 @@ export const designJsonSchema = {
     textFont: nullable({ type: "string", enum: ["sans", "serif", "mono"] }),
     material: nullable({ type: "string", description: "Seçilen ürünün malzeme listesinden biri, harfi harfine" }),
     quantity: nullable({ type: "integer" }),
+    textSize: nullable({ type: "number", description: "Yazı büyüklüğü, 0.16 (çok küçük) ile 1.2 (çok büyük) arası; varsayılan 0.36" }),
+    textX: nullable({ type: "number", description: "Yazının yatay konumu: -2 sol kenar, 0 orta, 2 sağ kenar" }),
+    textY: nullable({ type: "number", description: "Yazının dikey konumu: -2 alt kenar, 0 orta, 2 üst kenar" }),
+    logoScale: nullable({ type: "number", description: "Logo büyüklüğü, 0.2 ile 2 arası; 1 normal" }),
+    logoX: nullable({ type: "number", description: "Logonun yatay konumu: -1 sol, 0 orta, 1 sağ" }),
+    logoY: nullable({ type: "number", description: "Logonun dikey konumu: -1 alt, 0 orta, 1 üst" }),
+    logoRotation: nullable({ type: "number", description: "Logo dönüşü, derece, -45 ile 45 arası" }),
     reply: { type: "string", description: "Müşteriye Türkçe, en fazla iki cümlelik açıklama" },
     question: nullable({ type: "string", description: "Eksik bilgi varsa tek bir kısa Türkçe soru" }),
   },
@@ -61,7 +78,13 @@ export function buildDesignInstructions(): string {
     "- Yalnızca katalogdaki ürünleri, ölçü aralıklarını ve malzemeleri kullan.",
     "- Müşterinin ihtiyacına en uygun ürünü seç (ör. kafe/balkon kapama: seffaf-branda; kamyon/dorse: kamyon-brandasi; tabela/afiş/kampanya: reklam-brandasi; gölge: golgelik-branda; iskele/cephe: mesh-branda; depo/genel örtü: pvc-branda).",
     "- \"4x3\", \"4'e 3\" gibi ifadelerde ilk sayı genişlik, ikincisi yüksekliktir; birim verilmemişse metre kabul et, santimetreyi metreye çevir.",
-    "- Müşteri ölçü vermediyse width ve height alanlarını null bırak ve question alanında ölçüyü sor.",
+    "- Müşteri ölçü vermediyse width ve height alanlarını null bırak ve ölçüyü YALNIZCA BİR KEZ sor. Konuşmada daha önce sorduğun bir soruyu tekrar sorma; müşteri yanıtlamadıysa mevcut ölçüyle devam et ve question alanını null bırak.",
+    "- Soracak gerçekten gerekli bir şey yoksa question null olsun; her yanıtta soru sorma.",
+    "- YAZI: \"yazıyı büyüt/küçült\" isteklerinde textSize değerini mevcut değerin yaklaşık yüzde 30'u kadar değiştir (\"çok büyük\" için daha fazla). \"Yazıyı yukarı/aşağı/sola/sağa al\" isteklerinde textY ve textX kullan (ör. üstte 1.1, altta -1.1).",
+    "- LOGO: Mevcut tasarımda logoYuklu true ise müşterinin logosu brandanın üzerindedir; onu logoScale, logoX, logoY ve logoRotation ile büyütüp küçültebilir, taşıyabilir, döndürebilirsin. Logoyu göremezsin ama yerleştirebilirsin.",
+    "- Logo ve yazı üst üste binmesin: ikisi de ortadaysa logoyu üste (logoY 0.55), yazıyı alta (textY -1.1) al veya müşterinin istediği düzeni uygula. Köşe istenirse ör. sağ üst: logoX 0.8, logoY 0.7, logoScale 0.6.",
+    "- logoYuklu false ise logo alanlarını null bırak ve müşteriye logosunu aşağıdaki \"Logo\" sekmesinden yükleyebileceğini, yükledikten sonra sana yazarsa yerleştireceğini söyle. Bunu bir kez söyle, tekrar etme.",
+    "- Yapamayacağın bir şey istenirse (ör. logonun rengini değiştirmek) kısaca söyle ve yapabildiğin kısmı yine de uygula.",
     "- Değiştirilmesi istenmeyen her alanı null bırak; null \"mevcut değeri koru\" demektir.",
     "- Renk serbesttir: müşteri hangi rengi isterse onu #rrggbb olarak yaz (ör. lacivert #1e3a8a, kırmızı #dc2626, beyaz #f8fafc, siyah #111827). Katalogdaki önerilen renkler yalnızca müşteri renk belirtmediğinde kullanılır.",
     "- Yazı rengi zeminle yüksek kontrast oluştursun.",
@@ -73,9 +96,15 @@ export function buildDesignInstructions(): string {
   ].join("\n");
 }
 
-export function describeCurrentDesign(design: DesignState): string {
-  const { productSlug, width, height, color, text, textColor, textFont, material, quantity } = design;
-  return `Editördeki mevcut tasarım: ${JSON.stringify({ productSlug, width, height, color, text, textColor, textFont, material, quantity })}`;
+export function describeCurrentDesign(design: DesignState, logoUploaded = false): string {
+  const { productSlug, width, height, color, text, textColor, textFont, material, quantity, textSize, textX, textY, logoScale, logoX, logoY, logoRotation } = design;
+  const current = {
+    productSlug, width, height, color, text, textColor, textFont, material, quantity, textSize, textX, textY,
+    logoYuklu: logoUploaded,
+    ...(logoUploaded ? { logoScale, logoX, logoY, logoRotation } : {}),
+    baskiGorseliVar: Boolean(design.printImageUrl),
+  };
+  return `Editördeki mevcut tasarım: ${JSON.stringify(current)}`;
 }
 
 /** Görselin uzun kenarı (piksel). Modelin izin verdiği en büyük değer. */
