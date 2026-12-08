@@ -8,7 +8,16 @@ export type CustomerOrder = {
   customerName: string;
   customerEmail: string;
   totalAmount: number;
-  items: Array<{ productName: string; width: number | string; height: number | string; quantity: number; material?: string | null; customText?: string | null; totalPrice: number | string }>;
+  items: Array<{
+    productName: string;
+    /** Branda için metre; kartvizit gibi sabit ölçülü ürünlerde null. */
+    width: number | string | null;
+    height: number | string | null;
+    quantity: number;
+    material?: string | null;
+    customText?: string | null;
+    totalPrice: number | string;
+  }>;
 };
 
 const esc = (value: unknown) =>
@@ -23,10 +32,16 @@ const size = (value: number | string) => Number(value).toLocaleString("tr-TR");
 const trackUrl = (orderNumber: string) => `${ENV.siteUrl}/siparis/${orderNumber}`;
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || "Merhaba";
 
+/** Brandada ölçü ve adet, kartvizitte paket özeti (adet, kâğıt, kaplama). */
+function itemDetail(item: CustomerOrder["items"][number]) {
+  if (item.width === null || item.height === null) return item.material ?? "";
+  return `${size(item.width)} × ${size(item.height)} m, ${item.quantity} adet`;
+}
+
 function itemLines(order: CustomerOrder) {
   return order.items.map(
     item =>
-      `- ${item.productName}, ${size(item.width)} × ${size(item.height)} m, ${item.quantity} adet${item.customText ? `, yazı: "${item.customText}"` : ""}: ${money(item.totalPrice)}`
+      `- ${item.productName}, ${itemDetail(item)}${item.customText ? `, yazı: "${item.customText}"` : ""}: ${money(item.totalPrice)}`
   );
 }
 
@@ -53,7 +68,7 @@ function itemsTable(order: CustomerOrder) {
   const rows = order.items
     .map(
       item => `<tr>
-<td style="padding:10px 0;border-bottom:1px solid #e7e5e4;font-size:14px;line-height:1.5"><strong>${esc(item.productName)}</strong><br><span style="color:#57534e">${size(item.width)} × ${size(item.height)} m · ${item.quantity} adet${item.material ? ` · ${esc(item.material)}` : ""}${item.customText ? `<br>Yazı: “${esc(item.customText)}”` : ""}</span></td>
+<td style="padding:10px 0;border-bottom:1px solid #e7e5e4;font-size:14px;line-height:1.5"><strong>${esc(item.productName)}</strong><br><span style="color:#57534e">${item.width === null || item.height === null ? esc(item.material ?? "") : `${size(item.width)} × ${size(item.height)} m · ${item.quantity} adet${item.material ? ` · ${esc(item.material)}` : ""}`}${item.customText ? `<br>Yazı: “${esc(item.customText)}”` : ""}</span></td>
 <td align="right" valign="top" style="padding:10px 0;border-bottom:1px solid #e7e5e4;font-size:14px;white-space:nowrap">${money(item.totalPrice)}</td></tr>`
     )
     .join("");

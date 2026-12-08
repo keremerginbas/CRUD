@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { calculateCardPrice, CARD_ORDERS_OPEN, sanitizeCardDesign } from "@shared/cards";
 import { calculateUnitPrice, getProductBySlug, products } from "@shared/catalog";
 import { designReducer, sanitizeDesign, type DesignState } from "@shared/design";
 import { ENV, isAiConfigured } from "../_core/env";
@@ -7,7 +8,8 @@ import { enforceRateLimit } from "../_core/rateLimit";
 import { publicProcedure, router } from "../_core/trpc";
 import { newJobId, readImageJob, saveJobImage, sniffImage, writeImageJob } from "../storage";
 import { consumeDailyBudget } from "./limits";
-import { AiUnavailableError, generatePrintImage, isFlagged, requestDesign } from "./openai";
+import { applyCardPatch } from "./cardPrompt";
+import { AiUnavailableError, generatePrintImage, isFlagged, requestCardDesign, requestDesign } from "./openai";
 import { buildPrintPrompt, pickImageSize, type AiDesignPatch } from "./prompt";
 
 const HOUR = 60 * 60 * 1000;
@@ -89,6 +91,46 @@ export const aiRouter = router({
           question: patch.question ? String(patch.question).slice(0, 300) : null,
           design,
           price: priceOf(design),
+        };
+      } catch (error) {
+        toUserError(error);
+      }
+    }),
+
+  /** Kartvizit asistanı: tariften iletişim bilgilerini ve tasarım tercihlerini çıkarıp tasarıma uygular. */
+  card: publicProcedure
+    .input(
+      z.object({
+        messages: z
+          .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(2000) }))
+          .min(1)
+          .max(40),
+        design: z.unknown(),
+        logoUploaded: z.boolean().optional(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      requireAi();
+      const messages = input.messages.slice(-HISTORY_LIMIT);
+      const last = messages[messages.length - 1];
+      if (last.role !== "user") throw new TRPCError({ code: "BAD_REQUEST", message: "Son mesaj müşteriden gelmelidir." });
+      if (messages.some(message => message.role === "user" && message.content.length > MAX_MESSAGE_LENGTH)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Mesaj en fazla ${MAX_MESSAGE_LENGTH} karakter olabilir.` });
+      }
+      enforceRateLimit(ctx.req, "ai-chat", ENV.ai.chatPerHour, HOUR);
+      await consumeDailyBudget("chat", ENV.ai.chatDailyLimit);
+
+      try {
+        if (await isFlagged(last.content)) rejectFlagged();
+        const current = sanitizeCardDesign(input.design);
+        const patch = await requestCardDesign(messages, current, input.logoUploaded === true);
+        const design = sanitizeCardDesign(applyCardPatch(current, patch), current);
+        return {
+          reply: String(patch.reply ?? "").slice(0, 600),
+          question: patch.question ? String(patch.question).slice(0, 300) : null,
+          design,
+          /** Fiyatlar onaylanana kadar müşteriye fiyat gösterilmez. */
+          price: CARD_ORDERS_OPEN ? calculateCardPrice(design.options) : null,
         };
       } catch (error) {
         toUserError(error);

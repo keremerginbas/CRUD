@@ -1,6 +1,8 @@
 import { ENV } from "../_core/env";
 import { buildDesignInstructions, describeCurrentDesign, designJsonSchema, type AiDesignPatch, type ChatMessage } from "./prompt";
+import type { CardDesign } from "@shared/cards";
 import type { DesignState } from "@shared/design";
+import { buildCardInstructions, cardJsonSchema, describeCurrentCard, type AiCardPatch } from "./cardPrompt";
 
 // Testlerde sahte bir sunucuya yönlendirebilmek için adres değiştirilebilir.
 const API = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
@@ -27,17 +29,17 @@ async function post(path: string, body: unknown, timeoutMs: number): Promise<any
   return data;
 }
 
-/** Konuşmayı ve mevcut tasarımı gönderir; şemaya bağlı tasarım değişikliğini alır. */
-export async function requestDesign(messages: ChatMessage[], current: DesignState, logoUploaded = false): Promise<AiDesignPatch> {
+/** Şemaya bağlı JSON yanıtı ister ve çözümler. */
+async function requestJson<T>(instructions: string, context: string, messages: ChatMessage[], schemaName: string, schema: unknown): Promise<T> {
   const data = await post(
     "/responses",
     {
       model: ENV.ai.textModel,
-      instructions: buildDesignInstructions(),
-      input: [{ role: "developer", content: describeCurrentDesign(current, logoUploaded) }, ...messages],
+      instructions,
+      input: [{ role: "developer", content: context }, ...messages],
       max_output_tokens: 1200,
       store: false,
-      text: { format: { type: "json_schema", name: "branda_tasarimi", strict: true, schema: designJsonSchema } },
+      text: { format: { type: "json_schema", name: schemaName, strict: true, schema } },
     },
     45_000
   );
@@ -49,10 +51,20 @@ export async function requestDesign(messages: ChatMessage[], current: DesignStat
     .find(part => part?.type === "output_text")?.text;
   if (typeof text !== "string") throw new AiUnavailableError("OpenAI yanıtında metin bulunamadı.");
   try {
-    return JSON.parse(text) as AiDesignPatch;
+    return JSON.parse(text) as T;
   } catch {
     throw new AiUnavailableError("OpenAI yanıtı çözümlenemedi.");
   }
+}
+
+/** Konuşmayı ve mevcut tasarımı gönderir; şemaya bağlı tasarım değişikliğini alır. */
+export function requestDesign(messages: ChatMessage[], current: DesignState, logoUploaded = false): Promise<AiDesignPatch> {
+  return requestJson(buildDesignInstructions(), describeCurrentDesign(current, logoUploaded), messages, "branda_tasarimi", designJsonSchema);
+}
+
+/** Kartvizit için: konuşmadan iletişim bilgilerini ve tasarım tercihlerini çıkarır. */
+export function requestCardDesign(messages: ChatMessage[], current: CardDesign, logoUploaded = false): Promise<AiCardPatch> {
+  return requestJson(buildCardInstructions(), describeCurrentCard(current, logoUploaded), messages, "kartvizit_tasarimi", cardJsonSchema);
 }
 
 export async function generatePrintImage(prompt: string, size: string): Promise<Buffer> {

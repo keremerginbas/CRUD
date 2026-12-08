@@ -26,7 +26,7 @@ describe("sipariş fiyatlandırması", () => {
   });
 
   it("eski sepetlerdeki ürünü adından eşleştirir", () => {
-    expect(priceOrderItems([{ productName: pvc.name, quantity: 1, width: 2, height: 2 }]).priced[0].product.slug).toBe("pvc-branda");
+    expect(priceOrderItems([{ productName: pvc.name, quantity: 1, width: 2, height: 2 }]).priced[0].product.id).toBe(pvc.id);
   });
 
   it("katalogda olmayan malzemeyi ürünün ilk malzemesiyle değiştirir", () => {

@@ -3,7 +3,7 @@ import fs from "fs";
 import path from "path";
 
 export const UPLOADS_DIR = path.resolve(process.cwd(), "uploads");
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 type ImageKind = { ext: "png" | "jpg" | "webp"; contentType: string };
 

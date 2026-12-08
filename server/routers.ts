@@ -2,6 +2,7 @@ import crypto from "crypto";
 import path from "path";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { calculateCardPrice, CARD_ORDERS_OPEN, CARD_PRODUCT, describeCardOptions, sanitizeCardDesign } from "@shared/cards";
 import { calculateUnitPrice, getProductBySlug, isSizeAllowed, products } from "@shared/catalog";
 import { endAdminSession, startAdminSession, verifyAdminPassword } from "./_core/auth";
 import { ENV, isAdminLoginConfigured, isPayTRConfigured } from "./_core/env";
@@ -38,17 +39,21 @@ const text = (max: number) => z.string().trim().min(1).max(max);
 const optionalText = (max: number) => z.string().trim().max(max).optional();
 
 const orderItemInput = z.object({
+  /** "card": kartvizit paketi. Belirtilmezse branda kalemidir. */
+  kind: z.enum(["tarp", "card"]).optional(),
   productSlug: z.string().max(64).optional(),
   /** Eski sepetlerde yalnızca ürün adı bulunur; ürün eşleştirmesi için kullanılır, fiyatı etkilemez. */
   productName: z.string().max(256).optional(),
   quantity: z.number().int().min(1).max(100),
-  width: z.coerce.number().positive().max(100),
-  height: z.coerce.number().positive().max(100),
+  width: z.coerce.number().min(0).max(100).optional(),
+  height: z.coerce.number().min(0).max(100).optional(),
   color: optionalText(64),
   material: optionalText(128),
   customText: optionalText(200),
   designData: z.record(z.string(), z.unknown()).optional(),
-  designImage: z.string().max(3_000_000).optional(),
+  designImage: z.string().max(7_500_000).optional(),
+  /** Kartvizitin arka yüz baskı görseli. */
+  designImageBack: z.string().max(7_500_000).optional(),
 });
 
 const orderInput = z.object({
@@ -89,12 +94,37 @@ function resolveProduct(item: z.infer<typeof orderItemInput>) {
  */
 export function priceOrderItems(items: z.infer<typeof orderItemInput>[]) {
   const priced = items.map(item => {
+    if (item.kind === "card") {
+      if (!CARD_ORDERS_OPEN) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Kartvizit siparişi henüz açık değil. Lütfen teklif için bizimle iletişime geçin." });
+      }
+      // Kartvizit paket olarak satılır: adet tasarımın içindedir, sepette tek kalemdir.
+      const design = sanitizeCardDesign(item.designData);
+      const unitPrice = calculateCardPrice(design.options);
+      return {
+        kind: "card" as const,
+        product: { id: CARD_PRODUCT.id, name: CARD_PRODUCT.name },
+        width: null,
+        height: null,
+        sizeLabel: `${CARD_PRODUCT.widthMm} x ${CARD_PRODUCT.heightMm} mm`,
+        quantity: 1,
+        unitPrice,
+        totalPrice: unitPrice,
+        color: design.background,
+        material: describeCardOptions(design.options),
+        customText: [design.fields.name, design.fields.company].filter(Boolean).join(" · ") || undefined,
+        designData: { ...design, kind: "card" } as Record<string, unknown>,
+        designImage: item.designImage,
+        designImageBack: design.options.sides === 2 ? item.designImageBack : undefined,
+      };
+    }
+
     const product = resolveProduct(item);
     if (!product) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "Sepetteki bir ürün artık satışta değil. Lütfen sepeti güncelleyin." });
     }
-    const width = Math.round(item.width * 100) / 100;
-    const height = Math.round(item.height * 100) / 100;
+    const width = Math.round((item.width ?? 0) * 100) / 100;
+    const height = Math.round((item.height ?? 0) * 100) / 100;
     if (!isSizeAllowed(product, width, height)) {
       throw new TRPCError({
         code: "BAD_REQUEST",
@@ -103,17 +133,20 @@ export function priceOrderItems(items: z.infer<typeof orderItemInput>[]) {
     }
     const unitPrice = calculateUnitPrice(product, width, height);
     return {
-      product,
-      width,
-      height,
+      kind: "tarp" as const,
+      product: { id: product.id, name: product.name },
+      width: width as number | null,
+      height: height as number | null,
+      sizeLabel: `${width} x ${height} m`,
       quantity: item.quantity,
       unitPrice,
       totalPrice: unitPrice * item.quantity,
       color: item.color,
       material: item.material && product.materials.includes(item.material) ? item.material : product.materials[0],
       customText: item.customText,
-      designData: item.designData ?? {},
+      designData: cleanDesignData(item.designData ?? {}),
       designImage: item.designImage,
+      designImageBack: undefined as string | undefined,
     };
   });
   const totalAmount = priced.reduce((sum, item) => sum + item.totalPrice, 0);
@@ -182,7 +215,7 @@ export const appRouter = router({
 
       const items = await Promise.all(
         priced.map(async (item, index) => {
-          const designData = cleanDesignData(item.designData);
+          const designData: Record<string, unknown> = { ...item.designData };
           const image = decodeImageDataUrl(item.designImage);
           let designImagePath: string | null = null;
           if (image) {
@@ -190,6 +223,11 @@ export const appRouter = router({
             designImagePath = saved.url;
             designData.designImagePath = saved.url;
             designData.designImageUrl = `${ENV.siteUrl}${saved.url}`;
+          }
+          const backImage = decodeImageDataUrl(item.designImageBack);
+          if (backImage) {
+            const saved = await saveImage("designs", `${orderNumber}-${index + 1}-arka`, backImage.buffer, backImage.kind);
+            designData.designImageBackPath = saved.url;
           }
           return { ...item, designData, designImagePath };
         })
@@ -216,8 +254,8 @@ export const appRouter = router({
           quantity: item.quantity,
           unitPrice: item.unitPrice.toFixed(2),
           totalPrice: item.totalPrice.toFixed(2),
-          width: item.width.toFixed(2),
-          height: item.height.toFixed(2),
+          width: item.width === null ? null : item.width.toFixed(2),
+          height: item.height === null ? null : item.height.toFixed(2),
           color: item.color,
           material: item.material,
           customText: item.customText,
@@ -285,9 +323,10 @@ export const appRouter = router({
         `Adres: ${input.shippingAddress}, ${input.district ? `${input.district} / ` : ""}${input.city}`,
         "",
         ...items.flatMap((item, index) => [
-          `${index + 1}) ${item.product.name}: ${item.width} x ${item.height} m, ${item.quantity} adet, ${formatTRY(item.totalPrice)}`,
+          `${index + 1}) ${item.product.name}: ${item.sizeLabel}, ${item.kind === "card" ? "1 paket" : `${item.quantity} adet`}, ${formatTRY(item.totalPrice)}`,
           `   Malzeme: ${item.material} | Renk: ${item.color ?? "-"} | Yazı: ${item.customText ?? "-"}`,
           ...(item.designImagePath ? [`   Tasarım: ${ENV.siteUrl}${item.designImagePath}`] : []),
+          ...(typeof item.designData.designImageBackPath === "string" ? [`   Arka yüz: ${ENV.siteUrl}${item.designData.designImageBackPath}`] : []),
         ]),
         "",
         `Toplam: ${formatTRY(totalAmount)}`,
