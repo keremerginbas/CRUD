@@ -3,6 +3,7 @@
 n8n'de yalnızca adres (https://api.vapi.ai → http://SUNUCU:8080) ve anahtar değişir."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
 import hmac
@@ -19,6 +20,7 @@ from livekit import api
 
 import ortak
 import panel
+import sira
 
 LK_URL = os.environ.get("LIVEKIT_URL", "http://127.0.0.1:7880")
 API_ANAHTARI = os.environ["API_ANAHTARI"]
@@ -63,7 +65,38 @@ async def yasam(_app: FastAPI):
     sifre = panel.ilk_yonetici()
     if sifre:
         print(f"PANEL İLK GİRİŞ → kullanıcı: yonetici  şifre: {sifre}  (girişten sonra değiştirin)", flush=True)
+    dongu = asyncio.create_task(_sira_dongusu())
     yield
+    dongu.cancel()
+
+
+async def _ajana_ver(meta: dict) -> None:
+    try:
+        async with lk() as l:
+            await l.agent_dispatch.create_dispatch(api.CreateAgentDispatchRequest(
+                agent_name=ortak.AJAN_ADI, room=f"cagri-{meta['id']}", metadata=json.dumps(meta, ensure_ascii=False)))
+    except Exception as e:
+        log.error("arama ajana verilemedi (%s): %s", meta.get("id"), e)
+        await ortak.cagri_guncelle(r, meta["id"], status="ended", endedReason="call.start.error-livekit", endedAt=ortak.simdi_iso())
+        raise
+
+
+_sira_kilidi = asyncio.Lock()
+
+
+async def sira_turu() -> None:
+    """Boş hatların sırasındaki aramaları başlatır. Hata olursa bir sonraki tur yeniden dener."""
+    async with _sira_kilidi:
+        try:
+            await sira.tur(r, _ajana_ver)
+        except Exception as e:
+            log.warning("sıra turu yarıda kaldı: %s", e)
+
+
+async def _sira_dongusu() -> None:
+    while True:
+        await asyncio.sleep(1)
+        await sira_turu()
 
 
 app = FastAPI(title="XRE Arama API", lifespan=yasam, docs_url=None, redoc_url=None, openapi_url=None)
@@ -167,8 +200,6 @@ async def arama_baslat(govde: dict):
         "metadata": govde.get("metadata") or {}, "name": govde.get("name"), "asistanAdi": asistan.get("ad"),
         "degiskenler": degiskenler,   # panelde müşteri kartına (Bitrix) bağlantı için lead numarası buradan okunur
     }
-    await ortak.cagri_yaz(r, cagri)
-    await ortak.son_giden_yaz(r, hat.get("numara"), numara, musteri_adi, str(degiskenler.get("hitap") or ""))
     meta = {**cagri, "asistan": asistan, "variableValues": degiskenler,
             # Aranan numara her iki hatta da 0XXXXXXXXXX biçiminde gider (gerçek hatta denendi: trunk'ta 90XXX… biçimi
             # 25 sn sonra "500, cause=127" veriyor, 0XXX… biçimi bağlanıyor). Dahili hatta başına NetSantral ön eki eklenir.
@@ -176,13 +207,20 @@ async def arama_baslat(govde: dict):
             "hat": hat.get("hat") or "dahili",
             # NetSantral numaraları başında 0 olmadan gösteriyor (5337437116); trunk'ta arayan numara bu biçimde gönderilir
             "arayan": str(hat.get("arayan") or ortak.santral_numarasi(hat.get("numara")).lstrip("0"))}
-    try:
-        async with lk() as l:
-            await l.agent_dispatch.create_dispatch(api.CreateAgentDispatchRequest(
-                agent_name=ortak.AJAN_ADI, room=f"cagri-{cid}", metadata=json.dumps(meta, ensure_ascii=False)))
-    except Exception as e:
-        await ortak.cagri_guncelle(r, cid, status="ended", endedReason="call.start.error-livekit", endedAt=ortak.simdi_iso())
-        raise HTTPException(502, f"Arama başlatılamadı: {e}")
+    # Arama hattının sırasına girer; hat boşsa hemen, doluysa önündekiler bitince aranır (sira.py).
+    # Aynı müşteri aynı asistanla zaten sıradaysa ikinci kez eklenmez, bekleyen aramanın kaydı döner.
+    await ortak.cagri_yaz(r, cagri)   # kayıt sıraya girmeden önce yazılır: sıra döngüsü aramayı hemen başlatabilir
+    bekleyen = await sira.ekle(r, meta)
+    if bekleyen:
+        onceki = await ortak.cagri_oku(r, bekleyen)
+        if onceki:
+            await r.delete(f"cagri:{cid}")
+            await r.zrem("cagrilar", cid)
+            log.warning("çift arama isteği yok sayıldı: %s zaten sırada (%s)", numara[:6] + "…", bekleyen)
+            return disari(onceki)
+        await sira.ekle(r, meta, zorla=True)
+    await ortak.son_giden_yaz(r, hat.get("numara"), numara, musteri_adi, str(degiskenler.get("hitap") or ""))
+    await sira_turu()
     return disari(cagri)
 
 

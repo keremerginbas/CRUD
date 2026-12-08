@@ -22,6 +22,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 
 import ortak
+import sira
 
 router = APIRouter()
 GIZLI = os.environ.get("PANEL_GIZLI", "").encode() or secrets.token_bytes(32)
@@ -691,6 +692,24 @@ async def maliyet(bas: str = "", bit: str = "", _k: dict = Depends(oturum)):
 @router.get("/panel/api/numaralar")
 async def numara_listesi(_k: dict = Depends(oturum)):
     return ortak.numaralari_oku()
+
+
+@router.get("/panel/api/hatlar")
+async def hat_durumu(_k: dict = Depends(oturum)):
+    """Her numara için: hat şu an görüşmede mi, sırasında kaç arama bekliyor."""
+    r = ortak.redis_baglan()
+    try:
+        d = await sira.durum(r)
+    finally:
+        await r.aclose()
+    out = []
+    for n in ortak.numaralari_oku():
+        hat = str(n.get("hat") or "dahili")
+        arayan = str(n.get("arayan") or ortak.santral_numarasi(n.get("numara")).lstrip("0"))
+        v = d.get(sira.hat_adi({"hat": hat, "arayan": arayan})) or {}
+        out.append({"id": n.get("id"), "ad": n.get("ad"), "numara": n.get("numara"), "hat": hat,
+                    "mesgul": bool(v.get("mesgul")), "sirada": int(v.get("sirada") or 0)})
+    return out
 
 
 @router.put("/panel/api/numaralar")

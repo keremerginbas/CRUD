@@ -22,6 +22,7 @@ from livekit.agents import tokenize, tts as lk_tts
 import kendi_ses
 
 import ortak
+import sira
 
 log = logging.getLogger("xre-ajan")
 def model_secenekleri(a: dict) -> dict:
@@ -263,6 +264,7 @@ class Gorusme:
         self.asistan_kapatti = False
         self.session: AgentSession | None = None
         self.rapor_gitti = False
+        self.hatti_birak = None   # giden aramada hattı serbest bırakan işlev (hatti_bekle kurar)
         self.acilis_bekliyor = False
         self.acilis_kesilebilir = True
         self.bekle_modu = False
@@ -500,21 +502,26 @@ class Gorusme:
         """Her hat aynı anda tek görüşme taşır: dahili hat da, numaraların kendi trunk'ları da (NetGSM FCT hatları).
         Hat doluyken gelen yeni arama reddedilip kaybolmasın diye sıraya girer ve hat boşalınca arar.
         Farklı numaralar birbirini beklemez; aynı numaradan ikinci arama birincinin bitmesini bekler."""
-        hat = str(self.meta.get("hat") or "dahili")
-        anahtar = "hat-kilit:dahili" if hat == "dahili" else f"hat-kilit:trunk:{self.meta.get('arayan') or ''}"
+        anahtar = sira.kilit_anahtari(self.meta)
         azami = int(os.environ.get("HAT_BEKLEME_SN", "300"))
         sure = int(self.asistan.get("azami_sure_sn", 420)) + 120   # kilit en geç bu kadar sonra kendiliğinden kalkar
         basla = time.time()
 
         async def birak() -> None:
             try:
-                if await self.r.get(anahtar) == self.id:
-                    await self.r.delete(anahtar)
+                await sira.hatti_birak(self.r, self.meta)
             except Exception as e:
                 log.warning("hat kilidi bırakılamadı: %s", e)
 
+        self.hatti_birak = birak
         while True:
-            if await self.r.set(anahtar, self.id, nx=True, ex=sure):
+            # Sıra (sira.py) hattı bu arama adına önceden ayırır; ayrılmamışsa (kilit süresi dolduysa) hat boşalınca alınır
+            if await self.r.get(anahtar) == self.id:
+                await self.r.expire(anahtar, sure)
+                alindi = True
+            else:
+                alindi = bool(await self.r.set(anahtar, self.id, nx=True, ex=sure))
+            if alindi:
                 self.ctx.add_shutdown_callback(birak)
                 if time.time() - basla > 2:
                     log.info("hat boşaldı, %s sn bekledikten sonra aranıyor", round(time.time() - basla))
@@ -532,6 +539,11 @@ class Gorusme:
         await ctx.connect()
 
         if self.tur == "outboundPhoneCall":
+            if self.meta.get("sira_asimi"):   # sırada çok bekledi: aranmadan kapanır, akış "hat meşgul" sonucunu alır
+                self.bitis_nedeni = "call.start.error-hat-mesgul"
+                await self.durum("ended", endedReason=self.bitis_nedeni, endedAt=ortak.simdi_iso())
+                ctx.shutdown(reason=self.bitis_nedeni)
+                return
             if not await self.hatti_bekle():
                 await self.durum("ended", endedReason=self.bitis_nedeni, endedAt=ortak.simdi_iso())
                 ctx.shutdown(reason=self.bitis_nedeni)
@@ -857,6 +869,8 @@ class Gorusme:
             await self.durum("ended", endedReason=neden, endedAt=ortak.simdi_iso(), durationSeconds=sure, asistanAdi=self.asistan.get("ad"), mesajlar=mesajlar)
         except Exception as e:
             log.warning("arama kaydı kapatılamadı: %s", e)
+        if self.hatti_birak:   # hat, analiz ve n8n raporu beklenmeden sıradaki arama için açılır
+            await self.hatti_birak()
         analiz = await self._analiz(transkript)
         iso = lambda t: (time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t)) + "Z") if t else None  # noqa: E731
         call = {**self.call_nesnesi(), "status": "ended", "endedReason": neden, "startedAt": iso(self.baslangic), "endedAt": iso(bitis)}
