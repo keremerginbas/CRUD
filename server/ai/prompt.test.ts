@@ -36,6 +36,8 @@ describe("görsel boyutu", () => {
     [0.5, 12],
     [25, 12],
     [8, 0.8],
+    [12, 4],
+    [3, 1],
   ])("%s x %s m için geçerli bir boyut verir", (width, height) => {
     const [w, h] = parse(pickImageSize(width, height));
     expect(w % 16).toBe(0);
@@ -43,13 +45,19 @@ describe("görsel boyutu", () => {
     expect(w / h).toBeLessThanOrEqual(3);
     expect(h / w).toBeLessThanOrEqual(3);
     expect(w * h).toBeGreaterThanOrEqual(655_360);
+    expect(w * h).toBeLessThanOrEqual(8_294_400);
     expect(Math.max(w, h)).toBeLessThanOrEqual(3840);
+  });
+
+  it("geniş brandalarda uzun kenarı 3840 piksele çıkarır", () => {
+    expect(pickImageSize(6, 2)).toBe("3840x1280");
   });
 
   it("en-boy oranını korur", () => {
     const [w, h] = parse(pickImageSize(4, 3));
     expect(w / h).toBeCloseTo(4 / 3, 1);
-    expect(w).toBe(1536);
+    expect(w).toBe(3312);
+    expect(h).toBe(2480);
   });
 });
 

@@ -2,7 +2,8 @@ import { ENV } from "../_core/env";
 import { buildDesignInstructions, describeCurrentDesign, designJsonSchema, type AiDesignPatch, type ChatMessage } from "./prompt";
 import type { DesignState } from "@shared/design";
 
-const API = "https://api.openai.com/v1";
+// Testlerde sahte bir sunucuya yönlendirebilmek için adres değiştirilebilir.
+const API = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
 
 export class AiUnavailableError extends Error {}
 
@@ -58,7 +59,7 @@ export async function generatePrintImage(prompt: string, size: string): Promise<
   const data = await post(
     "/images/generations",
     { model: ENV.ai.imageModel, prompt, size, quality: ENV.ai.imageQuality, output_format: "webp", n: 1 },
-    150_000
+    5 * 60_000
   );
   const encoded = data?.data?.[0]?.b64_json;
   if (typeof encoded !== "string") throw new AiUnavailableError("OpenAI görsel döndürmedi.");

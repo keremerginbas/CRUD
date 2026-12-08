@@ -5,7 +5,7 @@ import { designReducer, sanitizeDesign, type DesignState } from "@shared/design"
 import { ENV, isAiConfigured } from "../_core/env";
 import { enforceRateLimit } from "../_core/rateLimit";
 import { publicProcedure, router } from "../_core/trpc";
-import { saveImage, sniffImage } from "../storage";
+import { newJobId, readImageJob, saveJobImage, sniffImage, writeImageJob } from "../storage";
 import { consumeDailyBudget } from "./limits";
 import { AiUnavailableError, generatePrintImage, isFlagged, requestDesign } from "./openai";
 import { buildPrintPrompt, pickImageSize, type AiDesignPatch } from "./prompt";
@@ -13,6 +13,7 @@ import { buildPrintPrompt, pickImageSize, type AiDesignPatch } from "./prompt";
 const HOUR = 60 * 60 * 1000;
 export const MAX_MESSAGE_LENGTH = 600;
 const HISTORY_LIMIT = 12;
+const IMAGE_JOB_TIMEOUT_MS = 6 * 60 * 1000;
 
 function requireAi() {
   if (!isAiConfigured()) {
@@ -90,6 +91,11 @@ export const aiRouter = router({
       }
     }),
 
+  /**
+   * Baskı görseli üretimini başlatır ve hemen bir iş kimliği döndürür. Büyük
+   * görseller bir dakikayı aşabildiği için sonuç `printImageResult` ile sorulur;
+   * böylece barındırma tarafındaki istek zaman aşımına takılmaz.
+   */
   printImage: publicProcedure
     .input(z.object({ description: z.string().trim().min(3).max(MAX_MESSAGE_LENGTH), design: z.unknown() }))
     .mutation(async ({ ctx, input }) => {
@@ -100,14 +106,39 @@ export const aiRouter = router({
         if (await isFlagged(input.description)) rejectFlagged();
         await consumeDailyBudget("image", ENV.ai.imageDailyLimit);
         const design = sanitizeDesign(input.design);
-        const size = pickImageSize(design.width, design.height);
-        const buffer = await generatePrintImage(buildPrintPrompt(input.description, design), size);
-        const kind = sniffImage(buffer);
-        if (!kind) throw new AiUnavailableError("OpenAI'dan gelen dosya görsel değil.");
-        const saved = await saveImage("ai", "ai", buffer, kind);
-        return { url: saved.url };
+        const jobId = newJobId();
+        const startedAt = Date.now();
+        await writeImageJob(jobId, { status: "pending", startedAt });
+
+        void (async () => {
+          try {
+            const buffer = await generatePrintImage(buildPrintPrompt(input.description, design), pickImageSize(design.width, design.height));
+            const kind = sniffImage(buffer);
+            if (!kind) throw new AiUnavailableError("OpenAI'dan gelen dosya görsel değil.");
+            const saved = await saveJobImage(jobId, buffer, kind);
+            await writeImageJob(jobId, { status: "done", startedAt, url: saved.url });
+          } catch (error) {
+            console.error("[AI] Görsel üretilemedi:", error instanceof Error ? error.message : error);
+            await writeImageJob(jobId, {
+              status: "error",
+              startedAt,
+              message: "Görsel üretilemedi. Lütfen biraz sonra tekrar deneyin.",
+            }).catch(() => undefined);
+          }
+        })();
+
+        return { jobId };
       } catch (error) {
         toUserError(error);
       }
     }),
+
+  printImageResult: publicProcedure.input(z.object({ jobId: z.string().regex(/^[a-f0-9]{16}$/) })).query(async ({ input }) => {
+    const job = await readImageJob(input.jobId);
+    if (!job) throw new TRPCError({ code: "NOT_FOUND", message: "Görsel isteği bulunamadı." });
+    if (job.status === "pending" && Date.now() - job.startedAt > IMAGE_JOB_TIMEOUT_MS) {
+      return { status: "error" as const, url: null, message: "Görsel üretimi çok uzun sürdü. Lütfen tekrar deneyin." };
+    }
+    return { status: job.status, url: job.url ?? null, message: job.message ?? null };
+  }),
 });

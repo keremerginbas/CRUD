@@ -38,6 +38,10 @@ export default function AssistantPanel({ design, onApply, onPrompt }: Props) {
   const status = trpc.ai.status.useQuery(undefined, { staleTime: 5 * 60_000 });
   const designMutation = trpc.ai.design.useMutation();
   const imageMutation = trpc.ai.printImage.useMutation();
+  const utils = trpc.useUtils();
+  const [imagePending, setImagePending] = useState(false);
+  const mounted = useRef(true);
+  useEffect(() => () => void (mounted.current = false), []);
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -45,7 +49,7 @@ export default function AssistantPanel({ design, onApply, onPrompt }: Props) {
   const designRef = useRef(design);
   designRef.current = design;
 
-  const busy = designMutation.isPending || imageMutation.isPending;
+  const busy = designMutation.isPending || imagePending;
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
@@ -117,22 +121,45 @@ export default function AssistantPanel({ design, onApply, onPrompt }: Props) {
       toast.info("Önce brandanızı birkaç kelimeyle tarif edin.", { description: "Örneğin: kahve temalı sıcak renkli bir kafe afişi." });
       return;
     }
+    setImagePending(true);
+    const fail = (message: string) => {
+      if (!mounted.current) return;
+      setImagePending(false);
+      toast.error("Görsel üretilemedi.", { description: message });
+    };
     imageMutation.mutate(
       { description, design: outgoingDesign() },
       {
-        onSuccess: ({ url }) => {
-          onApply({ printImageUrl: url });
-          onPrompt(description);
-          setMessages((current) => [
-            ...current,
-            {
-              role: "assistant",
-              content:
-                "Baskı görselini brandaya yerleştirdim. Bu bir taslak görseldir; büyük ebat baskıdan önce atölyemiz görseli sizinle teyit eder. Beğenmediyseniz yeniden üretebilir veya Logo sekmesinden kaldırabilirsiniz.",
-            },
-          ]);
+        onError: (error) => fail(error.message),
+        onSuccess: async ({ jobId }) => {
+          // Üretim arka planda sürer; hazır olana kadar birkaç saniyede bir sorulur.
+          for (let attempt = 0; attempt < 130; attempt++) {
+            await new Promise((resolve) => window.setTimeout(resolve, 3000));
+            if (!mounted.current) return;
+            let result;
+            try {
+              result = await utils.ai.printImageResult.fetch({ jobId }, { staleTime: 0 });
+            } catch {
+              continue; // Geçici ağ hatası: bir sonraki denemede tekrar sor.
+            }
+            if (result.status === "pending") continue;
+            if (result.status === "error" || !result.url) return fail(result.message ?? "Lütfen tekrar deneyin.");
+            if (!mounted.current) return;
+            setImagePending(false);
+            onApply({ printImageUrl: result.url });
+            onPrompt(description);
+            setMessages((current) => [
+              ...current,
+              {
+                role: "assistant",
+                content:
+                  "Baskı görselini brandaya yerleştirdim. Bu bir taslak görseldir; büyük ebat baskıdan önce atölyemiz görseli sizinle teyit eder. Beğenmediyseniz yeniden üretebilir veya Logo sekmesinden kaldırabilirsiniz.",
+              },
+            ]);
+            return;
+          }
+          fail("Görsel üretimi çok uzun sürdü. Lütfen tekrar deneyin.");
         },
-        onError: (error) => toast.error("Görsel üretilemedi.", { description: error.message }),
       },
     );
   };
@@ -222,8 +249,8 @@ export default function AssistantPanel({ design, onApply, onPrompt }: Props) {
       </form>
 
       <Button type="button" variant="outline" size="sm" className="mt-2 w-full" onClick={generateImage} disabled={busy}>
-        {imageMutation.isPending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ImagePlus aria-hidden="true" />}
-        {imageMutation.isPending ? "Görsel üretiliyor (yaklaşık 20 sn)…" : design.printImageUrl ? "Baskı görselini yeniden üret" : "Tarife göre baskı görseli üret"}
+        {imagePending ? <Loader2 className="animate-spin" aria-hidden="true" /> : <ImagePlus aria-hidden="true" />}
+        {imagePending ? "Görsel üretiliyor, bir dakikayı bulabilir…" : design.printImageUrl ? "Baskı görselini yeniden üret" : "Tarife göre baskı görseli üret"}
       </Button>
 
       <p className="mt-2 text-[11px] leading-snug text-muted-foreground">

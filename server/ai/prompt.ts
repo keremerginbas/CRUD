@@ -78,22 +78,29 @@ export function describeCurrentDesign(design: DesignState): string {
   return `Editördeki mevcut tasarım: ${JSON.stringify({ productSlug, width, height, color, text, textColor, textFont, material, quantity })}`;
 }
 
+/** Görselin uzun kenarı (piksel). Modelin izin verdiği en büyük değer. */
+export const IMAGE_LONG_EDGE = 3840;
+const MIN_PIXELS = 700_000;
+const MAX_PIXELS = 8_294_400;
+
 /**
- * Brandanın en-boy oranına en yakın, modelin kabul ettiği görsel boyutu.
- * Kenarlar 16'nın katı olmalı ve oran 1:3 ile 3:1 arasında kalmalıdır.
+ * Brandanın en-boy oranına en yakın, modelin kabul ettiği en büyük görsel boyutu.
+ * Kenarlar 16'nın katı olmalı, oran 1:3 ile 3:1 arasında kalmalı ve toplam
+ * piksel sayısı modelin üst sınırını aşmamalıdır.
  */
-export function pickImageSize(width: number, height: number, longEdge = 1536): string {
+export function pickImageSize(width: number, height: number, longEdge = IMAGE_LONG_EDGE): string {
   const ratio = Math.min(3, Math.max(1 / 3, width / height));
-  const snap = (value: number) => Math.max(16, Math.round(value / 16) * 16);
   let w = ratio >= 1 ? longEdge : longEdge * ratio;
   let h = ratio >= 1 ? longEdge / ratio : longEdge;
-  // Model en az ~655 bin piksel ister; dar oranlarda görseli büyüt.
-  const scale = Math.max(1, Math.sqrt(700_000 / (w * h)));
+  // Toplam pikseli modelin alt ve üst sınırları arasına çek.
+  const scale = Math.min(Math.max(1, Math.sqrt(MIN_PIXELS / (w * h))), Math.sqrt(MAX_PIXELS / (w * h)));
+  const down = scale < 1;
+  const snap = (value: number) => Math.max(16, (down ? Math.floor(value / 16) : Math.round(value / 16)) * 16);
   w = snap(w * scale);
   h = snap(h * scale);
-  // Yuvarlama oranı sınırın dışına taşırdıysa kısa kenarı büyüt.
-  if (w / h > 3) h = snap(Math.ceil(w / 3 / 16) * 16);
-  if (h / w > 3) w = snap(Math.ceil(h / 3 / 16) * 16);
+  // Yuvarlama oranı sınırın dışına taşırdıysa uzun kenarı kısalt.
+  if (w / h > 3) w = Math.floor((h * 3) / 16) * 16;
+  if (h / w > 3) h = Math.floor((w * 3) / 16) * 16;
   return `${w}x${h}`;
 }
 

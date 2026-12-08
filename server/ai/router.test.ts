@@ -22,9 +22,13 @@ const openai = vi.hoisted(() => ({
 }));
 vi.mock("./openai", () => openai);
 vi.mock("../db", () => ({ incrementAiUsage: vi.fn().mockResolvedValue(null) }));
+const jobs = vi.hoisted(() => new Map<string, unknown>());
 vi.mock("../storage", () => ({
   sniffImage: () => ({ ext: "webp", contentType: "image/webp" }),
-  saveImage: vi.fn().mockResolvedValue({ url: "/uploads/ai/ai-0123456789abcdef.webp" }),
+  newJobId: () => "0123456789abcdef",
+  writeImageJob: vi.fn(async (id: string, job: unknown) => void jobs.set(id, job)),
+  readImageJob: vi.fn(async (id: string) => jobs.get(id) ?? null),
+  saveJobImage: vi.fn(async (id: string) => ({ url: `/uploads/ai/ai-${id}.webp` })),
 }));
 
 import { products } from "@shared/catalog";
@@ -41,6 +45,7 @@ const ask = (content: string, design: unknown = {}) => caller().design({ message
 
 beforeEach(() => {
   vi.clearAllMocks();
+  jobs.clear();
   resetRateLimits();
   resetAiBudgetMemory();
   env.ENV.ai.apiKey = "test";
@@ -111,10 +116,32 @@ describe("ai.design", () => {
 describe("ai.printImage", () => {
   const generate = () => caller().printImage({ description: "kahve çekirdekli afiş", design: { productSlug: "reklam-brandasi", width: 4, height: 3 } });
 
-  it("görseli üretir, kaydeder ve brandanın oranına uygun boyut ister", async () => {
-    expect(await generate()).toEqual({ url: "/uploads/ai/ai-0123456789abcdef.webp" });
-    expect(openai.generatePrintImage.mock.calls[0][1]).toBe("1536x1152");
+  const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+
+  it("işi başlatır; görsel hazır olunca sonuç adresini verir", async () => {
+    let finish!: (buffer: Buffer) => void;
+    openai.generatePrintImage.mockReturnValue(new Promise<Buffer>(resolve => (finish = resolve)));
+    const { jobId } = await generate();
+    expect(await caller().printImageResult({ jobId })).toMatchObject({ status: "pending", url: null });
+    finish(Buffer.from("x"));
+    await settle();
+    expect(await caller().printImageResult({ jobId })).toMatchObject({ status: "done", url: "/uploads/ai/ai-0123456789abcdef.webp" });
+    expect(openai.generatePrintImage.mock.calls[0][1]).toBe("3312x2480");
     expect(openai.generatePrintImage.mock.calls[0][0]).toContain("no text");
+  });
+
+  it("üretim başarısız olursa hata durumunu bildirir, ayrıntı sızdırmaz", async () => {
+    openai.generatePrintImage.mockRejectedValue(new Error("500 sk-gizli"));
+    const { jobId } = await generate();
+    await settle();
+    const result = await caller().printImageResult({ jobId });
+    expect(result.status).toBe("error");
+    expect(result.message).not.toContain("sk-gizli");
+  });
+
+  it("bilinmeyen iş kimliğini reddeder", async () => {
+    await expect(caller().printImageResult({ jobId: "ffffffffffffffff" })).rejects.toThrow(/bulunamadı/);
+    await expect(caller().printImageResult({ jobId: "../../etc/passwd" })).rejects.toThrow();
   });
 
   it("site geneli günlük sınır dolunca reddeder", async () => {
