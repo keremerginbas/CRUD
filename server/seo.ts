@@ -129,7 +129,7 @@ async function renderBody(path: string, meta: PageMeta): Promise<string> {
     p(meta.description);
   }
 
-  return `<div style="max-width:960px;margin:0 auto;padding:96px 20px 40px;font-family:Manrope,system-ui,sans-serif;line-height:1.6">${nav}<main>${parts.join("")}</main></div>`;
+  return `<div data-prerender style="max-width:960px;margin:0 auto;padding:96px 20px 40px;font-family:Manrope,system-ui,sans-serif;line-height:1.6">${nav}<main>${parts.join("")}</main></div>`;
 }
 
 export async function resolvePage(rawPath: string): Promise<{ meta: PageMeta; path: string }> {
