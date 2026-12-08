@@ -46,7 +46,7 @@ export default function Navbar() {
             </span>
             <span>
               <span className="display-font block text-xl font-bold tracking-tight">{company.name}</span>
-              <span className="block text-xs text-muted-foreground">Özel ölçü üretim ve tasarım</span>
+              <span className="block whitespace-nowrap text-xs text-muted-foreground">Özel ölçü üretim ve tasarım</span>
             </span>
           </Link>
 
@@ -58,7 +58,7 @@ export default function Navbar() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  className={`whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition xl:px-4 ${
                     active
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -83,9 +83,10 @@ export default function Navbar() {
 
             <a
               href={`tel:${company.phoneE164}`}
-              className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-muted-foreground hover:text-primary"
+              aria-label={`Telefon: ${company.phone}`}
+              className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold text-muted-foreground hover:text-primary"
             >
-              <Phone className="h-4 w-4" aria-hidden="true" /> {company.phone}
+              <Phone className="h-4 w-4" aria-hidden="true" /> <span className="hidden 2xl:inline">{company.phone}</span>
             </a>
 
             <Button asChild variant="outline" size="sm" className="relative border-border bg-card/60">
@@ -97,7 +98,8 @@ export default function Navbar() {
               </Link>
             </Button>
 
-            <Button asChild size="sm">
+            {/* Dar masaüstü ekranlarda menüdeki "Tasarım Editörü" bağlantısı yeterlidir. */}
+            <Button asChild size="sm" className="hidden xl:inline-flex">
               <Link href="/tasarim-editoru">
                 <PenTool className="h-4 w-4" aria-hidden="true" /> Hemen Tasarla
               </Link>
