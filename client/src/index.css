@@ -1,0 +1,130 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --radius: 1rem;
+  --background: oklch(0.985 0.008 78);
+  --foreground: oklch(0.18 0.025 55);
+  --card: oklch(1 0.004 80);
+  --card-foreground: oklch(0.18 0.025 55);
+  --popover: oklch(1 0.004 80);
+  --popover-foreground: oklch(0.18 0.025 55);
+  --primary: oklch(0.66 0.18 45);
+  --primary-foreground: oklch(0.985 0.01 80);
+  --secondary: oklch(0.93 0.03 79);
+  --secondary-foreground: oklch(0.26 0.03 55);
+  --muted: oklch(0.94 0.018 82);
+  --muted-foreground: oklch(0.47 0.025 61);
+  --accent: oklch(0.9 0.065 81);
+  --accent-foreground: oklch(0.23 0.035 49);
+  --destructive: oklch(0.56 0.22 27);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.86 0.018 78);
+  --input: oklch(0.86 0.018 78);
+  --ring: oklch(0.66 0.18 45);
+}
+
+.dark {
+  --background: oklch(0.145 0.025 260);
+  --foreground: oklch(0.95 0.01 78);
+  --card: oklch(0.205 0.03 260);
+  --card-foreground: oklch(0.95 0.01 78);
+  --popover: oklch(0.205 0.03 260);
+  --popover-foreground: oklch(0.95 0.01 78);
+  --primary: oklch(0.72 0.19 52);
+  --primary-foreground: oklch(0.12 0.02 260);
+  --secondary: oklch(0.27 0.03 260);
+  --secondary-foreground: oklch(0.92 0.01 78);
+  --muted: oklch(0.25 0.025 260);
+  --muted-foreground: oklch(0.74 0.018 78);
+  --accent: oklch(0.32 0.05 260);
+  --accent-foreground: oklch(0.96 0.01 78);
+  --destructive: oklch(0.65 0.2 25);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(1 0 0 / 12%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.72 0.19 52);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { scroll-behavior: smooth; }
+  body {
+    @apply bg-background text-foreground;
+    font-family: 'Manrope', system-ui, sans-serif;
+  }
+  h1, h2, h3, .display-font { font-family: 'Space Grotesk', 'Manrope', system-ui, sans-serif; }
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), a[href] { @apply cursor-pointer; }
+}
+
+@layer components {
+  .container { width: 100%; margin-inline: auto; padding-inline: 1rem; }
+  @media (min-width: 640px) { .container { padding-inline: 1.5rem; } }
+  @media (min-width: 1024px) { .container { padding-inline: 2rem; max-width: 1240px; } }
+  .industrial-card { @apply border border-border/70 bg-card/80 shadow-xl shadow-black/10 backdrop-blur; }
+  .orange-glow { box-shadow: 0 20px 80px -30px oklch(0.72 0.19 52 / .75); }
+  .grain-bg { position: relative; overflow: hidden; }
+  .grain-bg::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .23; background-image: radial-gradient(circle at 20% 20%, rgba(255,255,255,.2) 0 1px, transparent 1px), radial-gradient(circle at 80% 10%, rgba(251,146,60,.14), transparent 24%), linear-gradient(135deg, rgba(251,146,60,.08), transparent 45%); background-size: 24px 24px, 100% 100%, 100% 100%; }
+  .hero-grid { background-image: linear-gradient(rgba(251,146,60,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(251,146,60,.12) 1px, transparent 1px); background-size: 42px 42px; mask-image: linear-gradient(to bottom, black, transparent 78%); }
+  .cloth-wave { transform-origin: top center; animation: cloth-sway 4.8s ease-in-out infinite; }
+  .cloth-wave::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0%, rgba(255,255,255,.18) 22%, transparent 38%, rgba(0,0,0,.15) 58%, transparent 78%); mix-blend-mode: soft-light; animation: light-sweep 3.8s ease-in-out infinite; }
+  .wave-edge { clip-path: polygon(0 7%, 8% 3%, 18% 8%, 31% 4%, 43% 9%, 56% 3%, 69% 8%, 82% 4%, 100% 7%, 100% 100%, 0 100%); }
+
+  /* Tasarım editörü felsefesi: koyu endüstriyel panel yapısında ince, göze batmayan kaydırma çubuğu kullanılır. */
+  .custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--primary) / 0.65) hsl(var(--muted) / 0.2);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: hsl(var(--primary) / 0.62);
+    border-radius: 999px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--primary) / 0.85);
+  }
+}
+
+@keyframes cloth-sway {
+  0%, 100% { transform: perspective(900px) rotateY(-7deg) rotateX(2deg) translateY(0); filter: drop-shadow(0 28px 28px rgba(0,0,0,.35)); }
+  50% { transform: perspective(900px) rotateY(7deg) rotateX(-1deg) translateY(5px); filter: drop-shadow(0 34px 34px rgba(0,0,0,.42)); }
+}
+@keyframes light-sweep { 0%, 100% { transform: translateX(-18%); opacity: .45; } 50% { transform: translateX(18%); opacity: .8; } }

@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1776855252508,
+      "tag": "0000_married_ultimates",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1776855422891,
+      "tag": "0001_ordinary_human_fly",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1776856693372,
+      "tag": "0002_thick_lightspeed",
+      "breakpoints": true
+    }
+  ]
+}

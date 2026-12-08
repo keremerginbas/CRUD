@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+Disallow: /odeme
+Disallow: /odeme-basarili
+Disallow: /odeme-basarisiz
+
+Sitemap: https://brandan.com.tr/sitemap.xml
