@@ -10,7 +10,9 @@ vi.mock("./_core/env", () => ({
   },
 }));
 
-const order = { orderNumber: "BCTEST1", totalAmount: "1020.00", paymentStatus: "pending", customerName: "Ayşe", customerPhone: "0555" };
+const order = { orderNumber: "BCTEST1", totalAmount: "1020.00", paymentStatus: "pending", customerName: "Ayşe", customerPhone: "0555", customerEmail: "a@ornek.com" };
+const customerMail = vi.hoisted(() => ({ sendPaymentReceived: vi.fn().mockResolvedValue(true) }));
+vi.mock("./customerMail", () => customerMail);
 const webhook = vi.hoisted(() => ({ sendOrderWebhook: vi.fn().mockResolvedValue(true) }));
 vi.mock("./_core/webhook", () => webhook);
 vi.mock("./_core/mail", () => ({ notifyOwnerByEmail: vi.fn().mockResolvedValue(true) }));
@@ -52,6 +54,7 @@ describe("PayTR bildirimi", () => {
     const result = await handlePayTRCallback({ merchant_oid: "BCTEST1", status: "success", total_amount: "102000", hash: sign("BCTEST1", "success", "102000") });
     expect(result).toEqual({ status: 200, text: "OK" });
     expect(db.markOrderPaid).toHaveBeenCalledOnce();
+    expect(customerMail.sendPaymentReceived).toHaveBeenCalledWith(expect.objectContaining({ customerEmail: "a@ornek.com", totalAmount: 1020 }));
     expect(webhook.sendOrderWebhook).toHaveBeenCalledWith("order.paid", expect.objectContaining({ orderNumber: "BCTEST1", totalAmount: 1020 }));
   });
 
@@ -59,6 +62,7 @@ describe("PayTR bildirimi", () => {
     db.getOrderByNumber.mockResolvedValue({ ...order, paymentStatus: "paid" });
     await handlePayTRCallback({ merchant_oid: "BCTEST1", status: "success", total_amount: "102000", hash: sign("BCTEST1", "success", "102000") });
     expect(webhook.sendOrderWebhook).not.toHaveBeenCalled();
+    expect(customerMail.sendPaymentReceived).not.toHaveBeenCalled();
   });
 
   it("eksik ödenen tutarı ödendi saymaz", async () => {

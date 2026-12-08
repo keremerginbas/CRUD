@@ -2,6 +2,7 @@ import type { Express, Request, Response } from "express";
 import { ENV } from "./_core/env";
 import { notifyOwnerByEmail } from "./_core/mail";
 import { sendOrderWebhook } from "./_core/webhook";
+import { sendPaymentReceived } from "./customerMail";
 import { getOrderByNumber, markOrderPaid, markOrderPaymentFailed } from "./db";
 import { verifyPayTRCallback } from "./paytr";
 
@@ -63,6 +64,12 @@ export async function handlePayTRCallback(body: Record<string, unknown>): Promis
       `Ödeme alındı: ${merchantOid}`,
       `Sipariş No: ${merchantOid}\nTutar: ${parseFloat(String(order.totalAmount)).toLocaleString("tr-TR")} ₺\nMüşteri: ${order.customerName} (${order.customerPhone})\nSipariş: ${ENV.siteUrl}/siparis/${merchantOid}`
     );
+    void sendPaymentReceived({
+      orderNumber: merchantOid,
+      customerName: order.customerName,
+      customerEmail: order.customerEmail,
+      totalAmount: parseFloat(String(order.totalAmount)),
+    });
     void sendOrderWebhook("order.paid", {
       orderNumber: merchantOid,
       totalAmount: parseFloat(String(order.totalAmount)),

@@ -7,6 +7,7 @@ import { endAdminSession, startAdminSession, verifyAdminPassword } from "./_core
 import { ENV, isAdminLoginConfigured, isPayTRConfigured } from "./_core/env";
 import { notifyOwnerByEmail } from "./_core/mail";
 import { sendOrderWebhook } from "./_core/webhook";
+import { sendOrderConfirmation, sendOrderShipped } from "./customerMail";
 import { clientIp, enforceRateLimit } from "./_core/rateLimit";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { aiRouter } from "./ai/router";
@@ -301,6 +302,24 @@ export const appRouter = router({
           : []
       );
       void notifyOwnerByEmail(`Yeni sipariş: ${orderNumber} (${formatTRY(totalAmount)})`, summary, mailAttachments);
+      void sendOrderConfirmation(
+        {
+          orderNumber,
+          customerName: input.customerName,
+          customerEmail: input.customerEmail,
+          totalAmount,
+          items: items.map(item => ({
+            productName: item.product.name,
+            width: item.width,
+            height: item.height,
+            quantity: item.quantity,
+            material: item.material,
+            customText: item.customText,
+            totalPrice: item.totalPrice,
+          })),
+        },
+        paymentMode
+      );
       void sendOrderWebhook("order.created", {
         orderNumber,
         totalAmount,
@@ -476,7 +495,13 @@ export const appRouter = router({
     updateOrderStatus: adminProcedure
       .input(z.object({ id: z.number().int(), status: z.enum(ORDER_STATUSES), trackingNumber: optionalText(128) }))
       .mutation(async ({ input }) => {
+        const before = await getOrderById(input.id);
+        if (!before) throw new TRPCError({ code: "NOT_FOUND", message: "Sipariş bulunamadı." });
         await updateOrderStatus(input.id, input.status, input.trackingNumber);
+        // Müşteriye "kargolandı" postası yalnızca durum ilk kez kargolandıya geçtiğinde gider.
+        if (input.status === "shipped" && before.status !== "shipped") {
+          void sendOrderShipped(before, input.trackingNumber ?? before.trackingNumber);
+        }
         return { success: true } as const;
       }),
 
