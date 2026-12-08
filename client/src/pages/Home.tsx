@@ -277,6 +277,28 @@ export default function Home() {
         </ul>
       </section>
 
+      <section className="py-10" aria-labelledby="kartvizit-duyuru">
+        <div className="container">
+          <Link
+            href="/kartvizit"
+            className="industrial-card group flex flex-col items-start justify-between gap-4 rounded-3xl p-6 transition hover:border-primary/60 sm:flex-row sm:items-center"
+          >
+            <span>
+              <Badge className="mb-2 border-primary/30 bg-primary/12 text-primary">Yeni</Badge>
+              <span id="kartvizit-duyuru" className="display-font block text-2xl font-bold">
+                Kartvizitinizi de burada tasarlayın
+              </span>
+              <span className="mt-1 block text-sm text-muted-foreground">
+                Hazır şablonlar, 3D ön izleme ve karekodlu arka yüz. Bilgilerinizi yazın, kartı çevirip inceleyin.
+              </span>
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-2 font-semibold text-primary">
+              Kartvizit ekranına git <ArrowRight className="h-5 w-5 transition group-hover:translate-x-1" aria-hidden="true" />
+            </span>
+          </Link>
+        </div>
+      </section>
+
       <section className="py-18" aria-labelledby="hesaplama-baslik">
         <div className="container grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
           <div>

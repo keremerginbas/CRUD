@@ -1,3 +1,4 @@
+import { CARD_FAQS, CARD_FINISHES, CARD_PAPERS, CARD_PRODUCT, CARD_TEMPLATES } from "@shared/cards";
 import { products } from "@shared/catalog";
 import { absoluteUrl, getPageMeta, indexableStaticPaths, normalizePath, OG_IMAGE_PATH, type PageMeta } from "@shared/seo";
 import { company, faqs, SITE_URL } from "@shared/site";
@@ -55,7 +56,7 @@ export function renderHead(meta: PageMeta): string {
   return tags.join("\n    ");
 }
 
-const nav = `<nav aria-label="Site"><a href="/">Ana Sayfa</a> · <a href="/katalog">Katalog</a> · <a href="/tasarim-editoru">Tasarım Editörü</a> · <a href="/blog">Blog</a> · <a href="/hakkimizda">Hakkımızda</a> · <a href="/iletisim">İletişim</a></nav>`;
+const nav = `<nav aria-label="Site"><a href="/">Ana Sayfa</a> · <a href="/katalog">Katalog</a> · <a href="/tasarim-editoru">Tasarım Editörü</a> · <a href="/kartvizit">Kartvizit</a> · <a href="/blog">Blog</a> · <a href="/hakkimizda">Hakkımızda</a> · <a href="/iletisim">İletişim</a></nav>`;
 
 function productListHtml() {
   return `<ul>${products
@@ -120,6 +121,17 @@ async function renderBody(path: string, meta: PageMeta): Promise<string> {
         .filter(Boolean)
         .forEach(p);
     }
+  } else if (path === "/kartvizit") {
+    h1("Kartvizit tasarla ve bastır");
+    p(meta.description);
+    parts.push(
+      `<p>Ölçü: ${CARD_PRODUCT.widthMm} × ${CARD_PRODUCT.heightMm} mm. ${CARD_TEMPLATES.length} hazır şablon, yatay veya dikey.</p>`,
+      `<h2>Kâğıt seçenekleri</h2><ul>${CARD_PAPERS.map(paper => `<li>${escapeHtml(paper.name)}: ${escapeHtml(paper.description)}</li>`).join("")}</ul>`,
+      `<h2>Kaplama seçenekleri</h2><ul>${CARD_FINISHES.map(finish => `<li>${escapeHtml(finish.name)}: ${escapeHtml(finish.description)}</li>`).join("")}</ul>`,
+      "<h2>Sık sorulan sorular</h2>"
+    );
+    CARD_FAQS.forEach(([question, answer]) => parts.push(`<h3>${escapeHtml(question)}</h3><p>${escapeHtml(answer)}</p>`));
+    parts.push(`<p><a href="/kartvizit/tasarla">Kartvizitinizi tasarlamaya başlayın</a></p>`);
   } else if (path === "/iletisim") {
     h1("İletişim");
     p(meta.description);
@@ -220,6 +232,9 @@ export async function renderLlmsTxt(): Promise<string> {
       product =>
         `- [${product.name}](${absoluteUrl(`/katalog/${product.slug}`)}): ${product.shortDescription} m² fiyatı ${product.pricePerSqm} ₺. Genişlik ${product.minWidth}-${product.maxWidth} m, yükseklik ${product.minHeight}-${product.maxHeight} m. Malzemeler: ${product.materials.join(", ")}.`
     ),
+    "",
+    "## Kartvizit",
+    `Online kartvizit tasarımı ve baskısı. Ölçü ${CARD_PRODUCT.widthMm} × ${CARD_PRODUCT.heightMm} mm. Kâğıtlar: ${CARD_PAPERS.map(paper => paper.name).join(", ")}. Kaplamalar: ${CARD_FINISHES.map(finish => finish.name).join(", ")}. Tasarım ekranı: ${absoluteUrl("/kartvizit/tasarla")}`,
     "",
     "## Sayfalar",
     `- [Katalog](${absoluteUrl("/katalog")})`,

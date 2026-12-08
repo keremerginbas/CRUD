@@ -154,7 +154,7 @@ export default function OrderDetail() {
                     <div className="shrink-0 text-right">
                       <div className="text-sm font-semibold">{formatPrice(item.totalPrice)}</div>
                       <div className="text-xs text-muted-foreground">
-                        {item.quantity} adet × {formatPrice(item.unitPrice)}
+                        {item.width == null ? "1 paket" : `${item.quantity} adet × ${formatPrice(item.unitPrice)}`}
                       </div>
                     </div>
                   </li>

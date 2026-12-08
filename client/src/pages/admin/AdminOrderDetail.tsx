@@ -30,6 +30,12 @@ function getAiDetails(designData: unknown): { prompt: string | null; printImage:
   };
 }
 
+/** Kartvizit siparişlerinde arka yüzün baskı görseli. */
+function getBackImage(designData: unknown): string | null {
+  const data = designData && typeof designData === "object" ? (designData as Record<string, unknown>) : {};
+  return typeof data.designImageBackPath === "string" && data.designImageBackPath.startsWith("/uploads/") ? data.designImageBackPath : null;
+}
+
 function getDesignImage(designData: unknown): string | null {
   if (!designData || typeof designData !== "object") return null;
   const data = designData as Record<string, unknown>;
@@ -123,6 +129,7 @@ function OrderContent({ id }: { id: number }) {
                   const details = [formatSize(item.width, item.height), item.material, item.color].filter(Boolean);
                   const image = getDesignImage(item.designData);
                   const ai = getAiDetails(item.designData);
+                  const backImage = getBackImage(item.designData);
                   return (
                     <li key={item.id} className="flex items-start justify-between gap-4 border-b border-border py-3 last:border-0">
                       <div className="min-w-0">
@@ -132,6 +139,13 @@ function OrderContent({ id }: { id: number }) {
                         )}
                         {item.customText && (
                           <div className="mt-0.5 text-xs text-muted-foreground">Yazı: “{item.customText}”</div>
+                        )}
+                        {backImage && (
+                          <p className="mt-2 text-xs">
+                            <a href={backImage} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+                              Arka yüz baskı görselini aç
+                            </a>
+                          </p>
                         )}
                         {ai.prompt && (
                           <div className="mt-2 rounded-lg border border-border bg-muted/40 p-2 text-xs">
@@ -165,7 +179,7 @@ function OrderContent({ id }: { id: number }) {
                       <div className="shrink-0 text-right">
                         <div className="text-sm font-semibold">{formatPrice(item.totalPrice)}</div>
                         <div className="text-xs text-muted-foreground">
-                          {item.quantity} adet × {formatPrice(item.unitPrice)}
+                          {item.width == null ? "1 paket" : `${item.quantity} adet × ${formatPrice(item.unitPrice)}`}
                         </div>
                       </div>
                     </li>

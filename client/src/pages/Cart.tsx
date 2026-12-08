@@ -79,9 +79,11 @@ export default function Cart() {
                           <div className="min-w-0 flex-1">
                             <h2 className="mb-1 truncate text-sm font-semibold">{item.productName}</h2>
                             <div className="mb-3 flex flex-wrap gap-2">
-                              <Badge variant="outline" className="text-xs text-muted-foreground">
-                                {formatSize(item.width, item.height)}
-                              </Badge>
+                              {item.kind !== "card" && (
+                                <Badge variant="outline" className="text-xs text-muted-foreground">
+                                  {formatSize(item.width, item.height)}
+                                </Badge>
+                              )}
                               {item.material && (
                                 <Badge variant="outline" className="text-xs text-muted-foreground">
                                   {item.material}
@@ -105,6 +107,12 @@ export default function Cart() {
                             </div>
 
                             <div className="flex items-center justify-between gap-3">
+                              {item.kind === "card" ? (
+                                // Kartvizit paket olarak satılır; adet tasarım ekranında seçilir.
+                                <Link href="/kartvizit/tasarla" className="rounded text-xs text-primary underline underline-offset-2">
+                                  Tasarımı düzenle
+                                </Link>
+                              ) : (
                               <div className="flex items-center gap-2">
                                 <Button
                                   variant="outline"
@@ -128,6 +136,7 @@ export default function Cart() {
                                   <Plus className="h-3 w-3" aria-hidden="true" />
                                 </Button>
                               </div>
+                              )}
 
                               <div className="flex items-center gap-3">
                                 <div className="text-right">
@@ -186,7 +195,7 @@ export default function Cart() {
                   {items.map((item) => (
                     <li key={item.id} className="flex justify-between text-sm">
                       <span className="mr-2 flex-1 truncate text-muted-foreground">
-                        {item.productName} × {item.quantity}
+                        {item.productName}{item.kind === "card" ? "" : ` × ${item.quantity}`}
                       </span>
                       <span className="shrink-0 font-medium">{formatPrice(getItemUnitPrice(item) * item.quantity)}</span>
                     </li>

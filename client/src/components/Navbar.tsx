@@ -11,6 +11,7 @@ const navItems = [
   { href: "/", label: "Ana Sayfa" },
   { href: "/katalog", label: "Ürünler" },
   { href: "/tasarim-editoru", label: "Tasarım Editörü" },
+  { href: "/kartvizit", label: "Kartvizit" },
   { href: "/blog", label: "Blog" },
   { href: "/iletisim", label: "İletişim" },
 ];

@@ -60,6 +60,23 @@ describe("sayfa başlıkları ve durum kodları", () => {
   });
 });
 
+describe("kartvizit sayfaları", () => {
+  it("tanıtım sayfası kendi başlığını, SSS verisini ve kâğıt listesini taşır", async () => {
+    const page = await renderPage(template, "/kartvizit");
+    expect(page.status).toBe(200);
+    expect(page.html).toContain(`<link rel="canonical" href="https://brandan.com.tr/kartvizit" />`);
+    expect(page.html).toContain(`"@type":"FAQPage"`);
+    expect(page.html).toContain("350 gr kuşe");
+    expect(page.html).toContain(`href="/kartvizit/tasarla"`);
+  });
+
+  it("tasarım ekranı ve tanıtım sayfası site haritasındadır", async () => {
+    const xml = await renderSitemap();
+    expect(xml).toContain("<loc>https://brandan.com.tr/kartvizit</loc>");
+    expect(xml).toContain("<loc>https://brandan.com.tr/kartvizit/tasarla</loc>");
+  });
+});
+
 describe("site haritası, robots ve llms.txt", () => {
   it("site haritası gerçek ürün ve blog adreslerini içerir, kapalı sayfaları içermez", async () => {
     const xml = await renderSitemap();

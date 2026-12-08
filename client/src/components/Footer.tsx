@@ -8,6 +8,7 @@ const quickLinks = [
   ["/", "Ana Sayfa"],
   ["/katalog", "Ürünler"],
   ["/tasarim-editoru", "Tasarım Editörü"],
+  ["/kartvizit", "Kartvizit"],
   ["/hakkimizda", "Hakkımızda"],
   ["/gecmis-calismalar", "Geçmiş Çalışmalar"],
   ["/blog", "Blog"],

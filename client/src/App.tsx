@@ -12,6 +12,8 @@ const Home = lazy(() => import("./pages/Home"));
 const Catalog = lazy(() => import("./pages/Catalog"));
 const ProductDetail = lazy(() => import("./pages/ProductDetail"));
 const Designer = lazy(() => import("./pages/Designer"));
+const CardLanding = lazy(() => import("./pages/CardLanding"));
+const CardDesigner = lazy(() => import("./pages/CardDesigner"));
 const Cart = lazy(() => import("./pages/Cart"));
 const Checkout = lazy(() => import("./pages/Checkout"));
 const PaymentSuccess = lazy(() => import("./pages/PaymentSuccess"));
@@ -60,6 +62,7 @@ function AppReady() {
       void import("./pages/About");
       void import("./pages/Portfolio");
       void import("./pages/Cart");
+      void import("./pages/CardLanding");
       void import("./pages/Designer");
     };
     const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 1500));
@@ -86,6 +89,8 @@ function Router() {
         <Route path="/katalog/:slug" component={ProductDetail} />
         <Route path="/tasarim-editoru" component={Designer} />
         <Route path="/tasarim-editoru/:slug" component={Designer} />
+        <Route path="/kartvizit" component={CardLanding} />
+        <Route path="/kartvizit/tasarla" component={CardDesigner} />
         <Route path="/blog" component={Blog} />
         <Route path="/blog/:slug" component={BlogPost} />
         <Route path="/iletisim" component={Contact} />

@@ -1,10 +1,13 @@
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { toast } from "sonner";
+import { calculateCardPrice, CARD_PRODUCT, describeCardOptions, sanitizeCardDesign } from "@shared/cards";
 import { calculateUnitPrice, getProductBySlug, products } from "@shared/catalog";
 
 export interface CartItem {
   id: string;
+  /** "card": kartvizit paketi (adet tasarımın içindedir, sepette tek kalemdir). Belirtilmezse branda. */
+  kind?: "tarp" | "card";
   /** Katalogdaki ürün adresi; fiyat ve sipariş bu alana göre hesaplanır. */
   productSlug: string;
   /** Eski sepet kayıtlarıyla uyumluluk için tutulur. */
@@ -23,6 +26,8 @@ export interface CartItem {
   designData?: Record<string, unknown>;
   /** Tasarım editöründen alınan, küçültülmüş ön izleme görseli. */
   designImage?: string;
+  /** Kartvizitin arka yüz baskı görseli. */
+  designImageBack?: string;
 }
 
 /** Sepete eklerken kabul edilen girdi; eksik alanlar katalogdan tamamlanır. */
@@ -76,6 +81,27 @@ function isDataUrl(value: unknown) {
 
 /** Her türlü (eski veya yeni) kaydı geçerli bir sepet kalemine çevirir; çevrilemeyen kalem atılır. */
 function normalizeItem(raw: Record<string, unknown>): CartItem | null {
+  if (raw.kind === "card") {
+    const design = sanitizeCardDesign(raw.designData);
+    return {
+      id: typeof raw.id === "string" && raw.id ? raw.id : generateId(),
+      kind: "card",
+      productSlug: CARD_PRODUCT.slug,
+      productId: CARD_PRODUCT.id,
+      productName: CARD_PRODUCT.name,
+      quantity: 1,
+      unitPrice: calculateCardPrice(design.options),
+      width: 0,
+      height: 0,
+      color: design.background,
+      material: describeCardOptions(design.options),
+      customText: design.fields.name || undefined,
+      designData: design as unknown as Record<string, unknown>,
+      designImage: typeof raw.designImage === "string" ? raw.designImage : undefined,
+      designImageBack: typeof raw.designImageBack === "string" ? raw.designImageBack : undefined,
+    };
+  }
+
   const slug = resolveSlug(raw);
   const product = slug ? getProductBySlug(slug) : undefined;
   if (!product) return null;
@@ -104,6 +130,7 @@ function normalizeItem(raw: Record<string, unknown>): CartItem | null {
 
 /** Sepet kaleminin güncel katalog fiyatına göre tahmini birim fiyatı. */
 export function getItemUnitPrice(item: CartItem): number {
+  if (item.kind === "card") return calculateCardPrice(sanitizeCardDesign(item.designData).options);
   const product = getProductBySlug(item.productSlug);
   return product ? calculateUnitPrice(product, item.width, item.height) : item.unitPrice;
 }
@@ -156,7 +183,8 @@ export const useCartStore = create<CartStore>()(
       },
       updateQty: (id, quantity) => {
         set((state) => ({
-          items: state.items.map((item) => (item.id === id ? { ...item, quantity: clampQuantity(quantity) } : item)),
+          // Kartvizit paket olarak satılır; adedi sepetten değil tasarım ekranından değişir.
+          items: state.items.map((item) => (item.id === id && item.kind !== "card" ? { ...item, quantity: clampQuantity(quantity) } : item)),
         }));
       },
       clearCart: () => set({ items: [] }),

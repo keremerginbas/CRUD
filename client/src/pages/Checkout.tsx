@@ -96,6 +96,7 @@ export default function Checkout() {
       postalCode: form.postalCode.trim() || undefined,
       notes: form.notes.trim() || undefined,
       items: items.map((item) => ({
+        kind: item.kind,
         productSlug: item.productSlug,
         quantity: item.quantity,
         width: item.width,
@@ -105,6 +106,7 @@ export default function Checkout() {
         customText: item.customText || undefined,
         designData: item.designData,
         designImage: item.designImage?.startsWith("data:") ? item.designImage : undefined,
+        designImageBack: item.designImageBack?.startsWith("data:") ? item.designImageBack : undefined,
       })),
     });
   };
@@ -414,9 +416,9 @@ export default function Checkout() {
                     <li key={item.id} className="flex justify-between gap-2 text-sm">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">
-                          {item.productName} × {item.quantity}
+                          {item.productName}{item.kind === "card" ? "" : ` × ${item.quantity}`}
                         </span>
-                        <span className="block text-xs text-muted-foreground">{formatSize(item.width, item.height)}</span>
+                        <span className="block text-xs text-muted-foreground">{item.kind === "card" ? item.material : formatSize(item.width, item.height)}</span>
                       </span>
                       <span className="shrink-0 font-medium">{formatPrice(getItemUnitPrice(item) * item.quantity)}</span>
                     </li>

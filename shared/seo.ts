@@ -1,3 +1,4 @@
+import { CARD_FAQS } from "./cards";
 import { getProductBySlug, products, type BrandaProduct } from "./catalog";
 import { company, faqs, SITE_URL } from "./site";
 
@@ -116,6 +117,17 @@ const staticPages: Record<string, StaticPage> = {
       "Branda ölçüsünü, rengini, malzemesini, yazı ve logonuzu seçin; 3D ön izlemede görün, fiyatı anında öğrenin ve sipariş verin.",
     crumb: "Tasarım Editörü",
   },
+  "/kartvizit": {
+    title: withBrand("Kartvizit Tasarla ve Bastır: Online Kartvizit Editörü"),
+    description:
+      "Kartvizitinizi online tasarlayın: hazır şablonlar, 3D ön izleme, karekodlu arka yüz ve yapay zeka asistanı. Kuşe, bristol, kraft, tuale ve kadife kâğıt seçenekleri.",
+    crumb: "Kartvizit",
+  },
+  "/kartvizit/tasarla": {
+    title: withBrand("Kartvizit Tasarım Ekranı: 3D Ön İzleme"),
+    description: "Bilgilerinizi yazın, şablon ve renk seçin, kartvizitinizi 3D olarak çevirip inceleyin.",
+    crumb: "Kartvizit Tasarla",
+  },
   "/blog": {
     title: withBrand("Blog: Branda Seçimi, Ölçü Alma ve Bakım Rehberleri"),
     description: "Branda ölçüsü alma, malzeme seçimi, bakım ve online sipariş hakkında pratik rehberler.",
@@ -222,6 +234,17 @@ export function getPageMeta(rawPath: string, extra: { blogPost?: BlogPostMeta | 
         });
       }
       if (path === "/iletisim" || path === "/hakkimizda") jsonLd.push(organizationJsonLd);
+      if (path === "/kartvizit") {
+        jsonLd.push({
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: CARD_FAQS.map(([question, answer]) => ({
+            "@type": "Question",
+            name: question,
+            acceptedAnswer: { "@type": "Answer", text: answer },
+          })),
+        });
+      }
     }
     return {
       title: page.title,

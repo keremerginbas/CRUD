@@ -201,3 +201,12 @@ export function sanitizeCardDesign(input: unknown, base: CardDesign = DEFAULT_CA
     options: sanitizeCardOptions(value.options ?? base.options),
   };
 }
+
+/** Kartvizit sayfasında ve yapısal veride kullanılan sık sorulan sorular. */
+export const CARD_FAQS: ReadonlyArray<readonly [question: string, answer: string]> = [
+  ["Kartvizit ölçüsü nedir?", `Standart ${CARD_PRODUCT.widthMm} × ${CARD_PRODUCT.heightMm} mm. Yatay veya dikey tasarlayabilirsiniz.`],
+  ["Hangi kâğıtlara baskı yapılıyor?", `${CARD_PAPERS.map(paper => paper.name).join(", ")} seçenekleri var.`],
+  ["Logomu ekleyebilir miyim?", "Evet. PNG, JPEG, WebP veya SVG logonuzu yükleyip boyutunu ayarlayabilirsiniz."],
+  ["Arka yüze karekod koyabilir miyim?", "Evet. Arka yüz için karekod seçerseniz web sitenize ya da rehbere kaydedilecek iletişim bilgilerinize giden karekod otomatik oluşturulur."],
+  ["Tasarımı kendim yapmak zorunda mıyım?", "Hayır. Tasarım asistanına mesleğinizi ve bilgilerinizi yazmanız yeterli; şablonu, renkleri ve yerleşimi sizin için hazırlar, siz düzeltirsiniz."],
+];
