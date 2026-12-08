@@ -1,70 +1,45 @@
-# Getting Started with Create React App
+# Brandan
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Özel ölçü branda için online tasarım ve sipariş sitesi (brandan.com.tr).
 
-## Available Scripts
+- **İstemci:** React 19, Vite, Tailwind 4, wouter, three.js (tasarım editörü)
+- **Sunucu:** Node 22, Express, tRPC, Drizzle ORM, MySQL/MariaDB
+- **Ödeme:** PayTR iFrame
 
-In the project directory, you can run:
+## Kurulum
 
-### `npm start`
+```bash
+npm ci
+cp .env.example .env   # değerleri doldurun
+```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+Veritabanı tabloları için `drizzle/0000…0002` dosyalarını, ardından
+`database/brandacim_blog_setup.sql` ve `database/2026-12-guncelleme.sql`
+dosyalarını sırayla çalıştırın (phpMyAdmin veya `mysql --default-character-set=utf8mb4`).
+SQL dosyaları tekrar çalıştırılabilir.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Komutlar
 
-### `npm test`
+| Komut | Ne yapar |
+|---|---|
+| `npm run dev` | Geliştirme sunucusu (http://localhost:3000) |
+| `npm run build` | İstemciyi ve sunucuyu `dist/` altına derler |
+| `npm start` | Derlenmiş sürümü üretim modunda çalıştırır |
+| `npm test` | Sunucu testleri |
+| `npm run check` | Tip denetimi |
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Yayına alma (Plesk / Node.js)
 
-### `npm run build`
+1. `npm ci && npm run build`
+2. Uygulama başlangıç dosyası: `dist/index.js`, ortam: `NODE_ENV=production`
+3. `.env` değerlerini Plesk ortam değişkenlerine girin.
+4. `uploads/` klasörü yazılabilir olmalı ve dağıtımlar arasında korunmalı (müşteri tasarım görselleri burada).
+5. PayTR panelinde Bildirim URL: `https://brandan.com.tr/api/paytr/callback`
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## Yapı
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- `shared/catalog.ts`: ürünler, ölçü sınırları ve fiyat kuralı. Fiyatı hem editör hem sunucu buradan hesaplar; fiyat değiştirmek için yalnızca bu dosya düzenlenir.
+- `shared/site.ts`: firma bilgileri (telefon, e-posta, adres). Sayfalar, yapısal veri ve `llms.txt` buradan beslenir.
+- `shared/seo.ts`: her sayfanın başlığı, açıklaması, kanonik adresi ve yapısal verisi.
+- `server/seo.ts`: bu bilgileri HTML'e gömer; `sitemap.xml`, `robots.txt`, `llms.txt` üretir.
+- `/yonetim`: yönetim paneli (siparişler, iletişim mesajları). Şifre `ADMIN_PASSWORD` ile belirlenir.

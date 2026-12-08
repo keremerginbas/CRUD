@@ -18,7 +18,7 @@ const blogPosts = [
     readTime: '5 dk',
     author: 'Brandan',
     category: 'Ölçü Alma',
-    tags: ['Ölçü Alma', 'Montaj', 'SEO Rehberi'],
+    tags: ['Ölçü Alma', 'Montaj', 'Rehber'],
     isPublished: true,
   },
   {

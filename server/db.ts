@@ -28,6 +28,25 @@ export function getDb(): MySql2Database | null {
   return _db;
 }
 
+/**
+ * MariaDB JSON sütunlarını metin olarak döndürür, MySQL ise nesne olarak.
+ * İki veritabanında da aynı sonucu almak için metin gelirse çözümlenir.
+ */
+function parseJson<T>(value: unknown, fallback: T): T {
+  if (value == null) return fallback;
+  if (typeof value !== "string") return value as T;
+  try {
+    return JSON.parse(value) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function normalizePost<T extends { tags: unknown }>(post: T) {
+  const tags = parseJson<unknown>(post.tags, []);
+  return { ...post, tags: Array.isArray(tags) ? tags.map(String) : [] };
+}
+
 function requireDb(): MySql2Database {
   const db = getDb();
   if (!db) throw new Error("Veritabanı bağlantısı yok (DATABASE_URL tanımlı mı?)");
@@ -67,7 +86,8 @@ export async function getOrderById(id: number) {
 export async function getOrderItems(orderId: number) {
   const db = getDb();
   if (!db) return [];
-  return db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  const rows = await db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+  return rows.map(row => ({ ...row, designData: parseJson<Record<string, unknown>>(row.designData, {}) }));
 }
 
 export async function getAllOrders() {
@@ -121,13 +141,15 @@ export async function getOrderStats() {
 export async function getPublishedBlogPosts() {
   const db = getDb();
   if (!db) return [];
-  return db.select().from(blogPosts).where(eq(blogPosts.isPublished, true)).orderBy(desc(blogPosts.date), desc(blogPosts.id));
+  const rows = await db.select().from(blogPosts).where(eq(blogPosts.isPublished, true)).orderBy(desc(blogPosts.date), desc(blogPosts.id));
+  return rows.map(normalizePost);
 }
 
 export async function getAllBlogPostsForAdmin() {
   const db = getDb();
   if (!db) return [];
-  return db.select().from(blogPosts).orderBy(desc(blogPosts.date), desc(blogPosts.id));
+  const rows = await db.select().from(blogPosts).orderBy(desc(blogPosts.date), desc(blogPosts.id));
+  return rows.map(normalizePost);
 }
 
 export async function getBlogPostBySlug(slug: string) {
@@ -138,7 +160,7 @@ export async function getBlogPostBySlug(slug: string) {
     .from(blogPosts)
     .where(and(eq(blogPosts.slug, slug), eq(blogPosts.isPublished, true)))
     .limit(1);
-  return row;
+  return row ? normalizePost(row) : undefined;
 }
 
 export async function createBlogPost(data: InsertBlogPost) {
