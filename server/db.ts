@@ -20,7 +20,13 @@ export function getDb(): MySql2Database | null {
   const dbUrl = process.env.DATABASE_URL;
   if (!_db && dbUrl) {
     try {
-      _db = drizzle(mysql.createPool(dbUrl));
+      // Zaman damgaları her iki yönde de UTC olarak aktarılır. Aksi halde sunucunun
+      // saat dilimi (Türkiye, UTC+3) iki kez uygulanır ve tarihler 3 saat ileri görünür.
+      const pool = mysql.createPool({ uri: dbUrl, timezone: "Z" });
+      pool.pool.on("connection", connection => {
+        connection.query("SET time_zone = '+00:00'");
+      });
+      _db = drizzle(pool);
     } catch (error) {
       console.error("[Database] Bağlantı kurulamadı:", error);
       _db = null;
@@ -74,14 +80,14 @@ export async function getOrderByNumber(orderNumber: string) {
   const db = getDb();
   if (!db) return undefined;
   const [row] = await db.select().from(orders).where(eq(orders.orderNumber, orderNumber)).limit(1);
-  return row;
+  return row ? withPaidAt(row) : undefined;
 }
 
 export async function getOrderById(id: number) {
   const db = getDb();
   if (!db) return undefined;
   const [row] = await db.select().from(orders).where(eq(orders.id, id)).limit(1);
-  return row;
+  return row ? withPaidAt(row) : undefined;
 }
 
 export async function getOrderItems(orderId: number) {
@@ -94,13 +100,34 @@ export async function getOrderItems(orderId: number) {
 export async function getAllOrders() {
   const db = getDb();
   if (!db) return [];
-  return db.select().from(orders).orderBy(desc(orders.createdAt));
+  const rows = await db.select().from(orders).orderBy(desc(orders.createdAt));
+  return rows.map(withPaidAt);
 }
 
-export async function updateOrderStatus(id: number, status: OrderStatus, trackingNumber?: string) {
+export type PaymentStatus = NonNullable<InsertOrder["paymentStatus"]>;
+
+/**
+ * Ödeme tarihi yalnızca ödeme alınmış siparişte anlamlıdır. Bazı kurulumlarda
+ * sütun her güncellemede kendiliğinden bugünün tarihini aldığı için, ödenmemiş
+ * siparişte tarih gösterilmez.
+ */
+function withPaidAt<T extends { paymentStatus: string; paidAt: Date | null }>(order: T): T {
+  return order.paymentStatus === "paid" ? order : { ...order, paidAt: null };
+}
+
+export async function updateOrderStatus(
+  id: number,
+  changes: { status: OrderStatus; trackingNumber?: string; paymentStatus?: PaymentStatus; paidAt?: Date | null }
+) {
+  const { status, trackingNumber, paymentStatus, paidAt } = changes;
   await requireDb()
     .update(orders)
-    .set(trackingNumber !== undefined ? { status, trackingNumber } : { status })
+    .set({
+      status,
+      ...(trackingNumber !== undefined ? { trackingNumber } : {}),
+      ...(paymentStatus !== undefined ? { paymentStatus } : {}),
+      ...(paidAt !== undefined ? { paidAt } : {}),
+    })
     .where(eq(orders.id, id));
 }
 

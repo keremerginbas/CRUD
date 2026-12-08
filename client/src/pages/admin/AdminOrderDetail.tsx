@@ -44,13 +44,15 @@ function OrderContent({ id }: { id: number }) {
 
   const [status, setStatus] = useState<OrderStatus>("pending");
   const [trackingNumber, setTrackingNumber] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState<"pending" | "paid" | "failed">("pending");
 
   // Form, sunucudaki güncel değerlerle doldurulur.
   useEffect(() => {
     if (!order) return;
     setStatus(order.status as OrderStatus);
     setTrackingNumber(order.trackingNumber ?? "");
-  }, [order?.id, order?.status, order?.trackingNumber]);
+    setPaymentStatus(order.paymentStatus as "pending" | "paid" | "failed");
+  }, [order?.id, order?.status, order?.trackingNumber, order?.paymentStatus]);
 
   const updateOrder = trpc.admin.updateOrderStatus.useMutation({
     onSuccess: async () => {
@@ -247,6 +249,26 @@ function OrderContent({ id }: { id: number }) {
               </div>
 
               <div>
+                <Label htmlFor="order-payment" className="mb-1.5 block text-xs text-muted-foreground">
+                  Ödeme durumu
+                </Label>
+                <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as "pending" | "paid" | "failed")}>
+                  <SelectTrigger id="order-payment" className="w-full bg-background">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="pending">Ödeme bekleniyor</SelectItem>
+                    <SelectItem value="paid">Ödeme alındı</SelectItem>
+                    <SelectItem value="failed">Ödeme başarısız</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  Kartla ödemeler kendiliğinden işaretlenir. Havale veya elden ödemede buradan “Ödeme alındı” seçin; müşteriye
+                  bilgi e-postası gider.
+                </p>
+              </div>
+
+              <div>
                 <Label htmlFor="order-tracking" className="mb-1.5 block text-xs text-muted-foreground">
                   Kargo takip numarası
                 </Label>
@@ -263,7 +285,7 @@ function OrderContent({ id }: { id: number }) {
                 className="w-full"
                 disabled={updateOrder.isPending}
                 onClick={() =>
-                  updateOrder.mutate({ id: order.id, status, trackingNumber: trackingNumber.trim() || undefined })
+                  updateOrder.mutate({ id: order.id, status, paymentStatus, trackingNumber: trackingNumber.trim() || undefined })
                 }
               >
                 {updateOrder.isPending ? (

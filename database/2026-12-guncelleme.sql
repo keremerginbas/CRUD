@@ -19,3 +19,7 @@ CREATE TABLE IF NOT EXISTS `aiUsage` (
   `count` INT NOT NULL DEFAULT 0,
   PRIMARY KEY (`day`, `kind`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Ödeme tarihi yalnızca ödeme alındığında yazılmalı. Bazı kurulumlarda bu sütun
+-- her güncellemede kendiliğinden bugünün tarihini alıyordu; bu satır onu kapatır.
+ALTER TABLE `orders` MODIFY `paidAt` TIMESTAMP NULL DEFAULT NULL;

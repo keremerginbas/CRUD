@@ -7,7 +7,7 @@ import { endAdminSession, startAdminSession, verifyAdminPassword } from "./_core
 import { ENV, isAdminLoginConfigured, isPayTRConfigured } from "./_core/env";
 import { notifyOwnerByEmail } from "./_core/mail";
 import { sendOrderWebhook } from "./_core/webhook";
-import { sendOrderConfirmation, sendOrderShipped } from "./customerMail";
+import { sendOrderConfirmation, sendOrderShipped, sendPaymentReceived } from "./customerMail";
 import { clientIp, enforceRateLimit } from "./_core/rateLimit";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { aiRouter } from "./ai/router";
@@ -493,11 +493,37 @@ export const appRouter = router({
     }),
 
     updateOrderStatus: adminProcedure
-      .input(z.object({ id: z.number().int(), status: z.enum(ORDER_STATUSES), trackingNumber: optionalText(128) }))
+      .input(
+        z.object({
+          id: z.number().int(),
+          status: z.enum(ORDER_STATUSES),
+          trackingNumber: optionalText(128),
+          /** Havale veya elden ödeme gibi PayTR dışı ödemeleri yönetici işaretler. */
+          paymentStatus: z.enum(["pending", "paid", "failed"]).optional(),
+        })
+      )
       .mutation(async ({ input }) => {
         const before = await getOrderById(input.id);
         if (!before) throw new TRPCError({ code: "NOT_FOUND", message: "Sipariş bulunamadı." });
-        await updateOrderStatus(input.id, input.status, input.trackingNumber);
+
+        // Durum "Ödendi" seçildiyse ödeme de alınmış sayılır.
+        const paymentStatus = input.status === "paid" ? "paid" : (input.paymentStatus ?? before.paymentStatus);
+        const becamePaid = paymentStatus === "paid" && before.paymentStatus !== "paid";
+        await updateOrderStatus(input.id, {
+          status: input.status,
+          trackingNumber: input.trackingNumber,
+          paymentStatus,
+          paidAt: paymentStatus === "paid" ? (becamePaid ? new Date() : before.paidAt) : null,
+        });
+
+        if (becamePaid) {
+          void sendPaymentReceived({
+            orderNumber: before.orderNumber,
+            customerName: before.customerName,
+            customerEmail: before.customerEmail,
+            totalAmount: parseFloat(String(before.totalAmount)),
+          });
+        }
         // Müşteriye "kargolandı" postası yalnızca durum ilk kez kargolandıya geçtiğinde gider.
         if (input.status === "shipped" && before.status !== "shipped") {
           void sendOrderShipped(before, input.trackingNumber ?? before.trackingNumber);
