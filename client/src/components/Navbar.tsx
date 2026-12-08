@@ -39,7 +39,7 @@ export default function Navbar() {
       </a>
       <nav className="container" aria-label="Ana menü">
         <div className="flex h-20 items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-3 rounded-xl" aria-label={`${company.name} ana sayfa`}>
+          <Link href="/" className="flex items-center gap-3 rounded-xl">
             <span className="orange-glow flex h-11 w-11 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
               <Layers className="h-6 w-6" aria-hidden="true" />
             </span>

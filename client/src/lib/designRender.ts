@@ -99,19 +99,25 @@ export function drawDesignOverlay(
   const text = design.text.trim();
   if (!text) return null;
 
+  // Metin her zaman yüzeye sığar: önce kelimelerden satıra bölünür, taşarsa punto küçültülür.
   const maxWidth = w * 0.9;
+  const maxHeight = h * 0.9;
+  const lineRatio = 1.18;
   let fontPx = Math.max(4, design.textSize * 0.5 * Math.min(w, h));
-  ctx.font = fontSpec(design, fontPx);
-  let lines = wrapLines(ctx, text, maxWidth);
-  let widest = Math.max(...lines.map((line) => ctx.measureText(line).width));
-  if (widest > maxWidth) {
-    fontPx *= maxWidth / widest;
+  let lines: string[] = [];
+  let widest = 0;
+  for (let attempt = 0; attempt < 6; attempt += 1) {
     ctx.font = fontSpec(design, fontPx);
     lines = wrapLines(ctx, text, maxWidth);
     widest = Math.max(...lines.map((line) => ctx.measureText(line).width));
+    const fit = Math.min(1, maxWidth / widest, maxHeight / (fontPx * lineRatio * lines.length));
+    if (fit >= 0.995) break;
+    fontPx *= fit;
   }
+  ctx.font = fontSpec(design, fontPx);
+  widest = Math.max(...lines.map((line) => ctx.measureText(line).width));
 
-  const lineHeight = fontPx * 1.18;
+  const lineHeight = fontPx * lineRatio;
   const blockHeight = lineHeight * lines.length;
   const cx = w / 2 + design.textX * w * 0.25;
   const cy = h / 2 - design.textY * h * 0.25;

@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
 import Seo from "./components/Seo";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { dismissPreloader } from "./lib/preloader";
 
 // Her sayfa ayrı parça olarak yüklenir; three.js yalnızca tasarım editöründe indirilir.
 const Home = lazy(() => import("./pages/Home"));
@@ -39,6 +40,31 @@ function ScrollToTop() {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [pathname]);
 
+  return null;
+}
+
+/**
+ * İlk sayfa çizildiğinde açılış ekranını kapatır ve sık gezilen sayfaların
+ * kodunu boşta indirir; böylece menü tıklamalarında yükleme çarkı görünmez.
+ */
+function AppReady() {
+  useEffect(() => {
+    dismissPreloader();
+    const preload = () => {
+      void import("./pages/Home");
+      void import("./pages/Catalog");
+      void import("./pages/ProductDetail");
+      void import("./pages/Blog");
+      void import("./pages/BlogPost");
+      void import("./pages/Contact");
+      void import("./pages/About");
+      void import("./pages/Portfolio");
+      void import("./pages/Cart");
+      void import("./pages/Designer");
+    };
+    const idle = window.requestIdleCallback ?? ((callback: () => void) => window.setTimeout(callback, 1500));
+    idle(preload);
+  }, []);
   return null;
 }
 
@@ -80,6 +106,7 @@ function Router() {
         <Route path="/yonetim/mesajlar" component={AdminMessages} />
         <Route component={NotFound} />
       </Switch>
+      <AppReady />
     </Suspense>
   );
 }

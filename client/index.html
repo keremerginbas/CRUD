@@ -24,6 +24,53 @@
   </head>
 
   <body>
+    <!-- Açılış ekranı: oturumda yalnızca ilk girişte görünür, uygulama hazır olunca kapanır. -->
+    <div id="preloader" role="status" aria-label="Brandan yükleniyor">
+      <style>
+        #preloader{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#000;color:#fff;font:600 11px/1.25 "Inter Tight",Manrope,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;transition:opacity .45s ease,visibility 0s .45s;animation:pl-failsafe 0s 7s forwards}
+        #preloader.pl-done{opacity:0;visibility:hidden}
+        .no-intro #preloader{display:none}
+        #preloader svg{width:min(96vw,1040px);height:auto;overflow:visible}
+        #preloader .pl-g{fill:none;stroke-linejoin:round;transform-box:fill-box;transform-origin:center;opacity:0;animation:pl-heat 1s cubic-bezier(.2,.7,.2,1) forwards}
+        #preloader .pl-b{stroke:#2563eb;stroke-width:420;filter:url(#pl-f1);animation-delay:.34s}
+        #preloader .pl-r{stroke:#ef2b10;stroke-width:300;filter:url(#pl-f2);animation-delay:.22s}
+        #preloader .pl-o{stroke:#ff7a18;stroke-width:150;filter:url(#pl-f3);animation-delay:.12s}
+        #preloader .pl-y{stroke:#ffd84a;stroke-width:34;filter:url(#pl-f4);animation-delay:.04s}
+        #preloader .pl-core{fill:url(#pl-fill);stroke:#8f1206;stroke-width:16;opacity:0;animation:pl-in .5s ease forwards}
+        #preloader .pl-pulse{animation:pl-pulse 2.2s ease-in-out 1.2s infinite;transform-box:fill-box;transform-origin:center}
+        #preloader .pl-c{position:absolute;opacity:0;animation:pl-in .6s ease .5s forwards}
+        #preloader .pl-tl{top:max(24px,5vh);left:max(20px,5vw)}
+        #preloader .pl-tr{top:max(24px,5vh);right:max(20px,5vw);text-align:right;letter-spacing:.32em}
+        #preloader .pl-star{top:max(20px,4.6vh);left:50%;width:18px;height:18px;margin-left:-9px;fill:#fff}
+        #preloader .pl-bt{bottom:max(28px,7vh);left:0;right:0;text-align:center}
+        @keyframes pl-heat{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+        @keyframes pl-in{to{opacity:1}}
+        @keyframes pl-pulse{50%{transform:scale(1.035);opacity:.86}}
+        @keyframes pl-failsafe{to{opacity:0;visibility:hidden}}
+        @media (prefers-reduced-motion:reduce){#preloader *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+      </style>
+      <span class="pl-c pl-tl">Özel<br />ölçü<br />branda</span>
+      <svg class="pl-c pl-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 7 5 11 12 12-7 1-11 5-12 12-1-7-5-11-12-12 7-1 11-5 12-12z" /></svg>
+      <span class="pl-c pl-tr">Tasarla<br />Sipariş ver</span>
+      <svg viewBox="-900 -2500 9757 3500" aria-hidden="true">
+        <defs>
+          <filter id="pl-f1" x="-25%" y="-90%" width="150%" height="280%"><feGaussianBlur stdDeviation="290" /></filter>
+          <filter id="pl-f2" x="-25%" y="-90%" width="150%" height="280%"><feGaussianBlur stdDeviation="140" /></filter>
+          <filter id="pl-f3" x="-25%" y="-90%" width="150%" height="280%"><feGaussianBlur stdDeviation="48" /></filter>
+          <filter id="pl-f4" x="-25%" y="-90%" width="150%" height="280%"><feGaussianBlur stdDeviation="10" /></filter>
+          <linearGradient id="pl-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a0a04" /><stop offset=".55" stop-color="#1c0302" /><stop offset="1" stop-color="#5a0d05" /></linearGradient>
+          <path id="pl-w" d="M761 16Q677 16 615 -12Q553 -40 512 -85Q470 -130 448 -182H436V0H84V-1490H440V-926H448Q469 -977 510 -1024Q550 -1072 612 -1102Q675 -1132 764 -1132Q881 -1132 982 -1070Q1083 -1009 1146 -882Q1208 -755 1208 -558Q1208 -368 1148 -240Q1088 -112 986 -48Q885 16 761 16ZM638 -261Q704 -261 750 -298Q795 -335 818 -402Q842 -469 842 -558Q842 -648 818 -714Q795 -781 750 -818Q705 -855 638 -855Q573 -855 527 -819Q481 -783 456 -716Q432 -650 432 -558Q432 -468 456 -402Q481 -335 527 -298Q573 -261 638 -261ZM1313 0V-1118H1658V-913H1670Q1700 -1025 1770 -1078Q1839 -1132 1930 -1132Q1955 -1132 1982 -1129Q2008 -1126 2030 -1119V-811Q2004 -820 1963 -824Q1922 -829 1890 -829Q1827 -829 1776 -801Q1726 -773 1698 -723Q1669 -673 1669 -607V0ZM2414 20Q2307 20 2224 -16Q2140 -53 2093 -126Q2046 -199 2046 -310Q2046 -403 2078 -467Q2111 -531 2168 -571Q2226 -611 2301 -632Q2376 -654 2461 -660Q2556 -669 2614 -678Q2672 -687 2698 -706Q2725 -725 2725 -759V-764Q2725 -819 2687 -850Q2649 -881 2583 -881Q2512 -881 2470 -850Q2427 -819 2415 -766L2088 -777Q2102 -879 2162 -960Q2223 -1040 2330 -1086Q2436 -1132 2587 -1132Q2693 -1132 2783 -1107Q2873 -1082 2940 -1034Q3007 -986 3044 -917Q3081 -848 3081 -760V0H2746V-157H2738Q2707 -99 2661 -60Q2615 -21 2554 0Q2492 20 2414 20ZM2523 -214Q2580 -214 2626 -238Q2673 -261 2700 -302Q2728 -343 2728 -398V-503Q2713 -495 2692 -488Q2670 -482 2644 -476Q2618 -470 2592 -466Q2565 -462 2541 -458Q2490 -451 2454 -434Q2419 -416 2401 -390Q2383 -364 2383 -327Q2383 -272 2422 -243Q2461 -214 2523 -214ZM3585 -637V0H3229V-1118H3581V-912H3590Q3628 -1014 3712 -1073Q3795 -1132 3919 -1132Q4037 -1132 4124 -1080Q4211 -1027 4259 -932Q4307 -838 4307 -712V0H3951V-642Q3951 -735 3904 -788Q3857 -840 3772 -840Q3716 -840 3674 -816Q3632 -792 3608 -746Q3585 -701 3585 -637ZM4859 16Q4736 16 4634 -48Q4533 -112 4473 -240Q4413 -368 4413 -558Q4413 -755 4476 -882Q4538 -1009 4639 -1070Q4740 -1132 4857 -1132Q4945 -1132 5008 -1102Q5070 -1072 5111 -1024Q5152 -977 5173 -926H5180V-1490H5536V0H5185V-182H5173Q5150 -130 5109 -85Q5068 -40 5006 -12Q4944 16 4859 16ZM4982 -261Q5047 -261 5093 -298Q5139 -335 5164 -402Q5189 -468 5189 -558Q5189 -650 5164 -716Q5140 -783 5094 -819Q5047 -855 4982 -855Q4917 -855 4871 -818Q4825 -781 4802 -714Q4778 -648 4778 -558Q4778 -469 4802 -402Q4826 -335 4872 -298Q4917 -261 4982 -261ZM6000 20Q5893 20 5810 -16Q5726 -53 5679 -126Q5632 -199 5632 -310Q5632 -403 5664 -467Q5697 -531 5754 -571Q5812 -611 5887 -632Q5962 -654 6047 -660Q6142 -669 6200 -678Q6258 -687 6284 -706Q6311 -725 6311 -759V-764Q6311 -819 6273 -850Q6235 -881 6169 -881Q6098 -881 6056 -850Q6013 -819 6001 -766L5674 -777Q5688 -879 5748 -960Q5809 -1040 5916 -1086Q6022 -1132 6173 -1132Q6279 -1132 6369 -1107Q6459 -1082 6526 -1034Q6593 -986 6630 -917Q6667 -848 6667 -760V0H6332V-157H6324Q6293 -99 6247 -60Q6201 -21 6140 0Q6078 20 6000 20ZM6109 -214Q6166 -214 6212 -238Q6259 -261 6286 -302Q6314 -343 6314 -398V-503Q6299 -495 6278 -488Q6256 -482 6230 -476Q6204 -470 6178 -466Q6151 -462 6127 -458Q6076 -451 6040 -434Q6005 -416 5987 -390Q5969 -364 5969 -327Q5969 -272 6008 -243Q6047 -214 6109 -214ZM7171 -637V0H6815V-1118H7167V-912H7176Q7214 -1014 7298 -1073Q7381 -1132 7505 -1132Q7623 -1132 7710 -1080Q7797 -1027 7845 -932Q7893 -838 7893 -712V0H7537V-642Q7537 -735 7490 -788Q7443 -840 7358 -840Q7302 -840 7260 -816Q7218 -792 7194 -746Q7171 -701 7171 -637Z" />
+        </defs>
+        <g class="pl-pulse">
+          <use href="#pl-w" class="pl-g pl-b" />
+          <use href="#pl-w" class="pl-g pl-r" />
+          <use href="#pl-w" class="pl-g pl-o" />
+        </g>
+        <use href="#pl-w" class="pl-g pl-y" />
+        <use href="#pl-w" class="pl-core" />
+      </svg>
+      <span class="pl-c pl-bt">Ölçünüze özel branda, birkaç adımda</span>
+    </div>
     <div id="root"><!--app-html--></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -118,6 +118,29 @@ function Tarp({ design, images, fontVersion, onTextMove, controlsRef }: Omit<Des
     return { canvas, texture };
   }, []);
 
+  // File/mesh malzemelerde yüzeye ince örgü dokusu bindirilir.
+  const weave = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 16;
+    canvas.height = 16;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+      ctx.fillRect(0, 0, 16, 2);
+      ctx.fillRect(0, 0, 2, 16);
+    }
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }, []);
+
+  useEffect(() => {
+    weave.repeat.set(Math.max(1, Math.round(pw * 9)), Math.max(1, Math.round(ph * 9)));
+    invalidate();
+  }, [invalidate, ph, pw, weave]);
+
   useEffect(() => {
     overlay.texture.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
   }, [gl, overlay]);
@@ -128,9 +151,10 @@ function Tarp({ design, images, fontVersion, onTextMove, controlsRef }: Omit<Des
       boxGeometry.dispose();
       ringGeometry.dispose();
       overlay.texture.dispose();
+      weave.dispose();
       gl.domElement.style.cursor = "";
     },
-    [boxGeometry, gl, overlay, planeGeometry, ringGeometry],
+    [boxGeometry, gl, overlay, planeGeometry, ringGeometry, weave],
   );
 
   const { width, height, text, textColor, textFont, textSize, textX, textY, logoScale, logoX, logoY, logoRotation } = design;
@@ -250,8 +274,8 @@ function Tarp({ design, images, fontVersion, onTextMove, controlsRef }: Omit<Des
       </mesh>
 
       {isMesh ? (
-        <mesh geometry={planeGeometry} scale={[pw, ph, 1]} position={[0, 0, 0.02]} raycast={() => null}>
-          <meshBasicMaterial color="#ffffff" transparent opacity={0.12} wireframe />
+        <mesh geometry={planeGeometry} scale={[pw, ph, 1]} position={[0, 0, 0.02]} renderOrder={2} raycast={() => null}>
+          <meshBasicMaterial map={weave} transparent opacity={0.3} depthWrite={false} />
         </mesh>
       ) : null}
 

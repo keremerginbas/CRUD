@@ -318,7 +318,7 @@ export default function Designer() {
     <div className="flex min-h-dvh flex-col bg-background pt-20 text-foreground lg:h-dvh lg:overflow-hidden">
       <Navbar />
 
-      <main id="tasarim-editoru" className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
+      <main id="icerik" className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
         {/* Ön izleme: mobilde başlık ve sahne ana akışın doğrudan parçasıdır (contents), sahne üstte sabit kalır. */}
         <section className="max-lg:contents lg:order-2 lg:flex lg:min-w-0 lg:flex-1 lg:flex-col" aria-label="Canlı 3B ön izleme">
           <header className="order-1 flex shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 py-3">
