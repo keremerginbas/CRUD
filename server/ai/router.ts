@@ -1,0 +1,113 @@
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { calculateUnitPrice, getProductBySlug, products } from "@shared/catalog";
+import { designReducer, sanitizeDesign, type DesignState } from "@shared/design";
+import { ENV, isAiConfigured } from "../_core/env";
+import { enforceRateLimit } from "../_core/rateLimit";
+import { publicProcedure, router } from "../_core/trpc";
+import { saveImage, sniffImage } from "../storage";
+import { consumeDailyBudget } from "./limits";
+import { AiUnavailableError, generatePrintImage, isFlagged, requestDesign } from "./openai";
+import { buildPrintPrompt, pickImageSize, type AiDesignPatch } from "./prompt";
+
+const HOUR = 60 * 60 * 1000;
+export const MAX_MESSAGE_LENGTH = 600;
+const HISTORY_LIMIT = 12;
+
+function requireAi() {
+  if (!isAiConfigured()) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Tasarım asistanı şu anda kullanılamıyor." });
+  }
+}
+
+function rejectFlagged(): never {
+  throw new TRPCError({ code: "BAD_REQUEST", message: "Bu isteğe yardımcı olamıyorum. Lütfen brandanızı farklı şekilde tarif edin." });
+}
+
+function toUserError(error: unknown): never {
+  if (error instanceof TRPCError) throw error;
+  console.error("[AI]", error instanceof AiUnavailableError ? error.message : error);
+  throw new TRPCError({
+    code: "INTERNAL_SERVER_ERROR",
+    message: "Asistana şu anda ulaşılamıyor. Tasarımınıza editörden devam edebilir veya biraz sonra tekrar deneyebilirsiniz.",
+  });
+}
+
+/** Modelin doldurduğu alanları mevcut tasarımın üzerine uygular; her değer ürün sınırlarına çekilir. */
+export function applyAiPatch(current: DesignState, patch: AiDesignPatch): DesignState {
+  const { reply: _reply, question: _question, ...fields } = patch;
+  const partial = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null && value !== undefined));
+  return designReducer(current, { type: "apply", partial });
+}
+
+export function priceOf(design: DesignState) {
+  const product = getProductBySlug(design.productSlug) ?? products[0];
+  const unitPrice = calculateUnitPrice(product, design.width, design.height);
+  return {
+    unitPrice,
+    totalPrice: unitPrice * design.quantity,
+    area: Math.round(design.width * design.height * 100) / 100,
+  };
+}
+
+export const aiRouter = router({
+  status: publicProcedure.query(() => ({ enabled: isAiConfigured() })),
+
+  design: publicProcedure
+    .input(
+      z.object({
+        messages: z
+          .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(2000) }))
+          .min(1)
+          .max(40),
+        design: z.unknown(),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      requireAi();
+      const messages = input.messages.slice(-HISTORY_LIMIT);
+      const last = messages[messages.length - 1];
+      if (last.role !== "user") throw new TRPCError({ code: "BAD_REQUEST", message: "Son mesaj müşteriden gelmelidir." });
+      if (messages.some(message => message.role === "user" && message.content.length > MAX_MESSAGE_LENGTH)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Mesaj en fazla ${MAX_MESSAGE_LENGTH} karakter olabilir.` });
+      }
+      enforceRateLimit(ctx.req, "ai-chat", ENV.ai.chatPerHour, HOUR);
+      await consumeDailyBudget("chat", ENV.ai.chatDailyLimit);
+
+      try {
+        if (await isFlagged(last.content)) rejectFlagged();
+        const current = sanitizeDesign(input.design);
+        const patch = await requestDesign(messages, current);
+        const design = applyAiPatch(current, patch);
+        return {
+          reply: String(patch.reply ?? "").slice(0, 600),
+          question: patch.question ? String(patch.question).slice(0, 300) : null,
+          design,
+          price: priceOf(design),
+        };
+      } catch (error) {
+        toUserError(error);
+      }
+    }),
+
+  printImage: publicProcedure
+    .input(z.object({ description: z.string().trim().min(3).max(MAX_MESSAGE_LENGTH), design: z.unknown() }))
+    .mutation(async ({ ctx, input }) => {
+      requireAi();
+      enforceRateLimit(ctx.req, "ai-image", ENV.ai.imagePerVisitorPerDay, 24 * HOUR);
+      try {
+        // Denetim, günlük kotadan önce yapılır: reddedilen istek kotayı harcamaz.
+        if (await isFlagged(input.description)) rejectFlagged();
+        await consumeDailyBudget("image", ENV.ai.imageDailyLimit);
+        const design = sanitizeDesign(input.design);
+        const size = pickImageSize(design.width, design.height, ENV.ai.imageLongEdge);
+        const buffer = await generatePrintImage(buildPrintPrompt(input.description, design), size);
+        const kind = sniffImage(buffer);
+        if (!kind) throw new AiUnavailableError("OpenAI'dan gelen dosya görsel değil.");
+        const saved = await saveImage("ai", "ai", buffer, kind);
+        return { url: saved.url };
+      } catch (error) {
+        toUserError(error);
+      }
+    }),
+});

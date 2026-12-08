@@ -8,6 +8,7 @@ import {
   decimal,
   json,
   boolean,
+  primaryKey,
 } from "drizzle-orm/mysql-core";
 
 export const users = mysqlTable("users", {
@@ -175,3 +176,14 @@ export const contactMessages = mysqlTable("contactMessages", {
 
 export type ContactMessage = typeof contactMessages.$inferSelect;
 export type InsertContactMessage = typeof contactMessages.$inferInsert;
+
+/** Yapay zeka kullanım sayacı: gün ve tür başına bir satır. Günlük sınırlar buradan denetlenir. */
+export const aiUsage = mysqlTable(
+  "aiUsage",
+  {
+    day: varchar("day", { length: 10 }).notNull(),
+    kind: varchar("kind", { length: 16 }).notNull(),
+    count: int("count").notNull().default(0),
+  },
+  table => [primaryKey({ columns: [table.day, table.kind] })]
+);

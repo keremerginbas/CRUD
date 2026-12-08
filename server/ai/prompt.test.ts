@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { products } from "@shared/catalog";
+import { defaultDesignFor } from "@shared/design";
+import { buildDesignInstructions, buildPrintPrompt, designJsonSchema, pickImageSize } from "./prompt";
+
+describe("tasarım yönergesi", () => {
+  it("her ürünün adresini, ölçü sınırını ve malzemelerini içerir", () => {
+    const text = buildDesignInstructions();
+    for (const product of products) {
+      expect(text).toContain(product.slug);
+      expect(text).toContain(`Genişlik ${product.minWidth}-${product.maxWidth} m`);
+      for (const material of product.materials) expect(text).toContain(material);
+    }
+  });
+
+  it("fiyat konuşmayı yasaklar", () => {
+    expect(buildDesignInstructions()).toMatch(/Fiyat.*hiçbir şey söyleme/);
+  });
+
+  it("şemadaki ürün listesi katalogla aynıdır ve tüm alanlar zorunludur", () => {
+    const slugSchema = designJsonSchema.properties.productSlug.anyOf[0] as { enum: string[] };
+    expect(slugSchema.enum).toEqual(products.map(product => product.slug));
+    expect([...designJsonSchema.required].sort()).toEqual(Object.keys(designJsonSchema.properties).sort());
+    expect(designJsonSchema.additionalProperties).toBe(false);
+  });
+});
+
+describe("görsel boyutu", () => {
+  const parse = (size: string) => size.split("x").map(Number) as [number, number];
+
+  it.each([
+    [4, 3],
+    [3, 4],
+    [1, 1],
+    [30, 1],
+    [0.5, 12],
+    [25, 12],
+    [8, 0.8],
+  ])("%s x %s m için geçerli bir boyut verir", (width, height) => {
+    const [w, h] = parse(pickImageSize(width, height));
+    expect(w % 16).toBe(0);
+    expect(h % 16).toBe(0);
+    expect(w / h).toBeLessThanOrEqual(3);
+    expect(h / w).toBeLessThanOrEqual(3);
+    expect(w * h).toBeGreaterThanOrEqual(655_360);
+    expect(Math.max(w, h)).toBeLessThanOrEqual(3840);
+  });
+
+  it("en-boy oranını korur", () => {
+    const [w, h] = parse(pickImageSize(4, 3));
+    expect(w / h).toBeCloseTo(4 / 3, 1);
+    expect(w).toBe(1536);
+  });
+});
+
+describe("baskı görseli yönergesi", () => {
+  it("yazı içermeme kuralını ve müşterinin tarifini taşır", () => {
+    const prompt = buildPrintPrompt("kahve çekirdekli sıcak bir kafe afişi", defaultDesignFor(products[5]));
+    expect(prompt).toContain("no text, no letters");
+    expect(prompt).toContain("kahve çekirdekli sıcak bir kafe afişi");
+  });
+});

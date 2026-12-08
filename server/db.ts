@@ -1,8 +1,9 @@
 import "dotenv/config";
 import mysql from "mysql2/promise";
-import { and, desc, eq, ne } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import { drizzle, type MySql2Database } from "drizzle-orm/mysql2";
 import {
+  aiUsage,
   blogPosts,
   contactMessages,
   orderItems,
@@ -189,4 +190,30 @@ export async function getContactMessages() {
 
 export async function setContactMessageRead(id: number, isRead: boolean) {
   await requireDb().update(contactMessages).set({ isRead }).where(eq(contactMessages.id, id));
+}
+
+// ─── Yapay zeka kullanım sayacı ──────────────────────────────────────────────
+
+/** Bugünün sayacını bir artırır ve yeni değeri döndürür. Veritabanı yoksa null döner. */
+export async function incrementAiUsage(kind: "chat" | "image"): Promise<number | null> {
+  const db = getDb();
+  if (!db) return null;
+  const day = new Date().toISOString().slice(0, 10);
+  await db
+    .insert(aiUsage)
+    .values({ day, kind, count: 1 })
+    .onDuplicateKeyUpdate({ set: { count: sql`${aiUsage.count} + 1` } });
+  const [row] = await db.select().from(aiUsage).where(and(eq(aiUsage.day, day), eq(aiUsage.kind, kind))).limit(1);
+  return row?.count ?? null;
+}
+
+export async function getAiUsageToday() {
+  const db = getDb();
+  if (!db) return { chat: 0, image: 0 };
+  const day = new Date().toISOString().slice(0, 10);
+  const rows = await db.select().from(aiUsage).where(eq(aiUsage.day, day));
+  return {
+    chat: rows.find(row => row.kind === "chat")?.count ?? 0,
+    image: rows.find(row => row.kind === "image")?.count ?? 0,
+  };
 }

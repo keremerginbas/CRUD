@@ -7,6 +7,7 @@ import { ENV, isAdminLoginConfigured, isPayTRConfigured } from "./_core/env";
 import { notifyOwnerByEmail } from "./_core/mail";
 import { clientIp, enforceRateLimit } from "./_core/rateLimit";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
+import { aiRouter } from "./ai/router";
 import {
   createBlogPost,
   createContactMessage,
@@ -128,7 +129,23 @@ function formatTRY(amount: number) {
   return `${amount.toLocaleString("tr-TR")} ₺`;
 }
 
+/**
+ * Tasarım verisindeki baskı görseli yalnızca bu sitenin ürettiği dosya olabilir;
+ * dış adresler ve gömülü veriler sipariş kaydına alınmaz.
+ */
+export function cleanDesignData(designData: Record<string, unknown>): Record<string, unknown> {
+  const cleaned = { ...designData };
+  delete cleaned.designImage;
+  if (typeof cleaned.printImageUrl !== "string" || !/^\/uploads\/ai\/[A-Za-z0-9-]+\.(webp|png|jpg)$/.test(cleaned.printImageUrl)) {
+    cleaned.printImageUrl = null;
+  }
+  cleaned.aiPrompt = typeof cleaned.aiPrompt === "string" ? cleaned.aiPrompt.slice(0, 600) : null;
+  return cleaned;
+}
+
 export const appRouter = router({
+  ai: aiRouter,
+
   auth: router({
     me: publicProcedure.query(({ ctx }) => ctx.user),
 
@@ -162,8 +179,7 @@ export const appRouter = router({
 
       const items = await Promise.all(
         priced.map(async (item, index) => {
-          const designData: Record<string, unknown> = { ...item.designData };
-          delete designData.designImage;
+          const designData = cleanDesignData(item.designData);
           const image = decodeImageDataUrl(item.designImage);
           let designImagePath: string | null = null;
           if (image) {

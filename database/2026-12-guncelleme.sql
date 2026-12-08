@@ -12,3 +12,10 @@ CREATE TABLE IF NOT EXISTS `contactMessages` (
   PRIMARY KEY (`id`),
   KEY `contactMessages_createdAt_idx` (`createdAt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `aiUsage` (
+  `day` VARCHAR(10) NOT NULL,
+  `kind` VARCHAR(16) NOT NULL,
+  `count` INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (`day`, `kind`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
