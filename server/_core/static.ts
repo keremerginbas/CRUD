@@ -14,7 +14,11 @@ export function serveStatic(app: Express) {
   const template = fs.readFileSync(templatePath, "utf-8");
 
   // Dosya adında içerik özeti bulunan derleme çıktıları kalıcı olarak önbelleğe alınabilir.
-  app.use("/assets", express.static(path.join(distPath, "assets"), { immutable: true, maxAge: "1y", fallthrough: false }));
+  app.use("/assets", express.static(path.join(distPath, "assets"), { immutable: true, maxAge: "1y" }));
+  // Bulunmayan derleme dosyası sunucu hatası değil, "bulunamadı"dır (eski sürümden kalan istekler).
+  app.use("/assets", (_req, res) => {
+    res.status(404).type("text/plain").send("Not found");
+  });
   app.use(express.static(distPath, { index: false, maxAge: "1d" }));
 
   app.get("*", async (req, res, next) => {

@@ -64,7 +64,10 @@ export async function createApp() {
     res.setHeader("X-Robots-Tag", "noindex");
     next();
   });
-  app.use("/uploads", express.static(UPLOADS_DIR, { index: false, dotfiles: "deny", maxAge: "30d", fallthrough: false }));
+  app.use("/uploads", express.static(UPLOADS_DIR, { index: false, dotfiles: "deny", maxAge: "30d" }));
+  app.use("/uploads", (_req, res) => {
+    res.status(404).end();
+  });
 
   registerPayTRCallbackRoutes(app);
 
