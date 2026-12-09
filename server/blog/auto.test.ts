@@ -13,6 +13,8 @@ vi.mock("../_core/env", () => ({ ...env, isAiConfigured: () => env.ENV.ai.apiKey
 const openai = vi.hoisted(() => ({ requestJson: vi.fn(), generatePrintImage: vi.fn(), isFlagged: vi.fn() }));
 vi.mock("../ai/openai", () => openai);
 const db = vi.hoisted(() => ({
+  acquireLock: vi.fn(),
+  releaseLock: vi.fn(),
   blogSlugExists: vi.fn(),
   claimOnce: vi.fn(),
   createBlogPost: vi.fn(),
@@ -45,6 +47,8 @@ beforeEach(() => {
   openai.requestJson.mockResolvedValue(raw);
   openai.generatePrintImage.mockResolvedValue(Buffer.from("x"));
   openai.isFlagged.mockResolvedValue(false);
+  db.acquireLock.mockResolvedValue(true);
+  db.releaseLock.mockResolvedValue(undefined);
   db.blogSlugExists.mockResolvedValue(false);
   db.claimOnce.mockResolvedValue(true);
   db.getAllBlogPostsForAdmin.mockResolvedValue([{ title: "Branda Ölçüsü Nasıl Alınır?" }]);
@@ -118,6 +122,20 @@ describe("yazı üretimi", () => {
     openai.generatePrintImage.mockRejectedValue(new Error("x"));
     expect((await generateAndPublishPost()).hasImage).toBe(false);
     expect(db.createBlogPost).toHaveBeenCalledWith(expect.objectContaining({ imageUrl: null }));
+  });
+
+  it("başka bir üretim sürerken ikinci yazıyı üretmez", async () => {
+    db.acquireLock.mockResolvedValue(false);
+    await expect(generateAndPublishPost()).rejects.toThrow(/başka bir yazı hazırlanıyor/);
+    expect(openai.requestJson).not.toHaveBeenCalled();
+    expect(db.createBlogPost).not.toHaveBeenCalled();
+    expect(db.releaseLock).not.toHaveBeenCalled();
+  });
+
+  it("üretim başarısız olsa da kilidi bırakır", async () => {
+    openai.requestJson.mockRejectedValue(new Error("x"));
+    await expect(generateAndPublishPost()).rejects.toThrow();
+    expect(db.releaseLock).toHaveBeenCalledWith("blog");
   });
 
   it("denetime takılan yazıyı yayınlamaz", async () => {

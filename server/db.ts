@@ -274,3 +274,37 @@ export async function blogSlugExists(slug: string): Promise<boolean> {
   const [row] = await db.select({ id: blogPosts.id }).from(blogPosts).where(eq(blogPosts.slug, slug)).limit(1);
   return Boolean(row);
 }
+
+/**
+ * Süreçler arası kilit: aynı anda yalnızca bir blog yazısı üretilir. Kilit bir satırda
+ * tutulur ve sahibi çökerse `staleSeconds` sonra kendiliğinden serbest kalır.
+ * Veritabanı yoksa kilit alınamaz (false döner).
+ */
+export async function acquireLock(name: string, staleSeconds: number): Promise<boolean> {
+  const db = getDb();
+  if (!db) return false;
+  const now = Math.floor(Date.now() / 1000);
+  const key = and(eq(aiUsage.day, "lock"), eq(aiUsage.kind, name.slice(0, 16)));
+  const [result] = await db
+    .update(aiUsage)
+    .set({ count: now })
+    .where(and(key, sql`${aiUsage.count} < ${now - staleSeconds}`));
+  if (result.affectedRows === 1) return true;
+  const [existing] = await db.select().from(aiUsage).where(key).limit(1);
+  if (existing) return false;
+  try {
+    await db.insert(aiUsage).values({ day: "lock", kind: name.slice(0, 16), count: now });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function releaseLock(name: string): Promise<void> {
+  const db = getDb();
+  if (!db) return;
+  await db
+    .update(aiUsage)
+    .set({ count: 0 })
+    .where(and(eq(aiUsage.day, "lock"), eq(aiUsage.kind, name.slice(0, 16))));
+}

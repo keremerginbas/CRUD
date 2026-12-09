@@ -5,7 +5,7 @@ import { company } from "@shared/site";
 import { ENV, isAiConfigured } from "../_core/env";
 import { notifyOwnerByEmail } from "../_core/mail";
 import { generatePrintImage, isFlagged, requestJson } from "../ai/openai";
-import { blogSlugExists, claimOnce, createBlogPost, getAllBlogPostsForAdmin, getLatestBlogPostTime } from "../db";
+import { acquireLock, blogSlugExists, claimOnce, createBlogPost, getAllBlogPostsForAdmin, getLatestBlogPostTime, releaseLock } from "../db";
 import { saveImage, sniffImage } from "../storage";
 
 export type GeneratedPost = {
@@ -130,9 +130,25 @@ async function uniqueSlug(base: string): Promise<string> {
   return slug;
 }
 
-/** Konuyu seçer, yazıyı yazar, kapak görselini üretir ve yayınlar. */
+export class GenerationInProgressError extends Error {}
+
+/**
+ * Konuyu seçer, yazıyı yazar, kapak görselini üretir ve yayınlar.
+ * Aynı anda yalnızca bir üretim çalışır: zamanlanmış üretim sürerken panelden
+ * "Şimdi yazı üret"e basılırsa (ya da sunucu iki süreçle çalışıyorsa) ikinci
+ * istek reddedilir; aksi halde aynı konuda iki yazı yayınlanırdı.
+ */
 export async function generateAndPublishPost(): Promise<{ slug: string; title: string; hasImage: boolean; topicReason: string }> {
   if (!isAiConfigured()) throw new Error("Yapay zeka anahtarı tanımlı değil.");
+  if (!(await acquireLock("blog", 10 * 60))) throw new GenerationInProgressError("Şu anda başka bir yazı hazırlanıyor.");
+  try {
+    return await generateLocked();
+  } finally {
+    await releaseLock("blog").catch(() => undefined);
+  }
+}
+
+async function generateLocked(): Promise<{ slug: string; title: string; hasImage: boolean; topicReason: string }> {
 
   const existing = await getAllBlogPostsForAdmin();
   const now = new Date();

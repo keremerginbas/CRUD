@@ -12,7 +12,7 @@ import { sendOrderConfirmation, sendOrderShipped, sendPaymentReceived } from "./
 import { clientIp, enforceRateLimit } from "./_core/rateLimit";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { aiRouter } from "./ai/router";
-import { blogAutoStatus, generateAndPublishPost } from "./blog/auto";
+import { blogAutoStatus, generateAndPublishPost, GenerationInProgressError } from "./blog/auto";
 import {
   createBlogPost,
   createContactMessage,
@@ -482,6 +482,9 @@ export const appRouter = router({
       try {
         return await generateAndPublishPost();
       } catch (error) {
+        if (error instanceof GenerationInProgressError) {
+          throw new TRPCError({ code: "CONFLICT", message: "Şu anda bir yazı hazırlanıyor. Birkaç dakika sonra listeyi yenileyin." });
+        }
         console.error("[Blog] Elle üretim başarısız:", (error as Error).message);
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Yazı üretilemedi. Biraz sonra tekrar deneyin." });
       }
