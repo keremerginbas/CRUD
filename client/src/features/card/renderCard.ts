@@ -244,8 +244,9 @@ function fitRow(pen: Pen, row: TextRow, maxW: number, scale: number): FittedRow 
 function logoFit(pen: Pen, maxW: number, maxH: number): { w: number; h: number } | null {
   const logo = pen.images.logo;
   if (!logo || !logo.naturalWidth || !logo.naturalHeight) return null;
-  // Ölçek 1,6 iken logo kutuyu tam doldurur; hiçbir ölçekte kutudan taşmaz.
-  const factor = Math.min(1, Math.max(0.5, 0.45 + pen.design.logoScale * 0.345));
+  // Varsayılan ölçekte (1) logo kutunun yaklaşık dörtte üçünü, 1,6'da tamamını doldurur;
+  // hiçbir ölçekte kutudan taşmaz. Kutular logonun rahat okunacağı kadar büyük tutulur.
+  const factor = Math.min(1, Math.max(0.4, 0.27 + pen.design.logoScale * 0.46));
   const ratio = logo.naturalWidth / logo.naturalHeight;
   let w = maxW * factor;
   let h = w / ratio;
@@ -559,7 +560,7 @@ function frontKlasik(pen: Pen) {
   rect(pen, W / 2 - 7, ruleY, 14, 0.4, pen.accent, true);
   drawBlock(
     pen,
-    [{ kind: "logo", width: portrait ? 26 : 30, height: portrait ? 15 : 10, gap: 2.6 }, ...identityRows(pen, { nameSize: portrait ? 5 : 5.6, company: true })],
+    [{ kind: "logo", width: portrait ? 38 : 46, height: portrait ? 23 : 18, gap: 2.6 }, ...identityRows(pen, { nameSize: portrait ? 5 : 5.6, company: true })],
     { x: m, y: m, maxW, maxH: ruleY - m - 2.5, align: "center", valign: "middle" },
   );
 }
@@ -575,15 +576,15 @@ function frontMinimal(pen: Pen) {
   if (!portrait) {
     rect(pen, m, m, 6, 0.6, pen.accent, true);
     drawBlock(pen, name, { x: m, y: m + 3.4, maxW: W * 0.56, maxH: H * 0.4 });
-    if (!drawLogo(pen, W - m - 9, m + 5.5, 18, 11)) rect(pen, W - m - 2.4, m, 2.4, 2.4, pen.accent, true);
+    if (!drawLogo(pen, W - m - 13, m + 8, 26, 16)) rect(pen, W - m - 2.4, m, 2.4, 2.4, pen.accent, true);
     drawBlock(pen, contacts, { x: m, y: H * 0.5, maxW: W * 0.56, maxH: H * 0.5 - m, valign: "bottom" });
     drawBlock(pen, [company], { x: W * 0.64, y: H - m - 6, maxW: W * 0.36 - m, maxH: 6, align: "right", valign: "bottom" });
     return;
   }
-  const hasLogo = logoFit(pen, 22, 12) !== null;
+  const hasLogo = logoFit(pen, 34, 19) !== null;
   if (hasLogo) {
-    const size = logoFit(pen, 22, 12)!;
-    drawLogo(pen, m + size.w / 2, m + size.h / 2, 22, 12);
+    const size = logoFit(pen, 34, 19)!;
+    drawLogo(pen, m + size.w / 2, m + size.h / 2, 34, 19);
   } else rect(pen, m, m, 6, 0.6, pen.accent, true);
   drawBlock(pen, name, { x: m, y: H * 0.3, maxW: W - 2 * m, maxH: H * 0.24 });
   drawBlock(pen, [{ ...company, gap: 3 }, ...contacts], { x: m, y: H * 0.56, maxW: W - 2 * m, maxH: H * 0.44 - m, valign: "bottom" });
@@ -591,12 +592,14 @@ function frontMinimal(pen: Pen) {
 
 function frontSerit(pen: Pen) {
   const { W, H, B, portrait } = pen;
-  const S = portrait ? 13 : 17;
+  // Logo varsa şerit genişler; dar şeritte logo okunamayacak kadar küçük kalıyordu.
+  const withLogo = pen.images.logo !== null;
+  const S = withLogo ? (portrait ? 20 : 26) : portrait ? 13 : 17;
   const m = 6;
   rect(pen, -B, -B, S + B, H + 2 * B, pen.accent, true);
-  const markH = portrait ? 9 : 11;
-  const hasMark = logoFit(pen, S - 5, markH) !== null || initials(pen.design).length > 0;
-  drawMark(pen, S / 2, m + markH / 2, S - 5, markH, pen.onAccent);
+  const markH = withLogo ? (portrait ? 17 : 21) : portrait ? 9 : 11;
+  const hasMark = logoFit(pen, S - (withLogo ? 4 : 5), markH) !== null || initials(pen.design).length > 0;
+  drawMark(pen, S / 2, m + markH / 2, S - (withLogo ? 4 : 5), markH, pen.onAccent);
   drawVerticalText(
     pen,
     { text: pen.design.fields.company, size: portrait ? 2.5 : 2.7, weight: pen.weight.body, color: pen.onAccent, upper: true, tracking: 0.22 },
@@ -613,8 +616,10 @@ function frontSerit(pen: Pen) {
 function frontKose(pen: Pen) {
   const { W, H, B, portrait, ctx } = pen;
   const m = 6.5;
-  const bw = portrait ? 27 : 30;
-  const bh = portrait ? 27 : 25;
+  // Logo varsa köşe bloğu büyür.
+  const withLogo = pen.images.logo !== null;
+  const bw = withLogo ? (portrait ? 32 : 36) : portrait ? 27 : 30;
+  const bh = withLogo ? (portrait ? 30 : 29) : portrait ? 27 : 25;
   // Köşe bloğu: iç köşesi yumuşatılmış, dış kenarları taşma payına uzanır.
   ink(pen, pen.accent, false);
   ctx.beginPath();
@@ -625,7 +630,7 @@ function frontKose(pen: Pen) {
   ctx.arcTo(W - bw, bh, W - bw, bh - 7, 7);
   ctx.closePath();
   ctx.fill();
-  drawMark(pen, W - bw / 2, bh / 2, bw - 9, bh - 9, pen.onAccent);
+  drawMark(pen, W - bw / 2, bh / 2, bw - (withLogo ? 6 : 9), bh - (withLogo ? 6 : 9), pen.onAccent);
 
   if (!portrait) {
     const top = drawBlock(pen, identityRows(pen, { nameSize: 5.2 }), { x: m, y: m + 0.5, maxW: W - bw - m - 4, maxH: H * 0.48 });
@@ -645,7 +650,7 @@ function frontDiyagonal(pen: Pen) {
     const edge = (y: number) => 0.6 * W + slope * y;
     poly(pen, [[edge(-B), -B], [W + B, -B], [W + B, H + B], [edge(H + B), H + B]], pen.accent, false);
     poly(pen, [[edge(-B) - 3.4, -B], [edge(-B) - 2.5, -B], [edge(H + B) - 2.5, H + B], [edge(H + B) - 3.4, H + B]], pen.accent, true);
-    drawMark(pen, (edge(H / 2) + W) / 2 + 0.5, H / 2, W - edge(H / 2) - 11, H * 0.42, pen.onAccent);
+    drawMark(pen, (edge(H / 2) + W) / 2 + 0.5, H / 2, W - edge(H / 2) - 7, H * 0.62, pen.onAccent);
     const maxW = edge(0) - 3.4 - m - 3;
     const top = drawBlock(pen, identityRows(pen, { nameSize: 5 }), { x: m, y: m + 0.5, maxW, maxH: H * 0.46 });
     drawBlock(pen, contactRows(pen), { x: m, y: top.bottom + 3, maxW, maxH: H - m - top.bottom - 3, valign: "bottom" });
@@ -655,7 +660,7 @@ function frontDiyagonal(pen: Pen) {
   const edge = (x: number) => 0.4 * H + slope * x;
   poly(pen, [[-B, -B], [W + B, -B], [W + B, edge(W + B)], [-B, edge(-B)]], pen.accent, false);
   poly(pen, [[-B, edge(-B) + 2.4], [W + B, edge(W + B) + 2.4], [W + B, edge(W + B) + 3.3], [-B, edge(-B) + 3.3]], pen.accent, true);
-  drawMark(pen, W / 2, edge(W / 2) / 2 - 0.5, W - 16, edge(W) - 12, pen.onAccent);
+  drawMark(pen, W / 2, edge(W / 2) / 2 - 0.5, W - 12, edge(W) - 8, pen.onAccent);
   const y = edge(0) + 7.5;
   const top = drawBlock(pen, identityRows(pen, { nameSize: 4.8 }), { x: m, y, maxW: W - 2 * m, maxH: H * 0.24 });
   drawBlock(pen, contactRows(pen), { x: m, y: top.bottom + 3, maxW: W - 2 * m, maxH: H - m - top.bottom - 3, valign: "bottom" });
@@ -677,7 +682,7 @@ function frontCerceve(pen: Pen) {
   drawBlock(
     pen,
     [
-      { kind: "logo", width: portrait ? 24 : 28, height: portrait ? 13 : 8.5, gap: 2.4 },
+      { kind: "logo", width: portrait ? 34 : 42, height: portrait ? 19 : 14, gap: 2.4 },
       ...identity.slice(0, 2),
       identity[2],
       { kind: "diamond", width: portrait ? 22 : 30, color: pen.accent, before: portrait ? 2.4 : 1.2, gap: portrait ? 3.2 : 2 },
@@ -695,7 +700,7 @@ function frontYarim(pen: Pen) {
   if (!portrait) {
     const P = W * 0.4;
     rect(pen, -B, -B, P + B, H + 2 * B, pen.accent, false);
-    drawMark(pen, P / 2, H / 2 - (hasCompany ? 4 : 0), P - 10, H * 0.42, pen.onAccent);
+    drawMark(pen, P / 2, H / 2 - (hasCompany ? 4 : 0), P - 7, H * 0.6, pen.onAccent);
     drawBlock(pen, [company], { x: 4.5, y: H - m - 9, maxW: P - 9, maxH: 9, align: "center", valign: "bottom" });
     const x = P + 6.5;
     drawBlock(
@@ -707,7 +712,7 @@ function frontYarim(pen: Pen) {
   }
   const P = H * 0.38;
   rect(pen, -B, -B, W + 2 * B, P + B, pen.accent, false);
-  drawMark(pen, W / 2, P / 2 - (hasCompany ? 3 : 0), W - 16, P * 0.5, pen.onAccent);
+  drawMark(pen, W / 2, P / 2 - (hasCompany ? 3 : 0), W - 12, P * 0.64, pen.onAccent);
   drawBlock(pen, [company], { x: 5, y: P - 9.5, maxW: W - 10, maxH: 6, align: "center", valign: "bottom" });
   drawBlock(
     pen,
@@ -734,12 +739,12 @@ function frontDalga(pen: Pen) {
   wave(0, 0, 0, pen.accent);
 
   if (!portrait) {
-    drawBlock(pen, [{ kind: "logo", width: 22, height: 8, gap: 2.2 }, ...identityRows(pen, { nameSize: 5 })], { x: m, y: m, maxW: W * 0.5 - m - 2, maxH: H - depth - 9 - m });
+    drawBlock(pen, [{ kind: "logo", width: 34, height: 15, gap: 2.2 }, ...identityRows(pen, { nameSize: 5 })], { x: m, y: m, maxW: W * 0.5 - m - 2, maxH: H - depth - 9 - m });
     const x = W * 0.54;
     drawBlock(pen, contactRows(pen), { x, y: m + 0.8, maxW: W - m - x, maxH: H - depth - 7 - m });
     return;
   }
-  const top = drawBlock(pen, [{ kind: "logo", width: 24, height: 11, gap: 3 }, ...identityRows(pen, { nameSize: 4.8 })], { x: m, y: m, maxW: W - 2 * m, maxH: H * 0.36 });
+  const top = drawBlock(pen, [{ kind: "logo", width: 38, height: 17, gap: 3 }, ...identityRows(pen, { nameSize: 4.8 })], { x: m, y: m, maxW: W - 2 * m, maxH: H * 0.36 });
   drawBlock(pen, contactRows(pen), { x: m, y: top.bottom + 4.5, maxW: W - 2 * m, maxH: H - depth - 11 - top.bottom - 4.5 });
 }
 
@@ -761,8 +766,8 @@ function backLogo(pen: Pen) {
   const m = 7;
   const { fields } = pen.design;
   const website: TextRow = { text: fields.website, size: 2.3, weight: pen.weight.body, color: pen.muted, tracking: 0.08 };
-  if (logoFit(pen, W * 0.62, H * 0.46)) {
-    drawLogo(pen, W / 2, H / 2 - (website.text.trim() ? 2 : 0), W * 0.62, H * 0.46);
+  if (logoFit(pen, W * 0.72, H * 0.6)) {
+    drawLogo(pen, W / 2, H / 2 - (website.text.trim() ? 2 : 0), W * 0.72, H * 0.6);
     drawBlock(pen, [website], { x: m, y: H - m - 5, maxW: W - 2 * m, maxH: 5, align: "center", valign: "bottom" });
     return;
   }
