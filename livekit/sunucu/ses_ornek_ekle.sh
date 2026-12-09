@@ -15,12 +15,35 @@ AD=$(basename "$DOSYA" .wav)
 BOY=$(stat -c %s "$DOSYA")
 [ "$BOY" -ge 100000 ] && [ "$BOY" -le 3000000 ] || { echo "✗ Dosya boyu beklenenin dışında ($BOY bayt); 8-15 saniyelik tek kanal WAV olmalı."; exit 1; }
 cd "$HEDEF"
+
+# Ses sunucusunu çalıştırır / yeniden başlatır. Ekran kartı sürücüsü kendiliğinden güncellenmişse kapsayıcı
+# "driver/library version mismatch" hatasıyla açılmaz; o durumda çekirdek modülü yenilenir (sunucu yeniden başlatılmaz).
+ses_calistir() {
+  local cikti
+  if cikti=$(docker compose --profile ses "$@" 2>&1); then return 0; fi
+  if echo "$cikti" | grep -qi "version mismatch"; then
+    echo "Ekran kartı sürücüsü güncellenmiş; sürücü yenileniyor…"
+    docker compose --profile ses stop ses >/dev/null 2>&1 || true
+    rmmod nvidia_uvm nvidia_drm nvidia_modeset nvidia 2>/dev/null || true
+    if nvidia-smi >/dev/null 2>&1 && docker compose --profile ses up -d ses >/dev/null 2>&1; then return 0; fi
+    echo "✗ Sürücü yenilenemedi. Şu komutun çıktısını gönderin: nvidia-smi"
+    return 1
+  fi
+  echo "$cikti" | tail -5
+  return 1
+}
+
+[ -n "$(docker compose --profile ses ps -a -q ses | head -1)" ] || { echo "✗ Ses sunucusu kurulu değil (önce ses_kur.sh)."; exit 1; }
+if [ -z "$(docker compose --profile ses ps -q ses | head -1)" ]; then
+  echo "Ses sunucusu durmuş, başlatılıyor…"
+  ses_calistir up -d ses || { echo "✗ Ses sunucusu başlatılamadı."; exit 1; }
+fi
 KAP=$(docker compose --profile ses ps -q ses | head -1)
-[ -n "$KAP" ] || { echo "✗ Ses sunucusu çalışmıyor (önce ses_kur.sh)."; exit 1; }
+[ -n "$KAP" ] || { echo "✗ Ses sunucusu çalışmıyor: docker compose --profile ses logs --tail 50 ses"; exit 1; }
 docker exec "$KAP" mkdir -p /veri/sesler
 docker cp "$DOSYA" "$KAP:/veri/sesler/$AD.wav"
 echo "Kayıt kopyalandı, ses sunucusu yeniden başlatılıyor (birkaç dakika sürebilir)…"
-docker compose --profile ses restart ses >/dev/null
+ses_calistir restart ses || { echo "✗ Ses sunucusu yeniden başlatılamadı; asistanlar şimdilik yedek sesle konuşur."; exit 1; }
 for i in $(seq 1 120); do
   S=$(curl -s -m 5 "$ADRES/saglik" || true)
   case "$S" in *'"hazir": true'*|*'"hazir":true'*)
