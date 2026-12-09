@@ -44,6 +44,8 @@ docker exec "$KAP" mkdir -p /veri/sesler
 docker cp "$DOSYA" "$KAP:/veri/sesler/$AD.wav"
 echo "Kayıt kopyalandı, ses sunucusu yeniden başlatılıyor (birkaç dakika sürebilir)…"
 ses_calistir restart ses || { echo "✗ Ses sunucusu yeniden başlatılamadı; asistanlar şimdilik yedek sesle konuşur."; exit 1; }
+# Aynı adla yeni kayıt yüklendiyse önceden üretilip saklanmış cümleler eski sesle kalır; saklı sesler silinir (yeniden üretilir).
+docker compose exec -T redis sh -c 'redis-cli --scan --pattern "ses-onbellek:kendi-*" | xargs -r redis-cli del; redis-cli --scan --pattern "ses-cumle:*" | xargs -r redis-cli del' >/dev/null 2>&1 || echo "Uyarı: saklı sesler silinemedi; eski ses bir süre daha duyulabilir."
 for i in $(seq 1 120); do
   S=$(curl -s -m 5 "$ADRES/saglik" || true)
   case "$S" in *'"hazir": true'*|*'"hazir":true'*)
