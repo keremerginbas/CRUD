@@ -20,6 +20,7 @@ from livekit import api
 
 import ortak
 import panel
+import destek
 import sira
 
 LK_URL = os.environ.get("LIVEKIT_URL", "http://127.0.0.1:7880")
@@ -101,6 +102,7 @@ async def _sira_dongusu() -> None:
 
 app = FastAPI(title="XRE Arama API", lifespan=yasam, docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(panel.router)
+app.include_router(destek.router)
 
 
 # EK_API_ANAHTARLARI: virgülle ayrılmış ek anahtarlar. n8n'deki mevcut "Vapi" kimlik bilgisi değiştirilmeden
