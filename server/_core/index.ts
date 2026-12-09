@@ -6,6 +6,7 @@ import fs from "fs";
 import { createServer } from "http";
 import path from "path";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
+import { maybeGenerateScheduledPost, startBlogScheduler } from "../blog/auto";
 import { registerPayTRCallbackRoutes } from "../paytrCallback";
 import { appRouter } from "../routers";
 import { renderLlmsTxt, renderRobots, renderSitemap } from "../seo";
@@ -70,6 +71,13 @@ export async function createApp() {
   });
 
   registerPayTRCallbackRoutes(app);
+
+  // Otomatik blog: ziyaretler, sunucu uykudan uyandığında sıradaki yazının kontrolünü tetikler.
+  // Kontrol isteği bekletmez ve en fazla on dakikada bir çalışır.
+  app.use((_req, _res, next) => {
+    void maybeGenerateScheduledPost();
+    next();
+  });
 
   app.use("/api/trpc", (req: Request, res: Response, next: NextFunction) => {
     if (!takeToken(`api:${clientIp(req)}`, 240, 60_000)) {
@@ -177,7 +185,10 @@ async function start() {
     console.error(`[Server] ${ENV.port} portu dinlenemedi:`, error);
     process.exit(1);
   });
-  if (ENV.isProduction) restartWhenBuildChanges(server);
+  if (ENV.isProduction) {
+    restartWhenBuildChanges(server);
+    startBlogScheduler();
+  }
   server.listen(ENV.port, () => {
     console.log(`Brandan ${ENV.isProduction ? "üretim" : "geliştirme"} sunucusu: http://localhost:${ENV.port}/`);
   });

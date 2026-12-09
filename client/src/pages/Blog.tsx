@@ -40,7 +40,18 @@ export default function Blog() {
               <Link key={post.slug} href={`/blog/${post.slug}`} className="group block h-full rounded-xl">
                 <Card className="industrial-card h-full transition-all duration-300 group-hover:border-primary/50">
                   <CardContent className="flex h-full flex-col px-6">
-                    <BookOpen className="mb-5 h-8 w-8 text-primary" aria-hidden="true" />
+                    {post.imageUrl?.startsWith("/uploads/") ? (
+                      <img
+                        src={post.imageUrl}
+                        alt=""
+                        loading="lazy"
+                        width={1536}
+                        height={864}
+                        className="mb-5 aspect-video w-full rounded-xl border border-border object-cover"
+                      />
+                    ) : (
+                      <BookOpen className="mb-5 h-8 w-8 text-primary" aria-hidden="true" />
+                    )}
                     <div className="mb-3 flex gap-3 text-xs text-muted-foreground">
                       {post.date && (
                         <span className="flex items-center gap-1">

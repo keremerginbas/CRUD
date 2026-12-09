@@ -4,12 +4,13 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { ADMIN_HOME_PATH, ADMIN_LOGIN_PATH } from "@/const";
 import { useTheme } from "@/contexts/ThemeContext";
 import { company } from "@shared/site";
-import { ExternalLink, Layers, LayoutDashboard, LogOut, Mail, Moon, Package, Sun } from "lucide-react";
+import { ExternalLink, Layers, LayoutDashboard, LogOut, Mail, Newspaper, Moon, Package, Sun } from "lucide-react";
 
 const menuItems = [
   { icon: LayoutDashboard, label: "Genel Bakış", path: ADMIN_HOME_PATH, exact: true },
   { icon: Package, label: "Siparişler", path: "/yonetim/siparisler", exact: false },
   { icon: Mail, label: "Mesajlar", path: "/yonetim/mesajlar", exact: false },
+  { icon: Newspaper, label: "Blog", path: "/yonetim/blog", exact: false },
 ];
 
 /** Yönetim paneli iskeleti: oturum yoksa giriş sayfasına yönlendirir. */

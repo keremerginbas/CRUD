@@ -37,7 +37,7 @@ export function decodeImageDataUrl(dataUrl: string | undefined): { buffer: Buffe
  * Görseli uploads/<folder>/ altına tahmin edilemez bir adla kaydeder.
  * Dosya adı tamamen sunucuda üretilir; istemciden gelen ad kullanılmaz.
  */
-export async function saveImage(folder: "designs" | "ai", prefix: string, buffer: Buffer, kind: ImageKind) {
+export async function saveImage(folder: "designs" | "ai" | "blog", prefix: string, buffer: Buffer, kind: ImageKind) {
   const safePrefix = prefix.replace(/[^A-Za-z0-9-]/g, "");
   const fileName = `${safePrefix}-${crypto.randomBytes(8).toString("hex")}.${kind.ext}`;
   const dir = path.join(UPLOADS_DIR, folder);

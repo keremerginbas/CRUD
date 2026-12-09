@@ -33,6 +33,7 @@ const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
 const AdminOrders = lazy(() => import("./pages/admin/AdminOrders"));
 const AdminOrderDetail = lazy(() => import("./pages/admin/AdminOrderDetail"));
 const AdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
+const AdminBlog = lazy(() => import("./pages/admin/AdminBlog"));
 
 /** Sayfa değişince en üste anında dön (global yumuşak kaydırma burada devre dışı). */
 function ScrollToTop() {
@@ -109,6 +110,7 @@ function Router() {
         <Route path="/yonetim/siparisler" component={AdminOrders} />
         <Route path="/yonetim/siparis/:id" component={AdminOrderDetail} />
         <Route path="/yonetim/mesajlar" component={AdminMessages} />
+        <Route path="/yonetim/blog" component={AdminBlog} />
         <Route component={NotFound} />
       </Switch>
       <AppReady />

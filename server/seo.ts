@@ -1,4 +1,5 @@
 import { CARD_FAQS, CARD_FINISHES, CARD_PAPERS, CARD_PRODUCT, CARD_TEMPLATES } from "@shared/cards";
+import { parseBlogContent, type BlogInline } from "@shared/blogContent";
 import { products } from "@shared/catalog";
 import { absoluteUrl, getPageMeta, indexableStaticPaths, normalizePath, OG_IMAGE_PATH, type PageMeta } from "@shared/seo";
 import { company, faqs, SITE_URL } from "@shared/site";
@@ -34,7 +35,7 @@ function safeJson(value: unknown): string {
 
 export function renderHead(meta: PageMeta): string {
   const url = absoluteUrl(meta.path);
-  const image = absoluteUrl(OG_IMAGE_PATH);
+  const image = absoluteUrl(meta.image ?? OG_IMAGE_PATH);
   const tags = [
     `<title>${escapeHtml(meta.title)}</title>`,
     `<meta name="description" content="${escapeHtml(meta.description)}" />`,
@@ -116,10 +117,13 @@ async function renderBody(path: string, meta: PageMeta): Promise<string> {
     if (post) {
       h1(post.title);
       p(post.excerpt);
-      String(post.content ?? "")
-        .split(/\n{2,}/)
-        .filter(Boolean)
-        .forEach(p);
+      const inline = (inlines: BlogInline[]) =>
+        inlines.map(item => (item.href ? `<a href="${escapeHtml(item.href)}">${escapeHtml(item.text)}</a>` : escapeHtml(item.text))).join("");
+      for (const block of parseBlogContent(post.content)) {
+        if (block.type === "p") parts.push(`<p>${inline(block.inlines)}</p>`);
+        else if (block.type === "ul") parts.push(`<ul>${block.items.map(item => `<li>${inline(item)}</li>`).join("")}</ul>`);
+        else parts.push(`<${block.type}>${escapeHtml(block.text)}</${block.type}>`);
+      }
     }
   } else if (path === "/kartvizit") {
     h1("Kartvizit tasarla ve bastır");

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { CalendarDays, Clock, ArrowLeft, PenTool } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { usePageSeo } from "@/hooks/usePageSeo";
+import { parseBlogContent, type BlogInline } from "@shared/blogContent";
 
 export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
@@ -15,7 +16,7 @@ export default function BlogPost() {
   const settled = !isLoading && !isError;
   usePageSeo({
     blogPost: post
-      ? { slug: post.slug, title: post.title, excerpt: post.excerpt, date: post.date, author: post.author }
+      ? { slug: post.slug, title: post.title, excerpt: post.excerpt, date: post.date, author: post.author, imageUrl: post.imageUrl }
       : settled
         ? null
         : undefined,
@@ -49,10 +50,18 @@ export default function BlogPost() {
 
   if (!post) return <NotFound />;
 
-  const paragraphs = (post.content ?? "")
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
+  const blocks = parseBlogContent(post.content);
+  const cover = post.imageUrl && post.imageUrl.startsWith("/uploads/") ? post.imageUrl : null;
+  const renderInlines = (inlines: BlogInline[]) =>
+    inlines.map((inline, index) =>
+      inline.href ? (
+        <Link key={index} href={inline.href} className="font-medium text-primary underline underline-offset-4">
+          {inline.text}
+        </Link>
+      ) : (
+        <span key={index}>{inline.text}</span>
+      ),
+    );
 
   return (
     <PageLayout className="pb-16 pt-28">
@@ -83,13 +92,45 @@ export default function BlogPost() {
 
           <p className="text-lg leading-8 text-muted-foreground">{post.excerpt}</p>
 
-          {paragraphs.length > 0 && (
-            <div className="mt-6 space-y-5 text-base leading-8 text-foreground">
-              {paragraphs.map((paragraph, index) => (
-                <p key={index} className="whitespace-pre-line">
-                  {paragraph}
-                </p>
-              ))}
+          {cover && (
+            <img
+              src={cover}
+              alt={post.title}
+              width={1536}
+              height={864}
+              className="mt-8 aspect-video w-full rounded-2xl border border-border object-cover"
+            />
+          )}
+
+          {blocks.length > 0 && (
+            <div className="mt-8 space-y-5 text-base leading-8 text-foreground">
+              {blocks.map((block, index) => {
+                if (block.type === "h2") {
+                  return (
+                    <h2 key={index} className="display-font pt-4 text-2xl font-bold md:text-3xl">
+                      {block.text}
+                    </h2>
+                  );
+                }
+                if (block.type === "p") return <p key={index}>{renderInlines(block.inlines)}</p>;
+                if (block.type === "h3") {
+                  return (
+                    <h3 key={index} className="pt-2 text-xl font-bold">
+                      {block.text}
+                    </h3>
+                  );
+                }
+                if (block.type === "ul") {
+                  return (
+                    <ul key={index} className="list-disc space-y-2 pl-6 marker:text-primary">
+                      {block.items.map((item, itemIndex) => (
+                        <li key={itemIndex}>{renderInlines(item)}</li>
+                      ))}
+                    </ul>
+                  );
+                }
+                return null;
+              })}
             </div>
           )}
         </article>

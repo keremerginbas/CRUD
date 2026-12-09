@@ -30,18 +30,25 @@ async function post(path: string, body: unknown, timeoutMs: number): Promise<any
 }
 
 /** Şemaya bağlı JSON yanıtı ister ve çözümler. */
-async function requestJson<T>(instructions: string, context: string, messages: ChatMessage[], schemaName: string, schema: unknown): Promise<T> {
+export async function requestJson<T>(
+  instructions: string,
+  context: string,
+  messages: ChatMessage[],
+  schemaName: string,
+  schema: unknown,
+  options: { model?: string; maxOutputTokens?: number; timeoutMs?: number } = {}
+): Promise<T> {
   const data = await post(
     "/responses",
     {
-      model: ENV.ai.textModel,
+      model: options.model ?? ENV.ai.textModel,
       instructions,
       input: [{ role: "developer", content: context }, ...messages],
-      max_output_tokens: 1200,
+      max_output_tokens: options.maxOutputTokens ?? 1200,
       store: false,
       text: { format: { type: "json_schema", name: schemaName, strict: true, schema } },
     },
-    45_000
+    options.timeoutMs ?? 45_000
   );
 
   const output: any[] = Array.isArray(data?.output) ? data.output : [];
@@ -67,10 +74,23 @@ export function requestCardDesign(messages: ChatMessage[], current: CardDesign, 
   return requestJson(buildCardInstructions(), describeCurrentCard(current, logoUploaded), messages, "kartvizit_tasarimi", cardJsonSchema);
 }
 
-export async function generatePrintImage(prompt: string, size: string): Promise<Buffer> {
+export async function generatePrintImage(
+  prompt: string,
+  size: string,
+  /** Web sayfasında gösterilecek görseller için sıkıştırma (0-100); baskı görsellerinde verilmez. */
+  compression?: number
+): Promise<Buffer> {
   const data = await post(
     "/images/generations",
-    { model: ENV.ai.imageModel, prompt, size, quality: ENV.ai.imageQuality, output_format: "webp", n: 1 },
+    {
+      model: ENV.ai.imageModel,
+      prompt,
+      size,
+      quality: ENV.ai.imageQuality,
+      output_format: "webp",
+      n: 1,
+      ...(compression !== undefined ? { output_compression: compression } : {}),
+    },
     5 * 60_000
   );
   const encoded = data?.data?.[0]?.b64_json;

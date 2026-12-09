@@ -33,6 +33,13 @@ export const ENV = {
     url: /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/])/.test(process.env.ORDER_WEBHOOK_URL ?? "") ? (process.env.ORDER_WEBHOOK_URL as string) : "",
     secret: process.env.ORDER_WEBHOOK_SECRET ?? "",
   },
+  /** Otomatik blog: yapay zeka belirli aralıklarla konu seçer, yazar, görsel üretir ve yayınlar. */
+  blog: {
+    auto: process.env.BLOG_AUTO_ENABLED !== "0",
+    intervalDays: Math.max(0.5, parseFloat(process.env.BLOG_INTERVAL_DAYS || "3.5") || 3.5),
+    model: process.env.OPENAI_BLOG_MODEL || "gpt-6.2-astra",
+    withImage: process.env.BLOG_IMAGE_ENABLED !== "0",
+  },
   ai: {
     apiKey: process.env.OPENAI_API_KEY ?? "",
     textModel: process.env.OPENAI_TEXT_MODEL || "gpt-6-luna",

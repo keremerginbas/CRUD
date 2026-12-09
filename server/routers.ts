@@ -12,6 +12,7 @@ import { sendOrderConfirmation, sendOrderShipped, sendPaymentReceived } from "./
 import { clientIp, enforceRateLimit } from "./_core/rateLimit";
 import { adminProcedure, publicProcedure, router } from "./_core/trpc";
 import { aiRouter } from "./ai/router";
+import { blogAutoStatus, generateAndPublishPost } from "./blog/auto";
 import {
   createBlogPost,
   createContactMessage,
@@ -472,6 +473,19 @@ export const appRouter = router({
     }),
 
     adminList: adminProcedure.query(() => getAllBlogPostsForAdmin()),
+
+    autoStatus: adminProcedure.query(() => blogAutoStatus()),
+
+    /** Zamanlamayı beklemeden hemen bir yazı üretip yayınlar. */
+    generateNow: adminProcedure.mutation(async ({ ctx }) => {
+      enforceRateLimit(ctx.req, "blog-generate", 6, HOUR);
+      try {
+        return await generateAndPublishPost();
+      } catch (error) {
+        console.error("[Blog] Elle üretim başarısız:", (error as Error).message);
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Yazı üretilemedi. Biraz sonra tekrar deneyin." });
+      }
+    }),
 
     create: adminProcedure
       .input(

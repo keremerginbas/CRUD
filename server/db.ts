@@ -244,3 +244,33 @@ export async function getAiUsageToday() {
     image: rows.find(row => row.kind === "image")?.count ?? 0,
   };
 }
+
+/**
+ * Bir işi yalnızca bir sürecin yapmasını sağlar: anahtar ilk kez yazılabiliyorsa true döner.
+ * Sunucu birden fazla süreçle çalışsa da aynı blog yazısı iki kez üretilmez.
+ */
+export async function claimOnce(key: string, kind: string): Promise<boolean> {
+  const db = getDb();
+  if (!db) return false;
+  try {
+    await db.insert(aiUsage).values({ day: key.slice(0, 10), kind: kind.slice(0, 16), count: 1 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Yayında olsun olmasın en son eklenen blog yazısının zamanı. */
+export async function getLatestBlogPostTime(): Promise<Date | null> {
+  const db = getDb();
+  if (!db) return null;
+  const [row] = await db.select({ createdAt: blogPosts.createdAt }).from(blogPosts).orderBy(desc(blogPosts.createdAt)).limit(1);
+  return row?.createdAt ?? null;
+}
+
+export async function blogSlugExists(slug: string): Promise<boolean> {
+  const db = getDb();
+  if (!db) return false;
+  const [row] = await db.select({ id: blogPosts.id }).from(blogPosts).where(eq(blogPosts.slug, slug)).limit(1);
+  return Boolean(row);
+}

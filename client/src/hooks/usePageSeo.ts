@@ -66,7 +66,7 @@ export function usePageSeo(options: UsePageSeoOptions = {}) {
 
     const meta = getPageMeta(location, extra);
     const url = `${SITE_URL}${meta.path === "/" ? "/" : meta.path}`;
-    const image = absoluteUrl(OG_IMAGE_PATH);
+    const image = absoluteUrl(meta.image ?? OG_IMAGE_PATH);
 
     document.title = meta.title;
     setMeta("name", "description", meta.description);

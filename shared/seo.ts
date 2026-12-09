@@ -15,6 +15,8 @@ export type PageMeta = {
   jsonLd: Record<string, unknown>[];
   /** Sunucunun döndüreceği HTTP durum kodu. */
   status: 200 | 404;
+  /** Paylaşım görselinin yolu; verilmezse sitenin genel görseli kullanılır. */
+  image?: string;
 };
 
 export type BlogPostMeta = {
@@ -23,6 +25,8 @@ export type BlogPostMeta = {
   excerpt: string;
   date?: string | null;
   author?: string | null;
+  /** Yazının kapak görseli (ör. "/uploads/blog/…"). */
+  imageUrl?: string | null;
 };
 
 export const OG_IMAGE_PATH = "/og-image.png";
@@ -299,12 +303,15 @@ export function getPageMeta(rawPath: string, extra: { blogPost?: BlogPostMeta | 
     if (!post) {
       return { ...notFoundMeta(path), title: withBrand("Blog"), status: 200, robots: "index, follow" };
     }
+    // Yalnızca sitenin kendi yüklediği görseller paylaşım görseli olur.
+    const cover = post.imageUrl && /^\/uploads\/[A-Za-z0-9\-_/.]+$/.test(post.imageUrl) ? post.imageUrl : undefined;
     return {
       title: withBrand(post.title),
       description: post.excerpt,
       path,
       robots: "index, follow",
       ogType: "article",
+      image: cover,
       jsonLd: [
         {
           "@context": "https://schema.org",
@@ -315,7 +322,7 @@ export function getPageMeta(rawPath: string, extra: { blogPost?: BlogPostMeta | 
           author: { "@type": "Organization", name: post.author || BRAND },
           publisher: { "@id": `${SITE_URL}/#organization` },
           mainEntityOfPage: absoluteUrl(path),
-          image: absoluteUrl(OG_IMAGE_PATH),
+          image: absoluteUrl(cover ?? OG_IMAGE_PATH),
         },
         breadcrumb([["Ana Sayfa", "/"], ["Blog", "/blog"], [post.title, path]]),
       ],

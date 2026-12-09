@@ -117,3 +117,5 @@ uploads/designs/*
 !uploads/designs/.gitkeep
 uploads/ai/*
 !uploads/ai/.gitkeep
+uploads/blog/*
+!uploads/blog/.gitkeep
