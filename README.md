@@ -1,70 +1,64 @@
-# Getting Started with Create React App
+# XRE Parsel Sorgu + Tapu Atlas
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Tek uygulama: **Tapu Atlas** arayüzü (Leaflet, derlemesiz HTML/JS) + **XRE Parsel Sorgu** Node sunucusu
+(şifreli giriş, TKGM Python köprüsü, parsel arşivi, AI analiz, emsal ilanlar, alım-satım yoğunluğu).
 
-## Available Scripts
+Haritada bir noktaya tıklayınca parsel arka planda sorgulanır (yerel kayıt → sunucu arşivi → IKA → TKGM →
+sunucu üzerinden TKGM), kart açılır ve aynı anda:
 
-In the project directory, you can run:
+- **Yapılaşma**: TAKS / KAKS / kat / çekme mesafesi ile kaç m² yapılabileceği, çekme sonrası yapı yeri,
+  önerilen bina oturumu (haritaya çizilir), komşu binalar / yola cephe / arazi kullanımı (OpenStreetMap),
+  ÇŞİDB çevre düzeni planı katmanları ve "yapılabilir / yapılamaz" uyarıları (tarım, mera, orman, sit, su havzası…).
+- **Güneş ve gölge**: seçilen tarihte aralıklı saatlerle güneş yüksekliği / yönü, önerilen yapının gölge boyu,
+  komşu binaların parsele düşürdüğü gölge oranı; haritaya gölge poligonu ve güneş yönü çizimi.
+- **3B görünüm**: uydu zeminli three.js sahnesi; komşu binalar, kat kat yapı kütlesi, saat/tarih kaydırmalı
+  güneş ışığı ve gölge; **dış**, **iç** (kat seçerek içeriden bakış) ve **kesit** modları.
+- **Google Earth** sekmesi: Google Maps anahtarı varsa fotogerçekçi 3B (Photorealistic 3D Tiles), yoksa
+  anahtarsız Google uydu gömmesi + Google Earth / Street View bağlantıları.
 
-### `npm start`
+## Klasörler
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+| Yol | İçerik |
+|---|---|
+| `app.cjs` | cPanel/Passenger başlangıç dosyası (ES modül sunucuyu yükler) |
+| `server/` | Express API: giriş, TKGM köprüsü, parsel arşivi, OSM köprüsü (`/api/osm`), yapılandırma (`/api/config`), AI analiz, emsal, yoğunluk |
+| `worker/` | TKGM sorguları için Python köprüsü (`requests` gerekir) |
+| `dist/` | Tapu Atlas arayüzü. `index.html`, `ayar.js`, `harita.js`, `parsel.js`, `paneller.js`, `sunucu.js` + yeni `yapi.js`, `gunes.js`, `ucb.js`; `lib/` içinde Leaflet, three.js, turf, SunCalc |
+| `dist/data/cdp_wms.json` | ÇŞİDB çevre düzeni planı WMS alan/katman listesi |
+| `db/schema.sql` | MySQL şeması (SQLite tabloları `server/db.mjs` içinde otomatik kurulur) |
+| `docs/` | Tapu Atlas geliştirici notu, kurulum notu, eski araç betikleri |
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Yerelde çalıştırma
 
-### `npm test`
+```bash
+npm install
+pip install -r worker/requirements.txt
+cp .env.example .env     # APP_PASSWORD doldurun
+APP_PASSWORD=uzun-bir-sifre PORT=3001 BASE_PATH= node app.cjs
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+Tarayıcıda `http://localhost:3001/` → şifre → haritada bir parsele tıklayın.
 
-### `npm run build`
+## Sunucuya kurulum (cPanel / Hestia)
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+`KURULUM_CPANEL.md` adımları aynen geçerlidir; uygulama kökü bu depodur, `dist/` artık Tapu Atlas arayüzüdür.
+`.env` içine ek olarak:
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+- `TKGM_COORDINATE_ENABLED=true` — haritaya tıklayınca sunucu üzerinden koordinat → parsel sorgusu.
+- `GOOGLE_MAPS_API_KEY=` — isteğe bağlı; Google Cloud projesinde **Maps JavaScript API** ve **Map Tiles API**
+  açık, faturalandırma etkin olmalı. Anahtarı HTTP yönlendiren (referrer) ile `https://alanadiniz/*` olarak sınırlayın.
+  (Google **Earth Engine** anahtarı bu iş için gerekli değildir; Earth Engine ayrı bir üründür.)
+- `THA_BASE_URL=` — THA/parsel karolarını sunan harita sunucusu adresi (varsa). Boşsa THA katmanları boş kalır,
+  diğer her şey çalışır.
+- `OVERPASS_URL=` — isteğe bağlı farklı Overpass (OSM) sunucusu.
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+`.env`, `data/` (SQLite) ve log dosyaları depoya girmez (`.gitignore`).
 
-### `npm run eject`
+## Bilinen sınırlar
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+- "Neler yapılır yapılamaz" hesabı ön değerlendirmedir; bağlayıcı TAKS/KAKS/çekme yalnız belediye imar durum
+  belgesinden ve onaylı 1/1000 plan notundan alınır. 1/1000 planlar halka açık API ile gelmediğinden değerler
+  tip seçimi/elle giriş ile verilir; ÇŞİDB WMS yalnız 1/25.000–1/100.000 çevre düzeni planıdır.
+- Gölgeler düz zemin varsayımıyla hesaplanır; komşu bina yükseklikleri OSM'de yoksa kat sayısından türetilir.
+- "İç görünüm" gerçek bina içi değil, önerilen kütlenin kat planı ve pencere bandından çevreye/güneşe bakıştır.
+- TKGM kullanım koşulları: toplu/otomatik tarama yapmayın; günlük sınır dolarsa sorgu sunucuya düşer.

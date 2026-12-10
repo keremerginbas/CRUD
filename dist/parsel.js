@@ -1,0 +1,253 @@
+/* Parsel sorgusu (TKGM), kart, ölçüm aracı, kot/eğim, THA eşleştirme, notlar, rapor. */
+(function(){
+const A=window.A,$=A.$,esc=A.esc,map=A.map;
+// ---------- veri ----------
+A.veri={};
+const yukle=async(ad,url)=>A.veri[ad]||(A.veri[ad]=fetch(url).then(r=>{if(!r.ok)throw Error(r.status);return r.json()}));
+A.idler=()=>Promise.all([yukle('idl',AYAR.THA+'data/idler.json'),yukle('idx',AYAR.THA+'data/mahalle/index.json')]).then(([a,b])=>({IDL:a,IDX:b}));
+A.ilDosya=id=>yukle('il'+id,AYAR.THA+'data/mahalle/'+id+'.json');
+A.thaVeri=()=>Promise.all([yukle('tha',AYAR.THA+'data/bos_tha.json'),yukle('ekim',AYAR.THA+'data/tha_ekim.json').catch(()=>({}))]).then(([D,E])=>{
+ if(!A.G){A.G={};D.forEach((r,i)=>{const k=Math.floor(r[0]*20)+'_'+Math.floor(r[1]*20);(A.G[k]=A.G[k]||[]).push(i)})}return{D,E}});
+// ---------- geometri ----------
+const fm=A.fm=m=>m>=1000?(m/1000).toLocaleString('tr',{maximumFractionDigits:2})+' km':Math.round(m).toLocaleString('tr')+' m';
+const fa=A.fa=a=>a.toLocaleString('tr',{maximumFractionDigits:1})+' m²'+(a>=1000?' ('+(a/1000).toLocaleString('tr',{maximumFractionDigits:2})+' dönüm)':'');
+const alan=A.alan=ring=>{const la0=ring.reduce((s,p)=>s+p[1],0)/ring.length,kx=111320*Math.cos(la0*Math.PI/180),ky=110540;let s=0;
+ for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];s+=(a[0]*kx)*(b[1]*ky)-(b[0]*kx)*(a[1]*ky)}return Math.abs(s)/2};
+const dist=A.dist=(a,b)=>map.distance([a[1],a[0]],[b[1],b[0]]);
+const cevre=A.cevre=r=>{let s=0;for(let i=0;i<r.length;i++)s+=dist(r[i],r[(i+1)%r.length]);return s};
+const ray=(x,y,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const a=r[i],b=r[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
+const halkalar=g=>g.type=='MultiPolygon'?g.coordinates.map(p=>p[0]):[g.coordinates[0]];
+const icinde=(f,x,y)=>halkalar(f.geometry).some(r=>ray(x,y,r));
+const acik=r=>r.length>1&&r[0][0]==r[r.length-1][0]&&r[0][1]==r[r.length-1][1]?r.slice(0,-1):r;
+A.merkez=r=>{const n=acik(r);return[n.reduce((s,p)=>s+p[0],0)/n.length,n.reduce((s,p)=>s+p[1],0)/n.length]};
+// ---------- TKGM ----------
+const PC='ta_pcache';
+const pcOku=()=>{try{return JSON.parse(localStorage.getItem(PC)||'[]')}catch(e){return[]}};
+const onbellek=pcOku();
+const pcYaz=f=>{try{const q=f.properties||{};const k=(q.mahalleId||q.mahalleAd)+':'+q.adaNo+'/'+q.parselNo;
+ const l=onbellek.filter(x=>((x.properties.mahalleId||x.properties.mahalleAd)+':'+x.properties.adaNo+'/'+x.properties.parselNo)!=k);l.unshift(Object.assign({},f,{_t:Date.now()}));
+ while(l.length>300)l.pop();onbellek.length=0;l.forEach(x=>onbellek.push(x));localStorage.setItem(PC,JSON.stringify(l))}catch(e){}};
+A.parselKayit=()=>onbellek.slice();
+A.tkgmDurum='bilinmiyor';
+class Limit extends Error{}
+async function tkgm(yol){
+ const r=await fetch(AYAR.TKGM+yol);
+ if(r.status==403){A.tkgmDurum='sınır';throw new Limit('TKGM günlük sorgu sınırı')}
+ if(r.ok)A.tkgmDurum='çalışıyor';
+ if(r.status==404)return null;if(!r.ok)throw Error('TKGM '+r.status);
+ const j=await r.json();return j&&j.geometry?j:null;
+}
+A.tkgmKoordinat=async(lat,lng)=>{
+ for(const f of onbellek)if(icinde(f,lng,lat))return f;
+ let f=null,ikaHata=null;
+ if(A.sunucu&&A.sunucu.arsiv){f=await A.sunucu.arsiv(lat,lng);if(f){pcYaz(f);return f}}
+ if(A.ika.gecerli()){try{f=await A.ikaParsel(lat,lng);if(f){pcYaz(f);A.sunucu&&A.sunucu.sakla&&A.sunucu.sakla(f);return f}}catch(e){ikaHata=e}}
+ try{f=await tkgm('parsel/'+lat.toFixed(6)+'/'+lng.toFixed(6))}
+ catch(e){if(e instanceof Limit&&A.sunucu){f=await A.sunucu.koordinat(lat,lng)}else{if(ikaHata)e.message+=' · '+ikaHata.message;throw e}}
+ if(f){pcYaz(f);A.sunucu&&A.sunucu.sakla&&A.sunucu.sakla(f)}return f;
+};
+
+// ---------- IKA (anahtarlı, günlük sınırı yok) ----------
+const IKA='https://thamap.ikaharita.com/map/Wms';
+A.ika={
+ al:()=>{try{return localStorage.getItem('tha_tok')||''}catch(e){return''}},
+ koy:v=>{v=String(v||'').trim().replace(/^.*access_token=/,'').replace(/&.*$/,'');try{localStorage.setItem('tha_tok',v)}catch(e){}return v},
+ bitis:()=>{const t=A.ika.al();if(!t)return null;try{const p=t.split('.')[1];return JSON.parse(atob(p.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-p.length%4)%4))).exp*1000}catch(e){return null}},
+ gecerli:()=>{const e=A.ika.bitis();return !!A.ika.al()&&(e==null||e>Date.now())}
+};
+let mahMap=null;
+async function mahAd(mid){if(!mahMap){const {IDL}=await A.idler();mahMap={};for(const [ii,il] of Object.entries(IDL))for(const ic of Object.values(il.ilce))for(const [id,ad] of ic.m)mahMap[id]=[il.ad,ic.ad,ad]}return mahMap[mid]||[]}
+const merc=(la,lo)=>[lo*20037508.34/180,Math.log(Math.tan((90+la)*Math.PI/360))/(Math.PI/180)*20037508.34/180];
+const ters=(x,y)=>[x/20037508.34*180,(Math.atan(Math.exp(y/20037508.34*Math.PI))*360/Math.PI-90)];
+const baslik=s=>String(s||'').toLocaleLowerCase('tr').replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toLocaleUpperCase('tr'));
+A.ikaGfi=async(katman,lat,lng,tampon)=>{
+ const [x,y]=merc(lat,lng),u=IKA+'?'+new URLSearchParams({SERVICE:'WMS',VERSION:'1.1.1',REQUEST:'GetFeatureInfo',LAYERS:katman,QUERY_LAYERS:katman,INFO_FORMAT:'application/vnd.ogc.gml',SRS:'EPSG:3857',BBOX:[x-100,y-100,x+100,y+100].join(','),WIDTH:256,HEIGHT:256,X:128,Y:128,FEATURE_COUNT:1,BUFFER:tampon||3,access_token:A.ika.al()});
+ const r=await fetch(u);if(!r.ok)throw Error('IKA '+r.status);
+ const x2=new DOMParser().parseFromString(await r.text(),'text/xml'),m=x2.getElementsByTagNameNS('*','featureMember')[0];if(!m)return null;
+ const o={};[...m.firstElementChild.children].forEach(c=>{if(c.children.length==0)o[c.localName]=c.textContent});return o};
+// bir noktanın il / ilçe / mahallesi (mahalle kimliği TKGM ile aynıdır)
+A.ikaYer=async(lat,lng)=>{if(!A.ika.gecerli())throw Error('IKA anahtarı gerekli (Bilgi sekmesi)');
+ const m=await A.ikaGfi('tha:mahalle',lat,lng),i=await A.ikaGfi('tha:ilce',lat,lng);if(!m||!i)return null;
+ const l=await A.ikaGfi('tha:il',lat,lng).catch(()=>null);
+ return{mid:+m.id,mah:baslik(m.ad),ilceId:+(m.ilce_id||i.id),ilce:baslik(i.ad),ilId:+(i.il_id||(l&&l.id)),il:baslik(l&&l.ad)||''}};
+A.ikaParsel=async(lat,lng)=>{
+ const [x,y]=merc(lat,lng),u=IKA+'?'+new URLSearchParams({SERVICE:'WMS',VERSION:'1.1.1',REQUEST:'GetFeatureInfo',LAYERS:'tha:parseller',QUERY_LAYERS:'tha:parseller',INFO_FORMAT:'application/vnd.ogc.gml',SRS:'EPSG:3857',BBOX:[x-60,y-60,x+60,y+60].join(','),WIDTH:256,HEIGHT:256,X:128,Y:128,FEATURE_COUNT:3,BUFFER:2,access_token:A.ika.al()});
+ const r=await fetch(u);if(r.status==401||r.status==403||r.status==500)throw Error('IKA anahtarı geçersiz ya da süresi dolmuş');if(!r.ok)throw Error('IKA '+r.status);
+ const x2=new DOMParser().parseFromString(await r.text(),'text/xml');
+ const ms=[...x2.getElementsByTagNameNS('*','featureMember')];if(!ms.length)return null;
+ let best=null;
+ for(const m of ms){const f=m.firstElementChild,o={};[...f.children].forEach(c=>{if(c.children.length==0)o[c.localName]=c.textContent});
+  const co=f.getElementsByTagNameNS('*','coordinates')[0];if(!co)continue;
+  const ring=co.textContent.trim().split(/\s+/).map(p=>{const[a,b]=p.split(',').map(Number);return ters(a,b)});
+  const feat={type:'Feature',geometry:{type:'Polygon',coordinates:[ring]},properties:o,_o:o};
+  if(ray(lng,lat,ring)){best=feat;break}if(!best)best=feat}
+ if(!best)return null;const o=best._o;let n=await mahAd(o.tapumahalleref);if(!n[2]){try{const y=await A.ikaYer(lat,lng);if(y)n=[y.il,y.ilce,y.mah]}catch(e){}}
+ const ka=parseFloat(o.kadastroalan)||0;
+ best.properties={ilAd:baslik(n[0]),ilceAd:baslik(n[1]),mahalleAd:baslik(n[2]),mahalleId:+o.tapumahalleref||undefined,adaNo:o.adano,parselNo:o.parselno,nitelik:baslik(o.tapucinsaciklama),alan:ka?String(ka.toFixed(2)).replace('.',','):'',ozet:(baslik(n[2])||'')+'-'+o.adano+'/'+o.parselno,kaynak:'IKA'};
+ return best;
+};
+A.tkgmAdaParsel=async(mid,ada,par,adlar)=>{
+ const c=onbellek.find(x=>String(x.properties.mahalleId)==String(mid)&&String(x.properties.adaNo)==String(ada)&&String(x.properties.parselNo)==String(par));if(c)return c;
+ try{const f=await tkgm('parsel/'+mid+'/'+ada+'/'+par);if(f){pcYaz(f);A.sunucu&&A.sunucu.sakla&&A.sunucu.sakla(f)}return f}
+ catch(e){if(e instanceof Limit&&A.sunucu&&adlar){const f=await A.sunucu.adaParsel(mid,ada,par,adlar);if(f)pcYaz(f);return f}throw e}
+};
+// ---------- parsel katmanı ve kart ----------
+let pl=null;const et=L.layerGroup().addTo(map);let son=null;
+A.sonParsel=()=>son;
+A.parselCiz=f=>{
+ if(pl)map.removeLayer(pl);et.clearLayers();
+ pl=L.geoJSON(f,{style:{color:'#b5174f',weight:3,fillColor:'#b5174f',fillOpacity:.14}}).addTo(map);
+ const R=halkalar(f.geometry),n=acik(R[0]);
+ if(n.length<=80)n.forEach((p,i)=>{const b=n[(i+1)%n.length],d=dist(p,b);if(d<1)return;L.marker([(p[1]+b[1])/2,(p[0]+b[0])/2],{icon:L.divIcon({className:'kl',html:fm(d),iconSize:null}),interactive:false}).addTo(et)});
+};
+A.parselTemizle=()=>{if(pl)map.removeLayer(pl);pl=null;et.clearLayers();son=null;$('kart').style.display='none';A.parselDegisti&&A.parselDegisti(null)};
+A.parselGoster=(f,odak)=>{
+ const q=f.properties||{},R=halkalar(f.geometry);let AA=0,CC=0;R.forEach(r=>{AA+=alan(r);CC+=cevre(r)});
+ A.analizHedef=null;A.parselCiz(f);if(odak)map.fitBounds(pl.getBounds(),{maxZoom:19,padding:[80,80]});
+ const c=A.merkez(R[0]),tk=parseFloat(String(q.alan||'').replace(/\./g,'').replace(',','.'))||0;
+ const id='p:'+(q.mahalleId||q.mahalleAd)+':'+q.adaNo+'/'+q.parselNo;
+ son={f,q,id,alan:AA,cevre:CC,lng:c[0],lat:c[1],tk,baslik:q.ozet||(q.adaNo+'/'+q.parselNo)};
+ A.durum(esc((q.ilAd||'')+' · '+(q.ilceAd||'')+' · '+(q.mahalleAd||''))+' · '+c[1].toFixed(5)+', '+c[0].toFixed(5));
+ const nt=A.not.al(id);
+ $('kart').innerHTML='<div class=bs><div><h2>'+esc(son.baslik)+'</h2><small>'+esc((q.ilAd||'')+' / '+(q.ilceAd||'')+' / '+(q.mahalleAd||''))+'</small></div><button id=k_kapat title=Kapat>×</button></div><div class=ic>'+
+ (q.nitelik?'<span class=rozet style="background:var(--vurgu)">'+esc(q.nitelik)+'</span> ':'')+'<div class=buyuk>'+fa(AA)+'</div><div class=not>Çevre '+fm(CC)+' · '+(tk>0?'Kayıtlı alan '+tk.toLocaleString('tr')+' m²':'Kayıtlı alan yok')+'</div>'+
+ '<h4>Tapu bilgisi</h4><table class=k>'+[['Ada / Parsel',(q.adaNo||'')+' / '+(q.parselNo||'')],['Nitelik',q.nitelik],['Mevkii',q.mevkii],['Zemin',q.zeminKmdurum],['Pafta',q.pafta],['Durum',q.durum]].filter(r=>r[1]).map(r=>'<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table>'+
+ '<h4>Yapılaşma (ön hesap)</h4><div id=k_yapi_oz class=not>Hesaplanıyor…</div>'+
+ '<h4>İmar / plan durumu</h4><div id=k_imar class=not>Plan bilgisi için düğmeye basın.</div>'+
+ '<h4>Arazi</h4><div id=k_kot class=not>Köşe kotları ve eğim için düğmeye basın.</div>'+
+ '<h4>Durum ve not</h4><select id=k_durum><option value="">İncelenecek</option><option>Görüşülüyor</option><option>Uygun</option><option>Elendi</option></select><textarea id=k_not rows=3 placeholder="Not yazın…" style="margin-top:5px"></textarea>'+
+ '<div class=dg><button class="dgm kucuk" id=k_imar_b>İmar durumu</button><button class="dgm kucuk ikinci" id=k_kenar>Kenarlar</button><button class="dgm kucuk ikinci" id=k_kot_b>Kot ve eğim</button><button class="dgm kucuk" id=k_yapi>Yapılaşma</button><button class="dgm kucuk" id=k_3b>3B görünüm</button><button class="dgm kucuk" id=k_gunes>Güneş</button><button class="dgm kucuk" id=k_earth>Google Earth</button><button class="dgm kucuk ikinci" id=k_yil>Uydu geçmişi</button><button class="dgm kucuk ikinci" id=k_ai>Analiz</button><button class="dgm kucuk ikinci" id=k_rapor>Rapor</button><button class="dgm kucuk ikinci" id=k_kop>Köşeleri kopyala</button><button class="dgm kucuk ikinci" id=k_gj>GeoJSON</button><button class="dgm kucuk ikinci" id=k_kml>KML</button><button class="dgm kucuk ikinci" id=k_link>Bağlantı</button>'+(q.mahalleId?'<a class="dgm kucuk ikinci" style="text-decoration:none" target=_blank href="https://parselsorgu.tkgm.gov.tr/#ara/idari/'+q.mahalleId+'/'+q.adaNo+'/'+q.parselNo+'">TKGM\'de aç</a>':'')+'<a class="dgm kucuk ikinci" style="text-decoration:none" target=_blank href="https://www.google.com/maps/@'+c[1].toFixed(6)+','+c[0].toFixed(6)+',19z/data=!3m1!1e3">Google</a></div></div>';
+ $('kart').style.display='block';$('k_durum').value=nt.d||'';$('k_not').value=nt.n||'';
+ $('k_durum').onchange=e=>A.not.yaz(id,{d:e.target.value,b:son.baslik,lat:son.lat,lng:son.lng,il:q.ilAd,ilce:q.ilceAd,mah:q.mahalleAd});
+ $('k_not').oninput=e=>A.not.yaz(id,{n:e.target.value,b:son.baslik,lat:son.lat,lng:son.lng,il:q.ilAd,ilce:q.ilceAd,mah:q.mahalleAd});
+ $('k_kapat').onclick=A.parselTemizle;
+ $('k_kot_b').onclick=()=>A.kotGoster(son);
+ $('k_imar_b').onclick=()=>A.imarSorgu(son);
+ $('k_kenar').onclick=()=>{if(map.hasLayer(et))map.removeLayer(et);else et.addTo(map)};
+ A.imarSorgu&&0;
+ $('k_yil').onclick=()=>A.panel('kat');
+ $('k_yapi').onclick=()=>A.panel('yapi');
+ $('k_gunes').onclick=()=>A.panel('gunes');
+ $('k_3b').onclick=()=>A.ucb?A.ucb.ac(son,'dis'):A.panel('ucb');
+ $('k_earth').onclick=()=>A.ucb?A.ucb.ac(son,'earth'):A.panel('ucb');
+ A.yapiOzet&&A.yapiOzet(son);
+ A.parselDegisti&&A.parselDegisti(son);
+ $('k_ai').onclick=()=>{A.panel('ai');A.analizBaslat&&A.analizBaslat()};
+ $('k_rapor').onclick=()=>A.rapor(son);
+ $('k_gj').onclick=()=>indir(son.baslik.replace(/[^\w\-]+/g,'_')+'.geojson','application/geo+json',JSON.stringify(Object.assign({},f,{properties:Object.assign({},q,{hesaplananAlan:Math.round(AA*10)/10})}),null,1));
+ $('k_kml').onclick=()=>indir(son.baslik.replace(/[^\w\-]+/g,'_')+'.kml','application/vnd.google-earth.kml+xml',kml(son));
+ $('k_link').onclick=e=>{const u=location.origin+location.pathname+'#k='+son.lat.toFixed(6)+','+son.lng.toFixed(6)+',19';navigator.clipboard&&navigator.clipboard.writeText(u);history.replaceState(null,'','#k='+son.lat.toFixed(6)+','+son.lng.toFixed(6)+',19');e.target.textContent='Kopyalandı'};
+ $('k_kop').onclick=e=>{const t=acik(R[0]).map(p=>p[1].toFixed(6)+','+p[0].toFixed(6)).join('\n');navigator.clipboard&&navigator.clipboard.writeText(t);e.target.textContent='Kopyalandı'};
+ A.thaYakin&&A.thaYakin(c[1],c[0],AA);
+};
+// ---------- imar / plan durumu (ÇŞİDB halka açık WMS: çevre düzeni planları) ----------
+A.imarSorgu=async p=>{
+ const kutu=$('k_imar');kutu.innerHTML='Plan verisi sorgulanıyor…';
+ try{
+  const S=await yukle('cdp',AYAR.THA+'data/cdp_wms.json');
+  const vk=S.filter(s=>p.lng>=s.bb[0]&&p.lng<=s.bb[2]&&p.lat>=s.bb[1]&&p.lat<=s.bb[3]);
+  const d=0.0004,bb=(p.lat-d)+','+(p.lng-d)+','+(p.lat+d)+','+(p.lng+d);
+  const sor=async(s,ly)=>{const u='https://tucbs-public-api.csb.gov.tr/csb_cdp_'+s.k+'_wms?'+new URLSearchParams({SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetFeatureInfo',LAYERS:ly,QUERY_LAYERS:ly,INFO_FORMAT:'text/xml',CRS:'EPSG:4326',BBOX:bb,WIDTH:101,HEIGHT:101,I:50,J:50,FEATURE_COUNT:5});
+   const r=await fetch(u);if(!r.ok)return[];const x=new DOMParser().parseFromString(await r.text(),'text/xml');return[...x.getElementsByTagNameNS('*','FIELDS')].map(f=>{const o={};[...f.attributes].forEach(a=>{if(!/^(shape|objectid|fid|id$)/i.test(a.name)&&a.value&&a.value.trim()&&a.value!='0'&&!/^\d+(\.\d+)?$/.test(a.value))o[a.name]=a.value});return o}).filter(o=>Object.keys(o).length)};
+  const bul=[];
+  await Promise.all(vk.map(async s=>{
+   const L=s.L,grup=[];for(let i=0;i<L.length;i+=10)grup.push(L.slice(i,i+10));
+   await Promise.all(grup.map(async g=>{let r=[];try{r=await sor(s,g.map(x=>x[0]).join(','))}catch(e){}
+    if(!r.length)return;
+    await Promise.all(g.map(async l=>{try{const q=await sor(s,l[0]);q.forEach(o=>bul.push({plan:s.t,katman:l[1],o}))}catch(e){}}))}))}));
+  p.imar=bul;A.yapi&&A.yapi.guncelle&&A.yapi.guncelle();
+  if(!vk.length){kutu.innerHTML='<span class=not>Bu konum için halka açık plan verisi yok.</span>'}
+  else if(!bul.length){kutu.innerHTML='<span class=not>Bu noktada plan katmanı bulunamadı ('+vk.length+' plan alanı tarandı).</span>'}
+  else kutu.innerHTML=bul.slice(0,12).map(b=>'<div style="margin:5px 0;padding:6px 8px;background:var(--zemin2,#f1efe9);border-radius:6px"><b>'+esc(b.katman)+'</b><br><small>'+Object.entries(b.o).map(([k,v])=>esc(k+': '+v)).join(' · ')+'</small></div>').join('')+'<div class=not style="margin-top:4px">Kaynak: ÇŞİDB çevre düzeni planı (1/25.000–1/100.000). Parsel bazlı uygulama imar planı (1/1000) değildir.</div>';
+  kutu.innerHTML+='<div style="margin-top:6px"><a target=_blank href="https://mekansalplan.csb.gov.tr/">e-Plan\'da kesin imar durumuna bak</a> · <a target=_blank href="https://www.turkiye.gov.tr/cevre-sehircilik-iklim-degisikligi-imar-durum-sorgulama">e-Devlet imar durumu</a></div>';
+ }catch(e){kutu.innerHTML='<span class=hata>Plan servisi yanıt vermedi: '+esc(e.message)+'</span>'}
+};
+const indir=(ad,tip,ic)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ic],{type:tip}));a.download=ad;a.click()};
+const kml=p=>{const R=halkalar(p.f.geometry);return'<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><Placemark><name>'+esc(p.baslik)+'</name><description>'+esc((p.q.nitelik||'')+' · '+Math.round(p.alan)+' m²')+'</description><Polygon><outerBoundaryIs><LinearRing><coordinates>'+R[0].map(c=>c[0]+','+c[1]+',0').join(' ')+'</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>'};
+A.kartMesaj=(b,m,renk)=>{$('kart').innerHTML='<div class=bs><div><h2 style="font-size:17px;color:'+(renk||'inherit')+'">'+b+'</h2></div><button id=k_kapat>×</button></div><div class=ic>'+m+'</div>';$('kart').style.display='block';$('k_kapat').onclick=()=>$('kart').style.display='none'};
+// ---------- kot ve eğim ----------
+A.kotGoster=async p=>{
+ const kutu=$('k_kot');kutu.textContent='Yükseklik verisi alınıyor…';
+ try{
+  let n=acik(halkalar(p.f.geometry)[0]);if(n.length>60){const adim=Math.ceil(n.length/60);n=n.filter((_,i)=>i%adim==0)}
+  const pts=[...n,[p.lng,p.lat]];
+  const r=await fetch(AYAR.YUKSEKLIK+'?latitude='+pts.map(x=>x[1].toFixed(5)).join(',')+'&longitude='+pts.map(x=>x[0].toFixed(5)).join(','));
+  if(!r.ok)throw Error(r.status);const z=(await r.json()).elevation;if(!z||z.length!=pts.length)throw Error('veri yok');
+  const kx=111320*Math.cos(p.lat*Math.PI/180),ky=110540,xy=pts.map((q,i)=>[(q[0]-p.lng)*kx,(q[1]-p.lat)*ky,z[i]]);
+  const N=xy.length,sx=xy.reduce((s,a)=>s+a[0],0),sy=xy.reduce((s,a)=>s+a[1],0),sz=xy.reduce((s,a)=>s+a[2],0),sxx=xy.reduce((s,a)=>s+a[0]*a[0],0),syy=xy.reduce((s,a)=>s+a[1]*a[1],0),sxy=xy.reduce((s,a)=>s+a[0]*a[1],0),sxz=xy.reduce((s,a)=>s+a[0]*a[2],0),syz=xy.reduce((s,a)=>s+a[1]*a[2],0);
+  // z = a x + b y + c  (en küçük kareler)
+  const M=[[sxx,sxy,sx,sxz],[sxy,syy,sy,syz],[sx,sy,N,sz]];
+  for(let i=0;i<3;i++){let k=i;for(let j=i+1;j<3;j++)if(Math.abs(M[j][i])>Math.abs(M[k][i]))k=j;[M[i],M[k]]=[M[k],M[i]];for(let j=i+1;j<3;j++){const f=M[j][i]/M[i][i];for(let l=i;l<4;l++)M[j][l]-=f*M[i][l]}}
+  const c=M[2][3]/M[2][2],b=(M[1][3]-M[1][2]*c)/M[1][1],a=(M[0][3]-M[0][1]*b-M[0][2]*c)/M[0][0];
+  const egim=Math.hypot(a,b)*100,yon=(Math.atan2(-a,-b)*180/Math.PI+360)%360,yonler=['Kuzey','Kuzeydoğu','Doğu','Güneydoğu','Güney','Güneybatı','Batı','Kuzeybatı'];
+  const kor=z.slice(0,-1),mn=Math.min(...kor),mx=Math.max(...kor);
+  p.kot={ort:z[z.length-1],min:mn,max:mx,egim,yon:egim<1?'Düz':yonler[Math.round(yon/45)%8]};A.yapi&&A.yapi.guncelle&&A.yapi.guncelle();
+  kutu.innerHTML='<table class=k><tr><td>Merkez kotu</td><td>'+Math.round(z[z.length-1])+' m</td></tr><tr><td>Köşe kotları</td><td>'+Math.round(mn)+' – '+Math.round(mx)+' m (fark '+Math.round(mx-mn)+' m)</td></tr><tr><td>Ortalama eğim</td><td>%'+egim.toFixed(1)+' ('+(Math.atan(egim/100)*180/Math.PI).toFixed(1)+'°)</td></tr><tr><td>Bakı</td><td>'+p.kot.yon+'</td></tr></table><div class=not>Veri: Copernicus DEM (yaklaşık 30 m çözünürlük); küçük parsellerde yaklaşıktır.</div>';
+ }catch(e){kutu.innerHTML='<span class=hata>Yükseklik verisi alınamadı ('+esc(e.message)+').</span>'}
+};
+// ---------- ölçüm ----------
+let mod=null,pts=[],vm=L.layerGroup().addTo(map),dots=L.layerGroup().addTo(map),parOn=true;
+const olc=$('olc');
+function olcCiz(){
+ vm.clearLayers();dots.clearLayers();const ll=pts.map(p=>[p[1],p[0]]);
+ if(mod=='m'&&ll.length>1)L.polyline(ll,{color:'#e8c27a',weight:3}).addTo(vm);
+ if(mod=='a'&&ll.length>1)(ll.length>2?L.polygon:L.polyline)(ll,{color:'#e8c27a',weight:3,fillColor:'#e8c27a',fillOpacity:.22}).addTo(vm);
+ ll.forEach(p=>L.circleMarker(p,{radius:4,color:'#000',weight:1,fillColor:'#fff',fillOpacity:1}).addTo(dots));
+ for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];L.marker([(a[1]+b[1])/2,(a[0]+b[0])/2],{icon:L.divIcon({className:'ml',html:fm(dist(a,b)),iconSize:null}),interactive:false}).addTo(vm)}
+ let h;
+ if(mod=='m'){let t=0;for(let i=1;i<pts.length;i++)t+=dist(pts[i-1],pts[i]);h=pts.length<2?'Noktaları tıklayın':'Toplam mesafe<br><b>'+fm(t)+'</b>'}
+ else h=pts.length<3?'Köşeleri tıklayın (en az 3)':'Alan<br><b>'+fa(alan(pts))+'</b><br><small>Çevre '+fm(cevre(pts))+'</small>';
+ olc.innerHTML=h+'<br><button id=o_g>Son noktayı sil</button><button id=o_t>Temizle</button><button id=o_b>Bitir</button>';olc.style.display='block';
+ $('o_g').onclick=()=>{pts.pop();olcCiz()};$('o_t').onclick=()=>{pts=[];olcCiz()};$('o_b').onclick=()=>olcBitir(false);
+}
+function butonlar(){$('a_pbilgi').classList.toggle('on',parOn&&!mod);$('a_mesafe').classList.toggle('on',mod=='m');$('a_alan').classList.toggle('on',mod=='a')}
+function olcBasla(m){if(mod==m){olcBitir(true);return}mod=m;pts=[];map.doubleClickZoom.disable();map.getContainer().style.cursor='crosshair';butonlar();olcCiz()}
+function olcBitir(sil){mod=null;map.doubleClickZoom.enable();map.getContainer().style.cursor='';olc.style.display='none';if(sil){vm.clearLayers();dots.clearLayers()}butonlar()}
+$('a_mesafe').onclick=()=>olcBasla('m');$('a_alan').onclick=()=>olcBasla('a');
+$('a_pbilgi').onclick=()=>{parOn=!parOn;if(mod)olcBitir(true);$('a_pbilgi').textContent=parOn?'Parsel getir':'Parsel getir (kapalı)';butonlar()};
+$('a_konum').onclick=()=>navigator.geolocation?navigator.geolocation.getCurrentPosition(p=>{A.zumGit(p.coords.latitude,p.coords.longitude,18);L.circleMarker([p.coords.latitude,p.coords.longitude],{radius:7,color:'#fff',fillColor:'#1a73e8',fillOpacity:1,weight:3}).addTo(map)},()=>A.durum('Konum izni verilmedi')):0;
+document.addEventListener('keydown',e=>{if(!mod)return;if(e.key=='Escape')olcBitir(true);if(e.key=='Backspace'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||'')){pts.pop();olcCiz();e.preventDefault()}});
+['mousedown','dblclick','wheel','click','touchstart'].forEach(e=>['olc','kart','araccub','ust','ucb'].forEach(i=>$(i).addEventListener(e,ev=>ev.stopPropagation())));
+let mesgul=false;
+map.on('click',async e=>{
+ const lat=e.latlng.lat,lng=e.latlng.lng;
+ if(mod){pts.push([lng,lat]);olcCiz();return}
+ // THA alanı mı?
+ if(A.thaTikla&&await A.thaTikla(lat,lng))return;
+ if(!parOn||mesgul)return;
+ if(map.getZoom()<15){A.durum('Parsel için biraz yakınlaştırın (15 ve üstü)');return}
+ mesgul=true;A.kartMesaj('Parsel sorgulanıyor…','<span class=not>TKGM\'den alınıyor</span>');
+ try{const f=await A.tkgmKoordinat(lat,lng);
+  if(!f){A.kartMesaj('Parsel yok','<span class=not>Bu noktada TKGM kaydında parsel yok (yol, dere ya da tescilsiz alan olabilir).<br>Koordinat '+lat.toFixed(6)+', '+lng.toFixed(6)+'</span>')}
+  else A.parselGoster(f)}
+ catch(x){const lim=x instanceof Limit;A.kartMesaj(lim?'TKGM günlük sınır doldu':'TKGM yanıt vermedi','<span class=hata>'+(lim?'TKGM bu internet adresi için günlük sorgu sınırını kapattı. Yarın yeniden çalışır. XRE sunucusuna bağlıysanız sorgu sunucu üzerinden yapılır.':esc(x.message))+'</span><br><span class=not>Koordinat '+lat.toFixed(6)+', '+lng.toFixed(6)+'</span>','var(--hata)')}
+ finally{mesgul=false}
+});
+// bağlantıdan açılış: #k=lat,lng,z
+setTimeout(async()=>{const m=location.hash.match(/k=(-?[\d.]+),(-?[\d.]+)(?:,(\d+))?/);if(!m)return;const lat=+m[1],lng=+m[2];A.zumGit(lat,lng,+m[3]||19);
+ try{const f=await A.tkgmKoordinat(lat,lng);if(f)A.parselGoster(f)}catch(e){A.kartMesaj('Parsel alınamadı','<span class=hata>'+esc(e.message)+'</span>')}},800);
+// ---------- notlar ----------
+const NK='ta_notlar',oku=()=>{try{return JSON.parse(localStorage.getItem(NK)||'{}')}catch(e){return{}}};
+A.not={al:id=>oku()[id]||{},yaz:(id,o)=>{const n=oku();n[id]=Object.assign(n[id]||{},o,{t:Date.now()});localStorage.setItem(NK,JSON.stringify(n));A.not.degisti&&A.not.degisti(id,n[id])},hepsi:oku,sil:id=>{const n=oku();delete n[id];localStorage.setItem(NK,JSON.stringify(n))}};
+// ---------- rapor ----------
+const tx=(lon,z)=>(lon+180)/360*2**z,ty=(lat,z)=>(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*2**z;
+function izgara(urlf,lat,lon,z,B){const px=tx(lon,z)*256,py=ty(lat,z)*256;let h='';
+ for(let x=Math.floor((px-B/2)/256);x<=Math.floor((px+B/2)/256);x++)for(let y=Math.floor((py-B/2)/256);y<=Math.floor((py+B/2)/256);y++)h+='<img src="'+urlf(z,x,y)+'" style="position:absolute;left:'+(x*256-(px-B/2))+'px;top:'+(y*256-(py-B/2))+'px;width:256px;height:256px">';return h}
+A.rapor=p=>{
+ const B=300,z=17,O=new URL(AYAR.THA,location.href).href,nt=A.not.al(p.id),q=p.q;
+ const esri=(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
+ const way=k=>(z,x,y)=>'https://wayback.maptiles.arcgis.com/arcgis/rest/services/world_imagery/wmts/1.0.0/default028mm/mapserver/tile/'+k+'/'+z+'/'+y+'/'+x;
+ const hc=(bas,u,ov)=>'<div class=c><div class=g style="width:'+B+'px;height:'+B+'px">'+izgara(u,p.lat,p.lng,z,B)+(ov||'')+'<div class=x></div></div><div class=t>'+bas+'</div></div>';
+ let pov='';const pz=16,ppx=tx(p.lng,pz)*256,ppy=ty(p.lat,pz)*256;
+ for(let a=Math.floor((ppx-B/4)/256);a<=Math.floor((ppx+B/4)/256);a++)for(let b=Math.floor((ppy-B/4)/256);b<=Math.floor((ppy+B/4)/256);b++)pov+='<img src="'+O+'tiles/p_line/16/'+a+'/'+b+'.png" style="position:absolute;left:'+((a*256-(ppx-B/4))*2)+'px;top:'+((b*256-(ppy-B/4))*2)+'px;width:512px;height:512px" onerror="this.remove()">';
+ const kot=p.kot?'<tr><td>Kot / eğim</td><td>Merkez '+Math.round(p.kot.ort)+' m · köşeler '+Math.round(p.kot.min)+'–'+Math.round(p.kot.max)+' m · eğim %'+p.kot.egim.toFixed(1)+' · bakı '+p.kot.yon+'</td></tr>':'';
+ const ai=A.sonAnaliz&&A.sonAnaliz.id==p.id?'<h2>Analiz</h2><div style="white-space:pre-wrap">'+esc(A.sonAnaliz.metin)+'</div>':'';
+ const html='<!DOCTYPE html><html lang=tr><head><meta charset=utf-8><title>Parsel raporu '+esc(p.baslik)+'</title><style>body{font:13px/1.45 system-ui,sans-serif;margin:20px;color:#1c2b2a}h1{font:600 24px Georgia,serif;margin:0 0 3px}h2{font:600 15px Georgia,serif;margin:18px 0 6px;border-bottom:2px solid #1c2b2a;padding-bottom:2px}table{border-collapse:collapse}td{padding:3px 12px 3px 0;vertical-align:top}td:first-child{color:#566360}.gr{display:flex;flex-wrap:wrap;gap:8px}.c{width:'+B+'px;break-inside:avoid}.g{position:relative;overflow:hidden;border:1px solid #777;background:#ddd}.x{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border:2px solid #b5174f;border-radius:50%}.t{font-size:11px;text-align:center;padding:2px}.u{font-size:11px;color:#666;margin-top:16px}.no{margin-bottom:10px}@media print{.no{display:none}}</style></head><body>'+
+ '<div class=no><button onclick=print()>Yazdır / PDF kaydet</button> Görseller yüklendikten sonra yazdırın.</div><h1>Parsel raporu · '+esc(p.baslik)+'</h1><div>'+esc((q.ilAd||'')+' / '+(q.ilceAd||'')+' / '+(q.mahalleAd||''))+' · '+new Date().toLocaleDateString('tr')+'</div>'+
+ '<h2>Tapu ve ölçü</h2><table><tr><td>Ada / Parsel</td><td>'+esc((q.adaNo||'')+' / '+(q.parselNo||''))+'</td></tr><tr><td>Nitelik</td><td>'+esc(q.nitelik||'-')+'</td></tr><tr><td>Mevkii</td><td>'+esc(q.mevkii||'-')+'</td></tr><tr><td>Pafta</td><td>'+esc(q.pafta||'-')+'</td></tr><tr><td>Hesaplanan alan</td><td>'+fa(p.alan)+' · çevre '+fm(p.cevre)+'</td></tr><tr><td>TKGM kayıtlı alan</td><td>'+(p.tk>0?p.tk.toLocaleString('tr')+' m²':'yok')+'</td></tr><tr><td>Merkez koordinat</td><td>'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+'</td></tr>'+kot+(nt.d?'<tr><td>Durum</td><td>'+esc(nt.d)+'</td></tr>':'')+(nt.n?'<tr><td>Not</td><td>'+esc(nt.n)+'</td></tr>':'')+'</table>'+
+ '<h2>Güncel görüntü ve parsel sınırları</h2><div class=gr>'+hc('Güncel (Esri)',esri)+hc('Güncel + parsel çizgileri',esri,pov)+'</div>'+
+ '<h2>Yıllara göre uydu görüntüsü</h2><div class=gr>'+A.WB.map(([d,k])=>hc(d+' (Esri Wayback)',way(k))).join('')+'</div>'+ai+
+ '<div class=u>Kaynak: TKGM parsel verisi, Esri Wayback, Copernicus DEM. Bu rapor bilgilendirme amaçlıdır, resmî tapu belgesi yerine geçmez.</div></body></html>';
+ const w=window.open('','_blank');if(!w){alert('Açılır pencere engellendi, izin verin.');return}w.document.write(html);w.document.close();
+};
+})();
