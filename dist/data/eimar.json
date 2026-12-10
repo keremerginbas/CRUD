@@ -1,5 +1,11 @@
 {
- "_aciklama": "Belediye çevrimiçi imar sistemleri. Anahtar: IL ya da IL/ILCE (Türkçe karakter olmadan, büyük harf). Değer: {ad, url, not} ya da bunların listesi. Yeni belediye eklemek için satır ekleyin.",
- "ISTANBUL": {"ad": "İBB Şehir Haritası (imar durumu sorgulama)", "url": "https://sehirharitasi.ibb.gov.tr/", "not": "Katmanlar > İmar Durumu; ada/parsel ile sorgulanır"},
- "_ornek": {"ad": "Örnek Belediyesi e-İmar", "url": "https://ornek.bel.tr/e-imar", "not": "Anahtarı IL/ILCE biçiminde yazın, örn. ANKARA/CANKAYA"}
+ "_aciklama": "Belediye çevrimiçi imar sistemleri. Anahtar: IL ya da IL/ILCE (Türkçe karakter olmadan, büyük harf). Değer: {ad, url, not} ya da bunların listesi. e-Devlet'teki belediye e-İmar sayfaları e-Devlet girişi ister. Yeni belediye eklemek için satır ekleyin.",
+ "ISTANBUL": {"ad": "İBB Şehir Haritası (imar durumu sorgulama)", "url": "https://sehirharitasi.ibb.gov.tr/", "not": "Katmanlar > İmar Durumu; ada/parsel ile sorgulanır, giriş gerekmez"},
+ "ANKARA": {"ad": "Ankara Büyükşehir Belediyesi e-İmar (e-Devlet)", "url": "https://www.turkiye.gov.tr/abb-eimar-8705", "not": "1/5000 nazım plan ve büyükşehir işlemleri; e-Devlet girişi"},
+ "ANKARA/CANKAYA": [
+  {"ad": "Çankaya Belediyesi İmar Durum Bilgisi Sorgulama (e-Devlet)", "url": "https://www.turkiye.gov.tr/cankaya-belediyesi-imar-durum-sorgulama", "not": "Ada/parsel ile imar durumu; e-Devlet girişi"},
+  {"ad": "Çankaya Belediyesi e-İmar (e-Devlet)", "url": "https://www.turkiye.gov.tr/cankaya-belediyesi-eimar-8477", "not": "İmar işlemleri ve başvurular"}
+ ],
+ "ANKARA/SINCAN": {"ad": "Sincan Belediyesi e-İmar (e-Devlet)", "url": "https://www.turkiye.gov.tr/sincan-belediyesi-eimar-8569", "not": "Yenikent dahil; e-Devlet girişi"},
+ "_ornek": {"ad": "Örnek Belediyesi e-İmar", "url": "https://ornek.bel.tr/e-imar", "not": "Anahtarı IL/ILCE biçiminde yazın, örn. IZMIR/BORNOVA"}
 }
