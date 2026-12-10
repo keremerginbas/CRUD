@@ -25,6 +25,7 @@ const TIPLER={
  e200:{ad:'Emsal 2.00 · serbest kat (TAKS 0.40)',taks:.40,kaks:2.00,kat:5,on:5,yan:5},
  koy:{ad:'Köy yerleşik alanı (Plansız Alanlar İmar Yön. · TAKS 0.40 · 2 kat)',taks:.40,kaks:.80,kat:2,on:5,yan:3},
  iskandisi:{ad:'İskân dışı / tarım arazisi (en çok %5 · 2 kat · 6.50 m)',taks:.05,kaks:.10,kat:2,on:5,yan:5},
+ beyan:{ad:'Belgeden girilen değerler (üye beyanı)'},
  el:{ad:'Elle gir'}
 };
 A.yapi.tipSec=k=>{const t=TIPLER[k];A.yapi.ayar.tip=k;if(t&&k!='el')Object.assign(A.yapi.ayar,{taks:t.taks,kaks:t.kaks,kat:t.kat,on:t.on,yan:t.yan})};
@@ -87,11 +88,15 @@ A.yapiHesapla=(p,osm)=>{
  if(yer&&yerAlan>1){
   if(yerAlan>tabanMax){try{oturum=T.transformScale(yer,Math.sqrt(tabanMax/yerAlan),{origin:'centroid'})}catch(e){oturum=yer}taban=T.area(oturum)}
   else{oturum=yer;taban=yerAlan}}
- const katKaks=a.taks>0?toplamKaks/Math.max(taban,1e-6):a.kat;
- const kat=Math.max(1,Math.min(a.kat,Math.floor(katKaks+1e-6)||1));
- const toplam=Math.min(toplamKaks,taban*a.kat);
- const h=kat*a.hkat;
  const uy=[],ok=[];
+ // istenen kat sayısı emsale sığmıyorsa taban küçültülür (emsal/kat); taban çok küçülürse kat düşürülür
+ let kat=Math.max(1,a.kat||1),tabanTaks=taban;
+ if(oturum&&taban>1&&taban*kat>toplamKaks+1e-6){const hedef=toplamKaks/kat;
+  if(hedef>=Math.max(40,taban*.25)){try{oturum=T.transformScale(oturum,Math.sqrt(hedef/taban),{origin:'centroid'});taban=T.area(oturum)}catch(e){}
+   uy.push({k:'bilgi',m:kat+' kat için taban emsale göre '+hedef.toFixed(0)+' m²\'ye düşürüldü (TAKS/çekme '+tabanTaks.toFixed(0)+' m² izin veriyordu).'})}
+  else{kat=Math.max(1,Math.floor(toplamKaks/taban+1e-6)||1);uy.push({k:'bilgi',m:'KAKS/Emsal ('+a.kaks+') '+a.kat+' kata yetmiyor; emsale göre en çok '+kat+' kat ('+toplamKaks.toFixed(0)+' m² toplam inşaat).'})}}
+ const toplam=Math.min(toplamKaks,taban*kat);
+ const h=kat*a.hkat;
  const q=p.q||{},nit=String(q.nitelik||'');
  if(/tarla|bağ|bahçe|zeytin|mera|çayır|orman|fındık|fıstık|arazi|incir|narenciye|sera|kavak/i.test(nit))uy.push({k:'kritik',m:'Tapu niteliği "'+nit+'": tarım arazisi. 5403 sayılı Kanun gereği İl Tarım ve Orman Müdürlüğünden tarım dışı kullanım izni alınmadan yapı yapılamaz. Plan dışı (iskân dışı) alanda en çok %5 TAKS, 2 kat / 6.50 m; konut için 250 m² tavan uygulanır.'});
  if(/mera|çayır/i.test(nit))uy.push({k:'kritik',m:'Mera/çayır niteliği: 4342 sayılı Mera Kanunu kapsamında, tahsis amacı değişikliği olmadan hiçbir yapı yapılamaz.'});
@@ -102,7 +107,6 @@ A.yapiHesapla=(p,osm)=>{
  if(!yer||yerAlan<1)uy.push({k:'kritik',m:'Girilen çekme mesafeleri uygulandığında parselde yapı yeri kalmıyor. Çekme değerlerini plan notundan kontrol edin ya da tevhit (birleştirme) gerekebilir.'});
  else if(taban<40)uy.push({k:'uyari',m:'Kullanılabilir taban alanı '+taban.toFixed(0)+' m²: çok küçük; bağımsız konut için genellikle yetersiz.'});
  if(yer&&yerAlan<tabanMax)uy.push({k:'bilgi',m:'Çekme mesafeleri TAKS\'tan daha kısıtlayıcı: TAKS '+tabanMax.toFixed(0)+' m² verirken yapı yeri '+yerAlan.toFixed(0)+' m². Kullanılabilir taban yapı yeriyle sınırlı.'});
- if(kat<a.kat)uy.push({k:'bilgi',m:'KAKS/Emsal ('+a.kaks+') '+a.kat+' kata yetmiyor; emsale göre en çok '+kat+' kat ('+(toplamKaks).toFixed(0)+' m² toplam inşaat).'});
  if(alan<(A.yapi.ayar.tip=='iskandisi'?5000:300)&&A.yapi.ayar.tip=='iskandisi')uy.push({k:'uyari',m:'İskân dışı alanda 5.000 m² altındaki tarım parsellerinde (bazı illerde 2.000) yapı izni genellikle verilmez; il tarım kurulu kararı belirleyicidir.'});
  if(cv){
   if(cv.icinde.length)uy.push({k:'bilgi',m:'Parselde mevcut '+cv.icinde.length+' bina görünüyor (OSM, yaklaşık '+cv.icindeAlan.toFixed(0)+' m² taban). Yeni yapı için yıkım/ruhsat durumu araştırılmalı.'});
@@ -148,9 +152,10 @@ A.yapiTemizle=()=>{yl.clearLayers();A.yapi.sonuc=null};
 // kart özeti (parsel gelince arka planda)
 A.yapiOzet=async p=>{
  const k=$('k_yapi_oz');if(!k)return;
+ const by=A.imarBeyan&&A.imarBeyan.al(p.id);if(by)A.imarBeyan.uygula(p,by);else if(A.yapi.ayar.tip=='beyan')A.yapi.tipSec('ayrik2');
  const s=A.yapiHesapla(p,null);if(!s){k.textContent='Geometri yok.';return}
  const yaz=s=>{k.innerHTML='<table class=k><tr><td>Taban (TAKS '+A.yapi.ayar.taks+')</td><td>'+s.taban.toFixed(0)+' m²</td></tr><tr><td>Toplam inşaat</td><td>'+s.toplam.toFixed(0)+' m² · '+s.kat+' kat · '+s.h.toFixed(1)+' m</td></tr>'+
-  (s.uyarilar.filter(u=>u.k=='kritik').length?'<tr><td style="color:var(--hata)">Kısıt</td><td style="color:var(--hata)">'+esc(s.uyarilar.filter(u=>u.k=='kritik')[0].m.split('.')[0])+'.</td></tr>':'')+'</table><span class=not>'+esc(TIPLER[A.yapi.ayar.tip].ad)+' varsayımıyla; ayrıntı için Yapılaşma.</span>'};
+  (s.uyarilar.filter(u=>u.k=='kritik').length?'<tr><td style="color:var(--hata)">Kısıt</td><td style="color:var(--hata)">'+esc(s.uyarilar.filter(u=>u.k=='kritik')[0].m.split('.')[0])+'.</td></tr>':'')+'</table><span class=not>'+(A.yapi.ayar.tip=='beyan'?'Belgeden girilen değerlerle (üye beyanı)':esc(TIPLER[A.yapi.ayar.tip].ad)+' varsayımıyla')+'; ayrıntı için Yapılaşma.</span>'};
  yaz(s);
  try{const o=await osmYukle(p);if(A.sonParsel()&&A.sonParsel().id==p.id){const s2=A.yapiHesapla(p,o);yaz(s2);A.yapi.guncelle&&A.yapi.guncelle()}}catch(e){}
 };
@@ -161,7 +166,10 @@ A.PNL.yapi=el=>{
  const p=A.sonParsel();
  if(!p){el.innerHTML='<div class=not>Haritada bir parsele tıklayın; parsel gelince TAKS/KAKS/çekme hesabı, çekme sonrası yapı yeri, komşu binalar ve yapılabilir/yapılamaz uyarıları burada görünür.</div><h3>İmar tipleri</h3><ul class=liste>'+Object.entries(TIPLER).filter(([k])=>k!='el').map(([k,t])=>'<li style="cursor:default"><div><b>'+esc(t.ad)+'</b></div></li>').join('')+'</ul><div class=not style="margin-top:8px">Değerler tipik plan notlarıdır; kesin değer belediye imar durum belgesinden alınır.</div>';return}
  const a=A.yapi.ayar;
+ const by=A.imarBeyan&&A.imarBeyan.al(p.id);
  el.innerHTML='<div class=not>'+esc(p.baslik)+' · '+fa(p.alan)+'</div>'+
+ (by?'<div class="uy ok"><b>Üye beyanı:</b> '+esc(A.imarBeyan.ozet(by))+'</div>':'<div class="uy bilgi">İmar durum belgeniz varsa değerleri <b>İmar</b> düğmesiyle girin; aşağıdaki tip seçimi yalnız varsayımdır.</div>')+
+ '<button class="dgm kucuk" id=y_imar_ac style="margin-top:4px">İmar · belediye bağlantısı / belgeden gir</button>'+
  '<h3>İmar tipi</h3><select id=y_tip>'+Object.entries(TIPLER).map(([k,t])=>'<option value="'+k+'"'+(a.tip==k?' selected':'')+'>'+esc(t.ad)+'</option>').join('')+'</select>'+
  '<div class=sat><div><label class=e>TAKS</label><input type=number id=y_taks step=0.01 min=0 max=1 value="'+a.taks+'"></div><div><label class=e>KAKS / Emsal</label><input type=number id=y_kaks step=0.05 min=0 max=10 value="'+a.kaks+'"></div></div>'+
  '<div class=sat><div><label class=e>Kat sayısı</label><input type=number id=y_kat step=1 min=1 max=60 value="'+a.kat+'"></div><div><label class=e>Kat yüksekliği (m)</label><input type=number id=y_hkat step=0.1 min=2.4 max=6 value="'+a.hkat+'"></div></div>'+
@@ -182,6 +190,7 @@ A.PNL.yapi=el=>{
  };
  ['y_taks','y_kaks','y_kat','y_hkat','y_on','y_yan'].forEach(i=>$(i).oninput=()=>{a.tip='el';$('y_tip').value='el';oku();yaz()});
  $('y_tip').onchange=()=>{A.yapi.tipSec($('y_tip').value);if($('y_tip').value!='el'){$('y_taks').value=a.taks;$('y_kaks').value=a.kaks;$('y_kat').value=a.kat;$('y_on').value=a.on;$('y_yan').value=a.yan}yaz()};
+ $('y_imar_ac').onclick=()=>A.imarAc(p,true);
  $('y_imar_b').onclick=async()=>{$('y_imar').textContent='Plan verisi sorgulanıyor (28 plan alanı taranır, 10-20 sn sürebilir)…';try{await A.imarSorgu(p)}catch(e){p.imar=p.imar||[];$('y_imar').innerHTML='<span class=hata>Plan servisi yanıt vermedi: '+esc(e.message)+'</span>';return}yaz()};
  $('y_3b').onclick=()=>A.ucb&&A.ucb.ac(p,'dis');$('y_gunes').onclick=()=>A.panel('gunes');
  $('y_kot').onclick=async()=>{if(!$('k_kot'))return;await A.kotGoster(p);yaz()};

@@ -1,0 +1,5 @@
+{
+ "_aciklama": "Belediye çevrimiçi imar sistemleri. Anahtar: IL ya da IL/ILCE (Türkçe karakter olmadan, büyük harf). Değer: {ad, url, not} ya da bunların listesi. Yeni belediye eklemek için satır ekleyin.",
+ "ISTANBUL": {"ad": "İBB Şehir Haritası (imar durumu sorgulama)", "url": "https://sehirharitasi.ibb.gov.tr/", "not": "Katmanlar > İmar Durumu; ada/parsel ile sorgulanır"},
+ "_ornek": {"ad": "Örnek Belediyesi e-İmar", "url": "https://ornek.bel.tr/e-imar", "not": "Anahtarı IL/ILCE biçiminde yazın, örn. ANKARA/CANKAYA"}
+}
