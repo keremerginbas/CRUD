@@ -809,6 +809,816 @@
      ]
     }
    ]
+  },
+  {
+   "id": "marketing-authorisation-turkiye",
+   "date": "2026-12-10",
+   "slug": {
+    "tr": "turkiyede-ilac-ruhsati-rehberi",
+    "en": "marketing-authorisation-turkiye-guide"
+   },
+   "category": {
+    "tr": "Regülasyon",
+    "en": "Regulatory"
+   },
+   "title": {
+    "tr": "Türkiye'de İlaç Ruhsatı: Uluslararası Üreticiler İçin Rehber",
+    "en": "Marketing Authorisation in Türkiye: A Guide for Manufacturers"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de İlaç Ruhsatı Rehberi | Orphion",
+    "en": "Marketing Authorisation in Türkiye | Orphion"
+   },
+   "description": {
+    "tr": "Türkiye'de ilaç ruhsatı nasıl işler? Uluslararası üreticiler için CTD dosyası, GMP denetimi, ruhsat sahibinin rolü ve hasta erişimi.",
+    "en": "How marketing authorisation works in Türkiye: CTD dossiers, GMP inspections, the authorisation holder's role and the link to patient access."
+   },
+   "keywords": {
+    "tr": [
+     "ilaç ruhsatı Türkiye",
+     "TİTCK ruhsat başvurusu",
+     "CTD dosyası",
+     "GMP denetimi",
+     "ruhsat sahibi",
+     "Türkiye ilaç pazarına giriş",
+     "Orphion Pharma"
+    ],
+    "en": [
+     "marketing authorisation Türkiye",
+     "TİTCK registration",
+     "CTD dossier",
+     "GMP inspection",
+     "marketing authorisation holder",
+     "Türkiye market entry",
+     "Orphion Pharma"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Türkiye'de bir ilacın piyasaya sunulabilmesi için TİTCK tarafından verilen ruhsat gerekir; bu süreç kalite, etkililik ve güvenlilik değerlendirmesine dayanır.",
+     "Ruhsat başvurusu CTD formatında bir dosya ve üretim tesislerinin GMP açısından değerlendirilmesini içerir; yerel bir ruhsat sahibi süreçte merkezi rol oynar.",
+     "Ruhsat, isimli hasta erişimi ve geri ödeme planlamasıyla birlikte ele alındığında daha tutarlı ve sürdürülebilir bir pazar stratejisi oluşturulabilir."
+    ],
+    "en": [
+     "A medicine needs a marketing authorisation from TİTCK before it can be placed on the Turkish market, based on an assessment of quality, efficacy and safety.",
+     "An application involves a CTD-format dossier and a GMP assessment of manufacturing sites, with a local marketing authorisation holder playing a central role.",
+     "Planning authorisation together with named patient access and reimbursement helps build a more consistent and sustainable market strategy."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye'de bir ilacın ticari olarak piyasaya sunulabilmesi için Türkiye İlaç ve Tıbbi Cihaz Kurumu (TİTCK) tarafından verilen ruhsata sahip olması gerekir. Ruhsat süreci; ürünün kalite, etkililik ve güvenlilik verilerini içeren CTD formatında bir dosyanın değerlendirilmesini ve üretim tesislerinin GMP açısından incelenmesini kapsar. Uluslararası üreticiler için bu süreç, genellikle Türkiye'de yerleşik bir ruhsat sahibi ya da yerel partner aracılığıyla yürütülür.",
+     "Orphion Pharma olarak uluslararası ilaç ve biyoteknoloji şirketlerinin yenilikçi, özel ve nadir hastalık ilaçlarını Türkiye'deki hastalara ulaştırmasına destek oluyoruz. Bu yazıda ruhsat sürecini yabancı bir üreticinin bakış açısıyla ele alıyor; dosya hazırlığını, GMP boyutunu, ruhsat sahibinin rolünü ve ruhsatın isimli hasta erişimi ile geri ödeme planlamasıyla nasıl ilişkilendiğini özetliyoruz. Konuya ilişkin daha geniş bir çerçeve için [ruhsat ve mevzuat desteği hizmetimizi](page:services#regulatory) de inceleyebilirsiniz."
+    ],
+    "en": [
+     "In Türkiye, a medicine must hold a marketing authorisation (ruhsat) granted by the Turkish Medicines and Medical Devices Agency (TİTCK) before it can be placed on the market commercially. The process involves the assessment of a CTD-format dossier covering quality, efficacy and safety data, together with a GMP review of the manufacturing sites. For international manufacturers, it is usually carried out through a marketing authorisation holder or local partner established in Türkiye.",
+     "At Orphion Pharma, we help international pharmaceutical and biotechnology companies bring innovative, specialty and rare-disease medicines to patients in Türkiye. In this article we look at marketing authorisation from the perspective of a foreign manufacturer: dossier preparation, the GMP dimension, the role of the authorisation holder, and how registration connects with named patient access and reimbursement planning. For a broader overview, see our [regulatory pathway support service](page:services#regulatory)."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Türkiye'de ilaç ruhsatı neyi kapsar?",
+      "en": "What does marketing authorisation in Türkiye involve?"
+     },
+     "intro": {
+      "tr": "Ruhsat, bir ürünün Türkiye'de yasal olarak pazarlanabilmesinin temel koşuludur. Ancak süreç yalnızca bir başvuru dosyasından ibaret değildir; ruhsat sonrası yükümlülükler, fiyatlandırma ve geri ödeme gibi adımlar da baştan düşünülmelidir.",
+      "en": "A marketing authorisation is the basic condition for marketing a product lawfully in Türkiye. The process is more than a single application file, however; post-authorisation obligations, pricing and reimbursement also need to be considered from the start."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "TİTCK'nın rolü ve ruhsatın anlamı",
+        "en": "The role of TİTCK and what authorisation means"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de beşeri ilaçların ruhsatlandırılması, üretim tesislerinin GMP denetimi, fiyatlandırma ve farmakovijilans gözetimi TİTCK'nın sorumluluğundadır. Ruhsat, ürünün sunulan veriler ışığında kalite, etkililik ve güvenlilik açısından kabul edilebilir bulunduğunu gösterir. Başka ülkelerde ruhsatlı olan bir ürün için de Türkiye'de ayrı bir değerlendirme yapılır; mevcut ruhsatlar ve referans ülke kararları süreci destekleyebilir, ancak yerel değerlendirmenin yerini tutmaz. Bu nedenle üreticinin, ürünün küresel dosyasını Türkiye'nin beklentilerine göre uyarlamaya hazırlıklı olması gerekir."
+        ],
+        "en": [
+         "In Türkiye, TİTCK is responsible for the marketing authorisation of medicinal products for human use, GMP inspections of manufacturing sites, pricing and pharmacovigilance oversight. An authorisation confirms that, on the basis of the data submitted, the product has been found acceptable in terms of quality, efficacy and safety. A product already authorised elsewhere still undergoes a separate assessment in Türkiye; existing approvals and reference country decisions can support the process but do not replace the local review. Manufacturers should therefore be ready to adapt their global dossier to local expectations."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsat sahibi ve yerel temsil",
+        "en": "The marketing authorisation holder and local representation"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat, ürünün Türkiye'deki yasal sorumluluğunu üstlenen bir ruhsat sahibi adına düzenlenir. Ruhsat sahibi; kurumlarla yazışmalardan, ürün bilgilerinin güncel tutulmasından, değişiklik başvurularından ve farmakovijilans yükümlülüklerinden sorumludur. Türkiye'de yerleşik bir yapısı bulunmayan üreticiler bu rolü genellikle yerel bir partner aracılığıyla yerine getirir. Bu partnerin seçimi, uzun vadeli pazar varlığını doğrudan etkileyen stratejik bir karardır. Konuyu [lisanslama ve yerel partner seçimi yazımızda](post:licensing-local-partner-turkiye) daha ayrıntılı ele alıyoruz."
+        ],
+        "en": [
+         "A marketing authorisation is issued in the name of a holder who takes on legal responsibility for the product in Türkiye. The holder is responsible for correspondence with the authority, keeping product information up to date, submitting variations and meeting pharmacovigilance obligations. Manufacturers without their own entity in Türkiye usually fulfil this role through a local partner. Choosing that partner is a strategic decision that directly shapes long-term market presence. We cover this topic in more detail in our article on [licensing and choosing a local partner](post:licensing-local-partner-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsatın fiyatlandırma ve geri ödemeyle ilişkisi",
+        "en": "How authorisation relates to pricing and reimbursement"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat almak, ürünün hastalara ulaşması için gerekli olan ilk adımdır; ancak tek başına yeterli değildir. Ruhsat sonrasında ürünün fiyatlandırılması ve ana kamu ödeyicisi olan Sosyal Güvenlik Kurumu (SGK) tarafından geri ödeme kapsamına alınıp alınmayacağı ayrıca değerlendirilir. Türkiye'de hastaların önemli bir kısmının tedaviye erişimi geri ödeme kararlarına bağlı olduğundan, bu adımların ruhsat stratejisiyle birlikte planlanması önemlidir. Fiyat ve geri ödeme beklentilerinin erken aşamada netleştirilmesi, ruhsat sonrası dönemde zaman kaybını azaltmaya yardımcı olabilir."
+        ],
+        "en": [
+         "Obtaining a marketing authorisation is the first necessary step for a product to reach patients, but it is not sufficient on its own. After authorisation, the product's price is set and the Social Security Institution (SGK), the main public payer, separately assesses whether it will be reimbursed. Because patient access in Türkiye depends to a large extent on reimbursement decisions, these steps are best planned alongside the authorisation strategy. Clarifying pricing and reimbursement expectations early can help reduce lost time after the product is authorised."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Ruhsat dosyası ve GMP hazırlığı",
+      "en": "Preparing the dossier and the GMP file"
+     },
+     "intro": {
+      "tr": "Başvurunun niteliği, değerlendirme sürecinin seyrini büyük ölçüde belirler. Eksiksiz, tutarlı ve Türkiye'nin beklentilerine göre düzenlenmiş bir dosya, ek bilgi taleplerini azaltabilir ve iletişimi kolaylaştırabilir.",
+      "en": "The quality of an application largely shapes how the assessment unfolds. A complete, consistent dossier organised around local expectations can reduce requests for additional information and make communication smoother."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "CTD formatında dosya hazırlığı",
+        "en": "Preparing a CTD-format dossier"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ruhsat başvuruları, uluslararası alanda yaygın olarak kullanılan Ortak Teknik Doküman (CTD) formatında hazırlanır. Dosya; idari bilgileri, kalite verilerini, klinik dışı ve klinik çalışma sonuçlarını içeren modüllerden oluşur. Küresel dosyası hazır olan üreticiler için asıl iş, idari modülün yerel gerekliliklere göre düzenlenmesi, Türkçe ürün bilgilerinin hazırlanması ve belgelerin tutarlılığının kontrol edilmesidir. Çevirilerin doğruluğu, ürün bilgileri ile ambalaj metinlerinin uyumu ve güncel sürümlerin kullanılması, sonradan ortaya çıkabilecek soruları önemli ölçüde azaltır."
+        ],
+        "en": [
+         "Marketing authorisation applications in Türkiye are prepared in the internationally used Common Technical Document (CTD) format. The dossier consists of modules covering administrative information, quality data, and non-clinical and clinical study results. For manufacturers with a global dossier already in place, the main work lies in adapting the administrative module to local requirements, preparing Turkish product information and checking consistency across documents. Accurate translations, alignment between product information and packaging texts, and the use of current versions can significantly reduce questions later on."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Üretim tesislerinin GMP değerlendirmesi",
+        "en": "GMP assessment of manufacturing sites"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat sürecinin önemli bir parçası, ürünün üretildiği tesislerin İyi Üretim Uygulamaları (GMP) açısından değerlendirilmesidir. TİTCK, kayıt sürecinin bir parçası olarak üretim tesislerine ilişkin GMP sertifikasyonu ve denetim süreçlerini yürütür. Bu adım, özellikle birden fazla üretim veya ambalajlama tesisi bulunan ürünlerde dikkatli bir planlama gerektirir. Üreticinin tesis bilgilerini, mevcut sertifikalarını ve denetim geçmişini düzenli tutması, sürecin daha öngörülebilir ilerlemesine katkı sağlar. GMP ile ilgili adımların dosya hazırlığıyla eş zamanlı planlanması da genellikle faydalıdır."
+        ],
+        "en": [
+         "An important part of the authorisation process is the assessment of manufacturing sites against Good Manufacturing Practice (GMP). As part of registration, TİTCK carries out GMP certification and inspection procedures for the manufacturing sites involved. This step calls for careful planning, especially for products with more than one manufacturing or packaging site. Keeping site information, existing certificates and inspection history well organised helps the process run more predictably. It is also generally useful to plan GMP-related steps in parallel with dossier preparation rather than one after the other."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Değerlendirme sürecinde iletişim ve ek bilgi talepleri",
+        "en": "Communication and information requests during the review"
+       },
+       "paras": {
+        "tr": [
+         "Değerlendirme sırasında otoritenin ek bilgi ya da belge talep etmesi olağan bir durumdur. Bu taleplere zamanında, eksiksiz ve tutarlı yanıt verilmesi, sürecin sağlıklı ilerlemesi için kritik önemdedir. Üretici ile yerel ruhsat sahibi arasında sorumlulukların ve iletişim kanallarının baştan tanımlanması, soruların doğru kişiye hızla ulaşmasını sağlar. Teknik soruların üreticinin uzman ekipleri tarafından, idari konuların ise yerel ekip tarafından yönetildiği net bir iş bölümü, karşılıklı beklentileri yönetmeyi de kolaylaştırır."
+        ],
+        "en": [
+         "It is normal for the authority to request additional information or documents during the review. Responding in a timely, complete and consistent way is critical for the process to progress well. Defining responsibilities and communication channels between the manufacturer and the local authorisation holder from the outset ensures that questions reach the right people quickly. A clear division of work, in which technical questions are handled by the manufacturer's expert teams and administrative matters by the local team, also makes it easier to manage expectations on both sides."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Ruhsat, isimli hasta erişimi ve geri ödeme stratejisi",
+      "en": "Authorisation, named patient access and reimbursement strategy"
+     },
+     "intro": {
+      "tr": "Ruhsat süreci, Türkiye'deki hasta erişimi stratejisinin yalnızca bir parçasıdır. Ruhsat öncesi ve sonrası dönemlerin birlikte planlanması, hastalar ve hekimler açısından daha tutarlı bir yaklaşım sunar.",
+      "en": "Marketing authorisation is only one part of a patient access strategy in Türkiye. Planning the periods before and after authorisation together offers a more consistent approach for both patients and physicians."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Ruhsat öncesi dönemde isimli hasta erişimi",
+        "en": "Named patient access before authorisation"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat süreci devam ederken, ciddi veya nadir hastalıklarda tedaviye ihtiyaç duyan hastalar için isimli hasta yolu bir seçenek olabilir. Bu yolda ilaç, tedavi eden hekimin talebi ve yetkili otoritenin onayıyla belirli bir hasta için yurt dışından temin edilir. İsimli hasta erişimi ruhsatın yerini almaz; ancak iki süreç birbirini tamamlayacak şekilde kurgulanabilir. Bu dönemde edinilen klinik deneyim ve hekim geri bildirimleri, ruhsat sonrası planlama için de değerli bilgiler sunabilir. Ayrıntılar için [isimli hasta programı rehberimize](post:named-patient-turkiye) göz atabilirsiniz."
+        ],
+        "en": [
+         "While the authorisation process is under way, the named patient route may be an option for patients with serious or rare conditions who need treatment. Under this route, the medicine is imported for a specific patient based on the treating physician's request and approval from the competent authority. Named patient access does not replace a marketing authorisation, but the two can be designed to complement each other. Clinical experience and physician feedback gathered during this period can also inform planning after authorisation. For more detail, see our [guide to named patient programs](post:named-patient-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsat sonrası pazar erişimi ve geri ödeme planlaması",
+        "en": "Market access and reimbursement planning after authorisation"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsatın alınmasıyla birlikte odak, ürünün fiyatlandırılmasına, geri ödeme başvurusuna ve hastanelerle kurumlara yönelik tedarik yapısına kayar. Geri ödeme değerlendirmesinde klinik değer, mevcut alternatifler ve bütçe etkisi gibi unsurlar öne çıkabilir; bu nedenle ilgili verilerin erken aşamada hazırlanması önemlidir. Ruhsat sahibinin ayrıca ürün bilgilerini güncel tutması, değişiklik başvurularını yönetmesi ve farmakovijilans yükümlülüklerini sürdürmesi gerekir; bu konuyu [Türkiye'de farmakovijilans yazımızda](post:pharmacovigilance-turkiye) ayrıca ele alıyoruz. Bu adımların bütünlüklü planlanması için [pazar erişimi ve geri ödeme hizmetimiz](page:services#market-access) destek sunabilir."
+        ],
+        "en": [
+         "Once authorisation is granted, the focus shifts to pricing, the reimbursement application and the supply structure for hospitals and institutions. Reimbursement assessments may emphasise clinical value, available alternatives and budget impact, so preparing the relevant evidence early is important. The authorisation holder must also keep product information up to date, manage variations and continue to meet pharmacovigilance obligations, which we discuss in our article on [pharmacovigilance in Türkiye](post:pharmacovigilance-turkiye). Our [market access and reimbursement service](page:services#market-access) can support an integrated plan for these steps."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, uluslararası üreticilerin Türkiye'de ruhsat süreciyle ilgili sıklıkla sorduğu soruları kısaca yanıtlıyoruz.",
+      "en": "Below we briefly answer some of the questions international manufacturers most often ask about marketing authorisation in Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Yabancı bir üretici Türkiye'de doğrudan ruhsat sahibi olabilir mi?",
+        "en": "Can a foreign manufacturer hold a marketing authorisation in Türkiye directly?"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat sahibi, ürünün Türkiye'deki yasal sorumluluğunu taşıyan ve yükümlülükleri yerel düzeyde yerine getirebilecek bir yapı olmalıdır. Bu nedenle Türkiye'de yerleşik bir şirketi bulunmayan üreticiler, genellikle yerel bir partner ya da kendi kuracakları bir yapı üzerinden ilerler. Hangi modelin uygun olduğu; ürün portföyüne, uzun vadeli hedeflere ve kaynaklara göre değişir. Lisanslama, münhasır dağıtım ya da yerel temsil gibi seçeneklerin karşılaştırmalı olarak değerlendirilmesi bu kararı kolaylaştırabilir."
+        ],
+        "en": [
+         "The marketing authorisation holder needs to be an entity that carries legal responsibility for the product in Türkiye and can meet its obligations locally. Manufacturers without a company established in Türkiye therefore usually work through a local partner or set up their own structure. Which model is suitable depends on the product portfolio, long-term goals and available resources. Comparing options such as licensing, exclusive distribution or local representation side by side can make this decision easier."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Başka ülkelerdeki ruhsatlar Türkiye'deki süreci etkiler mi?",
+        "en": "Do approvals in other countries affect the process in Türkiye?"
+       },
+       "paras": {
+        "tr": [
+         "Ürünün başka ülkelerde ruhsatlı olması, Türkiye'deki başvuru için önemli bir destekleyici bilgi olabilir ve değerlendirmede dikkate alınabilir. Ancak Türkiye'de ayrı bir ruhsat süreci yürütülür ve yerel gereklilikler karşılanmalıdır. Referans ülkelere ilişkin belgelerin güncel ve tutarlı olması, dosyanın bütünlüğü açısından önemlidir. Ürününüze özgü durumu değerlendirmek için [ruhsat ve mevzuat desteği hizmetimiz](page:services#regulatory) yardımcı olabilir."
+        ],
+        "en": [
+         "Authorisation in other countries can be important supporting information for an application in Türkiye and may be taken into account during the assessment. However, a separate authorisation process is carried out in Türkiye and local requirements must be met. Keeping documents related to reference countries current and consistent matters for the integrity of the dossier. Our [regulatory pathway support](page:services#regulatory) can help assess the situation for your specific product."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsat sürecine hazırlanmaya nereden başlamalıyız?",
+        "en": "Where should we start when preparing for authorisation?"
+       },
+       "paras": {
+        "tr": [
+         "Ürününüzün mevcut ruhsat durumu, dosyanın hazırlık seviyesi, üretim tesisleri ve Türkiye'deki hedef hasta grubu, ilk değerlendirme için iyi bir başlangıç noktasıdır. Bu bilgiler üzerinden ruhsat, isimli hasta erişimi ve geri ödeme adımlarını birlikte ele alabiliriz. Görüşme planlamak için [iletişim sayfamızdan](page:contact) bize ulaşabilirsiniz. Mevzuatın zaman içinde değişebileceğini de hatırlatmak isteriz; her başvuruda güncel düzenlemelerin kontrol edilmesini ve gerektiğinde TİTCK'ya danışılmasını öneriyoruz."
+        ],
+        "en": [
+         "Your product's current authorisation status, the readiness of its dossier, its manufacturing sites and the target patient group in Türkiye are a good starting point for an initial assessment. From there, we can look at authorisation, named patient access and reimbursement steps together. To arrange a conversation, please reach us through our [contact page](page:contact). Regulations can change over time, so we recommend checking the current rules for every application and consulting TİTCK where needed."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pharmacovigilance-turkiye",
+   "date": "2026-12-10",
+   "slug": {
+    "tr": "turkiyede-farmakovijilans-yukumlulukleri",
+    "en": "pharmacovigilance-obligations-turkiye"
+   },
+   "category": {
+    "tr": "Regülasyon",
+    "en": "Regulatory"
+   },
+   "title": {
+    "tr": "Türkiye'de Farmakovijilans: Üreticiler İçin Temel Yükümlülükler",
+    "en": "Pharmacovigilance in Türkiye: Key Obligations for Manufacturers"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de Farmakovijilans Rehberi | Orphion",
+    "en": "Pharmacovigilance in Türkiye | Orphion"
+   },
+   "description": {
+    "tr": "Türkiye'de farmakovijilans nasıl işler? TÜFAM, ruhsat sahibinin sorumlulukları, advers olay bildirimi ve isimli hasta programlarında güvenlilik.",
+    "en": "How pharmacovigilance works in Türkiye: TÜFAM, authorisation holder duties, adverse event reporting and safety in named patient programs."
+   },
+   "keywords": {
+    "tr": [
+     "farmakovijilans Türkiye",
+     "TÜFAM",
+     "advers olay bildirimi",
+     "farmakovijilans yetkilisi",
+     "ilaç güvenliliği",
+     "isimli hasta programı güvenlilik",
+     "Orphion Pharma"
+    ],
+    "en": [
+     "pharmacovigilance Türkiye",
+     "TÜFAM",
+     "adverse event reporting",
+     "qualified person for pharmacovigilance",
+     "drug safety Türkiye",
+     "named patient safety monitoring",
+     "Orphion Pharma"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Türkiye'de farmakovijilans faaliyetleri TİTCK bünyesindeki Türkiye Farmakovijilans Merkezi (TÜFAM) tarafından yürütülür ve izlenir.",
+     "Ruhsat sahibi; yetkin bir farmakovijilans sorumlusu belirlemek, advers olayları toplamak, değerlendirmek ve bildirmek gibi temel yükümlülükler taşır.",
+     "İsimli hasta programlarında da güvenlilik takibi gereklidir; hekimler, üretici ve yerel partner arasında net bir bilgi akışı kurulmalıdır."
+    ],
+    "en": [
+     "In Türkiye, pharmacovigilance is coordinated and overseen by the Turkish Pharmacovigilance Centre (TÜFAM), which operates within TİTCK.",
+     "The authorisation holder carries core duties, including appointing a qualified pharmacovigilance person and collecting, assessing and reporting adverse events.",
+     "Safety monitoring also applies in named patient programs, so a clear flow of information between physicians, the manufacturer and the local partner is essential."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye'ye ilaç getiren bir üretici, ürünün güvenliliğini piyasaya sunulduktan sonra da izlemek ve şüpheli advers olayları yetkili otoriteye bildirmekle yükümlüdür. Bu yükümlülükler, TİTCK bünyesindeki Türkiye Farmakovijilans Merkezi (TÜFAM) tarafından izlenir ve uygulamada çoğunlukla Türkiye'deki ruhsat sahibi ya da yerel partner aracılığıyla yerine getirilir. İyi kurgulanmış bir farmakovijilans sistemi, hem hasta güvenliğini korur hem de otoriteyle güvene dayalı bir ilişkinin temelini oluşturur.",
+     "Orphion Pharma olarak uluslararası ilaç ve biyoteknoloji şirketlerinin yenilikçi, özel ve nadir hastalık ilaçlarını Türkiye'deki hastalara ulaştırmasına destek oluyoruz. Bu yazıda farmakovijilansın Türkiye'deki çerçevesini, rol ve sorumlulukları, advers olay bildirim akışını ve isimli hasta programlarında güvenlilik takibini üreticinin bakış açısıyla ele alıyoruz. Konunun mevzuat boyutu için [ruhsat ve mevzuat desteği hizmetimizi](page:services#regulatory) de inceleyebilirsiniz."
+    ],
+    "en": [
+     "A manufacturer bringing a medicine to Türkiye is obliged to keep monitoring the product's safety after it reaches patients and to report suspected adverse events to the competent authority. These obligations are overseen by the Turkish Pharmacovigilance Centre (TÜFAM), part of TİTCK, and in practice are usually met through the marketing authorisation holder or a local partner in Türkiye. A well-designed pharmacovigilance system protects patients and lays the foundation for a relationship of trust with the authority.",
+     "At Orphion Pharma, we help international pharmaceutical and biotechnology companies bring innovative, specialty and rare-disease medicines to patients in Türkiye. In this article we look at the pharmacovigilance framework in Türkiye, the roles and responsibilities involved, the adverse event reporting flow and safety monitoring in named patient programs, all from the manufacturer's perspective. For the wider regulatory picture, see our [regulatory pathway support service](page:services#regulatory)."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Türkiye'de farmakovijilans çerçevesi",
+      "en": "The pharmacovigilance framework in Türkiye"
+     },
+     "intro": {
+      "tr": "Farmakovijilans, bir ilacın yarar ve risk dengesinin kullanım süresi boyunca izlenmesini sağlayan faaliyetlerin bütünüdür. Türkiye'de bu faaliyetlerin kim tarafından ve nasıl yürütüleceği, mevzuatla tanımlanmış bir çerçeveye dayanır.",
+      "en": "Pharmacovigilance covers the activities that allow a medicine's benefit-risk balance to be monitored throughout its use. In Türkiye, who carries out these activities and how is set out in a defined regulatory framework."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "TİTCK ve TÜFAM'ın rolü",
+        "en": "The role of TİTCK and TÜFAM"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ilaç güvenliliğine ilişkin düzenleme ve gözetim, TİTCK tarafından yürütülür. Kurum bünyesinde yer alan Türkiye Farmakovijilans Merkezi (TÜFAM), advers olay bildirimlerini toplar, değerlendirir ve gerektiğinde ürünün güvenli kullanımına yönelik önlemlerin alınmasını sağlar. Sağlık meslek mensupları ve ruhsat sahipleri, güvenlilik bilgilerini TÜFAM'a iletebilir. Üretici açısından TÜFAM, Türkiye'deki güvenlilik iletişiminin temel muhatabıdır; bu nedenle bildirim kanallarının ve beklentilerin baştan doğru anlaşılması önemlidir."
+        ],
+        "en": [
+         "In Türkiye, regulation and oversight of medicine safety are carried out by TİTCK. The Turkish Pharmacovigilance Centre (TÜFAM), which sits within the agency, collects and assesses adverse event reports and, where necessary, ensures that measures are taken to support the safe use of products. Healthcare professionals and marketing authorisation holders can submit safety information to TÜFAM. For manufacturers, TÜFAM is the main counterpart for safety communication in Türkiye, so understanding its reporting channels and expectations from the start is important."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsat sahibinin temel sorumlulukları",
+        "en": "Core responsibilities of the authorisation holder"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat sahibi, ürünün Türkiye'deki güvenliliğinin izlenmesinden sorumludur. Bu sorumluluk; şüpheli advers olayların toplanmasını, kayıt altına alınmasını ve değerlendirilmesini, gerekli bildirimlerin yapılmasını ve otoritenin güvenlilikle ilgili taleplerine yanıt verilmesini kapsar. Bazı ürünlerde periyodik güvenlilik raporları veya risk yönetimi faaliyetleri de gündeme gelebilir. Bu yükümlülüklerin kapsamı ürünün niteliğine göre değişebilir; dolayısıyla her ürün için hangi gerekliliklerin geçerli olduğunun ayrı ayrı değerlendirilmesi gerekir."
+        ],
+        "en": [
+         "The marketing authorisation holder is responsible for monitoring the product's safety in Türkiye. This includes collecting, recording and assessing suspected adverse events, submitting the required reports and responding to safety-related requests from the authority. For some products, periodic safety reports or risk management activities may also be required. The scope of these obligations can vary with the nature of the product, so the requirements that apply need to be assessed product by product."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Farmakovijilans yetkilisinin önemi",
+        "en": "Why the qualified pharmacovigilance person matters"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat sahibinin, farmakovijilans faaliyetlerinden sorumlu yetkin bir kişiyi belirlemesi gerekir. Bu kişi, Türkiye'deki güvenlilik sisteminin işleyişini takip eder, otoriteyle iletişimde temel irtibat noktası olur ve bildirimlerin zamanında yapılmasını gözetir. Uluslararası üreticiler için farmakovijilans yetkilisinin küresel güvenlilik ekibiyle yakın çalışması, bilgilerin tutarlı ve eksiksiz aktarılması açısından kritik önemdedir. Görevin kim tarafından üstlenileceği ve yedekleme düzeninin nasıl kurulacağı, yazılı olarak netleştirilmelidir."
+        ],
+        "en": [
+         "The marketing authorisation holder needs to appoint a qualified person responsible for pharmacovigilance. This person oversees how the safety system works in Türkiye, acts as the main point of contact with the authority and makes sure reports are submitted on time. For international manufacturers, close collaboration between this person and the global safety team is critical so that information is passed on consistently and completely. Who takes on the role, and how cover is arranged during absences, should be agreed in writing."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Advers olay bildirimi nasıl organize edilir?",
+      "en": "How should adverse event reporting be organised?"
+     },
+     "intro": {
+      "tr": "Etkili bir bildirim sistemi, bilginin kaynağından otoriteye ve üreticinin küresel veri tabanına kayıpsız ulaşmasını hedefler. Bunun için süreçlerin, rollerin ve kayıt düzeninin baştan tanımlanması gerekir.",
+      "en": "An effective reporting system aims to move information from its source to the authority and the manufacturer's global database without loss. This requires processes, roles and record-keeping to be defined from the outset."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Advers olayların toplanması ve kaydı",
+        "en": "Collecting and recording adverse events"
+       },
+       "paras": {
+        "tr": [
+         "Advers olay bilgisi hekimlerden, eczacılardan, hastalardan ya da başka kaynaklardan gelebilir. Her bildirimin alındığı tarih, kaynağı, ürün bilgisi ve olayın ayrıntıları sistematik biçimde kaydedilmelidir. Yerel ekiplerin, hangi bilginin advers olay sayılabileceğini tanıması ve bu bilgiyi doğru kanala yönlendirmesi için düzenli eğitim almaları faydalıdır. Eksik bildirimlerde ek bilgi istenmesi ve takip yapılması da sürecin bir parçasıdır. Tutarlı bir kayıt düzeni, olası denetimlerde de güçlü bir dayanak oluşturur."
+        ],
+        "en": [
+         "Adverse event information may come from physicians, pharmacists, patients or other sources. For each report, the date received, the source, product details and a description of the event should be recorded systematically. Regular training helps local teams recognise what may count as an adverse event and route it to the right channel. Requesting further information and following up on incomplete reports is also part of the process. A consistent record-keeping system provides a strong basis during potential inspections as well."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Bildirim akışı ve zamanlama",
+        "en": "Reporting flow and timing"
+       },
+       "paras": {
+        "tr": [
+         "Mevzuat, advers olayların niteliğine ve ciddiyetine göre farklı bildirim süreleri öngörebilir. Bu nedenle ciddi ve ciddi olmayan olaylar için ayrı iş akışlarının tanımlanması ve sürelerin dikkatle izlenmesi gerekir. Bildirimin kim tarafından hazırlanacağı, kim tarafından gözden geçirileceği ve otoriteye hangi kanaldan iletileceği açıkça belirlenmelidir. Uygulanacak güncel süreler ve formatlar için her zaman yürürlükteki düzenlemelerin ve TÜFAM'ın yönlendirmelerinin esas alınmasını öneriyoruz."
+        ],
+        "en": [
+         "Regulations may set different reporting timelines depending on the nature and seriousness of an adverse event. Separate workflows should therefore be defined for serious and non-serious events, with deadlines monitored carefully. It should be clear who prepares each report, who reviews it and through which channel it is submitted to the authority. For the timelines and formats that apply, we recommend always relying on the regulations in force and the guidance published by TÜFAM."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Küresel güvenlilik sistemiyle entegrasyon",
+        "en": "Integration with the global safety system"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'den gelen güvenlilik bilgilerinin üreticinin küresel güvenlilik veri tabanına eksiksiz aktarılması, ürünün genel yarar-risk değerlendirmesi için önemlidir. Aynı şekilde, küresel düzeyde ortaya çıkan yeni güvenlilik bilgilerinin Türkiye'deki ürün bilgilerine ve hekim iletişimine zamanında yansıtılması gerekir. Bu iki yönlü akış, genellikle üretici ile yerel partner arasında imzalanan bir farmakovijilans anlaşmasıyla tanımlanır. Anlaşmada sorumluluklar, bilgi aktarım süreleri ve iletişim kanalları açıkça yer almalıdır."
+        ],
+        "en": [
+         "Transferring safety information from Türkiye completely into the manufacturer's global safety database matters for the product's overall benefit-risk assessment. Likewise, new safety information that emerges globally needs to be reflected in a timely way in Turkish product information and physician communication. This two-way flow is usually defined in a pharmacovigilance agreement between the manufacturer and the local partner. The agreement should clearly set out responsibilities, information exchange timelines and communication channels."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "İsimli hasta programlarında güvenlilik takibi",
+      "en": "Safety monitoring in named patient programs"
+     },
+     "intro": {
+      "tr": "Türkiye'de ruhsatı bulunmayan bir ilacın isimli hasta yoluyla kullanılması, güvenlilik takibini daha da önemli hâle getirir. Hasta sayısı sınırlı olsa da her vakadan elde edilen bilgi değerlidir.",
+      "en": "When a medicine without a Turkish authorisation is used through a named patient route, safety monitoring becomes even more important. Even when patient numbers are small, the information from each case is valuable."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Ruhsatsız ürünlerde güvenlilik sorumlulukları",
+        "en": "Safety responsibilities for unauthorised products"
+       },
+       "paras": {
+        "tr": [
+         "İsimli hasta yoluyla sağlanan ürünlerde de şüpheli advers olayların toplanması, değerlendirilmesi ve ilgili otoriteye bildirilmesi gerekir. Bu durumda Türkiye'de ruhsat sahibi bulunmadığından, sorumlulukların üretici ile yerel partner arasında nasıl paylaşılacağı özellikle önem kazanır. Program başlamadan önce güvenlilik bilgilerinin hangi kanallardan toplanacağı ve kimin bildirimden sorumlu olacağı yazılı olarak belirlenmelidir. Süreç hakkında daha fazla bilgi için [isimli hasta programı rehberimize](post:named-patient-turkiye) göz atabilirsiniz."
+        ],
+        "en": [
+         "For products supplied through a named patient route, suspected adverse events still need to be collected, assessed and reported to the relevant authority. Because there is no local marketing authorisation holder in this situation, how responsibilities are shared between the manufacturer and the local partner becomes especially important. Before the program begins, the channels for collecting safety information and the party responsible for reporting should be set out in writing. For more on the process, see our [guide to named patient programs](post:named-patient-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hekim ve hastane eczanesiyle iletişim",
+        "en": "Communication with physicians and hospital pharmacies"
+       },
+       "paras": {
+        "tr": [
+         "İsimli hasta programlarında güvenlilik bilgisinin ilk kaynağı çoğunlukla tedavi eden hekimdir. Hekimlerin, şüpheli bir advers olayı kime ve nasıl bildireceklerini bilmeleri; ürün bilgilerine ve güncel güvenlilik uyarılarına kolayca ulaşabilmeleri gerekir. Hastane eczaneleriyle düzenli iletişim de ürünün kullanımına ilişkin önemli bilgiler sağlayabilir. Yerel partner, bu iletişimin koordinasyonunu üstlenerek bilginin eksiksiz toplanmasına destek olabilir. [İsimli hasta erişimi hizmetimiz](page:services#named-patient) kapsamında bu konuyu tedarik planlamasıyla birlikte ele alıyoruz."
+        ],
+        "en": [
+         "In named patient programs, the treating physician is often the first source of safety information. Physicians need to know whom to contact and how if they suspect an adverse event, and they should have easy access to product information and current safety warnings. Regular contact with hospital pharmacies can also provide useful information about how the product is being used. A local partner can coordinate this communication and help ensure information is collected completely. Within our [named patient access service](page:services#named-patient), we address this together with supply planning."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, üreticilerin Türkiye'de farmakovijilans yükümlülükleriyle ilgili sıklıkla sorduğu soruları kısaca yanıtlıyoruz.",
+      "en": "Below we briefly answer some of the questions manufacturers most often ask about pharmacovigilance obligations in Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Farmakovijilans yükümlülükleri ne zaman başlar?",
+        "en": "When do pharmacovigilance obligations begin?"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsatlı ürünlerde farmakovijilans yükümlülükleri, ruhsat sahibinin sorumluluklarının ayrılmaz bir parçasıdır ve ürünün kullanımı süresince devam eder. Ruhsat başvurusu sırasında da güvenlilik sistemine ve sorumlu kişiye ilişkin bilgiler gündeme gelebilir. İsimli hasta yoluyla kullanılan ürünlerde ise güvenlilik takibi ilk hastanın tedavisiyle birlikte başlamalıdır. Ruhsat sürecine ilişkin genel çerçeve için [Türkiye'de ilaç ruhsatı yazımızı](post:marketing-authorisation-turkiye) inceleyebilirsiniz."
+        ],
+        "en": [
+         "For authorised products, pharmacovigilance obligations are an integral part of the authorisation holder's responsibilities and continue for as long as the product is in use. Information on the safety system and the responsible person may also be relevant during the authorisation application. For products used through a named patient route, safety monitoring should begin with the first patient's treatment. For the wider framework, see our article on [marketing authorisation in Türkiye](post:marketing-authorisation-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Farmakovijilans faaliyetleri yerel bir partnerle paylaşılabilir mi?",
+        "en": "Can pharmacovigilance activities be shared with a local partner?"
+       },
+       "paras": {
+        "tr": [
+         "Evet, birçok üretici Türkiye'deki farmakovijilans faaliyetlerinin yerel ayağını bir partnerle birlikte yürütür. Bu modelde görevlerin, bilgi akışının ve sorumlulukların yazılı bir anlaşmayla tanımlanması büyük önem taşır. Hangi faaliyetlerin kim tarafından yürütüldüğünden bağımsız olarak, yasal sorumluluğun kimde olduğu açıkça belirlenmelidir. Düzenli toplantılar ve ortak denetimler, sistemin beklendiği gibi çalıştığını teyit etmeye yardımcı olabilir."
+        ],
+        "en": [
+         "Yes, many manufacturers run the local side of their pharmacovigilance activities in Türkiye together with a partner. In this model, it is very important to define tasks, information flows and responsibilities in a written agreement. Whoever carries out the individual activities, it should be clear where legal responsibility lies. Regular meetings and joint reviews can help confirm that the system is working as intended."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Orphion Pharma ile farmakovijilans planlamasına nasıl başlayabiliriz?",
+        "en": "How can we start planning pharmacovigilance with Orphion Pharma?"
+       },
+       "paras": {
+        "tr": [
+         "Ürününüzün Türkiye'deki durumu, planladığınız erişim yolu ve mevcut küresel güvenlilik yapınız, ilk görüşme için yeterli bir başlangıç noktasıdır. Bu bilgiler üzerinden Türkiye ayağında hangi rollerin ve süreçlerin gerekli olduğunu birlikte değerlendirebiliriz. Görüşme planlamak için [iletişim sayfamızdan](page:contact) bize ulaşabilirsiniz. Farmakovijilans mevzuatının zaman içinde güncellenebileceğini hatırlatmak isteriz; her durumda yürürlükteki kuralların kontrol edilmesini ve gerektiğinde TİTCK ile TÜFAM'a danışılmasını öneriyoruz."
+        ],
+        "en": [
+         "Your product's status in Türkiye, the access route you are planning and your existing global safety set-up are a good starting point for a first conversation. From there, we can assess together which roles and processes are needed on the Türkiye side. To arrange a meeting, please reach us through our [contact page](page:contact). Pharmacovigilance rules can be updated over time, so we recommend always checking the regulations in force and consulting TİTCK and TÜFAM where needed."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oncology-hematology-access-turkiye",
+   "date": "2026-12-10",
+   "slug": {
+    "tr": "turkiyede-onkoloji-hematoloji-ilaclarina-erisim",
+    "en": "oncology-hematology-medicines-access-turkiye"
+   },
+   "category": {
+    "tr": "Hasta Erişimi",
+    "en": "Patient Access"
+   },
+   "title": {
+    "tr": "Onkoloji ve Hematoloji İlaçlarını Türkiye'de Hastalara Ulaştırmak",
+    "en": "Bringing Oncology and Hematology Medicines to Patients in Türkiye"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de Onkoloji İlaçlarına Erişim | Orphion",
+    "en": "Oncology and Hematology Access in Türkiye | Orphion"
+   },
+   "description": {
+    "tr": "Yenilikçi onkoloji ve hematoloji ilaçları Türkiye'de hastalara nasıl ulaşır? Uzman merkezler, isimli hasta erişimi, geri ödeme ve tedarik.",
+    "en": "How innovative oncology and hematology medicines reach patients in Türkiye: specialist centres, named patient access, reimbursement and supply."
+   },
+   "keywords": {
+    "tr": [
+     "onkoloji ilaçlarına erişim",
+     "hematoloji ilaçları Türkiye",
+     "isimli hasta programı",
+     "kanser ilacı geri ödeme",
+     "uzman tedavi merkezleri",
+     "hasta erişimi",
+     "Orphion Pharma"
+    ],
+    "en": [
+     "oncology medicines access Türkiye",
+     "hematology medicines Türkiye",
+     "named patient program",
+     "oncology reimbursement Türkiye",
+     "specialist treatment centres",
+     "patient access",
+     "Orphion Pharma"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Türkiye'de yenilikçi onkoloji ve hematoloji ilaçlarına erişim, büyük ölçüde uzman merkezlerdeki hekimlerin klinik değerlendirmesine dayanır.",
+     "Ruhsat öncesinde isimli hasta erişimi, ruhsat sonrasında ise geri ödeme ve kurumsal tedarik planlaması hastaların tedaviye ulaşmasında belirleyici rol oynar.",
+     "Hassas ürünlerde soğuk zincir, talep öngörüsü ve tedavi sürekliliği, hasta odaklı bir tedarik yaklaşımının temelini oluşturur."
+    ],
+    "en": [
+     "Access to innovative oncology and hematology medicines in Türkiye relies largely on the clinical judgement of physicians in specialist centres.",
+     "Named patient access before authorisation, and reimbursement and institutional supply planning afterwards, play a decisive role in patients reaching treatment.",
+     "For sensitive products, cold chain management, demand forecasting and continuity of treatment form the basis of a patient-centric supply approach."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Yenilikçi onkoloji ve hematoloji ilaçlarının Türkiye'de hastalara ulaşması, genellikle uzman merkezlerdeki hekimlerin talebiyle başlar ve ürünün durumuna göre isimli hasta erişimi, ruhsat ve geri ödeme yollarından biri ya da birkaçı üzerinden ilerler. Bu alanda tedavinin zamanlaması ve sürekliliği hasta açısından kritik önem taşıdığından, erişim stratejisinin tedarik planlamasıyla birlikte kurgulanması gerekir. Üretici için başarı, klinik ihtiyacı doğru anlamaya ve tüm tarafların koordineli çalışmasına bağlıdır.",
+     "Orphion Pharma olarak uluslararası ilaç ve biyoteknoloji şirketlerinin yenilikçi, özel ve nadir hastalık ilaçlarını Türkiye'deki hastalara ulaştırmasına destek oluyoruz; onkoloji ve hematoloji de odaklandığımız tedavi alanları arasında yer alıyor. Bu yazıda bu alanlara özgü dinamikleri, erişim yollarını ve hassas ürünlerde tedarik planlamasını üreticinin bakış açısıyla ele alıyoruz. Daha geniş bir çerçeve için [isimli hasta erişimi hizmetimizi](page:services#named-patient) de inceleyebilirsiniz."
+    ],
+    "en": [
+     "Innovative oncology and hematology medicines usually reach patients in Türkiye following requests from physicians in specialist centres, and then progress through one or more routes such as named patient access, marketing authorisation and reimbursement, depending on the product's status. Because timing and continuity of treatment are critical for patients in these areas, the access strategy needs to be designed together with supply planning. For manufacturers, success depends on understanding clinical need accurately and on all parties working in a coordinated way.",
+     "At Orphion Pharma, we help international pharmaceutical and biotechnology companies bring innovative, specialty and rare-disease medicines to patients in Türkiye, and oncology and hematology are among our therapeutic focus areas. In this article we look at the dynamics specific to these fields, the available access routes and supply planning for sensitive products, all from the manufacturer's perspective. For a broader overview, see our [named patient access service](page:services#named-patient)."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Onkoloji ve hematolojide erişimi farklı kılan nedir?",
+      "en": "What makes access different in oncology and hematology?"
+     },
+     "intro": {
+      "tr": "Onkoloji ve hematoloji, tedavi kararlarının hızla geliştiği ve çoğunlukla uzman ekipler tarafından verildiği alanlardır. Bu durum, erişim stratejisinin hem klinik hem de operasyonel açıdan özenle planlanmasını gerektirir.",
+      "en": "Oncology and hematology are fields where treatment approaches evolve quickly and decisions are usually made by specialist teams. This means the access strategy must be planned carefully from both a clinical and an operational perspective."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Uzman merkezler ve multidisipliner ekipler",
+        "en": "Specialist centres and multidisciplinary teams"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de yenilikçi kanser ve kan hastalığı tedavileri, çoğunlukla üniversite hastaneleri ile eğitim ve araştırma hastaneleri gibi uzman merkezlerde uygulanır. Bu merkezlerde tedavi kararları; onkologlar, hematologlar, klinik eczacılar ve diğer uzmanlardan oluşan ekipler tarafından birlikte değerlendirilebilir. Üretici açısından bu yapı, ürün bilgisinin ve bilimsel verilerin doğru kişilere, doğru zamanda ve dengeli bir dille ulaştırılmasını önemli kılar. Merkezlerin ihtiyaçlarını ve işleyişini anlamak, erişim planlamasının da temelini oluşturur."
+        ],
+        "en": [
+         "In Türkiye, innovative cancer and blood disorder treatments are mostly administered in specialist centres such as university hospitals and training and research hospitals. In these centres, treatment decisions may be assessed jointly by teams of oncologists, hematologists, clinical pharmacists and other specialists. For manufacturers, this makes it important that product information and scientific data reach the right people at the right time and in balanced language. Understanding how these centres work and what they need also forms the basis of access planning."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hekim kaynaklı talep ve klinik gereklilik",
+        "en": "Physician-driven demand and clinical need"
+       },
+       "paras": {
+        "tr": [
+         "Bu alanlarda erişim talebi çoğunlukla tedavi eden hekimden gelir. Hekim, hastanın tanısını, önceki tedavilerini ve mevcut seçeneklerin yetersiz kaldığı durumları değerlendirerek belirli bir ilaca ihtiyaç olduğunu belirler. Özellikle ruhsat öncesi dönemde talepler vaka bazlı olduğu için, üreticinin hekimlerin ihtiyaç duyabileceği belgelere ve ürün bilgilerine hızla ulaşılabilmesini sağlaması önemlidir. Klinik gerekliliğin iyi belgelenmesi, hem otorite değerlendirmesinde hem de sonraki geri ödeme süreçlerinde destekleyici olabilir."
+        ],
+        "en": [
+         "In these fields, access requests usually come from the treating physician. The physician assesses the patient's diagnosis, previous treatments and situations where existing options are insufficient, and then identifies the need for a specific medicine. Because requests are case-based, particularly before authorisation, it is important for manufacturers to make the documents and product information physicians may need readily available. Well-documented clinical need can support both the authority's assessment and later reimbursement processes."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hasta odaklı yaklaşımın önemi",
+        "en": "Why a patient-centric approach matters"
+       },
+       "paras": {
+        "tr": [
+         "Onkoloji ve hematoloji hastaları için tedaviye başlama zamanı ve tedavinin aksamadan sürdürülmesi büyük önem taşır. Bu nedenle erişim planlamasının merkezinde hastanın ihtiyacı yer almalıdır. Hasta odaklı bir yaklaşım; hekimle açık iletişimi, belgelerin zamanında hazırlanmasını, teslimatların tedavi takvimiyle uyumlu olmasını ve güvenlilik bilgilerinin dikkatle izlenmesini kapsar. Orphion Pharma olarak her adımda bu bakış açısını esas alıyor ve süreci ilgili tüm taraflarla şeffaf biçimde yürütmeyi hedefliyoruz."
+        ],
+        "en": [
+         "For oncology and hematology patients, when treatment starts and whether it continues without disruption are both very important. The patient's need should therefore be at the centre of access planning. A patient-centric approach includes open communication with the physician, timely preparation of documents, deliveries aligned with the treatment schedule and careful monitoring of safety information. At Orphion Pharma, we keep this perspective at the core of every step and aim to manage the process transparently with all parties involved."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Erişim yolları: isimli hasta, ruhsat ve geri ödeme",
+      "en": "Access routes: named patient, authorisation and reimbursement"
+     },
+     "intro": {
+      "tr": "Bir onkoloji veya hematoloji ilacının Türkiye'deki erişim yolu, ürünün ruhsat durumuna ve geri ödeme kapsamına göre değişir. Bu yolların birlikte ve aşamalı olarak planlanması, hastaların tedaviye erişimini daha öngörülebilir hâle getirebilir.",
+      "en": "The access route for an oncology or hematology medicine in Türkiye depends on its authorisation status and reimbursement coverage. Planning these routes together and in stages can make patient access more predictable."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "İsimli hasta erişiminin rolü",
+        "en": "The role of named patient access"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de henüz ruhsatı bulunmayan yenilikçi bir onkoloji veya hematoloji ilacı, hekimin gerekçeli talebi ve yetkili otoritenin onayıyla belirli bir hasta için yurt dışından temin edilebilir. Bu yol, ruhsat süreci devam ederken ihtiyaç duyan hastaların tedaviye erişimini destekleyebilir. Ancak vaka bazlı bir mekanizma olduğu için her talep ayrı değerlendirilir ve belgelerin eksiksiz olması önem taşır. Süreç hakkında ayrıntılı bilgi için [isimli hasta programı rehberimize](post:named-patient-turkiye) göz atabilirsiniz."
+        ],
+        "en": [
+         "An innovative oncology or hematology medicine that is not yet authorised in Türkiye may be imported for a specific patient on the basis of a justified physician request and approval from the competent authority. This route can support access for patients in need while the authorisation process is under way. Because it is a case-by-case mechanism, however, each request is assessed individually and complete documentation is important. For a detailed look at the process, see our [guide to named patient programs](post:named-patient-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsat ve geri ödeme planlaması",
+        "en": "Planning for authorisation and reimbursement"
+       },
+       "paras": {
+        "tr": [
+         "Daha geniş hasta gruplarına sürdürülebilir şekilde ulaşmak için ruhsat ve geri ödeme adımlarının da planlanması gerekir. Türkiye'de ana kamu ödeyicisi olan SGK'nın geri ödeme kararları, yenilikçi onkoloji ve hematoloji tedavilerine erişimde belirleyici olabilir. Bu değerlendirmelerde klinik değer, mevcut alternatifler ve bütçe etkisi gibi unsurlar öne çıkabilir. İlgili verilerin erken hazırlanması ve sürecin ruhsat stratejisiyle uyumlu yürütülmesi için [pazar erişimi ve geri ödeme hizmetimiz](page:services#market-access) destek sunabilir."
+        ],
+        "en": [
+         "Reaching broader patient groups in a sustainable way also requires planning for authorisation and reimbursement. In Türkiye, reimbursement decisions by SGK, the main public payer, can be decisive for access to innovative oncology and hematology treatments. These assessments may emphasise clinical value, available alternatives and budget impact. Our [market access and reimbursement service](page:services#market-access) can help prepare the relevant evidence early and align the process with the authorisation strategy."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Kurumsal tedarik ve hastane süreçleri",
+        "en": "Institutional supply and hospital processes"
+       },
+       "paras": {
+        "tr": [
+         "Onkoloji ve hematoloji ilaçları çoğunlukla hastane ortamında uygulandığından, hastanelerin satın alma ve eczane süreçleri erişimin önemli bir parçasıdır. Kamu kurumlarına yönelik tedarikte ihale ve satın alma usulleri, belge gereklilikleri ve teslimat koşulları dikkatle takip edilmelidir. Hastane eczaneleriyle düzenli iletişim, stok durumunun ve teslimat ihtiyaçlarının önceden görülmesine yardımcı olur. Bu yapıların yönetimi için [kurumsal tedarik hizmetimiz](page:services#institutional) ve yerel dağıtım desteğimiz birlikte değerlendirilebilir."
+        ],
+        "en": [
+         "Because oncology and hematology medicines are mostly administered in hospital, hospital procurement and pharmacy processes are an important part of access. In supply to public institutions, tender and purchasing procedures, documentation requirements and delivery conditions need to be followed closely. Regular contact with hospital pharmacies helps anticipate stock levels and delivery needs. To manage these structures, our [government and institutional supply service](page:services#institutional) can be considered together with our local distribution support."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Hassas ürünlerde tedarik planlaması",
+      "en": "Supply planning for sensitive products"
+     },
+     "intro": {
+      "tr": "Yenilikçi onkoloji ve hematoloji ürünlerinin önemli bir kısmı özel saklama ve taşıma koşulları gerektirir. Bu nedenle tedarik planlaması, erişim stratejisinin ayrılmaz bir parçası olarak ele alınmalıdır.",
+      "en": "Many innovative oncology and hematology products require special storage and transport conditions. Supply planning should therefore be treated as an integral part of the access strategy."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Soğuk zincir ve özel taşıma koşulları",
+        "en": "Cold chain and special transport conditions"
+       },
+       "paras": {
+        "tr": [
+         "Biyolojik ürünler ve bazı ileri tedaviler, belirli sıcaklık aralıklarında saklanmayı ve taşınmayı gerektirir. Bu ürünlerde sıcaklık takibi, uygun ambalajlama, gümrük süreçlerinin önceden planlanması ve olası gecikmelere karşı yedek senaryolar büyük önem taşır. Teslimatın hastanın tedavi takvimiyle uyumlu olması için hekim ve hastane eczanesiyle yakın koordinasyon gerekir. Her sevkiyatın kayıt altına alınması, izlenebilirlik açısından ve olası denetimlerde de fayda sağlar. [Münhasır dağıtım ve yerel temsil hizmetimiz](page:services#distribution) bu süreçleri desteklemek üzere kurgulanmıştır."
+        ],
+        "en": [
+         "Biological products and some advanced therapies must be stored and transported within specific temperature ranges. For these products, temperature monitoring, suitable packaging, advance planning of customs procedures and contingency scenarios for potential delays are very important. Close coordination with the physician and hospital pharmacy is needed so that deliveries match the patient's treatment schedule. Recording every shipment supports traceability and is also useful during potential inspections. Our [exclusive distribution and local representation service](page:services#distribution) is designed to support these processes."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Talep öngörüsü ve tedavi sürekliliği",
+        "en": "Demand forecasting and continuity of treatment"
+       },
+       "paras": {
+        "tr": [
+         "Onkoloji ve hematoloji tedavileri çoğunlukla belirli döngüler hâlinde ve uzun süre devam eder. Bu nedenle talebi öngörmek, yalnızca yeni hastaları değil, tedavisi süren hastaların ihtiyaçlarını da hesaba katmayı gerektirir. Hekimlerden gelen geri bildirimler, doz bilgileri ve tedavi planları, makul bir tahmin yapmaya yardımcı olabilir. Üretici ile yerel partnerin düzenli bilgi paylaşımı; son kullanma tarihleri, sevkiyat sıklığı ve olası tedarik riskleri konusunda erken önlem alınmasını sağlar. Güvenlilik bilgilerinin bu süreçte izlenmesi için [farmakovijilans yazımıza](post:pharmacovigilance-turkiye) da göz atabilirsiniz."
+        ],
+        "en": [
+         "Oncology and hematology treatments often run in cycles and over long periods. Forecasting demand therefore means taking into account not only new patients but also the needs of patients already on treatment. Physician feedback, dosing information and treatment plans can help build a reasonable estimate. Regular information sharing between the manufacturer and the local partner allows early action on shelf life, shipment frequency and potential supply risks. For safety monitoring during this process, see also our article on [pharmacovigilance in Türkiye](post:pharmacovigilance-turkiye)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, üreticilerin onkoloji ve hematoloji ilaçlarının Türkiye'de hastalara ulaştırılmasıyla ilgili sıklıkla sorduğu soruları kısaca yanıtlıyoruz.",
+      "en": "Below we briefly answer some of the questions manufacturers most often ask about bringing oncology and hematology medicines to patients in Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Onkoloji ilaçları için isimli hasta yolu ne zaman değerlendirilebilir?",
+        "en": "When can the named patient route be considered for oncology medicines?"
+       },
+       "paras": {
+        "tr": [
+         "İsimli hasta yolu, genellikle Türkiye'de ruhsatı bulunmayan, ciddi bir hastalığın tedavisinde kullanılan ve yerel bir alternatifi olmayan ilaçlar için değerlendirilebilir. Ruhsat başvurusu planlanırken ya da değerlendirme sürerken hastaların tedaviye erişimini desteklemek isteyen üreticiler için de anlamlı bir seçenek olabilir. Her talep hekimin gerekçesine ve otoritenin değerlendirmesine bağlı olduğundan, sonuç vakadan vakaya farklılık gösterebilir."
+        ],
+        "en": [
+         "The named patient route can generally be considered for medicines that are not authorised in Türkiye, are used to treat a serious condition and have no local alternative. It can also be a meaningful option for manufacturers who want to support patient access while a marketing authorisation application is being planned or reviewed. Because each request depends on the physician's justification and the authority's assessment, outcomes can differ from case to case."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hematoloji ürünlerinde geri ödeme planlamasına ne zaman başlanmalı?",
+        "en": "When should reimbursement planning start for hematology products?"
+       },
+       "paras": {
+        "tr": [
+         "Geri ödeme planlamasının ruhsat stratejisiyle birlikte, mümkün olduğunca erken aşamada ele alınması önerilir. Klinik değeri, mevcut alternatiflerle karşılaştırmayı ve bütçe etkisini gösteren verilerin önceden hazırlanması, ruhsat sonrası süreci kolaylaştırabilir. Nadir görülen hematolojik hastalıklarda da benzer bir yaklaşım geçerlidir; bu konuyu [nadir hastalık ilaçlarına erişim yazımızda](post:rare-disease-access-turkiye) ayrıca ele alıyoruz."
+        ],
+        "en": [
+         "We recommend addressing reimbursement planning together with the authorisation strategy, as early as possible. Preparing evidence on clinical value, comparison with available alternatives and budget impact in advance can make the post-authorisation process easier. A similar approach applies to rare hematological conditions, which we discuss in our article on [access to rare disease medicines](post:rare-disease-access-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Orphion Pharma ile onkoloji ve hematoloji projelerine nasıl başlayabiliriz?",
+        "en": "How can we start an oncology or hematology project with Orphion Pharma?"
+       },
+       "paras": {
+        "tr": [
+         "Ürününüzün endikasyonu, ruhsat durumu, saklama ve taşıma koşulları ile Türkiye'deki hedef hasta grubu, ilk değerlendirme için iyi bir başlangıç noktasıdır. Bu bilgiler üzerinden uygun erişim yolunu ve tedarik yapısını birlikte ele alabiliriz. Görüşme planlamak için [iletişim sayfamızdan](page:contact) bize ulaşabilirsiniz. Mevzuatın zaman içinde değişebileceğini unutmamak gerekir; her vakada güncel düzenlemelerin kontrol edilmesini ve gerektiğinde ilgili otoriteye danışılmasını öneriyoruz."
+        ],
+        "en": [
+         "Your product's indication, authorisation status, storage and transport conditions and the target patient group in Türkiye are a good starting point for an initial assessment. From there, we can look together at the most suitable access route and supply structure. To arrange a conversation, please reach us through our [contact page](page:contact). Rules can change over time, so we recommend checking current regulations in each case and consulting the relevant authority where needed."
+        ]
+       }
+      }
+     ]
+    }
+   ]
   }
  ]
 }

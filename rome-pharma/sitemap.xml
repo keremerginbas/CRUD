@@ -66,7 +66,7 @@
   </url>
   <url>
     <loc>https://romepharma.com/blog.html</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-en.html"/>
@@ -74,27 +74,75 @@
   </url>
   <url>
     <loc>https://romepharma.com/blog-en.html</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-en.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-en.html"/>
   </url>
   <url>
-    <loc>https://romepharma.com/blog-turkiyede-kamu-ilac-ihaleleri.html</loc>
-    <lastmod>2026-12-04</lastmod>
+    <loc>https://romepharma.com/blog-turkiyede-yerel-paydaslarla-uyumlu-calisma.html</loc>
+    <lastmod>2026-12-10</lastmod>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-kamu-ilac-ihaleleri.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-yerel-paydaslarla-uyumlu-calisma.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-local-stakeholder-engagement-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-local-stakeholder-engagement-turkiye-en.html"/>
   </url>
   <url>
-    <loc>https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html</loc>
+    <loc>https://romepharma.com/blog-local-stakeholder-engagement-turkiye-en.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-yerel-paydaslarla-uyumlu-calisma.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-local-stakeholder-engagement-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-local-stakeholder-engagement-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://romepharma.com/blog-turkiye-ilac-pazarinin-yapisi.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiye-ilac-pazarinin-yapisi.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-turkish-pharmaceutical-market-structure-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-turkish-pharmaceutical-market-structure-en.html"/>
+  </url>
+  <url>
+    <loc>https://romepharma.com/blog-turkish-pharmaceutical-market-structure-en.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiye-ilac-pazarinin-yapisi.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-turkish-pharmaceutical-market-structure-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-turkish-pharmaceutical-market-structure-en.html"/>
+  </url>
+  <url>
+    <loc>https://romepharma.com/blog-isimli-hasta-programi-ilac-tedarik-koordinasyonu.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-isimli-hasta-programi-ilac-tedarik-koordinasyonu.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-named-patient-supply-coordination-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-named-patient-supply-coordination-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://romepharma.com/blog-named-patient-supply-coordination-turkiye-en.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-isimli-hasta-programi-ilac-tedarik-koordinasyonu.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-named-patient-supply-coordination-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-named-patient-supply-coordination-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://romepharma.com/blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html</loc>
     <lastmod>2026-12-04</lastmod>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-kamu-ilac-ihaleleri.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html"/>
   </url>
   <url>
     <loc>https://romepharma.com/blog-turkiye-ilac-pazarina-giris-yol-haritasi.html</loc>
@@ -113,19 +161,19 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-turkish-pharmaceutical-market-entry-roadmap-en.html"/>
   </url>
   <url>
-    <loc>https://romepharma.com/blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html</loc>
+    <loc>https://romepharma.com/blog-turkiyede-kamu-ilac-ihaleleri.html</loc>
     <lastmod>2026-12-04</lastmod>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-kamu-ilac-ihaleleri.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html"/>
   </url>
   <url>
-    <loc>https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html</loc>
+    <loc>https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html</loc>
     <lastmod>2026-12-04</lastmod>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-pharmaceutical-pricing-reimbursement-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-kamu-ilac-ihaleleri.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-public-pharmaceutical-tenders-turkiye-en.html"/>
   </url>
 </urlset>

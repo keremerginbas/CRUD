@@ -242,7 +242,7 @@
   </url>
   <url>
     <loc>https://orphionpharma.com/blog.html</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-en.html"/>
@@ -250,27 +250,75 @@
   </url>
   <url>
     <loc>https://orphionpharma.com/blog-en.html</loc>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-en.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-en.html"/>
   </url>
   <url>
-    <loc>https://orphionpharma.com/blog-turkiyede-isimli-hasta-programi.html</loc>
-    <lastmod>2026-12-04</lastmod>
+    <loc>https://orphionpharma.com/blog-turkiyede-onkoloji-hematoloji-ilaclarina-erisim.html</loc>
+    <lastmod>2026-12-10</lastmod>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-isimli-hasta-programi.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-onkoloji-hematoloji-ilaclarina-erisim.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-oncology-hematology-medicines-access-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-oncology-hematology-medicines-access-turkiye-en.html"/>
   </url>
   <url>
-    <loc>https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html</loc>
+    <loc>https://orphionpharma.com/blog-oncology-hematology-medicines-access-turkiye-en.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-onkoloji-hematoloji-ilaclarina-erisim.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-oncology-hematology-medicines-access-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-oncology-hematology-medicines-access-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-turkiyede-farmakovijilans-yukumlulukleri.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-farmakovijilans-yukumlulukleri.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-pharmacovigilance-obligations-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-pharmacovigilance-obligations-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-pharmacovigilance-obligations-turkiye-en.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-farmakovijilans-yukumlulukleri.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-pharmacovigilance-obligations-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-pharmacovigilance-obligations-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-turkiyede-ilac-ruhsati-rehberi.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-ilac-ruhsati-rehberi.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-marketing-authorisation-turkiye-guide-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-marketing-authorisation-turkiye-guide-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-marketing-authorisation-turkiye-guide-en.html</loc>
+    <lastmod>2026-12-10</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-ilac-ruhsati-rehberi.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-marketing-authorisation-turkiye-guide-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-marketing-authorisation-turkiye-guide-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-turkiyede-lisanslama-ve-yerel-partner.html</loc>
     <lastmod>2026-12-04</lastmod>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-isimli-hasta-programi.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-lisanslama-ve-yerel-partner.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html</loc>
+    <lastmod>2026-12-04</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-lisanslama-ve-yerel-partner.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html"/>
   </url>
   <url>
     <loc>https://orphionpharma.com/blog-turkiyede-nadir-hastalik-ilaclarina-erisim.html</loc>
@@ -289,19 +337,19 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-rare-disease-medicines-access-turkiye-en.html"/>
   </url>
   <url>
-    <loc>https://orphionpharma.com/blog-turkiyede-lisanslama-ve-yerel-partner.html</loc>
+    <loc>https://orphionpharma.com/blog-turkiyede-isimli-hasta-programi.html</loc>
     <lastmod>2026-12-04</lastmod>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-lisanslama-ve-yerel-partner.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-isimli-hasta-programi.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html"/>
   </url>
   <url>
-    <loc>https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html</loc>
+    <loc>https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html</loc>
     <lastmod>2026-12-04</lastmod>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-lisanslama-ve-yerel-partner.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-licensing-local-partner-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-isimli-hasta-programi.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-named-patient-programs-turkiye-en.html"/>
   </url>
 </urlset>
