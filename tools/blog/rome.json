@@ -809,6 +809,816 @@
      ]
     }
    ]
+  },
+  {
+   "id": "named-patient-supply-coordination",
+   "date": "2026-12-10",
+   "slug": {
+    "tr": "isimli-hasta-programi-ilac-tedarik-koordinasyonu",
+    "en": "named-patient-supply-coordination-turkiye"
+   },
+   "category": {
+    "tr": "İlaç Tedariki",
+    "en": "Pharmaceutical Supply"
+   },
+   "title": {
+    "tr": "Yurt Dışı İlaç Programında Tedarik Koordinasyonu: Uygulama Rehberi",
+    "en": "Named Patient Supply Coordination in Türkiye: A Practical Guide"
+   },
+   "seo_title": {
+    "tr": "Yurt Dışı İlaç Programı Tedarik Rehberi | Rome Pharma",
+    "en": "Named Patient Supply in Türkiye | Rome Pharma"
+   },
+   "description": {
+    "tr": "Yurt Dışı İlaç Programı kapsamında isimli hasta tedariki: talep, belgeler, ithalat, soğuk zincir ve süreklilik planlaması.",
+    "en": "Named patient supply in Türkiye in practice: requests, documentation, import, cold chain and continuity planning for pharmaceutical companies."
+   },
+   "keywords": {
+    "tr": [
+     "Yurt Dışı İlaç Programı",
+     "isimli hasta tedariki",
+     "yurt dışı ilaç temini",
+     "TEB",
+     "soğuk zincir",
+     "ilaç tedarik koordinasyonu"
+    ],
+    "en": [
+     "Named Patient Program Türkiye",
+     "named patient supply",
+     "medicines imported for patients",
+     "TEB",
+     "cold chain",
+     "pharmaceutical supply coordination"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Yurt Dışı İlaç Programı, Türkiye'de ruhsatlı olmayan veya bulunamayan ilaçların hekim talebi ve yetkili kurum onayıyla tek tek hastalara ulaştırılmasını sağlayan bir yoldur.",
+     "Sürecin sağlıklı işlemesi için belgelerin doğru hazırlanması, ithalat ve gümrük adımlarının planlanması ve gerekiyorsa soğuk zincirin korunması gerekir.",
+     "Hastaneler ve eczanelerle düzenli iletişim ile önceden yapılan süreklilik planlaması, tedavisi devam eden hastalar için riskleri azaltmaya yardımcı olur."
+    ],
+    "en": [
+     "The Named Patient Program allows medicines that are not authorised or not available in Türkiye to reach individual patients on a physician's request and with approval from the competent authority.",
+     "The process depends on accurate documentation, well-planned import and customs steps and, where required, an intact cold chain.",
+     "Regular communication with hospitals and pharmacies, together with continuity planning, helps reduce risk for patients whose treatment is ongoing."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Yurt Dışı İlaç Programı, Türkiye'de ruhsatı bulunmayan ya da piyasada temin edilemeyen bir ilacın, hekimin gerekçeli talebi ve yetkili kurumun onayıyla belirli bir hasta için yurt dışından getirilmesine imkân tanır. Pratikte bu süreç; talebin hazırlanmasından ithalata, depolamadan hastaneye veya eczaneye teslimata kadar birçok adımın birbirine bağlı biçimde yürütülmesini gerektirir.",
+     "Bu yazıda isimli hasta tedarikinin uygulamada nasıl ilerlediğini, hangi noktalarda koordinasyon ihtiyacı doğduğunu ve sürekliliğin nasıl planlanabileceğini ele alıyoruz. Rome Pharma olarak [Ankara merkezli ekibimizle](page:about) ilaç firmalarına Yurt Dışı İlaç Programı kapsamında tedarik koordinasyonu desteği sunuyoruz. Usuller ve sorumlu kurumlar zaman içinde değişebildiğinden, her somut durumda güncel kuralların ayrıca teyit edilmesi gerekir."
+    ],
+    "en": [
+     "The Named Patient Program (Yurt Dışı İlaç Programı) allows a medicine that is not authorised or not available in Türkiye to be imported for a specific patient, based on a physician's justified request and approval from the competent authority. In practice, this means coordinating a series of connected steps, from preparing the request to import, storage and delivery to the hospital or pharmacy.",
+     "In this article, we look at how named patient supply works in practice, where coordination is needed and how continuity can be planned. At Rome Pharma, our [Ankara-based team](page:about) supports pharmaceutical companies with supply coordination under the Named Patient Program. Procedures and responsible institutions can change over time, so the current rules should be confirmed for each specific case."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Yurt Dışı İlaç Programının kapsamı ve süreçteki taraflar",
+      "en": "Scope of the Named Patient Program and who is involved"
+     },
+     "intro": {
+      "tr": "İsimli hasta tedariki, ruhsatlı ürünlerin rutin dağıtımından farklı bir mantıkla işler. Süreci planlamadan önce programın amacını, taraflarını ve olağan tedarikten ayrıldığı noktaları anlamak gerekir.",
+      "en": "Named patient supply follows a different logic from the routine distribution of authorised products. Before planning the process, it helps to understand the program's purpose, the parties involved and how it differs from standard supply."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Programın amacı ve hangi durumlarda kullanıldığı",
+        "en": "Purpose of the program and when it is used"
+       },
+       "paras": {
+        "tr": [
+         "Program temel olarak Türkiye'de ruhsatlı muadili bulunmayan, ruhsatlı olsa da piyasada bulunmayan veya hastanın tedavisi için zorunlu görülen ilaçlara erişimi sağlamaya yöneliktir. Bu kapsamda nadir hastalıklarda kullanılan tedaviler, uzmanlık gerektiren ürünler ve yerel piyasada geçici olarak temin edilemeyen ilaçlar sıkça gündeme gelir. Her talep belirli bir hasta için değerlendirilir; dolayısıyla süreç, toplu ticari satıştan çok bireysel tedavi ihtiyacına odaklanır. Bir ürünün bu yolla tedarik edilip edilemeyeceği, ilgili kurumun güncel değerlendirme ölçütlerine bağlıdır."
+        ],
+        "en": [
+         "The program is mainly intended to provide access to medicines that have no authorised equivalent in Türkiye, are authorised but not available on the market, or are considered necessary for a patient's treatment. Therapies for rare diseases, specialised products and medicines that are temporarily unavailable locally are common examples. Each request is assessed for a specific patient, so the process focuses on individual treatment needs rather than commercial volume sales. Whether a product can be supplied this way depends on the competent authority's current assessment criteria."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hekim, hastane, kurumlar ve eczane: kim ne yapar?",
+        "en": "Physicians, hospitals, authorities and pharmacies: who does what"
+       },
+       "paras": {
+        "tr": [
+         "Süreç genellikle tedaviyi yürüten hekimin gerekçeli talebiyle başlar ve yetkili kurumun onayı ile ilerler. Hastalar için yurt dışından getirilen ilaçların temininde Türk Eczacıları Birliği (TEB) rol alır; ürünün hastaya ulaştırılmasında ise hastane eczaneleri ya da serbest eczaneler devreye girebilir. Kamu tarafından karşılanan tedavilerde geri ödeme açısından SGK'nın kuralları da önem taşır. Üretici firma veya onun adına çalışan tedarik koordinatörü ise ürünün belgelendirilmesinden, sevkiyatın planlanmasından ve kalite koşullarının korunmasından sorumlu taraflar arasındadır."
+        ],
+        "en": [
+         "The process usually starts with a justified request from the treating physician and moves forward with approval from the competent authority. The Turkish Pharmacists' Association (TEB) is involved in supplying medicines imported for patients, and hospital pharmacies or community pharmacies may take part in getting the product to the patient. Where treatment is covered publicly, SGK's rules on reimbursement also matter. The manufacturer, or a supply coordinator acting on its behalf, is among the parties responsible for product documentation, shipment planning and maintaining quality conditions."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "İsimli hasta tedarikini ruhsatlı ürün tedarikinden ayıran noktalar",
+        "en": "How named patient supply differs from supplying authorised products"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsatlı bir ürün ecza depoları ve eczaneler üzerinden düzenli bir akışla dağıtılırken, isimli hasta tedarikinde her sevkiyat belirli bir talebe ve onaya bağlıdır. Talep hacmi çoğu zaman öngörülmesi zor ve düzensizdir; sevkiyatlar küçük miktarlarda ve sık aralıklarla gerçekleşebilir. Bu nedenle stok planlaması, etiketleme ve ambalaj gereklilikleri ile belge akışı, kurumsal ihalelerden veya rutin dağıtımdan farklı bir yaklaşım ister. Kamu alımlarının işleyişini merak ediyorsanız [Türkiye'deki kamu ilaç ihaleleri](post:public-tenders-turkiye) yazımıza göz atabilirsiniz."
+        ],
+        "en": [
+         "An authorised product flows through pharmaceutical warehouses and pharmacies on a regular basis, whereas each named patient shipment depends on a specific request and approval. Demand is often irregular and hard to predict, and shipments may be small and frequent. Stock planning, labelling and packaging requirements and the flow of documents therefore call for a different approach from institutional tenders or routine distribution. If you would like to understand how public purchasing works, see our article on [public pharmaceutical tenders in Türkiye](post:public-tenders-turkiye)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Talepten teslimata: tedarik sürecinin adımları",
+      "en": "From request to delivery: the steps of the supply process"
+     },
+     "intro": {
+      "tr": "Onaylanan bir talebin hastaya ulaşması; belge hazırlığı, ithalat ve kalite koşullarının korunması gibi birbirine bağlı adımlardan oluşur. Her adımdaki gecikme sonraki adımları da etkileyebilir.",
+      "en": "Getting an approved request to the patient involves connected steps such as document preparation, import and maintaining quality conditions. A delay at any step can affect the ones that follow."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Talep ve belge hazırlığı",
+        "en": "Request and documentation"
+       },
+       "paras": {
+        "tr": [
+         "Başvuru sürecinde genellikle hekim raporu, hastaya ait tıbbi bilgiler ve talep edilen ürünün tanımına ilişkin belgeler istenir. Üretici tarafında ise ürünün menşe ülkedeki ruhsat durumu, ürün bilgileri ve gerektiğinde kalite belgeleri gibi destekleyici dokümanların hazır tutulması önemlidir. Eksik ya da tutarsız belgeler değerlendirmeyi uzatabileceği için ürün adı, farmasötik form, doz ve ambalaj bilgilerinin tüm belgelerde birebir aynı olması gerekir.",
+         "Hasta verileri kişisel sağlık verisi niteliği taşıdığından, bu bilgilerin paylaşımında gizlilik ve veri koruma kurallarına özen gösterilmelidir. Belge setinin önceden standart hale getirilmesi, yeni taleplerde hazırlık süresini kısaltmaya yardımcı olabilir."
+        ],
+        "en": [
+         "The application usually requires a physician's report, the patient's medical information and documents describing the requested product. On the manufacturer's side, it is important to keep supporting documents ready, such as the product's authorisation status in its country of origin, product information and, where needed, quality certificates. Incomplete or inconsistent documents can slow the assessment, so the product name, dosage form, strength and pack details should match exactly across all documents.",
+         "Patient information is sensitive health data, so confidentiality and data protection rules must be respected whenever it is shared. Standardising the document set in advance can help shorten preparation for future requests."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Onay sonrası sipariş, ithalat ve gümrük işlemleri",
+        "en": "Ordering, import and customs after approval"
+       },
+       "paras": {
+        "tr": [
+         "Onay alındıktan sonra siparişin oluşturulması, ihracat belgelerinin hazırlanması, nakliyenin ayarlanması ve gümrük işlemlerinin tamamlanması gerekir. İlaç ithalatında gümrükte ürün ve belge uyumu titizlikle kontrol edildiğinden, fatura, ambalaj listesi ve onay belgelerindeki bilgilerin tutarlı olması önemlidir. Nakliye firması, gümrük müşaviri ve teslim alacak kurum arasındaki iletişimin önceden kurulması, sevkiyatın beklenmedik bir noktada durmasını önlemeye yardımcı olur. Ürünün hangi kanaldan ve kim tarafından teslim alınacağı da sevkiyat öncesinde netleştirilmelidir."
+        ],
+        "en": [
+         "Once approval is granted, the order must be placed, export documents prepared, transport arranged and customs clearance completed. Because product and document consistency is checked carefully at customs for pharmaceutical imports, the information on invoices, packing lists and approval documents must match. Establishing communication in advance between the carrier, the customs broker and the receiving institution helps prevent a shipment from being held at an unexpected point. Which channel will receive the product, and who exactly will take delivery, should also be clarified before dispatch."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Soğuk zincir ve ürün bütünlüğünün korunması",
+        "en": "Maintaining the cold chain and product integrity"
+       },
+       "paras": {
+        "tr": [
+         "Biyolojik ürünler ve sıcaklığa duyarlı ilaçlar, üretim tesisinden hastaya kadar tanımlı sıcaklık aralıklarında taşınmalı ve saklanmalıdır. İyi Dağıtım Uygulamaları (GDP) ilkeleri doğrultusunda valide edilmiş ambalajlar, sıcaklık kayıt cihazları ve aktarma noktalarında açık sorumluluk tanımları büyük önem taşır. Bir sıcaklık sapması yaşanırsa ürünün kullanılabilirliğine üretici değerlendirmesiyle karar verilmesi gerekir; bu nedenle sapma bildirimi ve karar süreci önceden tanımlanmalıdır. Varış noktasında ürünü teslim alacak hastane veya eczanenin uygun saklama koşullarına sahip olduğu da teyit edilmelidir."
+        ],
+        "en": [
+         "Biologics and temperature-sensitive medicines must be transported and stored within defined temperature ranges from the manufacturing site to the patient. In line with Good Distribution Practice (GDP), validated packaging, temperature data loggers and clear responsibilities at each handover point are essential. If a temperature excursion occurs, the product's usability needs to be decided based on the manufacturer's assessment, so the excursion reporting and decision process should be defined in advance. It should also be confirmed that the receiving hospital or pharmacy has suitable storage conditions."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Paydaş iletişimi ve tedarik sürekliliği",
+      "en": "Stakeholder communication and continuity of supply"
+     },
+     "intro": {
+      "tr": "İsimli hasta tedarikinde tek bir sevkiyatın başarıyla tamamlanması yeterli değildir. Tedavisi devam eden hastalar için iletişimin ve planlamanın uzun vadeli düşünülmesi gerekir.",
+      "en": "In named patient supply, completing a single shipment successfully is not enough. For patients whose treatment continues, communication and planning need to be considered over the longer term."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Hastaneler ve eczanelerle düzenli iletişim",
+        "en": "Regular communication with hospitals and pharmacies"
+       },
+       "paras": {
+        "tr": [
+         "Hastane eczacıları, tedaviyi yürüten hekimler ve gerektiğinde serbest eczanelerle düzenli bir iletişim kurmak, talepteki değişiklikleri erken fark etmeyi sağlar. Bir sonraki dozun ne zaman gerekeceği, tedavi planında bir değişiklik olup olmadığı veya yeni bir hastanın aynı ürüne ihtiyaç duyup duymadığı gibi bilgiler, sevkiyat planlamasını doğrudan etkiler. İletişimin tek bir sorumlu kişi üzerinden ve kayıt altına alınarak yürütülmesi, bilgi kaybını ve yanlış anlamaları azaltır. Bu iletişim, ürün tanıtımı değil, hasta güvenliği ve tedarik planlaması amacına hizmet etmelidir."
+        ],
+        "en": [
+         "Regular communication with hospital pharmacists, treating physicians and, where relevant, community pharmacies makes it possible to identify changes in demand early. Information such as when the next dose will be needed, whether the treatment plan has changed or whether a new patient requires the same product has a direct effect on shipment planning. Handling communication through a single responsible contact and keeping records reduces lost information and misunderstandings. This communication should serve patient safety and supply planning, not product promotion."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Tedarik sürekliliği ve risk planlaması",
+        "en": "Continuity of supply and risk planning"
+       },
+       "paras": {
+        "tr": [
+         "Kronik veya uzun süreli tedavilerde, her yeni talebin ve sevkiyatın zamanında planlanması hasta açısından kritik olabilir. Bu nedenle onay yenileme dönemleri, üretici tarafındaki stok tahsisi, nakliye seçenekleri ve olası aksaklıklarda başvurulabilecek alternatif güzergâhlar önceden gözden geçirilmelidir. Ürünün Türkiye'de ruhsat alması planlanıyorsa, isimli hasta tedarikinden ruhsatlı ticari tedarike geçişin de ayrıca planlanması gerekir. Bu geçişin genel çerçevesini [Türkiye pazarına giriş yol haritamızda](post:market-entry-roadmap-turkiye) ele alıyoruz."
+        ],
+        "en": [
+         "For chronic or long-term treatments, timely planning of each new request and shipment can be critical for the patient. Approval renewal periods, stock allocation on the manufacturer's side, transport options and alternative routes in case of disruption should therefore be reviewed in advance. If the product is expected to obtain a marketing authorisation in Türkiye, the transition from named patient supply to authorised commercial supply also needs its own plan. We cover the broader framework for that transition in our [roadmap for entering the Turkish market](post:market-entry-roadmap-turkiye)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, Yurt Dışı İlaç Programı kapsamında tedarik planlayan ilaç firmalarının sık sorduğu sorulara yanıt veriyoruz.",
+      "en": "Below are answers to questions pharmaceutical companies often ask when planning supply under the Named Patient Program."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Yurt Dışı İlaç Programı kapsamında tedarik için ürünün Türkiye'de ruhsatlı olması gerekir mi?",
+        "en": "Does a product need a Turkish marketing authorisation to be supplied under the Named Patient Program?"
+       },
+       "paras": {
+        "tr": [
+         "Hayır, program esas olarak Türkiye'de ruhsatlı olmayan veya ruhsatlı olsa da piyasada bulunamayan ilaçlar için kullanılır. Bununla birlikte ürünün menşe ülkede veya başka pazarlarda yetkili bir otoriteden onay almış olması, değerlendirmede önemli bir unsur olabilir. Kapsama ilişkin ölçütler değişebileceğinden, her ürün için güncel kuralların ve yetkili kurumların ayrıca kontrol edilmesini öneririz."
+        ],
+        "en": [
+         "No. The program is mainly used for medicines that are not authorised in Türkiye, or that are authorised but not available on the market. However, approval from a competent authority in the country of origin or in other markets can be an important factor in the assessment. Because eligibility criteria can change, we recommend checking the current rules and competent authorities separately for each product."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "İsimli hasta tedarikinde üretici firmanın sorumlulukları nelerdir?",
+        "en": "What are the manufacturer's responsibilities in named patient supply?"
+       },
+       "paras": {
+        "tr": [
+         "Üretici firma genellikle ürünün kalitesinden, gerekli ürün belgelerinin sağlanmasından ve sevkiyata kadar uygun koşullarda saklanmasından sorumludur. Advers etkilerin izlenmesi ve bildirilmesi gibi farmakovijilans yükümlülükleri de bu süreçte göz ardı edilmemelidir; Türkiye'de bu alanın gözetimi TİTCK bünyesindeki TÜFAM tarafından yürütülür. Sorumlulukların üretici, tedarik koordinatörü ve diğer taraflar arasında yazılı olarak tanımlanması önerilir."
+        ],
+        "en": [
+         "The manufacturer is generally responsible for product quality, for providing the required product documentation and for appropriate storage until dispatch. Pharmacovigilance obligations, such as monitoring and reporting adverse events, should not be overlooked in this process; in Türkiye, oversight in this area is carried out by TÜFAM within TİTCK. We recommend defining responsibilities in writing between the manufacturer, the supply coordinator and other parties."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Rome Pharma isimli hasta tedarikinde nasıl destek sağlar?",
+        "en": "How does Rome Pharma support named patient supply?"
+       },
+       "paras": {
+        "tr": [
+         "Rome Pharma olarak ilaç firmalarına Yurt Dışı İlaç Programı kapsamında belge hazırlığı, sevkiyat planlaması, lojistik koordinasyon ve hastanelerle eczanelerle iletişim konularında destek sunuyoruz. Düzenleyici kararlar ilgili kurumlara, ürün sorumluluğu ise üretici firmaya aittir; bizim rolümüz süreci düzenli ve şeffaf biçimde koordine etmektir. Belirli bir ürün veya talep için değerlendirme yapmak isterseniz [bizimle iletişime geçebilirsiniz](page:contact)."
+        ],
+        "en": [
+         "At Rome Pharma, we support pharmaceutical companies under the Named Patient Program with document preparation, shipment planning, logistics coordination and communication with hospitals and pharmacies. Regulatory decisions rest with the relevant authorities and product responsibility remains with the manufacturer; our role is to coordinate the process in an orderly and transparent way. If you would like to discuss a specific product or request, please [contact us](page:contact)."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "turkish-pharma-market-structure",
+   "date": "2026-12-10",
+   "slug": {
+    "tr": "turkiye-ilac-pazarinin-yapisi",
+    "en": "turkish-pharmaceutical-market-structure"
+   },
+   "category": {
+    "tr": "Danışmanlık ve Yerel Temsil",
+    "en": "Consulting & Local Representation"
+   },
+   "title": {
+    "tr": "Türkiye İlaç Pazarının Yapısı: Uluslararası Firmalar İçin Genel Bakış",
+    "en": "How the Turkish Pharmaceutical Market Is Structured"
+   },
+   "seo_title": {
+    "tr": "Türkiye İlaç Pazarının Yapısı | Rome Pharma",
+    "en": "Turkish Pharmaceutical Market Structure | Rome Pharma"
+   },
+   "description": {
+    "tr": "Türkiye ilaç pazarının yapısı: TİTCK, SGK, hastaneler, eczaneler, ecza depoları, kamu alımları ve pazara giriş planlamasına etkileri.",
+    "en": "How the Turkish pharmaceutical market works: TİTCK, SGK, hospitals, pharmacies, warehouses and public procurement, and what it means for entry."
+   },
+   "keywords": {
+    "tr": [
+     "Türkiye ilaç pazarı",
+     "TİTCK",
+     "SGK geri ödeme",
+     "ecza deposu",
+     "kamu ilaç alımları",
+     "Türkiye pazara giriş"
+    ],
+    "en": [
+     "Turkish pharmaceutical market",
+     "TİTCK",
+     "SGK reimbursement",
+     "pharmaceutical warehouses",
+     "public procurement Türkiye",
+     "market entry Türkiye"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Türkiye ilaç pazarında ruhsatlandırma, GMP ve fiyatlandırma TİTCK tarafından, geri ödeme ise temel kamu ödeyicisi SGK tarafından şekillendirilir.",
+     "İlaçlar hastaya ağırlıklı olarak ecza depoları ve eczaneler ile kamu, üniversite ve özel hastaneler üzerinden ulaşır; kurumsal alımlarda kamu ihaleleri önemlidir.",
+     "Bir ürün için hangi kanalın ve hangi ödeme modelinin geçerli olduğunu anlamak, gerçekçi bir pazara giriş planının temelidir."
+    ],
+    "en": [
+     "In the Turkish pharmaceutical market, authorisation, GMP and pricing are shaped by TİTCK, while reimbursement is shaped by SGK, the main public payer.",
+     "Medicines reach patients mainly through pharmaceutical warehouses and pharmacies and through public, university and private hospitals, with public tenders important for institutional purchasing.",
+     "Understanding which channel and payment model apply to a product is the basis of a realistic market entry plan."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye ilaç pazarı, düzenleyici otorite TİTCK, temel kamu ödeyicisi SGK ve ecza depoları, eczaneler ile hastanelerden oluşan dağıtım ağı etrafında şekillenir. Kamu sektörü hem geri ödeme hem de kurumsal alımlar yoluyla belirleyici bir role sahipken, özel hastaneler ve doğrudan hasta ödemeleri de pazarın bir parçasıdır.",
+     "Bu yazıda Türkiye'ye açılmayı değerlendiren uluslararası ilaç firmaları için pazarın temel yapı taşlarını ve bunların giriş planlamasına etkilerini özetliyoruz. Rome Pharma olarak [Ankara'daki merkez ofisimizden](page:home) firmalara Türkiye pazarı fırsat değerlendirmesi ve pazara giriş planlaması konularında danışmanlık sunuyoruz. Mevzuat ve kurumsal yapı zaman içinde değişebildiğinden, burada anlatılanların güncel kurallarla birlikte değerlendirilmesi gerekir."
+    ],
+    "en": [
+     "The Turkish pharmaceutical market is organised around the regulator TİTCK, the main public payer SGK and a distribution network of pharmaceutical warehouses, pharmacies and hospitals. The public sector plays a decisive role through both reimbursement and institutional purchasing, while private hospitals and out-of-pocket payments are also part of the market.",
+     "In this article, we outline the main building blocks of the market for international pharmaceutical companies considering Türkiye, and what they mean for entry planning. At Rome Pharma, we advise companies on Turkish market opportunity assessment and market entry planning from our [main office in Ankara](page:home). Regulations and institutional structures change over time, so the points below should always be read alongside the current rules."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Türkiye ilaç pazarındaki kilit kurumlar",
+      "en": "Key institutions in the Turkish pharmaceutical market"
+     },
+     "intro": {
+      "tr": "Bir ürünün Türkiye'de hastaya ulaşabilmesi için önce düzenleyici ve ödeme tarafındaki kurumların süreçlerinden geçmesi gerekir. Bu kurumların rollerini anlamak, pazarın geri kalanını anlamanın da anahtarıdır.",
+      "en": "Before a product can reach patients in Türkiye, it must pass through the processes of the regulatory and payer institutions. Understanding their roles is the key to understanding the rest of the market."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "TİTCK: ruhsat, GMP, fiyatlandırma ve farmakovijilans",
+        "en": "TİTCK: authorisation, GMP, pricing and pharmacovigilance"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye İlaç ve Tıbbi Cihaz Kurumu (TİTCK), ilaçların ruhsatlandırılmasından, üretim tesislerine yönelik GMP denetimlerinden ve ilaç fiyatlandırmasından sorumlu temel düzenleyici kurumdur. Piyasadaki ilaçların güvenliliğinin izlenmesi de TİTCK bünyesindeki TÜFAM aracılığıyla yürütülür. Uluslararası bir firma açısından bu, ürünün ruhsat dosyasının, üretim yerinin GMP durumunun ve fiyat başvurusunun birbirine bağlı biçimde planlanması gerektiği anlamına gelir. Kurumun usul ve gereklilikleri zaman zaman güncellendiği için başvuru öncesinde güncel düzenlemelerin kontrol edilmesi önemlidir."
+        ],
+        "en": [
+         "The Turkish Medicines and Medical Devices Agency (TİTCK) is the main regulatory body responsible for marketing authorisation, GMP inspections of manufacturing sites and the pricing of medicines. Safety monitoring of marketed medicines is also carried out through TÜFAM within TİTCK. For an international company, this means the authorisation dossier, the GMP status of the manufacturing site and the pricing application need to be planned together. The agency's procedures and requirements are updated from time to time, so current regulations should be checked before any application."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "SGK ve geri ödeme sistemi",
+        "en": "SGK and the reimbursement system"
+       },
+       "paras": {
+        "tr": [
+         "Sosyal Güvenlik Kurumu (SGK), Türkiye'de ilaç harcamalarının önemli bir bölümünü karşılayan temel kamu ödeyicisidir. Geri ödeme koşulları Sağlık Uygulama Tebliği (SUT) ile tanımlanır ve bir ilacın geri ödeme listesinde yer alıp almadığı, hangi koşullarda ve hangi hekim raporlarıyla karşılandığı, ürünün ticari potansiyelini doğrudan etkiler. Bu nedenle geri ödeme stratejisi, ruhsat sürecinin sonrasına bırakılmamalı, en baştan planlamaya dahil edilmelidir. Konunun ayrıntılarını [Türkiye'de ilaç fiyatlandırması ve geri ödeme](post:pricing-reimbursement-turkiye) yazımızda ele alıyoruz."
+        ],
+        "en": [
+         "The Social Security Institution (SGK) is the main public payer, covering a substantial share of pharmaceutical spending in Türkiye. Reimbursement conditions are defined in the Health Implementation Communiqué (SUT), and whether a medicine is on the reimbursement list, under which conditions and with which physician reports it is covered all directly affect its commercial potential. Reimbursement strategy should therefore be part of planning from the outset rather than left until after authorisation. We discuss this in more detail in our article on [pricing and reimbursement in Türkiye](post:pricing-reimbursement-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Meslek kuruluşları ve diğer paydaşlar",
+        "en": "Professional bodies and other stakeholders"
+       },
+       "paras": {
+        "tr": [
+         "Düzenleyici ve ödeme kurumlarının yanında, pazarın işleyişinde başka paydaşlar da rol oynar. Türk Eczacıları Birliği (TEB), eczacılık mesleğini temsil eder ve hastalar için yurt dışından getirilen ilaçların temininde görev alır. Tıp alanındaki uzmanlık dernekleri, tedavi yaklaşımlarına ilişkin bilimsel tartışmalara katkıda bulunurken hasta dernekleri de hastaların ihtiyaçlarını kamuoyuna ve kurumlara aktarır. Bu paydaşlarla ilişkilerin şeffaf ve etik ilkeler doğrultusunda yürütülmesi, Türkiye'de uzun vadeli bir varlık için önemlidir."
+        ],
+        "en": [
+         "Alongside the regulatory and payer institutions, other stakeholders play a role in how the market works. The Turkish Pharmacists' Association (TEB) represents the pharmacy profession and is involved in supplying medicines imported for patients. Medical specialty societies contribute to scientific discussion of treatment approaches, while patient associations communicate patients' needs to the public and to institutions. Engaging with these stakeholders transparently and ethically is important for a long-term presence in Türkiye."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "İlaçların hastaya ulaştığı kanallar",
+      "en": "The channels through which medicines reach patients"
+     },
+     "intro": {
+      "tr": "Türkiye'de ilaçların hastaya ulaşma yolu, ürünün türüne, kullanım yerine ve ödeme modeline göre değişir. Doğru kanalı belirlemek, ticari planlamanın en temel adımlarından biridir.",
+      "en": "How a medicine reaches patients in Türkiye depends on the type of product, where it is used and how it is paid for. Identifying the right channel is one of the most basic steps in commercial planning."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Ecza depoları ve eczaneler",
+        "en": "Pharmaceutical warehouses and pharmacies"
+       },
+       "paras": {
+        "tr": [
+         "Ayakta tedavide kullanılan ilaçların büyük kısmı, üretici veya ithalatçı firmadan ecza depolarına, oradan da serbest eczanelere ulaşır. Ecza depoları stok yönetimi, sipariş toplama ve eczanelere sık aralıklarla teslimat gibi işlevler üstlenir; sıcaklığa duyarlı ürünlerde ise İyi Dağıtım Uygulamaları ve soğuk zincir gereklilikleri bu aşamada da geçerlidir. Eczaneler, reçeteli ilaçları hastaya verirken geri ödeme kapsamındaki ürünlerde SGK ile olan sistem üzerinden işlem yapar. Bu kanalda başarı, depolarla iyi kurgulanmış bir iş birliğine ve öngörülebilir bir tedarik akışına bağlıdır."
+        ],
+        "en": [
+         "Most medicines used in outpatient care move from the manufacturer or importer to pharmaceutical warehouses (ecza depoları) and from there to community pharmacies. Warehouses handle functions such as stock management, order picking and frequent deliveries to pharmacies, and Good Distribution Practice and cold chain requirements apply at this stage for temperature-sensitive products. When dispensing prescription medicines, pharmacies process reimbursed products through the system they operate with SGK. Success in this channel depends on well-structured cooperation with warehouses and a predictable supply flow."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Kamu, üniversite ve özel hastaneler",
+        "en": "Public, university and private hospitals"
+       },
+       "paras": {
+        "tr": [
+         "Hastanede uygulanan ürünler, onkoloji ve yoğun bakım gibi alanlardaki tedaviler ve uzmanlık gerektiren ilaçlar için hastaneler ana kanaldır. Türkiye'de kamu hastaneleri, üniversite hastaneleri ve özel hastaneler farklı satın alma yapılarına ve karar süreçlerine sahiptir. Kamu ve üniversite hastanelerinde alımlar çoğu zaman resmi usullerle yürütülürken, özel hastanelerde satın alma kararları kurumun kendi politikalarına göre şekillenir. Hastane eczacıları, satın alma birimleri ve klinik ekipler bu kanalda önemli paydaşlardır."
+        ],
+        "en": [
+         "Hospitals are the main channel for hospital-administered products, treatments in areas such as oncology and intensive care, and specialised medicines. In Türkiye, public hospitals, university hospitals and private hospitals have different purchasing structures and decision-making processes. Purchasing in public and university hospitals is often carried out through formal procedures, while in private hospitals it is shaped by each institution's own policies. Hospital pharmacists, purchasing departments and clinical teams are important stakeholders in this channel."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Kamu alımları ve ihaleler",
+        "en": "Public procurement and tenders"
+       },
+       "paras": {
+        "tr": [
+         "Kamu sağlık kuruluşlarının ilaç alımları ağırlıklı olarak 4734 sayılı Kamu İhale Kanunu çerçevesinde yürütülür ve ihale ilanları EKAP üzerinden yayımlanır. Hastane ürünleri için ihaleler önemli bir pazar erişim yolu olabilir; ancak ihaleye katılım ruhsat, belge ve teslimat gerekliliklerinin karşılanmasına bağlıdır. Kazanılan bir ihale, sözleşme süresi boyunca düzenli teslimat yükümlülüğü doğurduğu için tedarik kapasitesinin baştan değerlendirilmesi gerekir. Süreci [Türkiye'deki kamu ilaç ihaleleri rehberimizde](post:public-tenders-turkiye) ayrıntılı olarak anlatıyoruz."
+        ],
+        "en": [
+         "Medicines for public healthcare institutions are purchased mainly under Public Procurement Law No. 4734, with tender notices published through EKAP. Tenders can be an important access route for hospital products, but participation depends on meeting authorisation, documentation and delivery requirements. An awarded tender creates ongoing delivery obligations throughout the contract, so supply capacity should be assessed from the start. We explain the process in detail in our [guide to public pharmaceutical tenders in Türkiye](post:public-tenders-turkiye)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Kamu ve özel sektör dengesi ve pazara giriş planlaması",
+      "en": "Public and private sector dynamics and market entry planning"
+     },
+     "intro": {
+      "tr": "Türkiye'de kamu ve özel sektör birbirinden bağımsız iki ayrı pazar değil, birbiriyle etkileşen parçalardır. Bu dengeyi doğru okumak, giriş stratejisinin gerçekçi olmasını sağlar.",
+      "en": "In Türkiye, the public and private sectors are not two separate markets but interacting parts of one system. Reading this balance correctly helps keep an entry strategy realistic."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Kamu ve özel sektörün pazardaki rolleri",
+        "en": "The roles of the public and private sectors"
+       },
+       "paras": {
+        "tr": [
+         "Kamu sektörü, SGK geri ödemesi ve kamu hastanelerinin alımları aracılığıyla ilaç pazarının işleyişinde belirleyici bir konumdadır. Pek çok ürün için geri ödeme kapsamına alınmak, hastaların ürüne geniş ölçüde erişebilmesinin ön koşulu olarak görülür. Özel sektör ise özel hastaneler, özel sağlık sigortaları ve doğrudan hasta ödemeleri yoluyla pazarda yer alır.",
+         "Bir ürün için kamu ve özel kanalların göreli önemi, tedavi alanına, ürünün kullanım yerine ve geri ödeme durumuna göre büyük farklılık gösterebilir. Bu nedenle genel varsayımlar yerine ürün bazında bir değerlendirme yapılması gerekir."
+        ],
+        "en": [
+         "The public sector holds a decisive position in how the pharmaceutical market works, through SGK reimbursement and purchasing by public hospitals. For many products, inclusion in reimbursement is seen as a precondition for broad patient access. The private sector takes part through private hospitals, private health insurance and out-of-pocket payments.",
+         "The relative importance of public and private channels for a product can vary considerably depending on the therapeutic area, where the product is used and its reimbursement status. A product-specific assessment is therefore needed rather than general assumptions."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Pazar yapısının giriş planlamasına etkileri",
+        "en": "What the market structure means for entry planning"
+       },
+       "paras": {
+        "tr": [
+         "Pazarın bu yapısı, giriş planlamasında birkaç temel soruyu öne çıkarır: Ürün hangi kanaldan hastaya ulaşacak, kim ödeme yapacak, hangi kurumsal adımlar hangi sırayla tamamlanmalı ve yerel düzeyde bu süreçleri kim yönetecek? Ruhsat, fiyatlandırma, geri ödeme, dağıtım ve gerekirse ihale stratejisi birbirinden ayrı düşünülmemelidir. Ruhsat sürecinde ürün henüz piyasada değilken, ihtiyaç duyan hastalar için Yurt Dışı İlaç Programı kapsamında [isimli hasta tedariki](post:named-patient-supply-coordination) de ayrıca değerlendirilebilir. Bu adımları bütüncül bir çerçevede [pazara giriş yol haritamızda](post:market-entry-roadmap-turkiye) ele alıyoruz."
+        ],
+        "en": [
+         "This structure raises a few core questions for entry planning: through which channel will the product reach patients, who will pay, which institutional steps must be completed and in what order, and who will manage these processes locally? Authorisation, pricing, reimbursement, distribution and, where relevant, tender strategy should not be considered in isolation. While a product is not yet on the market during the authorisation process, [named patient supply](post:named-patient-supply-coordination) under the Named Patient Program may also be assessed for patients in need. We bring these steps together in our [market entry roadmap](post:market-entry-roadmap-turkiye)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, Türkiye ilaç pazarını ilk kez inceleyen uluslararası firmaların sık sorduğu sorulara yanıt veriyoruz.",
+      "en": "Below are answers to questions international companies often ask when they first look at the Turkish pharmaceutical market."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Türkiye'de ilaç pazarını düzenleyen temel kurum hangisidir?",
+        "en": "Which institution is the main regulator of the Turkish pharmaceutical market?"
+       },
+       "paras": {
+        "tr": [
+         "Temel düzenleyici kurum, Sağlık Bakanlığı'na bağlı olarak faaliyet gösteren Türkiye İlaç ve Tıbbi Cihaz Kurumu'dur (TİTCK). Ruhsat, GMP, fiyatlandırma ve farmakovijilans gözetimi gibi alanlar TİTCK'nın sorumluluğundadır. Geri ödeme kararlarında ise SGK belirleyici rol oynar. Kurumların görev tanımları değişebileceği için her başvuru öncesinde güncel mevzuatın kontrol edilmesini öneririz. Ruhsat ve geri ödeme süreçlerinin de birbirinden ayrı düşünülmeyip birlikte planlanması yararlıdır."
+        ],
+        "en": [
+         "The main regulator is the Turkish Medicines and Medical Devices Agency (TİTCK), which operates under the Ministry of Health. Areas such as marketing authorisation, GMP, pricing and pharmacovigilance oversight fall under TİTCK's responsibility, while SGK plays the decisive role in reimbursement. Because institutional responsibilities can change, we recommend checking current legislation before any application."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Uluslararası bir firma Türkiye'de yerel bir yapı kurmadan ürün satabilir mi?",
+        "en": "Can an international company sell products in Türkiye without a local structure?"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat sahipliği, ithalat, dağıtım ve farmakovijilans gibi yükümlülükler genellikle Türkiye'de yerleşik bir tüzel kişi ya da yetkili bir temsilci gerektirir. Firmalar bu ihtiyacı kendi yerel şirketlerini kurarak, bir lisans ortağıyla ya da yerel temsil ve distribütör anlaşmalarıyla karşılayabilir. Hangi modelin uygun olduğu, ürün portföyüne, hedef kanallara ve firmanın uzun vadeli planlarına bağlıdır."
+        ],
+        "en": [
+         "Obligations such as holding the marketing authorisation, importing, distribution and pharmacovigilance generally require a legal entity established in Türkiye or an authorised representative. Companies can meet this need by setting up their own local company, working with a licensing partner or using local representation and distributor agreements. Which model fits depends on the product portfolio, target channels and the company's long-term plans."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Rome Pharma pazar yapısını değerlendirmede nasıl yardımcı olabilir?",
+        "en": "How can Rome Pharma help assess the market structure?"
+       },
+       "paras": {
+        "tr": [
+         "Rome Pharma olarak Türkiye pazarı fırsat değerlendirmesi, pazara giriş planlaması, yerel iş ortağı ve paydaş koordinasyonu ile süregelen yerel ticari destek sunuyoruz. Ürününüz için hangi kanalların, kurumların ve adımların öne çıktığını birlikte değerlendirebilir, gerçekçi bir yol haritası oluşturmanıza destek olabiliriz. Değerlendirmelerimizi her zaman güncel mevzuat ve kurum uygulamaları çerçevesinde yapıyoruz. Ön görüşme için [bizimle iletişime geçebilirsiniz](page:contact)."
+        ],
+        "en": [
+         "At Rome Pharma, we offer Turkish market opportunity assessment, market entry planning, local partner and stakeholder coordination, and ongoing local commercial support. We can review together which channels, institutions and steps matter most for your product and help you build a realistic roadmap. To arrange an initial conversation, please [contact us](page:contact)."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "local-stakeholder-engagement-turkiye",
+   "date": "2026-12-10",
+   "slug": {
+    "tr": "turkiyede-yerel-paydaslarla-uyumlu-calisma",
+    "en": "local-stakeholder-engagement-turkiye"
+   },
+   "category": {
+    "tr": "Danışmanlık ve Yerel Temsil",
+    "en": "Consulting & Local Representation"
+   },
+   "title": {
+    "tr": "Türkiye'de Yerel Paydaşlarla Uyumlu ve Etik Çalışma Rehberi",
+    "en": "Working Compliantly with Local Stakeholders in Türkiye"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de Paydaş İlişkileri ve Uyum | Rome Pharma",
+    "en": "Stakeholder Engagement in Türkiye | Rome Pharma"
+   },
+   "description": {
+    "tr": "Türkiye'de ilaç firmaları için yerel paydaşlar, etik ve şeffaf iş birliği ilkeleri, yerel temsilin rolü ve uzun vadeli ilişkiler.",
+    "en": "Who the key stakeholders are in Türkiye and how pharmaceutical companies can engage with them ethically, transparently and over the long term."
+   },
+   "keywords": {
+    "tr": [
+     "Türkiye paydaş ilişkileri",
+     "etik iş birliği",
+     "sağlık meslek mensupları",
+     "yerel temsil",
+     "ilaç sektöründe uyum",
+     "hasta dernekleri"
+    ],
+    "en": [
+     "stakeholder engagement Türkiye",
+     "ethical engagement",
+     "healthcare professionals",
+     "local representation",
+     "pharmaceutical compliance",
+     "patient associations"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Türkiye'de ilaç firmalarının paydaşları arasında düzenleyici ve ödeyici kurumlar, hastaneler, hekimler, eczacılar, hasta dernekleri ve distribütörler yer alır.",
+     "Paydaşlarla ilişkiler; etik tanıtım kuralları, şeffaflık, bağımsızlığa saygı ve kayıt tutma ilkeleri üzerine kurulmalıdır.",
+     "Yerel temsil, kurallara uygun iletişimi ve süreklilik gerektiren ilişkileri yönetmede önemli bir rol üstlenir."
+    ],
+    "en": [
+     "Stakeholders for pharmaceutical companies in Türkiye include regulatory and payer institutions, hospitals, physicians, pharmacists, patient associations and distributors.",
+     "Relationships with stakeholders should rest on ethical promotion rules, transparency, respect for independence and good record keeping.",
+     "Local representation plays an important role in managing compliant communication and relationships that require continuity."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye'de yerel paydaşlarla uyumlu çalışmak, kamu kurumlarından hekimlere ve hasta derneklerine kadar her paydaşın rolünü doğru tanımak ve tüm etkileşimleri etik, şeffaf ve belgelenebilir biçimde yürütmek anlamına gelir. Bu yaklaşım hem yasal riskleri azaltır hem de uzun vadeli güvene dayalı ilişkilerin temelini oluşturur.",
+     "Bu yazıda Türkiye'deki başlıca paydaşları, etik iş birliğinin temel ilkelerini ve yerel temsilin bu süreçteki rolünü ele alıyoruz. Rome Pharma olarak ilaç firmalarına yerel iş ortağı ve paydaş koordinasyonu ile süregelen yerel ticari destek sunuyoruz; [hakkımızda sayfamızda](page:about) yaklaşımımızı daha ayrıntılı bulabilirsiniz. Tanıtım ve uyum kuralları zaman içinde değişebildiğinden, uygulamada her zaman güncel düzenlemelerin ve ilgili kurumların yönlendirmelerinin esas alınması gerekir."
+    ],
+    "en": [
+     "Working compliantly with local stakeholders in Türkiye means understanding the role of each stakeholder, from public institutions to physicians and patient associations, and conducting every interaction in an ethical, transparent and documentable way. This approach reduces legal risk and lays the foundation for long-term relationships built on trust.",
+     "In this article, we look at the main stakeholders in Türkiye, the core principles of ethical engagement and the role local representation plays. At Rome Pharma, we provide pharmaceutical companies with local partner and stakeholder coordination and ongoing local commercial support; you can read more about our approach on our [about page](page:about). Promotion and compliance rules change over time, so current regulations and the guidance of the relevant authorities should always be the reference point in practice."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Türkiye'de ilaç sektörünün yerel paydaşları",
+      "en": "Local stakeholders in the Turkish pharmaceutical sector"
+     },
+     "intro": {
+      "tr": "Bir ilacın Türkiye'de hastaya ulaşma sürecinde farklı rollere ve beklentilere sahip pek çok paydaş yer alır. Her paydaşla ilişkinin amacı, sınırları ve kuralları birbirinden farklıdır.",
+      "en": "Many stakeholders with different roles and expectations are involved in getting a medicine to patients in Türkiye. The purpose, limits and rules of each relationship differ."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Düzenleyici kurumlar ve kamu ödeyicisi",
+        "en": "Regulatory institutions and the public payer"
+       },
+       "paras": {
+        "tr": [
+         "TİTCK; ruhsatlandırma, GMP, fiyatlandırma ve TÜFAM aracılığıyla farmakovijilans gözetimi konularında temel muhataptır. SGK ise geri ödeme kararları ve Sağlık Uygulama Tebliği (SUT) aracılığıyla ürünlerin hastaya erişiminde belirleyici rol oynar. Bu kurumlarla ilişkiler resmi başvurular, yazışmalar ve kurumların tanımladığı usuller üzerinden yürür. Burada en önemli ilkeler, doğru ve eksiksiz bilgi sunmak, belirlenen süreçlere uymak ve kurum kararlarının bağımsızlığına saygı göstermektir. Fiyat ve geri ödeme süreçlerini [fiyatlandırma ve geri ödeme yazımızda](post:pricing-reimbursement-turkiye) ayrıca anlatıyoruz."
+        ],
+        "en": [
+         "TİTCK is the main counterpart for marketing authorisation, GMP, pricing and pharmacovigilance oversight through TÜFAM. SGK plays a decisive role in patient access through reimbursement decisions and the Health Implementation Communiqué (SUT). Relationships with these institutions run through formal applications, correspondence and the procedures they define. The most important principles here are providing accurate and complete information, following established processes and respecting the independence of institutional decisions. We cover pricing and reimbursement separately in our [article on pricing and reimbursement](post:pricing-reimbursement-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hastaneler, hekimler ve eczacılar",
+        "en": "Hospitals, physicians and pharmacists"
+       },
+       "paras": {
+        "tr": [
+         "Kamu, üniversite ve özel hastaneler; satın alma birimleri, hastane eczaneleri ve klinik ekipleriyle ilaç firmalarının günlük olarak temas ettiği kurumlardır. Hekimler tedavi kararlarını verir, eczacılar ise ilacın doğru ve güvenli biçimde hastaya ulaşmasında kritik bir rol üstlenir. Sağlık meslek mensuplarıyla iletişim; bilimsel bilgi paylaşımı, ürün güvenliliği ve tedarik konularında değerli olsa da, tanıtım faaliyetlerine ilişkin kurallara sıkı biçimde uyulmasını gerektirir. Bu kişilerin klinik ve mesleki bağımsızlığı her etkileşimde korunmalıdır."
+        ],
+        "en": [
+         "Public, university and private hospitals, with their purchasing departments, hospital pharmacies and clinical teams, are the institutions pharmaceutical companies deal with day to day. Physicians make treatment decisions, while pharmacists play a critical role in ensuring medicines reach patients correctly and safely. Communication with healthcare professionals is valuable for sharing scientific information, product safety and supply matters, but it requires strict adherence to the rules on promotional activities. The clinical and professional independence of these individuals must be protected in every interaction."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hasta dernekleri ve distribütörler",
+        "en": "Patient associations and distributors"
+       },
+       "paras": {
+        "tr": [
+         "Hasta dernekleri, hastaların ve yakınlarının ihtiyaçlarını, deneyimlerini ve beklentilerini dile getiren önemli sivil toplum kuruluşlarıdır. Bu derneklerle iş birliği, hastalık farkındalığı veya hasta bilgilendirmesi gibi alanlarda anlamlı olabilir; ancak derneklerin bağımsızlığına saygı gösterilmesi esastır. Ecza depoları ve distribütörler ise ürünlerin İyi Dağıtım Uygulamalarına uygun biçimde depolanmasından ve dağıtılmasından sorumlu iş ortaklarıdır. Distribütörlerle ilişkilerde sözleşmesel açıklık, kalite sorumluluklarının net tanımı ve uyum beklentilerinin yazılı hale getirilmesi önemlidir."
+        ],
+        "en": [
+         "Patient associations are important civil society organisations that voice the needs, experiences and expectations of patients and their families. Cooperation with them can be meaningful in areas such as disease awareness or patient information, but respecting their independence is essential. Pharmaceutical warehouses and distributors are business partners responsible for storing and distributing products in line with Good Distribution Practice. In relationships with distributors, contractual clarity, a clear definition of quality responsibilities and written compliance expectations are important."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Etik ve şeffaf iş birliğinin temel ilkeleri",
+      "en": "Core principles of ethical and transparent engagement"
+     },
+     "intro": {
+      "tr": "Türkiye'de ilaç tanıtımı ve sağlık meslek mensuplarıyla etkileşimler, düzenleyici kurallar ve sektörel etik ilkelerle çerçevelenir. Ayrıntılar değişebilse de bazı temel ilkeler her durumda geçerliliğini korur.",
+      "en": "In Türkiye, pharmaceutical promotion and interactions with healthcare professionals are framed by regulatory rules and industry ethical principles. While the details may change, some core principles hold in every case."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Sağlık meslek mensuplarıyla etik etkileşim",
+        "en": "Ethical interaction with healthcare professionals"
+       },
+       "paras": {
+        "tr": [
+         "Sağlık meslek mensuplarıyla tüm etkileşimlerin amacı, hasta yararına doğru ve dengeli bilimsel bilgi paylaşmak olmalıdır. Tanıtım materyallerinin onaylı ürün bilgileriyle uyumlu olması, ruhsat dışı kullanımların tanıtılmaması ve reçete kararlarını etkilemeye yönelik herhangi bir menfaat sunulmaması temel kurallar arasındadır.",
+         "Bilimsel toplantılara destek, danışmanlık hizmetleri veya eğitim faaliyetleri gibi iş birliklerinin meşru bir amaca dayanması, makul ölçülerde olması ve yazılı olarak tanımlanması gerekir. Geçerli kuralların kapsamı zaman içinde değişebildiğinden, uygulamadan önce güncel düzenlemeler ve ilgili kurumların yönlendirmeleri kontrol edilmelidir."
+        ],
+        "en": [
+         "The purpose of every interaction with healthcare professionals should be to share accurate and balanced scientific information for the benefit of patients. Basic rules include keeping promotional materials consistent with approved product information, not promoting off-label uses and not offering any benefit intended to influence prescribing decisions.",
+         "Collaborations such as support for scientific meetings, consultancy services or educational activities should rest on a legitimate purpose, be reasonable in scale and be defined in writing. Because the scope of applicable rules can change, current regulations and the guidance of the relevant authorities should be checked before putting anything into practice."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Şeffaflık, kayıt tutma ve çıkar çatışmalarının yönetimi",
+        "en": "Transparency, record keeping and managing conflicts of interest"
+       },
+       "paras": {
+        "tr": [
+         "Şeffaflık, uyumlu bir paydaş ilişkisinin temel taşıdır. Hangi paydaşla, hangi amaçla, hangi koşullarda iş birliği yapıldığının belgelenmesi hem iç denetim hem de olası soruların yanıtlanması açısından önemlidir. Sözleşmeler, ödemeler, toplantı kayıtları ve onay süreçlerinin düzenli tutulması, firmanın uyum yaklaşımını somut olarak gösterir. Çıkar çatışmalarının önceden tespit edilmesi ve yönetilmesi de bu çerçevenin parçasıdır; örneğin bir kamu alım sürecinde görev alan kişilerle ilişkiler özel bir dikkat gerektirir. İhale süreçlerindeki uyum konularını [kamu ilaç ihaleleri yazımızda](post:public-tenders-turkiye) ele alıyoruz."
+        ],
+        "en": [
+         "Transparency is the cornerstone of a compliant stakeholder relationship. Documenting which stakeholder a company works with, for what purpose and under what conditions matters both for internal audit and for answering any questions that may arise. Keeping contracts, payments, meeting records and approval processes in order demonstrates the company's compliance approach in concrete terms. Identifying and managing conflicts of interest in advance is also part of this framework; for example, relationships with people involved in a public procurement process require particular care. We discuss compliance in tender processes in our [article on public pharmaceutical tenders](post:public-tenders-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hasta derneklerinin bağımsızlığına saygı",
+        "en": "Respecting the independence of patient associations"
+       },
+       "paras": {
+        "tr": [
+         "Hasta dernekleriyle iş birliği, açık bir amaç ve karşılıklı saygı üzerine kurulmalıdır. Firmanın derneğin gündemini, yayınlarını veya kamuoyuna yönelik mesajlarını yönlendirmeye çalışmaması, sağlanan desteklerin amacının ve kapsamının yazılı olarak tanımlanması ve gerektiğinde kamuya açık biçimde paylaşılması iyi uygulamalar arasındadır. Reçeteli ilaçların hastalara doğrudan tanıtımı genel olarak kısıtlı olduğundan, derneklerle yürütülen faaliyetlerin dolaylı tanıtım niteliği taşımamasına da özen gösterilmelidir. Bu yaklaşım, hem derneklerin güvenilirliğini hem de firmanın itibarını korur."
+        ],
+        "en": [
+         "Cooperation with patient associations should be based on a clear purpose and mutual respect. Good practice includes not attempting to steer an association's agenda, publications or public messages, defining the purpose and scope of any support in writing and, where appropriate, disclosing it publicly. Because direct promotion of prescription medicines to patients is generally restricted, care should also be taken that activities with associations do not amount to indirect promotion. This approach protects both the associations' credibility and the company's reputation."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Yerel temsilin rolü ve uzun vadeli ilişkiler",
+      "en": "The role of local representation and long-term relationships"
+     },
+     "intro": {
+      "tr": "Uyumlu paydaş ilişkileri tek seferlik temaslarla değil, tutarlı ve sürekli bir yaklaşımla kurulur. Yerel temsil, bu sürekliliğin sağlanmasında önemli bir yapı taşıdır.",
+      "en": "Compliant stakeholder relationships are built through a consistent, continuous approach rather than one-off contacts. Local representation is an important building block for that continuity."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Yerel temsilin uyumlu iletişimdeki rolü",
+        "en": "The role of local representation in compliant communication"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de yerel bir temsilci veya iş ortağı; kurumlarla Türkçe iletişim, yerel usullere hâkimiyet ve paydaşlarla düzenli temas gibi konularda uluslararası firmalara önemli katkı sağlayabilir. Ancak yerel temsil, uyum sorumluluğunun devredilmesi anlamına gelmez; üretici firmanın kendi etik standartlarının yerel temsilci tarafından da uygulanması gerekir. Bu nedenle temsil sözleşmelerinde uyum yükümlülüklerinin, raporlama beklentilerinin ve denetim haklarının açıkça tanımlanması önerilir. Yerel iş ortağı seçimini [Türkiye pazarına giriş yol haritamızda](post:market-entry-roadmap-turkiye) da ele alıyoruz."
+        ],
+        "en": [
+         "A local representative or partner in Türkiye can make an important contribution to international companies through communication with institutions in Turkish, familiarity with local procedures and regular contact with stakeholders. However, local representation does not mean handing over compliance responsibility; the manufacturer's own ethical standards must also be applied by the local representative. We therefore recommend clearly defining compliance obligations, reporting expectations and audit rights in representation agreements. We also discuss choosing a local partner in our [roadmap for entering the Turkish market](post:market-entry-roadmap-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Uzun vadeli ve güvene dayalı ilişkiler kurmak",
+        "en": "Building long-term relationships based on trust"
+       },
+       "paras": {
+        "tr": [
+         "Paydaşlarla güven, verilen sözlerin tutulması, bilgilerin doğru ve zamanında paylaşılması ve sorunların açıkça ele alınmasıyla zaman içinde oluşur. Örneğin bir tedarik aksaklığında hastaneleri ve eczaneleri erkenden bilgilendirmek, kısa vadede zor bir konuşma olsa da uzun vadede güveni güçlendirir. Kurumlarla ve sağlık profesyonelleriyle ilişkilerin kişilere değil, kurumsal süreçlere dayanması da sürekliliği destekler. Vizyonumuz, Türkiye pazarına sürdürülebilir erişim hedefleyen ilaç firmaları için güvenilir ve uzun vadeli bir iş ortağı olmaktır."
+        ],
+        "en": [
+         "Trust with stakeholders develops over time through keeping commitments, sharing accurate information in good time and addressing problems openly. For example, informing hospitals and pharmacies early about a supply disruption may be a difficult conversation in the short term, but it strengthens trust in the long run. Basing relationships with institutions and healthcare professionals on institutional processes rather than on individuals also supports continuity. Our vision is to be a trusted long-term partner for pharmaceutical companies seeking sustainable access to the Turkish market."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, Türkiye'de yerel paydaşlarla çalışmaya başlayan uluslararası ilaç firmalarının sık sorduğu sorulara yanıt veriyoruz.",
+      "en": "Below are answers to questions international pharmaceutical companies often ask when they start working with local stakeholders in Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Türkiye'de ilaç tanıtımı hangi kurallara tabidir?",
+        "en": "What rules apply to pharmaceutical promotion in Türkiye?"
+       },
+       "paras": {
+        "tr": [
+         "İlaç tanıtımı ve sağlık meslek mensuplarıyla etkileşimler, düzenleyici kurallar ve sektörel etik ilkelerle düzenlenir. Bu kurallar genel olarak tanıtımın onaylı ürün bilgileriyle uyumlu, doğru ve dengeli olmasını; reçete kararlarını etkilemeye yönelik menfaatlerin sunulmamasını öngörür. Ayrıntılar güncellenebildiği için herhangi bir faaliyetten önce güncel düzenlemelerin ve TİTCK gibi ilgili kurumların yönlendirmelerinin kontrol edilmesi gerekir."
+        ],
+        "en": [
+         "Pharmaceutical promotion and interactions with healthcare professionals are governed by regulatory rules and industry ethical principles. In general, these rules require promotion to be accurate, balanced and consistent with approved product information, and prohibit offering benefits intended to influence prescribing decisions. Because the details can be updated, current regulations and the guidance of relevant authorities such as TİTCK should be checked before any activity."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hasta dernekleriyle iş birliği yapmak mümkün müdür?",
+        "en": "Is it possible to cooperate with patient associations?"
+       },
+       "paras": {
+        "tr": [
+         "Evet, hasta dernekleriyle hastalık farkındalığı veya hasta bilgilendirmesi gibi meşru amaçlarla iş birliği yapılabilir. Bu iş birliklerinde derneğin bağımsızlığına saygı gösterilmesi, desteğin amacının ve kapsamının yazılı olarak tanımlanması ve faaliyetlerin reçeteli ilaçların dolaylı tanıtımına dönüşmemesi esastır. Her iş birliği, geçerli kurallar çerçevesinde ayrıca değerlendirilmelidir. Gerektiğinde bu iş birliklerinin kamuya açık biçimde paylaşılması da şeffaflığı destekler."
+        ],
+        "en": [
+         "Yes, companies can cooperate with patient associations for legitimate purposes such as disease awareness or patient information. In such cooperation, it is essential to respect the association's independence, define the purpose and scope of support in writing and ensure activities do not turn into indirect promotion of prescription medicines. Each collaboration should be assessed separately against the applicable rules."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Rome Pharma paydaş koordinasyonunda nasıl destek sağlar?",
+        "en": "How does Rome Pharma support stakeholder coordination?"
+       },
+       "paras": {
+        "tr": [
+         "Rome Pharma olarak ilaç firmalarına yerel iş ortağı ve paydaş koordinasyonu, pazara giriş planlaması ve süregelen yerel ticari destek sunuyoruz. Paydaş haritasının çıkarılmasından iletişim süreçlerinin şeffaf ve belgelenebilir biçimde yürütülmesine kadar firmanın kendi uyum standartlarıyla uyumlu bir yapı kurmasına yardımcı oluyoruz. Uyum kararlarının nihai sorumluluğu ise her zaman üretici firmada kalır. Ayrıntılı bilgi için [bizimle iletişime geçebilirsiniz](page:contact)."
+        ],
+        "en": [
+         "At Rome Pharma, we provide pharmaceutical companies with local partner and stakeholder coordination, market entry planning and ongoing local commercial support. From mapping stakeholders to running communication in a transparent and documentable way, we help companies build a structure aligned with their own compliance standards. For more information, please [contact us](page:contact)."
+        ]
+       }
+      }
+     ]
+    }
+   ]
   }
  ]
 }
