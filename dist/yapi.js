@@ -37,8 +37,9 @@ const osmYukle=A.osmYukle=async p=>{
  A.yapi._osmSoz=(async()=>{
   let j=null;
   if(A.sunucu&&A.sunucu.osm){try{j=await A.sunucu.osm(q)}catch(e){console.warn('OSM sunucu:',e.message)}}
-  if(!j){const r=await fetch(AYAR.OVERPASS,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
-   if(!r.ok)throw Error('OSM '+r.status);j=await r.json()}
+  if(!j){let hata='';for(const u of [AYAR.OVERPASS,'https://overpass.private.coffee/api/interpreter']){try{const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    if(!r.ok){hata='OSM '+r.status;continue}j=await r.json();break}catch(e){hata=e.message}}
+   if(!j)throw Error(hata||'OSM yanıt vermedi')}
   const binalar=[],yollar=[],arazi=[];
   const yuk=t=>{let h=parseFloat(String(t.height||'').replace(',','.'));if(h>0)return h;const k=parseInt(t['building:levels'])||0;if(k)return k*3.1+(t['roof:levels']?2.5:0.6);
    return/apartments|office|commercial|hotel|school|hospital|public/.test(t.building||'')?15:/house|detached|residential|semidetached|terrace|farm|bungalow/.test(t.building||'')?6.5:/garage|shed|hut|roof|carport|barn|greenhouse/.test(t.building||'')?3.5:7};
@@ -181,7 +182,7 @@ A.PNL.yapi=el=>{
  };
  ['y_taks','y_kaks','y_kat','y_hkat','y_on','y_yan'].forEach(i=>$(i).oninput=()=>{a.tip='el';$('y_tip').value='el';oku();yaz()});
  $('y_tip').onchange=()=>{A.yapi.tipSec($('y_tip').value);if($('y_tip').value!='el'){$('y_taks').value=a.taks;$('y_kaks').value=a.kaks;$('y_kat').value=a.kat;$('y_on').value=a.on;$('y_yan').value=a.yan}yaz()};
- $('y_imar_b').onclick=async()=>{$('y_imar').textContent='Plan verisi sorgulanıyor…';await A.imarSorgu(p);yaz()};
+ $('y_imar_b').onclick=async()=>{$('y_imar').textContent='Plan verisi sorgulanıyor (28 plan alanı taranır, 10-20 sn sürebilir)…';try{await A.imarSorgu(p)}catch(e){p.imar=p.imar||[];$('y_imar').innerHTML='<span class=hata>Plan servisi yanıt vermedi: '+esc(e.message)+'</span>';return}yaz()};
  $('y_3b').onclick=()=>A.ucb&&A.ucb.ac(p,'dis');$('y_gunes').onclick=()=>A.panel('gunes');
  $('y_kot').onclick=async()=>{if(!$('k_kot'))return;await A.kotGoster(p);yaz()};
  yaz();

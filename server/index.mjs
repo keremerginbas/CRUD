@@ -52,21 +52,26 @@ app.get('/api/health',(_req,res)=>res.json({ok:true,parcelMode:process.env.TKGM_
 app.get('/api/config',(_req,res)=>res.json({googleMapsKey:process.env.GOOGLE_MAPS_API_KEY||'',thaBase:process.env.THA_BASE_URL||'',coordinateQueryEnabled:process.env.TKGM_COORDINATE_ENABLED==='true'}));
 
 // OpenStreetMap (Overpass) köprüsü: tarayıcıdan CORS/ağ sorunu olmasın diye sunucu sorgular; sonuç 1 saat önbellekte.
-const OVERPASS=process.env.OVERPASS_URL||'https://overpass-api.de/api/interpreter';
+const OVERPASS_LIST=(process.env.OVERPASS_URL?[process.env.OVERPASS_URL]:[]).concat(['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']);
 const osmCache=new Map();
 app.post('/api/osm',async(req,res)=>{
  const q=String(req.body?.query||'');
  if(!q||q.length>4000||!/^\[out:json\]/.test(q)||/[<>]/.test(q))return res.status(400).json({error:'Geçersiz Overpass sorgusu.'});
  const hit=osmCache.get(q);if(hit&&Date.now()<hit.exp)return res.json(hit.data);
- try{
-  const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),30000);
-  const r=await fetch(OVERPASS,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ctl.signal});
-  clearTimeout(t);
-  if(!r.ok)return res.status(502).json({error:'Overpass '+r.status});
-  const data=await r.json();
-  if(osmCache.size>200)osmCache.clear();osmCache.set(q,{data,exp:Date.now()+60*60*1000});
-  res.json(data);
- }catch(e){res.status(502).json({error:'OSM servisine ulaşılamadı: '+e.message})}
+ let sonHata='';
+ for(const url of OVERPASS_LIST){
+  try{
+   const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),25000);
+   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ctl.signal});
+   clearTimeout(t);
+   if(!r.ok){sonHata='Overpass '+r.status;continue}
+   const data=await r.json();
+   if(!data||!Array.isArray(data.elements)){sonHata='Overpass geçersiz yanıt';continue}
+   if(osmCache.size>200)osmCache.clear();osmCache.set(q,{data,exp:Date.now()+60*60*1000});
+   return res.json(data);
+  }catch(e){sonHata=e.name==='AbortError'?'zaman aşımı':e.message}
+ }
+ res.status(502).json({error:'OSM servisine ulaşılamadı ('+sonHata+'). Biraz sonra tekrar deneyin.'});
 });
 
 const PARCEL_COLUMNS='id,province,district,neighborhood,block_no,parcel_no,geometry,area_m2,qualification,sheet,source_name,source_checked_at';

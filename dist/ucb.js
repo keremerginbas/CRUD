@@ -154,7 +154,7 @@ async function earth(){
  const p=st.p;if(!p)return;const key=AYAR.GOOGLE_KEY||'';
  const link='https://earth.google.com/web/@'+p.lat.toFixed(6)+','+p.lng.toFixed(6)+',0a,260d,35y,0h,45t,0r',sv='https://www.google.com/maps?layer=c&cbll='+p.lat.toFixed(6)+','+p.lng.toFixed(6);
  const arac='<div class=arac><a target=_blank rel=noopener href="'+link+'">Google Earth\'te aç</a><a target=_blank rel=noopener href="'+sv+'">Street View</a><a target=_blank rel=noopener href="https://www.google.com/maps/@'+p.lat.toFixed(6)+','+p.lng.toFixed(6)+',19z/data=!3m1!1e3">Google Haritalar</a></div>';
- if(!key){earthEl.innerHTML=arac+'<iframe title="Google uydu" loading=lazy referrerpolicy=no-referrer-when-downgrade src="https://maps.google.com/maps?q='+p.lat.toFixed(6)+','+p.lng.toFixed(6)+'&t=k&z=19&hl=tr&output=embed"></iframe><div class=uyari>Anahtarsız Google uydu gömmesi gösteriliyor. Fotogerçekçi 3B (Google Earth benzeri) görünüm için sunucu .env dosyasına GOOGLE_MAPS_API_KEY ekleyin (Map Tiles API + Maps JavaScript API açık olmalı).</div>';return}
+ if(!key){earthEl.innerHTML=arac+'<iframe title="Google uydu" loading=lazy referrerpolicy=no-referrer-when-downgrade src="https://maps.google.com/maps?q='+p.lat.toFixed(6)+','+p.lng.toFixed(6)+'&t=k&z=19&hl=tr&output=embed"></iframe><div class=uyari>Bu sekme yalnız görüntüleme içindir; parsel sorgusu için × ile haritaya dönün. Anahtarsız Google uydu gömmesi gösteriliyor. Fotogerçekçi 3B (Google Earth benzeri) görünüm için sunucu .env dosyasına GOOGLE_MAPS_API_KEY ekleyin (Map Tiles API + Maps JavaScript API açık olmalı).</div>';return}
  earthEl.innerHTML=arac+'<div class=uyari id=ucb_gm_not>Google 3B yükleniyor…</div>';
  try{
   if(!window.google||!window.google.maps){await new Promise((ok,hata)=>{const s=document.createElement('script');s.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=alpha&libraries=maps3d&language=tr';s.onload=ok;s.onerror=()=>hata(Error('Google Maps betiği yüklenemedi'));document.head.appendChild(s)})}
@@ -180,7 +180,7 @@ A.ucb={
   if(yeni||!gParsel){kur(p);if(A.osmYukle)A.osmYukle(p).then(()=>{if(st.pid==p.id){A.yapiHesapla&&A.yapiHesapla(p,A.yapi.osm);binalar(p);kutle(p);mod(st.mod)}}).catch(()=>{})}
   else{binalar(p);kutle(p)}
   if(!st.tarihElle)st.tarih=new Date();const [ty,tm,tg]=G.trTarih(st.tarih);$('ucb_tarih').value=ty+'-'+String(tm+1).padStart(2,'0')+'-'+String(tg).padStart(2,'0');
-  if(!st.saatElle)st.saat=Math.round(G.trSaat(new Date())*4)/4;$('ucb_saat').value=st.saat;saatler();mod(m||'dis');gunes();
+  if(!st.saatElle){st.saat=Math.round(G.trSaat(new Date())*4)/4;if(G.konum(new Date(),p.lat,p.lng).alt<=3)st.saat=12}$('ucb_saat').value=st.saat;saatler();mod(m||'dis');gunes();
   cancelAnimationFrame(st.raf);sonT=performance.now();dongu(sonT);
  },
  kapat(){el.classList.remove('acik');st.oynat=false;cancelAnimationFrame(st.raf);$('ucb_oynat').textContent='▶ Günü oynat'},

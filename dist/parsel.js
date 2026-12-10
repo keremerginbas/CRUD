@@ -42,8 +42,13 @@ A.tkgmKoordinat=async(lat,lng)=>{
  let f=null,ikaHata=null;
  if(A.sunucu&&A.sunucu.arsiv){f=await A.sunucu.arsiv(lat,lng);if(f){pcYaz(f);return f}}
  if(A.ika.gecerli()){try{f=await A.ikaParsel(lat,lng);if(f){pcYaz(f);A.sunucu&&A.sunucu.sakla&&A.sunucu.sakla(f);return f}}catch(e){ikaHata=e}}
+ // 1) tarayıcıdan TKGM; 2) herhangi bir hatada (günlük sınır, CORS, ağ) XRE sunucusu üzerinden TKGM
+ let tkgmHata=null;
  try{f=await tkgm('parsel/'+lat.toFixed(6)+'/'+lng.toFixed(6))}
- catch(e){if(e instanceof Limit&&A.sunucu){f=await A.sunucu.koordinat(lat,lng)}else{if(ikaHata)e.message+=' · '+ikaHata.message;throw e}}
+ catch(e){tkgmHata=e;
+  if(A.sunucu&&A.sunucu.koordinat){try{f=await A.sunucu.koordinat(lat,lng);if(f){pcYaz(f);return f}}
+   catch(e2){const m=(e instanceof Limit?'TKGM günlük sınır':'TKGM tarayıcıdan: '+e.message)+' · Sunucu: '+e2.message+(ikaHata?' · IKA: '+ikaHata.message:'');const h=Error(m);if(e instanceof Limit)h.limit=true;throw h}}
+  else{if(ikaHata)e.message+=' · '+ikaHata.message;throw e}}
  if(f){pcYaz(f);A.sunucu&&A.sunucu.sakla&&A.sunucu.sakla(f)}return f;
 };
 
@@ -142,7 +147,7 @@ A.parselGoster=(f,odak)=>{
 };
 // ---------- imar / plan durumu (ÇŞİDB halka açık WMS: çevre düzeni planları) ----------
 A.imarSorgu=async p=>{
- const kutu=$('k_imar');kutu.innerHTML='Plan verisi sorgulanıyor…';
+ const kutu=$('k_imar')||{};kutu.innerHTML='Plan verisi sorgulanıyor…';
  try{
   const S=await yukle('cdp',AYAR.THA+'data/cdp_wms.json');
   const vk=S.filter(s=>p.lng>=s.bb[0]&&p.lng<=s.bb[2]&&p.lat>=s.bb[1]&&p.lat<=s.bb[3]);
@@ -215,12 +220,12 @@ map.on('click',async e=>{
  // THA alanı mı?
  if(A.thaTikla&&await A.thaTikla(lat,lng))return;
  if(!parOn||mesgul)return;
- if(map.getZoom()<15){A.durum('Parsel için biraz yakınlaştırın (15 ve üstü)');return}
+ if(map.getZoom()<15){A.durum('Parsel için biraz yakınlaştırın (15 ve üstü)');A.kartMesaj('Biraz yakınlaştırın','<span class=not>Parsel sorgusu için harita 15 ve üstü yakınlıkta olmalı (şu an '+map.getZoom()+'). Tekerlekle yakınlaştırıp tekrar tıklayın.</span>');return}
  mesgul=true;A.kartMesaj('Parsel sorgulanıyor…','<span class=not>TKGM\'den alınıyor</span>');
  try{const f=await A.tkgmKoordinat(lat,lng);
   if(!f){A.kartMesaj('Parsel yok','<span class=not>Bu noktada TKGM kaydında parsel yok (yol, dere ya da tescilsiz alan olabilir).<br>Koordinat '+lat.toFixed(6)+', '+lng.toFixed(6)+'</span>')}
   else A.parselGoster(f)}
- catch(x){const lim=x instanceof Limit;A.kartMesaj(lim?'TKGM günlük sınır doldu':'TKGM yanıt vermedi','<span class=hata>'+(lim?'TKGM bu internet adresi için günlük sorgu sınırını kapattı. Yarın yeniden çalışır. XRE sunucusuna bağlıysanız sorgu sunucu üzerinden yapılır.':esc(x.message))+'</span><br><span class=not>Koordinat '+lat.toFixed(6)+', '+lng.toFixed(6)+'</span>','var(--hata)')}
+ catch(x){const lim=x instanceof Limit||x.limit;A.kartMesaj(lim?'TKGM günlük sınır doldu':'Parsel alınamadı','<span class=hata>'+(lim&&!x.limit?'TKGM bu internet adresi için günlük sorgu sınırını kapattı. Yarın yeniden çalışır. XRE sunucusuna bağlıysanız sorgu sunucu üzerinden yapılır.':esc(x.message))+'</span><br><span class=not>Koordinat '+lat.toFixed(6)+', '+lng.toFixed(6)+'. Ara panelinden il/ilçe/mahalle + ada/parsel ile de sorgulayabilirsiniz.</span>','var(--hata)')}
  finally{mesgul=false}
 });
 // bağlantıdan açılış: #k=lat,lng,z
