@@ -83,6 +83,8 @@ EVENTS = s.EVENTS if BRAND_KEY == "orphion" else []
 import os  # noqa: E402
 _BLOG_FILE = Path(os.environ.get("BLOG_JSON") or (TOOLS / "blog" / f"{BRAND_KEY}.json"))
 BLOG = json.loads(_BLOG_FILE.read_text(encoding="utf-8"))["posts"] if _BLOG_FILE.exists() else []
+# En yeni yazı önce (aynı tarihte dosyadaki sıranın tersi: sonradan eklenen önce)
+BLOG = [p for _i, p in sorted(enumerate(BLOG), key=lambda x: (x[1]["date"], x[0]), reverse=True)]
 POSTS = {"post-" + p["id"]: p for p in BLOG}
 if BLOG:
     PAGES["blog"] = {"tr": "blog.html", "en": "blog-en.html"}
@@ -2127,7 +2129,9 @@ def blog_post(p, lang):
         for sb in sc["subs"]:
             body += f'<h3 class="mt-9 font-sans text-[clamp(20px,1.8vw,23px)] leading-[1.3]">{esc(sb["h3"][lang])}</h3>'
             body += "".join(f"<p>{rich(x, lang)}</p>" for x in sb["paras"][lang])
-    others = [o for o in BLOG if o["id"] != p["id"]]
+    # İlgili yazılar: önce aynı kategori, en fazla 3
+    others = sorted((o for o in BLOG if o["id"] != p["id"]),
+                    key=lambda o: o["category"]["en"] != p["category"]["en"])[:3]
     related = "".join(f"""
         <li><a class="group block h-full rounded-2xl border border-line bg-white p-6 no-underline transition duration-300 hover:-translate-y-1 hover:border-accent/50" href="{href('post-' + o['id'], lang)}">
           {post_meta_line(o, lang)}
@@ -2160,7 +2164,7 @@ def blog_post(p, lang):
       <p class="m-0 text-2xl font-bold text-ink">{u['related']}</p>
       <a class="link" href="{href('blog', lang)}">{u['all_posts']}</a>
     </div>
-    <ul class="grid gap-5 md:grid-cols-2">{related}
+    <ul class="grid gap-5 md:grid-cols-3">{related}
     </ul>
   </nav>
 </section>"""
