@@ -17,15 +17,16 @@ A.mahalleGit=async(ilId,ilAd,ilceAd,mahAd)=>{const rows=await A.ilDosya(ilId);co
 // ---------- idari listeler (TKGM'den, tam liste) ----------
 const LK='ta_idari';let lc={};try{lc=JSON.parse(localStorage.getItem(LK)||'{}')}catch(e){}
 A._il={};
-const bboxG=g=>{const a=[1e9,1e9,-1e9,-1e9];const w=c=>{if(typeof c[0]=='number'){a[0]=Math.min(a[0],c[0]);a[1]=Math.min(a[1],c[1]);a[2]=Math.max(a[2],c[0]);a[3]=Math.max(a[3],c[1])}else c.forEach(w)};w(g.coordinates);return a};
+const bboxG=g=>{const a=[1e9,1e9,-1e9,-1e9];if(!g||!g.coordinates)return null;const w=c=>{if(typeof c[0]=='number'){a[0]=Math.min(a[0],c[0]);a[1]=Math.min(a[1],c[1]);a[2]=Math.max(a[2],c[0]);a[3]=Math.max(a[3],c[1])}else c.forEach(w)};w(g.coordinates);return a};
 async function liste(yol,k,yedek,srv){
  if(A._il[k])return A._il[k];
  if(lc[k]&&lc[k].length)return A._il[k]=lc[k];
- try{await (A.sunucuHazir||Promise.resolve());if(A.sunucu&&A.sunucu.liste&&srv){const L=await A.sunucu.liste(srv[0],srv[1]);if(L.length){L.sort((x,y)=>tr(x.text,y.text));A._il[k]=L;lc[k]=L;try{localStorage.setItem(LK,JSON.stringify(lc))}catch(e){}return L}}}catch(e){}
+ try{if(A.sunucuHazir)await A.sunucuHazir;if(A.sunucu&&A.sunucu.liste&&srv){const L=await A.sunucu.liste(srv[0],srv[1]);if(L.length){L.sort((x,y)=>tr(x.text,y.text));A._il[k]=L;lc[k]=L;try{localStorage.setItem(LK,JSON.stringify(lc))}catch(e){}return L}}}catch(e){}
  try{const r=await fetch(AYAR.TKGM+'idariYapi/'+yol);if(!r.ok)throw Error(r.status);const j=await r.json();
-  const L=(j.features||[]).map(f=>({id:f.properties.id,text:f.properties.text,bb:bboxG(f.geometry),g:f.geometry})).sort((x,y)=>tr(x.text,y.text));
+  const L=(j.features||[]).filter(f=>f&&f.properties).map(f=>({id:f.properties.id,text:f.properties.text,bb:bboxG(f.geometry),g:f.geometry})).sort((x,y)=>tr(x.text,y.text));
   if(!L.length)throw Error('boş');A._il[k]=L;lc[k]=L.map(x=>({id:x.id,text:x.text,bb:x.bb}));try{localStorage.setItem(LK,JSON.stringify(lc))}catch(e){}return L}
- catch(e){if(lc[k])return A._il[k]=lc[k];const y=await yedek();if(y&&y.length){A.listeYedek=true;return A._il[k]=y}throw e}}
+ catch(e){if(lc[k])return A._il[k]=lc[k];let y=null;try{y=await yedek()}catch(e2){}if(y&&y.length){A.listeYedek=true;return A._il[k]=y}
+  throw Error(A.sunucuVar===false?'TKGM listesine tarayıcıdan ulaşılamadı ('+e.message+'). Haritada mahalleye gidip "Haritanın ortasındaki mahalleyi seç" düğmesini kullanın.':'Liste alınamadı: '+e.message)}}
 const yIl=async()=>{const {IDL,IDX}=await A.idler();return Object.entries(IDL).filter(([i])=>i!='null').map(([id,v])=>({id:+id,text:v.ad.charAt(0)+v.ad.slice(1).toLocaleLowerCase('tr'),bb:IDX[id]&&IDX[id].bbox})).sort((x,y)=>tr(x.text,y.text))};
 const yIlce=id=>async()=>{const {IDL}=await A.idler();const il=IDL[id];return il?Object.entries(il.ilce).map(([i,v])=>({id:+i,text:v.ad,bb:null})):[]};
 const yMah=(il,ic)=>async()=>{const {IDL}=await A.idler();const v=IDL[il]&&IDL[il].ilce[ic];return v?v.m.map(([i,ad])=>({id:+i,text:ad,bb:null})):[]};
@@ -44,7 +45,9 @@ PNL.ara=async el=>{
  '<h3>Son aramalar</h3><ul class=liste id=s_son></ul>';
  const il=$('s_il'),ilce=$('s_ilce'),mah=$('s_mah');let ilL=[],ilceL=[],mL=[];
  const doldur=(sel,items,ph)=>{sel.innerHTML='<option value="">'+ph+'</option>'+items.map(x=>'<option value="'+x.id+'">'+esc(x.text)+'</option>').join('');sel.disabled=!items.length};
- try{ilL=await A.iller();doldur(il,ilL,'İl seçin')}catch(e){il.innerHTML='<option>Liste alınamadı</option>';$('s_msg').innerHTML='<span class=hata>İl listesi alınamadı: '+esc(e.message)+'</span>'}
+ const ilYukle=async()=>{try{ilL=await A.iller();doldur(il,ilL,'İl seçin');if($('s_msg'))$('s_msg').innerHTML=''}catch(e){il.innerHTML='<option>Liste alınamadı</option>';$('s_msg').innerHTML='<span class=hata>'+esc(e.message)+'</span>'}};
+ await ilYukle();
+ A.sunucuBaglandi=()=>{if(!ilL.length&&$('s_il')==il)ilYukle()};
  il.onchange=async()=>{A.listeYedek=false;doldur(ilce,[],'Önce il seçin');doldur(mah,[],'Önce ilçe seçin');$('s_mf').disabled=true;if(!il.value)return;
   const x=ilL.find(v=>v.id==il.value);x&&A.sinirGoster(x);ilce.innerHTML='<option>Yükleniyor…</option>';
   try{ilceL=await A.ilceler(il.value);doldur(ilce,ilceL,'İlçe seçin');if(A.listeYedek)$('s_msg').innerHTML='<span class=hata>İlçe listesi eksik olabilir (TKGM listesine ulaşılamadı, yedek veri kullanılıyor).</span> Haritada mahalleye gidip <b>"Haritanın ortasındaki mahalleyi seç"</b> düğmesini kullanın.'}catch(e){ilce.innerHTML='<option>Alınamadı</option>'}};

@@ -11,11 +11,14 @@ $('gform').onsubmit=async e=>{e.preventDefault();$('ghata').textContent='';
 // sonucu TKGM biçimine çevir
 const tkgmBicim=r=>{const p=r.parcel||r;const g=p.geometry;const f=g&&g.type=='Feature'?g:{type:'Feature',geometry:g,properties:{}};
  f.properties=Object.assign({},f.properties,{ilAd:p.province,ilceAd:p.district,mahalleAd:p.neighborhood,adaNo:p.block,parselNo:p.parcel,nitelik:p.qualification,pafta:p.sheet,alan:p.areaM2!=null?String(p.areaM2).replace('.',','):'',ozet:(p.neighborhood||'')+'-'+p.block+'/'+p.parcel});return f};
+// A.sunucuHazir: sunucu girişi tamamlanınca çözülür (sunucu yoksa hemen; giriş bekleniyorsa girişten sonra)
+let hazirCoz;A.sunucuHazir=new Promise(r=>hazirCoz=r);A.sunucuVar=null;
 async function baglan(){
  try{
   const me=await fetch(API+'auth/me',{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error();return r.json()});
+  A.sunucuVar=true;
   if(me.authRequired&&!me.authenticated){girisIste();return}
- }catch(e){return}
+ }catch(e){A.sunucuVar=false;hazirCoz();return}
  A.sunucu={
   liste:async(seviye,ust)=>{const yol=seviye=='province'?'regions/provinces':seviye=='district'?'regions/districts/'+ust:'regions/neighborhoods/'+ust;const r=await j(yol);return (r.items||[]).map(x=>({id:+x.id,text:x.name,bb:null}))},
   arsiv:async(lat,lng)=>{try{const r=await j('parcels/containing?lat='+lat.toFixed(6)+'&lng='+lng.toFixed(6));return r&&r.parcel?tkgmBicim(r):null}catch(e){return null}},
@@ -30,7 +33,8 @@ async function baglan(){
    kutu.textContent=ok+' kayıt sunucuya gönderildi.'}
  };
  try{const c=await j('config');if(c&&c.googleMapsKey)AYAR.GOOGLE_KEY=c.googleMapsKey;if(c&&c.thaBase)AYAR.THA=c.thaBase}catch(e){}
- A.durum('XRE sunucusu bağlı');A.analizPanel=analizPanel;
+ A.durum('XRE sunucusu bağlı');A.analizPanel=analizPanel;hazirCoz();
+ A.sunucuBaglandi&&A.sunucuBaglandi();
 }
 // ---------- Analiz paneli ----------
 A.sonAnaliz=null;
@@ -64,5 +68,5 @@ A.analizBaslat=async()=>{
   A.sonAnaliz={id:h.id,metin:d.analysis,ham:d};if(s)s.textContent='';goster(d)}
  catch(x){if(s)s.innerHTML='<span class=hata>'+esc(x.message)+'</span>'}
 };
-A.sunucuHazir=baglan();
+baglan();
 })();

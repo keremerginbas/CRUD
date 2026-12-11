@@ -386,7 +386,8 @@ const distOk=fs.existsSync(distIndex)&&!/src=["']\/src\//.test(fs.readFileSync(d
 if(fs.existsSync(distIndex)&&!distOk)console.error('UYARI: dist/index.html derlenmemiş. node_modules klasörünü silip KURULUM.bat ve BASLAT.bat çalıştırın.');
 if(distOk){
  app.use(express.static(distDir,{index:false,maxAge:'1h'}));
- app.get(/^\/(?!api\/).*/,(_req,res)=>res.sendFile(distDir+'/index.html'));
+ // uzantılı yollar (eksik .json/.png vb.) index.html yerine 404 döner; yoksa istemci "Unexpected token <" hatası alır
+ app.get(/^\/(?!api\/).*/,(req,res)=>/\.[a-z0-9]{2,5}$/i.test(req.path)?res.status(404).type('text').send('Bulunamadı'):res.sendFile(distDir+'/index.html'));
  console.log('Arayüz: dist klasöründen veriliyor.');
 }
 app.use('/api',(_req,res)=>res.status(404).json({error:'API uç noktası bulunamadı.'}));
