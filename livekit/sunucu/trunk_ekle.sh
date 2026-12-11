@@ -134,7 +134,7 @@ if [ "${1:-}" = toplu ]; then
 import re, sys
 t = open(sys.argv[1], encoding="utf-8", errors="ignore").read()
 host = (re.search(r"SIP Sunucu adresi\s*:\s*([A-Za-z0-9.-]+)", t) or [None, "sip8.netsantral.com"])[1]
-for kul, sifre in re.findall(r"Kullan[ıi]c[ıi]\s*ad[ıi]\s*:\s*(\+?\d{10,13})\s*[\r\n ]+\s*[ŞS]ifre\s*:\s*(\S+)", t):
+for kul, sifre in re.findall(r"Kullan[ıi]c[ıi]\s*[Aa]d[ıi]\s*:\s*(\+?\d{10,13})\s*[\r\n ]+\s*[ŞSşs]ifre\s*:\s*(\S+)", t):
     print(host, kul, sifre)
 PY
   ADET=$(wc -l < "$G.c")
