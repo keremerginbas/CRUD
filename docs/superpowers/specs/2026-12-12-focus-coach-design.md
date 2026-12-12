@@ -92,3 +92,17 @@ Aşağıdaki donanım ve yazılım seçimleri benim önerimdir, satın almadan �
 
 - Çekirdek kütüphane testleri bilgisayarda geçer: sahte "odaklı" ve "dağınık" veri setlerinde skor beklenen yönde değişir.
 - Donanım geldiğinde sensör katmanı çalışır, cihaz bir oturum boyunca veri kaydeder ve en az bir gerçek çalışma oturumunda titreşim uyarıları kullanıcıyı bunaltmadan çalışır.
+
+## Gözden geçirme sonrası eklenen kararlar (benim kararlarım)
+
+Belgeyi okuyan bağımsız bir mühendisin sorularına verdiğim cevaplar. Hepsi kullanıcı onayına açıktır.
+
+1. **Doğrulama:** Gerçek doğruluk ancak kullanıcının kendi oturumlarıyla ölçülebilir. v1'de ham sensör kaydı ve "dağıldım" işaretleri cihazda saklanır (yalnızca yerel, kullanıcı silebilir). Sahte veri setleri sadece "skor doğru yöne gidiyor mu" testidir. Gerçek başarı için 3-5 çalışma oturumu verisiyle eşikler ayarlanır. Skorun doğruluğu için sayısal hedef konmaz, amaç kullanıcıyı gereksiz uyarmamaktır.
+2. **Sensör önceliği:** Boyunda optik nabız güvenilmez olabilir. Birincil sinyal hareket sensörüdür (duruş ve huzursuzluk). Nabız ve cilt sıcaklığı isteğe bağlı destek sinyalleridir. Nabız kullanılamazsa skor hareket ve buton ile çalışır ve oturum kaydına "nabız yok" yazılır. Sıcaklık v1'de sadece kaydedilir, skora girmez. Alışveriş listesinde nabız ve sıcaklık parçaları "isteğe bağlı, ucuz" olarak işaretlenir.
+3. **Pil:** 8 saat hedeftir, kesin gereksinim değildir. Nabız sensörü LED'i periyodik açılır (örneğin her dakika kısa pencere). Hareket sensörü düşük hızda örneklenir. Gerçek süre ilk prototipte ölçülür, gerekirse pil büyütülür.
+4. **Çalışma ve mola:** Varsayılan 25 dakika çalışma, 5 dakika mola. Kullanıcı süreleri değiştirebilir. Oturum butona çift basınca başlar, uzun basınca biter. Süre dolma titreşimi, "en az 10 dakika arayla" kuralından muaftır (mola titreşimi ayrı ve ayırt edilebilir bir desendir).
+5. **Buton:** Kısa basış "şu an dağıldım" işareti. Çift basış oturum başlat. Uzun basış oturumu bitir. Üç kısa basış 30 dakika sessiz mod. Her işlem farklı bir titreşim desenle onaylanır. Kalibrasyon: ilk 3 oturum boyunca biriken işaretler eşikleri ayarlar, ayrı bir kalibrasyon modu yoktur.
+6. **Veri biçimi:** Cihazda oturum özeti ve dakikalık skor serisi tutulur. Telefona Nordic UART benzeri basit bir metin servisi ile CSV gönderilir (hazır uygulamalarla okunabilir). Eşleştirme: bağlayıcı eşleştirme (bonding) ve şifre doğrulaması.
+7. **Saat:** Cihazda pil destekli saat yok. Telefon bağlanınca saati ayarlar, bağlanmadıysa oturumlar cihaz çalışma süresiyle damgalanır ve sonra eşlenir.
+8. **Yön:** Her oturum başında kısa bir referans alınır (kullanıcı dik oturup butona basar). Duruş, bu referansa göre göreli değişim olarak hesaplanır, mutlak açı gerekmez.
+9. **Isı ve güvenlik:** Cilt temas eden parçalar pasif olarak soğuk kalmalıdır. Sıcaklık sensörü 40 °C üzerini okursa firmware LED'i ve titreşimi kapatıp uyarır. Cihaz şarj olurken oturum başlatılmaz, şarj sırasında takılmaz.
