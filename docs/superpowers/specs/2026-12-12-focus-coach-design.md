@@ -1,17 +1,17 @@
-# Odak Koçu: Ense Sensörü Firmware Tasarımı
+# Odak Koçu: Kulak Klipsi Firmware Tasarımı
 
 Tarih: 2026-12-12
 Durum: Onay bekliyor
 
 ## Amaç ve neden
 
-Ders çalışan biri, geçmişte Concerta benzeri bir ilaçla elde ettiği ekstra odağı ilaçsız ve güvenli bir şekilde desteklemek istiyor. Ensede (boyun arkası) taşınan küçük bir cihaz, çalışırken kullanıcının duruşunu, hareketini, cilt sıcaklığını ve nabzını izler. Dikkat dağıldığına dair işaretler görünce hafif bir titreşimle uyarır, çalışma süresini ve mola zamanlarını önerir.
+Ders çalışan biri, geçmişte Concerta benzeri bir ilaçla elde ettiği ekstra odağı ilaçsız ve güvenli bir şekilde desteklemek istiyor. Kulak arkasına veya kulak memesine takılan küçük bir klips cihaz, çalışırken kullanıcının duruşunu, hareketini, cilt sıcaklığını ve nabzını izler. Dikkat dağıldığına dair işaretler görünce hafif bir titreşimle uyarır, çalışma süresini ve mola zamanlarını önerir.
 
 Cihaz hiçbir sinire veya vücuda elektrik vermez. Sadece ölçer ve titreşimle geri bildirim verir.
 
 ## Hedefler
 
-- Ense bölgesine takılabilen, gün boyu rahat taşınan bir prototip cihaz için firmware.
+- Kulak arkasına/kulak memesine takılan, gün boyu rahat taşınan bir klips prototipi için firmware.
 - Duruş (baş eğimi), hareket, nabız ve cilt sıcaklığından bir "odak skoru" hesaplamak.
 - Skor uzun süre düşük kalınca veya çalışma süresi dolunca hafif titreşimle haber vermek.
 - Kullanıcının "şu an dağıldım" diye işaret verebileceği bir buton ile cihazı kişiye göre ayarlamak (kalibrasyon).
@@ -36,7 +36,8 @@ Cihaz hiçbir sinire veya vücuda elektrik vermez. Sadece ölçer ve titreşimle
 
 - Donanım yok: kullanıcının elinde kart, sensör veya lehim ekipmanı bulunmuyor. Alışveriş listesi tasarımın parçası.
 - Küçük pilli, uzun çalışma süresi gerekiyor (hedef: bir ders gününü şarj etmeden geçirmek, en az 8 saat).
-- Cilt veya kıyafet teması: nabız sensörü hareketten kolay etkilenir, bu yüzden skor tek sensöre dayanmamalı.
+- Cilt teması: nabız sensörü hareketten etkilenir (kulakta daha az), bu yüzden skor tek sensöre dayanmamalı.
+- Klips konumu: kulak arkası/kulak memesi. Ense sürümü ileride ayrı bir varyant olabilir.
 - Veriler yalnızca cihazda ve kullanıcının telefonunda kalır.
 
 ## Yaklaşımlar
@@ -50,6 +51,8 @@ Cihaz hiçbir sinire veya vücuda elektrik vermez. Sadece ölçer ve titreşimle
 - Yaklaşım 1 (sadece ölçer) seçildi.
 - Elektrik verilmeyecek.
 - Elinde hiç donanım yok.
+- Cihaz kulak arkasına/kulak memesine takılan bir klips olacak (ilk fikir ense idi; nabız ölçümü orada zayıf, bilek ise saatlerle dolu olduğu için pazarlama açısından ayırt edici değil).
+- Çalışma düzeni 45 dakika çalışma, 5 dakika mola.
 
 ## Benim önerdiğim kararlar (kullanıcı onayına açık)
 
@@ -98,11 +101,11 @@ Aşağıdaki donanım ve yazılım seçimleri benim önerimdir, satın almadan �
 Belgeyi okuyan bağımsız bir mühendisin sorularına verdiğim cevaplar. Hepsi kullanıcı onayına açıktır.
 
 1. **Doğrulama:** Gerçek doğruluk ancak kullanıcının kendi oturumlarıyla ölçülebilir. v1'de ham sensör kaydı ve "dağıldım" işaretleri cihazda saklanır (yalnızca yerel, kullanıcı silebilir). Sahte veri setleri sadece "skor doğru yöne gidiyor mu" testidir. Gerçek başarı için 3-5 çalışma oturumu verisiyle eşikler ayarlanır. Skorun doğruluğu için sayısal hedef konmaz, amaç kullanıcıyı gereksiz uyarmamaktır.
-2. **Sensör önceliği:** Boyunda optik nabız güvenilmez olabilir. Birincil sinyal hareket sensörüdür (duruş ve huzursuzluk). Nabız ve cilt sıcaklığı isteğe bağlı destek sinyalleridir. Nabız kullanılamazsa skor hareket ve buton ile çalışır ve oturum kaydına "nabız yok" yazılır. Sıcaklık v1'de sadece kaydedilir, skora girmez. Alışveriş listesinde nabız ve sıcaklık parçaları "isteğe bağlı, ucuz" olarak işaretlenir.
+2. **Sensör önceliği:** Birincil sinyal hareket sensörüdür (baş duruşu ve huzursuzluk). Kulakta nabız ensedekinden çok daha güvenilirdir ve sıcaklık da orada doğru ölçülür, yine de nabız ve cilt sıcaklığı destek sinyali olarak kalır. Nabız kullanılamazsa skor hareket ve buton ile çalışır ve oturum kaydına "nabız yok" yazılır. Sıcaklık v1'de sadece kaydedilir, skora girmez. Alışveriş listesinde nabız ve sıcaklık parçaları "isteğe bağlı, ucuz" olarak işaretlenir.
 3. **Pil:** 8 saat hedeftir, kesin gereksinim değildir. Nabız sensörü LED'i periyodik açılır (örneğin her dakika kısa pencere). Hareket sensörü düşük hızda örneklenir. Gerçek süre ilk prototipte ölçülür, gerekirse pil büyütülür.
-4. **Çalışma ve mola:** Varsayılan 25 dakika çalışma, 5 dakika mola. Kullanıcı süreleri değiştirebilir. Oturum butona çift basınca başlar, uzun basınca biter. Süre dolma titreşimi, "en az 10 dakika arayla" kuralından muaftır (mola titreşimi ayrı ve ayırt edilebilir bir desendir).
+4. **Çalışma ve mola:** Varsayılan 45 dakika çalışma, 5 dakika mola (kullanıcının kendi düzeni). Süreler değiştirilebilir. Oturum butona çift basınca başlar, uzun basınca biter. Süre dolma titreşimi, "en az 10 dakika arayla" kuralından muaftır (mola titreşimi ayrı ve ayırt edilebilir bir desendir).
 5. **Buton:** Kısa basış "şu an dağıldım" işareti. Çift basış oturum başlat. Uzun basış oturumu bitir. Üç kısa basış 30 dakika sessiz mod. Her işlem farklı bir titreşim desenle onaylanır. Kalibrasyon: ilk 3 oturum boyunca biriken işaretler eşikleri ayarlar, ayrı bir kalibrasyon modu yoktur.
 6. **Veri biçimi:** Cihazda oturum özeti ve dakikalık skor serisi tutulur. Telefona Nordic UART benzeri basit bir metin servisi ile CSV gönderilir (hazır uygulamalarla okunabilir). Eşleştirme: bağlayıcı eşleştirme (bonding) ve şifre doğrulaması.
 7. **Saat:** Cihazda pil destekli saat yok. Telefon bağlanınca saati ayarlar, bağlanmadıysa oturumlar cihaz çalışma süresiyle damgalanır ve sonra eşlenir.
-8. **Yön:** Her oturum başında kısa bir referans alınır (kullanıcı dik oturup butona basar). Duruş, bu referansa göre göreli değişim olarak hesaplanır, mutlak açı gerekmez.
+8. **Yön:** Her oturum başında kısa bir referans alınır (kullanıcı dik oturup butona basar). Klips kulakta sabit durduğu için eğim kulak hattına göre göreli hesaplanır. Duruş, bu referansa göre göreli değişim olarak hesaplanır, mutlak açı gerekmez.
 9. **Isı ve güvenlik:** Cilt temas eden parçalar pasif olarak soğuk kalmalıdır. Sıcaklık sensörü 40 °C üzerini okursa firmware LED'i ve titreşimi kapatıp uyarır. Cihaz şarj olurken oturum başlatılmaz, şarj sırasında takılmaz.
