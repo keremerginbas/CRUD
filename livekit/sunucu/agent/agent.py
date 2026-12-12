@@ -618,7 +618,7 @@ class Gorusme:
                 tts=self.kendi_tts,
                 sentence_tokenizer=tokenize.blingfire.SentenceTokenizer(
                     retain_format=True, min_sentence_len=int(a.get("cumle_en_kisa", 12)), stream_context_len=int(a.get("cumle_bekleme", 2))))
-            seslendirme = lk_tts.FallbackAdapter([kendi, seslendirme], max_retry_per_tts=0)
+            seslendirme = kendi_ses.KendiOncelikliYedek([kendi, seslendirme], max_retry_per_tts=0)
         session = AgentSession(
             stt=ses_tanima,
             # prompt_cache_key: aynı asistanın uzun prompt'u OpenAI'da önbellekten okunur, cevap daha çabuk başlar

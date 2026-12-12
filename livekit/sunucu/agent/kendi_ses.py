@@ -11,6 +11,7 @@ import hashlib
 import json
 import logging
 import os
+import time
 import uuid
 
 import httpx
@@ -108,3 +109,37 @@ class _Akis(tts.ChunkedStream):
             raise APITimeoutError() from e
         except httpx.HTTPError as e:
             raise APIConnectionError() from e
+
+
+class KendiOncelikliYedek(tts.FallbackAdapter):
+    """FallbackAdapter gibi çalışır, tek farkla: kendi sesimiz bir cümlede geç kalınca TÜM sonraki cümleler yedeğe (ElevenLabs)
+    gitmez. Standart davranış: bir hata olunca ilk seslendirici "kullanılamaz" işaretlenir ve arka plandaki deneme (aynı
+    meşgul sunucuya gider) başarılı olana kadar her cümle yedekten çıkar; görüşmenin ortasında ses de değişir. Burada ilk
+    seslendirici her cümlede yeniden denenir, yalnızca o geç kalan cümle yedekten söylenir.
+    Sunucu gerçekten çökmüşse (HATA_ESIK hata, HATA_PENCERE_SN saniye içinde) standart davranışa dönülür:
+    her cümle önce kendi sesi bekleyip vakit kaybetmesin."""
+    HATA_ESIK = int(os.environ.get("SES_HATA_ESIK", "3"))
+    HATA_PENCERE_SN = float(os.environ.get("SES_HATA_PENCERE_SN", "20"))
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self._hata_zamanlari: list[float] = []
+        self.on("tts_availability_changed", self._kullanilamaz)
+
+    def _kullanilamaz(self, olay) -> None:
+        if olay.tts is self._tts_instances[0] and not olay.available:
+            self._hata_zamanlari.append(time.monotonic())
+
+    def _ilki_geri_ac(self) -> None:
+        simdi = time.monotonic()
+        self._hata_zamanlari = [z for z in self._hata_zamanlari if simdi - z < self.HATA_PENCERE_SN]
+        if len(self._hata_zamanlari) < self.HATA_ESIK:
+            self._status[0].available = True
+
+    def synthesize(self, *a, **k):
+        self._ilki_geri_ac()
+        return super().synthesize(*a, **k)
+
+    def stream(self, *a, **k):
+        self._ilki_geri_ac()
+        return super().stream(*a, **k)
