@@ -7,7 +7,7 @@
 |---|---|---|---|
 | 1 | **Seeed XIAO nRF52840 Sense** (pimli) | Ana kart. Bluetooth, hareket sensörü (LSM6DS3TR-C), pil şarj devresi hazır; çok küçük | Evet |
 | 2 | **MAX30102 modülü** | Kulakta nabız (ışıkla ölçüm) | İsteğe bağlı. Yoksa skor hareket + butonla çalışır |
-| 3 | **MAX30205 veya TMP117 sıcaklık modülü** | Doğru cilt sıcaklığı ve güvenlik kapanması | İsteğe bağlı. Yoksa kayıtta "sıcaklık yok" yazar, termal kapanma devre dışı kalır |
+| 3 | **MAX30205 sıcaklık modülü** (TMP117 değil: ölçeği farklı, firmware desteklemiyor) | Doğru cilt sıcaklığı ve güvenlik kapanması | İsteğe bağlı. Yoksa kayıtta "sıcaklık yok" yazar ve **termal kapanma çalışmaz**; sensörsüz cihazı uzun süre takmayın |
 | 4 | **DRV2605L sürücü kartı + madeni para tipi titreşim motoru** | Titreşim desenleri (uyarı, onay) | Evet |
 | 5 | **100-200 mAh tek hücreli LiPo pil** (korumalı devreli) | Taşınabilir güç; kartın arka pedlerine lehimlenir | Evet |
 | 6 | **Tek buton** (dokunmatik buton, 6 mm) | Oturum başlat/bitir, "dağıldım", sessiz mod | Evet |
@@ -16,7 +16,7 @@
 
 ## Bağlantı özeti (I2C)
 
-MAX30102, MAX30205/TMP117 ve DRV2605L aynı I2C hattına (SDA/SCL) bağlanır. Buton, `D1` ile GND arasına bağlanır (kart içi pull-up kullanılır). Hareket sensörü kartın üstünde hazırdır.
+MAX30102, MAX30205 ve DRV2605L aynı I2C hattına (SDA/SCL) bağlanır. Buton, `D1` ile GND arasına bağlanır (kart içi pull-up kullanılır). Hareket sensörü kartın üstünde hazırdır.
 
 ## Konum denemesi
 
@@ -32,8 +32,18 @@ Hedef 8 saat (kesin gereksinim değil). Donanım gelince ilk oturumda ölçülü
 - Ölçülen süre: _henüz ölçülmedi_
 - Nabız LED penceresi: her dakika başında 15 sn (`hw_sensors.cpp`)
 
+## Bluetooth ve veri
+
+- Bluetooth **varsayılan olarak kapalı (görünmez)**. Açılışta ve oturum dışındayken (oturum yokken) butona **uzun basınca** 2 dakika görünür olur, sonra kapanır. Bağlıyken kapanmaz.
+- Komutlar (Nordic UART benzeri metin servisi, satır sonu ile): `TIME <epoch_ms>` saati ayarlar, `CSV` kaydı küçük parçalarla gönderir, `CLEAR` kaydı siler.
+- CSV sütunları: `t_device_ms,t_epoch_ms,score_estimate,pulse,temp,event`. `event`: `start`, `minute`, `mark`, `end` (`end` satırındaki skor oturumun ortalamasıdır).
+- Kayıt cihazın RAM'inde tutulur ve **en fazla 2000 satır**; dolunca en eski satırlar silinir (yaklaşık 4-5 çalışma günü). Cihaz sıfırlanırsa veya pil biterse kayıt **kaybolur**; aktarmadan önce pili boşaltmayın.
+
 ## Bilinen sınırlar (v1)
 
 - Bluetooth eşleştirme şifresi `firmware/src/hw_config.h` içinde sabit. Gerçek kullanımdan önce cihaza özel hale getirilmeli.
-- Kart "şarj oluyor" bilgisini USB gücünün varlığından çıkarır (şarj devresinin durum pinini değil). USB takılıyken oturum başlamaz.
-- Bu belge ve donanım katmanı kartsız yazıldı; derleme dışında doğrulanmadı.
+- Kart "şarj oluyor" bilgisini USB gücünün varlığından çıkarır (şarj devresinin durum pinini değil). USB takılıyken oturum başlamaz. Oturum sırasında USB takılırsa oturum sürer.
+- Kalibrasyon ("ilk 3 oturum") RAM'de; cihaz sıfırlanırsa baştan başlar.
+- Butonda gürültü (debounce) filtresi yok; gerçek buton bağlanınca ilk eklenecek şey bu.
+- Hareket sensörü okunamazsa skor sabit kalır ve cihaz bunu bildirmez; açılışta seri çıktıdan kontrol edin.
+- Bu belge ve donanım katmanı kartsız yazıldı; derleme dışında doğrulanmadı. Nabız vuruş algılama (SparkFun `checkForBeat`, 25 Hz) kartla ayrıca doğrulanmalı.

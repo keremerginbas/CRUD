@@ -15,24 +15,25 @@ struct Driver {
     FocusEngine e;
     SyntheticSource src;
     uint32_t t = 0, next_sample = 1000;
-    bool pulse = true, charging = false, refused = false, led = true;
+    bool pulse = true, charging = false, refused = false, led = true, pulse_window = false, sync = false;
     float skin = 33.5f;
     std::vector<Fired> ev;
 
-    explicit Driver(uint32_t w = 45 * MIN, uint32_t b = 5 * MIN) : e(w, b), src(5) {}
+    explicit Driver(uint32_t w = 45 * MIN, uint32_t b = 5 * MIN, uint32_t t0 = 0) : e(w, b), src(5) { t = t0; next_sample = t0 + 1000; }
 
     void record(const EngineOutput& o) {
         if (o.haptic != Pattern::None) ev.push_back({o.haptic, t});
         if (o.refuse_start) refused = true;
+        if (o.sync_requested) sync = true;
         led = o.led_enabled;
     }
     void tick(bool pressed) {
         t += 10;
         record(e.pollButton(t, pressed));
-        if (t >= next_sample) {
+        if ((int32_t)(t - next_sample) >= 0) {
             SensorSample s = src.next();
             s.t_ms = t;
-            if (!pulse) { s.hr_bpm = NAN; s.ibi_ms = NAN; }
+            if (!pulse || (pulse_window && (t % 60000u) >= 15000u)) { s.hr_bpm = NAN; s.ibi_ms = NAN; }
             s.skin_c = skin;
             s.charging = charging;
             record(e.step(s));
@@ -104,7 +105,7 @@ void test_mark_outside_session_is_ignored() {
     Driver d; d.run(2000);
     d.markPress();
     TEST_ASSERT_EQUAL_INT(0, d.count(Pattern::ConfirmMark));
-    TEST_ASSERT_TRUE(d.e.exportCsv().find(",1\n") == std::string::npos);
+    TEST_ASSERT_TRUE(d.e.exportCsv().find(",mark\n") == std::string::npos);
 }
 
 void test_thermal_trip_turns_led_off_and_warns_once() {
@@ -127,9 +128,9 @@ void test_export_csv_contains_session_rows() {
     Driver d; d.run(2000); d.startSession(); d.run(3 * MIN); d.markPress();
     std::string csv = d.e.exportCsv();
     int rows = 0;
-    for (size_t p = csv.find(",0\n"); p != std::string::npos; p = csv.find(",0\n", p + 1)) rows++;
+    for (size_t p = csv.find(",minute\n"); p != std::string::npos; p = csv.find(",minute\n", p + 1)) rows++;
     TEST_ASSERT_TRUE(rows >= 3);
-    TEST_ASSERT_TRUE(csv.find(",1\n") != std::string::npos);
+    TEST_ASSERT_TRUE(csv.find(",mark\n") != std::string::npos);
 }
 
 void test_work_done_pattern_emitted_during_quiet_mode() {
@@ -161,6 +162,63 @@ void test_backward_timestamp_sample_does_not_trigger_session_events() {
     TEST_ASSERT_EQUAL_INT(0, d.count(Pattern::WorkDone));
 }
 
+void test_engine_keeps_working_across_millis_rollover() {
+    Driver d(45 * MIN, 5 * MIN, 0xFFFFFFFFu - 20 * MIN);
+    d.run(2000); d.startSession();
+    uint32_t t0 = d.firstAt(Pattern::ConfirmStart);
+    d.run(46 * MIN);
+    TEST_ASSERT_TRUE(d.t < 0x10000000u);   // saat gerçekten taştı
+    uint32_t wd = d.firstAt(Pattern::WorkDone);
+    TEST_ASSERT_TRUE(wd != 0);
+    uint32_t dt = wd - t0;
+    TEST_ASSERT_TRUE(dt >= 45 * MIN && dt < 45 * MIN + 1100);
+}
+
+void test_thermal_guard_still_works_after_rollover() {
+    Driver d(45 * MIN, 5 * MIN, 0xFFFFFFFFu - 5000);
+    d.run(10000);
+    d.skin = 41.0f; d.run(3000);
+    TEST_ASSERT_EQUAL_INT(1, d.count(Pattern::ThermalWarn));
+    TEST_ASSERT_FALSE(d.led);
+}
+
+void test_pulse_reported_every_minute_when_sensor_runs_only_a_window() {
+    Driver d; d.pulse_window = true;
+    d.run(2000); d.startSession(); d.run(5 * MIN + 10000);
+    std::string csv = d.e.exportCsv();
+    TEST_ASSERT_TRUE(csv.find(",minute\n") != std::string::npos);
+    TEST_ASSERT_TRUE(csv.find(",no,") == std::string::npos);
+}
+
+void test_long_press_while_idle_requests_sync() {
+    Driver d; d.run(2000);
+    d.endSession();
+    TEST_ASSERT_TRUE(d.sync);
+    TEST_ASSERT_EQUAL_INT(1, d.count(Pattern::ConfirmSync));
+    TEST_ASSERT_EQUAL_INT(0, d.count(Pattern::ConfirmEnd));
+}
+
+void test_long_press_in_session_ends_it_without_sync() {
+    Driver d; d.run(2000); d.startSession(); d.run(5000);
+    d.endSession();
+    TEST_ASSERT_FALSE(d.sync);
+    TEST_ASSERT_EQUAL_INT(1, d.count(Pattern::ConfirmEnd));
+}
+
+void test_session_start_and_end_rows_in_csv() {
+    Driver d; d.run(2000); d.startSession(); d.run(2 * MIN); d.endSession();
+    std::string csv = d.e.exportCsv();
+    TEST_ASSERT_TRUE(csv.find(",start\n") != std::string::npos);
+    TEST_ASSERT_TRUE(csv.find(",end\n") != std::string::npos);
+}
+
+void test_clear_log_empties_export() {
+    Driver d; d.run(2000); d.startSession(); d.run(2 * MIN);
+    TEST_ASSERT_TRUE(d.e.logRows() > 0);
+    d.e.clearLog();
+    TEST_ASSERT_EQUAL_INT(0, (int)d.e.logRows());
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_focused_hour_has_no_distraction_nudges);
@@ -175,5 +233,12 @@ int main() {
     RUN_TEST(test_work_done_pattern_emitted_during_quiet_mode);
     RUN_TEST(test_phone_time_mid_session_does_not_shift_work_done);
     RUN_TEST(test_backward_timestamp_sample_does_not_trigger_session_events);
+    RUN_TEST(test_engine_keeps_working_across_millis_rollover);
+    RUN_TEST(test_thermal_guard_still_works_after_rollover);
+    RUN_TEST(test_pulse_reported_every_minute_when_sensor_runs_only_a_window);
+    RUN_TEST(test_long_press_while_idle_requests_sync);
+    RUN_TEST(test_long_press_in_session_ends_it_without_sync);
+    RUN_TEST(test_session_start_and_end_rows_in_csv);
+    RUN_TEST(test_clear_log_empties_export);
     return UNITY_END();
 }

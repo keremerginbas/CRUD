@@ -44,6 +44,18 @@ void test_suppressed_nudge_does_not_reset_gap() {
     TEST_ASSERT_TRUE(n.onScore(11 * MIN, 20.0f, true) == Pattern::Distraction);
 }
 
+void test_quiet_mode_survives_millis_rollover() {
+    NudgePolicy n;
+    uint32_t t0 = 0xFFFFFFFFu - 1 * MIN;     // rollover'a 1 dk var
+    n.enterQuiet(t0);
+    TEST_ASSERT_TRUE(n.inQuiet(t0 + 30000));      // taşmadan önce, sessiz
+    TEST_ASSERT_TRUE(n.onScore(t0 + 30000, 10.0f, true) == Pattern::None);
+    TEST_ASSERT_TRUE(n.inQuiet(t0 + 10 * MIN));   // taştı, hâlâ sessiz
+    TEST_ASSERT_TRUE(n.onScore(t0 + 10 * MIN, 10.0f, true) == Pattern::None);
+    TEST_ASSERT_FALSE(n.inQuiet(t0 + 30 * MIN));
+    TEST_ASSERT_TRUE(n.onScore(t0 + 30 * MIN, 10.0f, true) == Pattern::Distraction);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_first_nudge_allowed_when_crossed);
@@ -52,5 +64,6 @@ int main() {
     RUN_TEST(test_nudge_allowed_after_10min);
     RUN_TEST(test_quiet_mode_suppresses_for_30min_then_ends);
     RUN_TEST(test_suppressed_nudge_does_not_reset_gap);
+    RUN_TEST(test_quiet_mode_survives_millis_rollover);
     return UNITY_END();
 }

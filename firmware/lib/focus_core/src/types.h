@@ -16,7 +16,7 @@ enum class ButtonEvent { None, Distracted, StartSession, EndSession, Quiet30 };
 
 enum class Pattern {
     None, Distraction, WorkDone, BreakOver,
-    ConfirmMark, ConfirmStart, ConfirmEnd, ConfirmQuiet, ThermalWarn
+    ConfirmMark, ConfirmStart, ConfirmEnd, ConfirmQuiet, ConfirmSync, ThermalWarn
 };
 
 enum class SessionState { Idle, Working, Break };
@@ -25,5 +25,6 @@ struct EngineOutput {
     Pattern haptic = Pattern::None;
     bool led_enabled = true;
     bool refuse_start = false;
+    bool sync_requested = false;  // oturum dışında uzun basış: Bluetooth eşleşme/aktarım penceresini aç
     float score = 0;
 };

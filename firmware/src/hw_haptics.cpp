@@ -29,6 +29,7 @@ void playPattern(Pattern p) {
         case Pattern::ConfirmStart: play(10); break;       // çift tık
         case Pattern::ConfirmEnd:   play(4); break;        // keskin tık
         case Pattern::ConfirmQuiet: play(27); break;       // kısa çift tık
+        case Pattern::ConfirmSync:  play(47); break;       // tek vızıltı
         case Pattern::ThermalWarn:  play(15); break;       // uzun uyarı
         case Pattern::None:         break;
     }

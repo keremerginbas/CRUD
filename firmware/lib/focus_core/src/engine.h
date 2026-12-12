@@ -21,6 +21,10 @@ public:
     EngineOutput pollButton(uint32_t t_ms, bool pressed);
     void setPhoneTime(uint64_t epoch_ms);
     std::string exportCsv() const { return log_.toCsv(); }
+    std::string csvHeader() const { return log_.csvHeader(); }
+    std::string csvRow(size_t i) const { return log_.csvRow(i); }
+    size_t logRows() const { return log_.rows(); }
+    void clearLog() { log_.clear(); }
     Thresholds thresholds() const { return calib_.adjust(base_); }
     SessionState sessionState() const { return session_.state(); }
 
@@ -45,4 +49,8 @@ private:
     bool led_ = true;
     bool has_last_minute_ = false;
     uint32_t last_minute_ = 0;
+    bool have_pulse_ = false;      // oturumda en az bir geçerli nabız örneği geldi
+    uint32_t last_pulse_t_ = 0;
+    double session_sum_ = 0;       // oturumun dakikalık skorlarının toplamı/sayısı
+    uint32_t session_n_ = 0;
 };

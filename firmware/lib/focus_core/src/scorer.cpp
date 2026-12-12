@@ -21,7 +21,7 @@ float FocusScorer::hrvPenalty() {
 
 void FocusScorer::update(const SensorSample& s, float tilt_deg) {
     if (std::isnan(s.ax) || std::isnan(s.ay) || std::isnan(s.az)) return;
-    if (has_last_ && s.t_ms <= last_t_) return;  // tekrar veya geriye giden damga
+    if (has_last_ && (int32_t)(s.t_ms - last_t_) <= 0) return;  // tekrar veya geriye giden damga
     has_last_ = true;
     last_t_ = s.t_ms;
 

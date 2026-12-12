@@ -7,12 +7,14 @@ EngineOutput FocusEngine::step(const SensorSample& s) {
     EngineOutput out;
     out.score = scorer_.score();
     out.led_enabled = led_;
-    if (have_step_ && s.t_ms <= last_step_t_) return out;  // tekrar / geriye giden damga
+    if (have_step_ && (int32_t)(s.t_ms - last_step_t_) <= 0) return out;  // tekrar / geriye giden damga (wrap-safe)
     have_step_ = true;
     last_step_t_ = s.t_ms;
-    if (s.t_ms > now_) now_ = s.t_ms;
+    now_ = s.t_ms;
     last_ = s;
     charging_ = s.charging;
+
+    if (!std::isnan(s.ibi_ms)) { have_pulse_ = true; last_pulse_t_ = s.t_ms; }
 
     SafetyState sf = guard_.update(s.skin_c);
     temp_unavailable_ = sf.temp_unavailable;
@@ -43,7 +45,11 @@ EngineOutput FocusEngine::step(const SensorSample& s) {
 
     if (session_.state() == SessionState::Working &&
         (!has_last_minute_ || s.t_ms - last_minute_ >= 60000u)) {
-        log_.addMinute(s.t_ms, out.score, scorer_.pulseUsed(), !temp_unavailable_);
+        // Nabız sensörü dakikada kısa bir pencerede çalışır: son 60 sn'de geçerli örnek var mı.
+        bool pulse_ok = have_pulse_ && (uint32_t)(s.t_ms - last_pulse_t_) <= 60000u;
+        log_.addMinute(s.t_ms, out.score, pulse_ok, !temp_unavailable_);
+        session_sum_ += out.score;
+        session_n_++;
         has_last_minute_ = true;
         last_minute_ = s.t_ms;
     }
@@ -54,7 +60,7 @@ EngineOutput FocusEngine::pollButton(uint32_t t_ms, bool pressed) {
     EngineOutput out;
     out.score = scorer_.score();
     out.led_enabled = led_;
-    if (t_ms > now_) now_ = t_ms;
+    now_ = t_ms;
 
     switch (button_.update(t_ms, pressed)) {
         case ButtonEvent::Distracted:
@@ -69,6 +75,10 @@ EngineOutput FocusEngine::pollButton(uint32_t t_ms, bool pressed) {
                 posture_.setReference(last_);
                 scorer_ = FocusScorer(calib_.adjust(base_));
                 has_last_minute_ = false;
+                have_pulse_ = false;
+                session_sum_ = 0;
+                session_n_ = 0;
+                log_.addStart(t_ms);
                 out.haptic = Pattern::ConfirmStart;
             } else if (charging_) {
                 out.refuse_start = true;
@@ -78,7 +88,11 @@ EngineOutput FocusEngine::pollButton(uint32_t t_ms, bool pressed) {
             if (session_.state() != SessionState::Idle) {
                 session_.end(t_ms);
                 calib_.onSessionEnd();
+                log_.addEnd(t_ms, session_n_ ? (float)(session_sum_ / session_n_) : 0.0f);
                 out.haptic = Pattern::ConfirmEnd;
+            } else {
+                out.sync_requested = true;   // oturum dışında uzun basış: aktarım penceresi
+                out.haptic = Pattern::ConfirmSync;
             }
             break;
         case ButtonEvent::Quiet30:

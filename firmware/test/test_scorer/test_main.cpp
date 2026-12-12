@@ -79,6 +79,16 @@ void test_score_always_in_0_100() {
     TEST_ASSERT_FALSE(std::isnan(sc.score()));
 }
 
+void test_timestamps_across_millis_rollover_are_accepted() {
+    FocusScorer sc{Thresholds{}};
+    SensorSample a; a.t_ms = 0xFFFFFFFFu - 500;
+    sc.update(a, 0.0f);
+    float before = sc.score();
+    SensorSample b; b.t_ms = 500; b.ax = 1; b.az = 1;   // taştıktan sonra, kötü veri
+    sc.update(b, 90.0f);
+    TEST_ASSERT_TRUE(sc.score() < before);
+}
+
 int main() {
     UNITY_BEGIN();
     RUN_TEST(test_focused_stream_scores_at_least_70);
@@ -87,5 +97,6 @@ int main() {
     RUN_TEST(test_pulse_used_when_present);
     RUN_TEST(test_ignores_duplicate_or_backward_timestamp);
     RUN_TEST(test_score_always_in_0_100);
+    RUN_TEST(test_timestamps_across_millis_rollover_are_accepted);
     return UNITY_END();
 }
