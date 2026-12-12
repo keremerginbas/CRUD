@@ -218,8 +218,8 @@ function czKutle(){
  const s=A.yapi&&A.yapi.sonuc&&A.yapi.sonuc.id==p.id?A.yapi.sonuc:null;
  if(st.gosterKutle&&s&&s.oturumRing){const r=acik(s.oturumRing),hz=C.Cartesian3.fromDegreesArray(r.flat()),hk=s.hkat;
   for(let i=0;i<s.kat;i++){const z0=czZ+i*hk;
-   ekle({polygon:{hierarchy:hz,height:z0,extrudedHeight:z0+hk*.62,material:C.Color.fromCssColorString('#efe3c6').withAlpha(.95),shadows:C.ShadowMode.ENABLED}});
-   ekle({polygon:{hierarchy:hz,height:z0+hk*.62,extrudedHeight:z0+hk-.05,material:C.Color.fromCssColorString('#6f9bbd').withAlpha(.9),shadows:C.ShadowMode.ENABLED}})}
+   ekle({polygon:{hierarchy:hz,height:z0,extrudedHeight:z0+hk*.62,material:C.Color.fromCssColorString('#fff4dc'),shadows:C.ShadowMode.ENABLED}});
+   ekle({polygon:{hierarchy:hz,height:z0+hk*.62,extrudedHeight:z0+hk-.05,material:C.Color.fromCssColorString('#8fc0e6'),shadows:C.ShadowMode.ENABLED}})}
   ekle({polygon:{hierarchy:hz,height:czZ+s.kat*hk,extrudedHeight:czZ+s.kat*hk+.4,material:C.Color.fromCssColorString('#6e5a4a'),shadows:C.ShadowMode.ENABLED}})}
  czNot(s&&s.oturumRing?'Önerilen yapı: '+s.kat+' kat · ≈ '+s.h.toFixed(1)+' m · taban '+s.taban.toFixed(0)+' m² (açık bej: kat, mavi: pencere bandı). Sol tuş: kaydır · sağ tuş/tekerlek: yaklaş · Ctrl+sürükle: döndür.':'Kırmızı alan parsel. Yapı kütlesi için İmar ya da Yapılaşma panelinde değer girin.');
 }
@@ -234,15 +234,19 @@ async function gercek(){
    await czYukle();const C=Cesium;
    if(tok)C.Ion.defaultAccessToken=tok;if(key)C.GoogleMaps.defaultApiKey=key;
    cz=new C.Viewer('ucb_cz',{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,shadows:true,shouldAnimate:false});
-   cz.scene.globe.show=false;cz.scene.shadowMap.softShadows=true;cz.scene.shadowMap.darkness=.4;cz.scene.shadowMap.maximumDistance=1500;
-   czTs=await C.createGooglePhotorealistic3DTileset({onlyUsingWithGoogleGeocoder:true});
+   cz.scene.globe.show=false;cz.scene.shadowMap.softShadows=true;cz.scene.shadowMap.darkness=.35;cz.scene.shadowMap.maximumDistance=600;cz.scene.shadowMap.size=4096;
+   // netlik: ekranın gerçek piksel yoğunluğunda çiz, kenar yumuşatma aç
+   cz.useBrowserRecommendedResolution=false;cz.resolutionScale=Math.min(window.devicePixelRatio||1,2);
+   if(cz.scene.msaaSamples!==undefined)cz.scene.msaaSamples=4;cz.scene.postProcessStages.fxaa.enabled=true;
+   // ayrıntı: varsayılan 16 piksel hata payı yerine 2 (en ayrıntılı karolar yüklenir)
+   czTs=await C.createGooglePhotorealistic3DTileset({onlyUsingWithGoogleGeocoder:true},{maximumScreenSpaceError:2,dynamicScreenSpaceError:false,skipLevelOfDetail:false,foveatedScreenSpaceError:false});
    cz.scene.primitives.add(czTs);
   }else czNot('Parsel yükleniyor…');
   const C=Cesium;czPid=p.id;czZ=null;czTemizle();czSaat();
   cz.camera.setView({destination:C.Cartesian3.fromDegrees(p.lng,p.lat-.006,3200),orientation:{heading:0,pitch:C.Math.toRadians(-55),roll:0}});
   const ring=halka(p.f);czZ=await czZemin(p,ring);if(czPid!=p.id)return;
   const R=Math.max(40,st.R||60);
-  cz.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(p.lng,p.lat,czZ+10),R),{offset:new C.HeadingPitchRange(C.Math.toRadians(25),C.Math.toRadians(-32),Math.max(140,R*3.2)),duration:1.2});
+  cz.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(p.lng,p.lat,czZ+10),R),{offset:new C.HeadingPitchRange(C.Math.toRadians(25),C.Math.toRadians(-28),Math.max(70,R*1.8)),duration:1.2});
   czKutle();
  }catch(e){czNot('Gerçek 3B açılamadı: '+esc(e.message||String(e))+(tok?' · Cesium ion token\'ında Google Photorealistic 3D Tiles öğesi "My assets" listesinde olmalı ve token bu adrese izin vermeli.':' · Google anahtarında Map Tiles API etkin ve faturalandırma açık olmalı.'))}
 }
