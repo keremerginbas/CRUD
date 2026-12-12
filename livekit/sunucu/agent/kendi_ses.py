@@ -2,8 +2,7 @@
 
 Asistan dosyasında `ses_saglayici: kendi` yazılırsa kullanılır; `ses_adi` hangi sesle konuşulacağını söyler.
 Ses sunucusu aynı anda tek cümle üretir: sunucu meşgulse ya da ilk ses SES_ILK_SES_SN saniyede gelmezse hata
-verilir, agent.py bu durumda o cümleyi aynı sunucudan bir kez daha (daha uzun bekleyerek) ister.
-ElevenLabs'e düşülmez (ELEVEN_YEDEK=1 ile eski davranış açılabilir).
+verilir, agent.py bu durumda o cümleyi yedek sağlayıcıyla (ElevenLabs) seslendirir.
 """
 from __future__ import annotations
 
@@ -21,7 +20,6 @@ from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
 ADRES = os.environ.get("SES_ADRES", "http://127.0.0.1:8090").rstrip("/")
 HIZ = int(os.environ.get("SES_HIZ", "24000"))               # ses sunucusunun çıkış örnekleme hızı (ses/sunucu.py SES_HIZ)
 ILK_SES_SN = float(os.environ.get("SES_ILK_SES_SN", "2.5"))   # ilk ses bu sürede gelmezse yedeğe geçilir
-YEDEK_ILK_SES_SN = float(os.environ.get("SES_YEDEK_ILK_SES_SN", "8"))   # ikinci deneme bu kadar bekler
 WAV_BASLIK = 44
 # Asistanın cevapları büyük ölçüde aynı cümlelerden oluşur ("Randevuyu kimin adına oluşturayım?" gibi). Aynı cümle
 # SAKLA_ESIK kez istenince sesi Redis'te saklanır; sonraki aramalarda üretilmeden, beklemeden çalınır. Bu hem cevabı
@@ -33,10 +31,10 @@ log = logging.getLogger("xre-ajan")
 
 
 class KendiSes(tts.TTS):
-    def __init__(self, *, ses: str, adim: int | None = None, redis=None, ilk_ses_sn: float | None = None):
+    def __init__(self, *, ses: str, adim: int | None = None, redis=None):
         super().__init__(capabilities=tts.TTSCapabilities(streaming=False), sample_rate=HIZ, num_channels=1)
         self.ses, self.adim, self.redis = ses, adim, redis
-        self._istemci = httpx.AsyncClient(timeout=httpx.Timeout(connect=1.0, read=ilk_ses_sn or ILK_SES_SN, write=2.0, pool=1.0))
+        self._istemci = httpx.AsyncClient(timeout=httpx.Timeout(connect=1.0, read=ILK_SES_SN, write=2.0, pool=1.0))
 
     @property
     def model(self) -> str:

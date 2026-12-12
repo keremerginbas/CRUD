@@ -600,33 +600,25 @@ class Gorusme:
             # o yüzden yalnızca asistan dosyasında stt_hizli_bitir: true yazılırsa açılır.
             if a.get("stt_hizli_bitir", False):
                 ses_tanima.capabilities.manual_flush = True
-        def eleven_tts():
-            return elevenlabs.TTS(
-                voice_id=a.get("ses_id") or os.environ.get("ELEVEN_VOICE_ID", ""),
-                model=a.get("ses_modeli", "eleven_flash_v2_5"),
-                language=a.get("dil", "tr"),
-                encoding=a.get("ses_kodlama", "pcm_24000"),  # sıkıştırmasız; mp3 telefonda boğuk duyuluyor
-                voice_settings=elevenlabs.VoiceSettings(
-                    stability=float(a.get("ses_kararlilik", 0.5)), similarity_boost=float(a.get("ses_benzerlik", 0.75)), speed=float(a.get("ses_hizi", 1.0))
-                ),
-            )
+        seslendirme = elevenlabs.TTS(
+            voice_id=a.get("ses_id") or os.environ.get("ELEVEN_VOICE_ID", ""),
+            model=a.get("ses_modeli", "eleven_flash_v2_5"),
+            language=a.get("dil", "tr"),
+            encoding=a.get("ses_kodlama", "pcm_24000"),  # sıkıştırmasız; mp3 telefonda boğuk duyuluyor
+            voice_settings=elevenlabs.VoiceSettings(
+                stability=float(a.get("ses_kararlilik", 0.5)), similarity_boost=float(a.get("ses_benzerlik", 0.75)), speed=float(a.get("ses_hizi", 1.0))
+            ),
+        )
         if a.get("ses_saglayici") == "kendi":
-            # Yalnızca kendi sunucumuzdaki ses modeli konuşur; ElevenLabs'e HİÇ gidilmez (ücretli).
-            # Ses sunucusu meşgulse / geç kalırsa aynı cümle bir kez daha, bu kez daha uzun beklenerek kendi sesimizle denenir.
-            # ELEVEN_YEDEK=1 ortam değişkeni eski davranışı (üçüncü deneme olarak ElevenLabs) geri açar.
+            # Kendi sunucumuzdaki ses modeli; üretemezse (kapalı, meşgul, geç kaldı) o cümle ElevenLabs ile söylenir.
             # Cümle bölücü: varsayılan ayar bir cümleyi göndermek için arkasından 10 harf daha bekler; kısaltınca ilk ses
             # daha erken başlar (kendi modelimiz cümleyi bütün ister, ElevenLabs gibi kelime kelime alamaz).
             self.kendi_tts = kendi_ses.KendiSes(ses=a.get("ses_adi") or "sicak-sabit-hizli", redis=self.r)
-            kendi_uzun = kendi_ses.KendiSes(ses=a.get("ses_adi") or "sicak-sabit-hizli", redis=self.r, ilk_ses_sn=kendi_ses.YEDEK_ILK_SES_SN)
-            bolucu = lambda: tokenize.blingfire.SentenceTokenizer(
-                retain_format=True, min_sentence_len=int(a.get("cumle_en_kisa", 12)), stream_context_len=int(a.get("cumle_bekleme", 2)))
-            zincir = [lk_tts.StreamAdapter(tts=self.kendi_tts, sentence_tokenizer=bolucu()),
-                      lk_tts.StreamAdapter(tts=kendi_uzun, sentence_tokenizer=bolucu())]
-            if os.environ.get("ELEVEN_YEDEK") == "1":
-                zincir.append(eleven_tts())
-            seslendirme = lk_tts.FallbackAdapter(zincir, max_retry_per_tts=0)
-        else:
-            seslendirme = eleven_tts()
+            kendi = lk_tts.StreamAdapter(
+                tts=self.kendi_tts,
+                sentence_tokenizer=tokenize.blingfire.SentenceTokenizer(
+                    retain_format=True, min_sentence_len=int(a.get("cumle_en_kisa", 12)), stream_context_len=int(a.get("cumle_bekleme", 2))))
+            seslendirme = lk_tts.FallbackAdapter([kendi, seslendirme], max_retry_per_tts=0)
         session = AgentSession(
             stt=ses_tanima,
             # prompt_cache_key: aynı asistanın uzun prompt'u OpenAI'da önbellekten okunur, cevap daha çabuk başlar
