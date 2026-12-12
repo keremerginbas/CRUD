@@ -49,6 +49,7 @@ Tarayıcıda `http://localhost:3001/` → şifre → haritada bir parsele tıkla
   açık, faturalandırma etkin olmalı. Anahtarı HTTP yönlendiren (referrer) ile `https://alanadiniz/*` olarak sınırlayın.
   (Google **Earth Engine** anahtarı bu iş için gerekli değildir; Earth Engine ayrı bir üründür.)
 - `CESIUM_ION_TOKEN=` — isteğe bağlı; 3B penceresindeki **Gerçek 3B** sekmesi (Google fotogerçekçi 3B şehir modeli, CesiumJS ile). ion.cesium.com'da ücretsiz hesap açın, Asset Depot'tan *Google Photorealistic 3D Tiles* öğesini hesabınıza ekleyin, Access Tokens'tan token oluşturup Allowed URLs'e site adresini yazın. Community planı kişisel/ticari olmayan kullanım içindir (ayda ~1.000 oturum); ticari kullanımda ücretli Cesium planı ya da faturalı `GOOGLE_MAPS_API_KEY` gerekir.
+- `SCAN_DIR`, `SCAN_MAX_MB` (600), `SCAN_MAX_TOTAL_GB` (5), `SCAN_CHUNK_MB` (4) — isteğe bağlı; 3B penceresindeki **Saha taraması** (telefon/drone videosundan üretilmiş Gaussian splat dosyalarını parsele oturtma). Dosyalar parça parça yüklenir ve `data/scans` altında saklanır; Nginx 413 hatası verirse `SCAN_CHUNK_MB=1` yapın. Bilgisayardan açılan dosyalar sunucuya hiç gönderilmeden de görüntülenebilir.
 - `THA_BASE_URL=` — THA/parsel karolarını sunan harita sunucusu adresi (varsa). Boşsa THA katmanları boş kalır,
   diğer her şey çalışır.
 - `OVERPASS_URL=` — isteğe bağlı farklı Overpass (OSM) sunucusu.

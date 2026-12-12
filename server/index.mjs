@@ -11,6 +11,7 @@ import {officialSources} from './sources.mjs';
 import {densitySummary, normalizeDensityRows} from './density.mjs';
 import {installAuth} from './auth.mjs';
 import {installIngest} from './ingest.mjs';
+import {installScans} from './scans.mjs';
 import {validateClientParcel} from './parcel-validate.mjs';
 const app=express();
 const host=process.env.HOST||'127.0.0.1';
@@ -37,6 +38,8 @@ app.use((req,res,next)=>(LARGE_BODY.has(req.path)?importJson:smallJson)(req,res,
 // Eklenti aktarımı kendi anahtarıyla doğrulanır; oturum katmanından önce kaydedilir.
 installIngest(app,{token:process.env.XRE_INGEST_TOKEN||'',save:records=>saveListings(records)});
 const auth=installAuth(app,{basePath});
+// Saha taraması (Gaussian splat) dosyaları: oturum gerektirir, parçalı yükleme.
+installScans(app);
 // OpenAI faturasını korumak için günlük AI analiz sınırı (varsayılan 50; 0 = sınırsız).
 const aiDailyLimit=Number(process.env.AI_DAILY_LIMIT??50);
 const aiUsage={day:'',count:0};

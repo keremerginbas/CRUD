@@ -77,6 +77,7 @@ function kur(p){
  // kamera
  const bb=T.bbox(T.polygon([ring]));const [x1,y1]=yerel.xy(bb[0],bb[1]),[x2,y2]=yerel.xy(bb[2],bb[3]);const R=Math.max(30,Math.hypot(x2-x1,y2-y1));
  controls.target.set(0,2,0);camera.position.set(R*.9,R*.7,R*.9);st.R=R;
+ if(A.taramaParsel)A.taramaParsel(p);
  $('ucb_bas').textContent=p.baslik+' · '+(p.q.ilAd||'')+' / '+(p.q.ilceAd||'')+' / '+(p.q.mahalleAd||'')+' · fare: döndür · tekerlek: yaklaş · sağ tuş: kaydır';
 }
 
@@ -145,7 +146,7 @@ function saatler(){const z=G.zamanlar(G.trYap(st.tarih,12),st.p.lat,st.p.lng);co
  document.querySelectorAll('#ucb_saatler button').forEach(bt=>bt.onclick=()=>{st.saat=+bt.dataset.h;st.saatElle=true;$('ucb_saat').value=st.saat;gunes()})}
 // ---------- modlar ----------
 function mod(m){
- st.mod=m;el.classList.toggle('earth',m=='earth');el.classList.toggle('gercek',m=='gercek');document.querySelectorAll('#ucb .sek button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));
+ st.mod=m;if(A.taramaMod)A.taramaMod(m);el.classList.toggle('earth',m=='earth');el.classList.toggle('gercek',m=='gercek');document.querySelectorAll('#ucb .sek button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));
  if(m=='earth'){earth();return}
  if(m=='gercek'){gercek();return}
  const ic=m=='ic',kesit=m=='kesit';const kb=kutleBilgi||{};
@@ -268,6 +269,8 @@ A.ucb={
   cancelAnimationFrame(st.raf);sonT=performance.now();dongu(sonT);
  },
  kapat(){el.classList.remove('acik');st.oynat=false;cancelAnimationFrame(st.raf);$('ucb_oynat').textContent='▶ Günü oynat'},
+ // saha taraması (tarama.js) sahneye buradan erişir
+ sahne:()=>({THREE,scene,camera,controls,renderer,st,ground,gBina,gKutle,mod}),
  yenile(){if(st.p&&el.classList.contains('acik')){binalar(st.p);kutle(st.p);if(st.mod=='gercek')czKutle();else mod(st.mod)}}
 };
 $('ucb_kapat').onclick=A.ucb.kapat;

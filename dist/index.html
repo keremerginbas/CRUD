@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>XRE Parsel Sorgu · Tapu Atlas</title>
-<link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="stil.css?v=7">
+<link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="stil.css?v=8">
 </head><body>
 <div id="app">
  <nav id="ray">
@@ -44,11 +44,12 @@
     <div class="sek">
      <button data-m="dis" class="on">3B Dış</button><button data-m="ic">3B İç</button><button data-m="kesit">Kesit</button><button data-m="gercek">Gerçek 3B</button><button data-m="earth">Google Earth</button>
     </div>
+    <button id="ucb_tara_b" class="tara-b" title="Telefon ya da drone ile çekilmiş Gaussian splat taramasını parsele oturtun">Saha taraması</button>
     <div id="ucb_bas" class="not"></div>
     <button id="ucb_kapat" title="Kapat">×</button>
    </header>
    <div id="ucb_sahne"></div>
-   <div id="ucb_earth"></div><div id="ucb_gercek"></div>
+   <div id="ucb_earth"></div><div id="ucb_gercek"></div><div id="ucb_tara" hidden></div>
    <footer>
     <label>Tarih <input type="date" id="ucb_tarih"></label>
     <label class="saat">Saat <input type="range" id="ucb_saat" min="4" max="21" step="0.25" value="12"><b id="ucb_saat_v">12:00</b></label>
@@ -72,6 +73,8 @@
 <script src="imar.js?v=4"></script>
 <script src="koordinat.js?v=1"></script>
 <script src="gunes.js?v=2"></script>
-<script type="module" src="ucb.js?v=6"></script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script type="module" src="ucb.js?v=7"></script>
+<script type="module" src="tarama.js?v=1"></script>
 <script src="sunucu.js?v=4"></script>
 </body></html>

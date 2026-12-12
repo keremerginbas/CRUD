@@ -137,3 +137,31 @@ table.gt tr[data-t]{cursor:pointer}table.gt tr[data-t]:hover td{background:var(-
 .modalA h2{margin:0;font:600 19px Georgia,serif}.modalA header button{background:none;border:0;font-size:24px;cursor:pointer;color:var(--ink2)}
 .modalA .gov{overflow:auto;padding:12px 18px 18px}
 table.ko{width:100%;margin-top:8px;font-variant-numeric:tabular-nums}table.ko th{text-align:left;font:600 11.5px system-ui;color:var(--ink2);padding:4px 6px;border-bottom:1px solid var(--cizgi)}table.ko td{padding:4px 6px}
+/* saha taraması (Gaussian splat) paneli */
+#ucb .tara-b{background:#1c2748;color:#cfd3e6;border:1px solid #2e3b66;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600;font-size:13px}
+#ucb .tara-b.on{background:#7ad0c2;color:#10241f;border-color:#7ad0c2}
+#ucb.earth .tara-b,#ucb.gercek .tara-b{display:none}
+#ucb_tara{position:absolute;right:12px;top:58px;width:340px;max-height:calc(100% - 140px);overflow:auto;background:#121a33f2;border:1px solid #2e3b66;border-radius:10px;padding:10px 12px;z-index:5;font-size:12.5px;color:#e9e6dc;box-shadow:0 8px 28px #0008}
+#ucb_tara[hidden],#ucb.earth #ucb_tara,#ucb.gercek #ucb_tara{display:none}
+#ucb_tara .not{color:#b9bfd6;font-size:12px;margin:4px 0}
+#ucb_tara .not.hata{color:#ff9b9b}
+#ucb_tara .tr-bas{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:4px}
+#ucb_tara .tr-bas button{background:none;border:0;color:#cfd3e6;font-size:20px;cursor:pointer}
+#ucb_tara .tr-alt{font-weight:700;margin:10px 0 4px;color:#e8c27a;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+#ucb_tara .tr-liste{list-style:none;margin:0;padding:0}
+#ucb_tara .tr-liste li{display:flex;gap:6px;align-items:center;padding:5px 6px;border:1px solid #263055;border-radius:6px;margin-bottom:4px}
+#ucb_tara .tr-liste li.on{border-color:#7ad0c2}
+#ucb_tara .tr-liste li>div{flex:1;min-width:0}#ucb_tara .tr-liste b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ucb_tara .tr-liste small{color:#9aa3c4}
+#ucb_tara button{background:#1c2748;color:#e9e6dc;border:1px solid #2e3b66;border-radius:6px;padding:5px 9px;cursor:pointer;font-size:12px}
+#ucb_tara button.dgm{background:#e8c27a;color:#1c2b2a;border-color:#e8c27a;font-weight:700}
+#ucb_tara button:disabled{opacity:.5;cursor:default}
+#ucb_tara .tr-dosya{display:block;text-align:center;margin-top:8px;cursor:pointer}
+#ucb_tara .tr-surgu{display:grid;grid-template-columns:64px 1fr 82px;gap:4px 6px;align-items:center}
+#ucb_tara .tr-surgu input[type=range]{width:100%}
+#ucb_tara .tr-surgu span{display:flex;align-items:center;gap:3px;color:#9aa3c4}
+#ucb_tara .tr-surgu input[type=number]{width:62px;padding:2px 4px;background:#1c2748;color:#fff;border:1px solid #2e3b66;border-radius:4px;font-size:12px}
+#ucb_tara .tr-dg{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 4px}
+#ucb_tara .tr-cb{display:flex;gap:6px;align-items:center;margin:3px 0}
+#ucb_tara .tr-nasil{margin-top:10px}#ucb_tara .tr-nasil summary{cursor:pointer;color:#e8c27a}
+#ucb_tara .tr-nasil ol{padding-left:18px;margin:6px 0}#ucb_tara .tr-nasil li{margin-bottom:5px;color:#cfd3e6}
