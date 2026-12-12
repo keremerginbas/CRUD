@@ -46,5 +46,5 @@ https://xresoftware.com.tr/parsel-sorgu/ → şifre ekranı → giriş.
 
 ## Tapu Atlas arayüzü (bu depo)
 `dist/` klasörü artık Tapu Atlas arayüzüdür (derleme gerekmez). Yeni `.env` anahtarları için `README.md`'ye bakın:
-`TKGM_COORDINATE_ENABLED=true`, isteğe bağlı `GOOGLE_MAPS_API_KEY`, `THA_BASE_URL`, `OVERPASS_URL`.
+`TKGM_COORDINATE_ENABLED=true`, isteğe bağlı `GOOGLE_MAPS_API_KEY`, `CESIUM_ION_TOKEN`, `THA_BASE_URL`, `OVERPASS_URL`.
 Güncelleme: depoyu aynı klasöre çıkarın (`.env` ve `data/` korunur) → Run NPM Install → Restart.

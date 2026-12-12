@@ -11,7 +11,8 @@ A.imarBeyan={
  sil:id=>{const n=oku();delete n[id];localStorage.setItem(BK,JSON.stringify(n))},
  // beyanı Yapılaşma ayarına uygular; kat boşsa emsal/TAKS'tan türetilir
  uygula:(p,b)=>{if(!b)return false;const a=A.yapi.ayar;a.tip='beyan';a.kaks=+b.emsal||a.kaks;a.taks=+b.taks||.40;
-  a.kat=+b.kat||Math.max(1,Math.ceil((a.kaks||1)/a.taks));if(b.hmax)a.kat=Math.max(1,Math.min(a.kat,Math.floor(+b.hmax/a.hkat)));
+  // kat: belgede yazan kat > Yençok/kat yüksekliği > emsal/TAKS. Girilen kat Yençok yüzünden sessizce düşürülmez (hesapta uyarı verilir)
+  a.hmax=+b.hmax||null;a.kat=+b.kat||(a.hmax?Math.max(1,Math.floor(a.hmax/a.hkat+1e-6)):Math.max(1,Math.ceil((a.kaks||1)/a.taks-1e-6)));
   if(b.on!=null&&b.on!=='')a.on=+b.on;if(b.yan!=null&&b.yan!=='')a.yan=+b.yan;return true},
  ozet:b=>b?'E='+b.emsal+(b.taks?' · TAKS '+b.taks:' · TAKS 0,40 (varsayım)')+(b.kat?' · '+b.kat+' kat':' · kat emsalden')+(b.hmax?' · Hmax '+b.hmax+' m':''):''
 };

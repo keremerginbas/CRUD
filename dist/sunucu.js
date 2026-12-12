@@ -32,7 +32,7 @@ async function baglan(){
    for(const x of liste){if(x.lat==null)continue;try{await j('markers',{method:'POST',body:JSON.stringify({lat:x.lat,lng:x.lng,note:[x.b,x.d,x.n].filter(Boolean).join(' · ').slice(0,2900),favorite:x.d=='Uygun'||x.d=='Dava açılabilir'})});ok++}catch(e){}}
    kutu.textContent=ok+' kayıt sunucuya gönderildi.'}
  };
- try{const c=await j('config');if(c&&c.googleMapsKey)AYAR.GOOGLE_KEY=c.googleMapsKey;if(c&&c.thaBase)AYAR.THA=c.thaBase}catch(e){}
+ try{const c=await j('config');if(c&&c.googleMapsKey)AYAR.GOOGLE_KEY=c.googleMapsKey;if(c&&c.cesiumToken)AYAR.CESIUM_TOKEN=c.cesiumToken;if(c&&c.thaBase)AYAR.THA=c.thaBase}catch(e){}
  A.durum('XRE sunucusu bağlı');A.analizPanel=analizPanel;hazirCoz();
  A.sunucuBaglandi&&A.sunucuBaglandi();
 }

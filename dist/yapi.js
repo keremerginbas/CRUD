@@ -28,7 +28,7 @@ const TIPLER={
  beyan:{ad:'Belgeden girilen değerler (üye beyanı)'},
  el:{ad:'Elle gir'}
 };
-A.yapi.tipSec=k=>{const t=TIPLER[k];A.yapi.ayar.tip=k;if(t&&k!='el')Object.assign(A.yapi.ayar,{taks:t.taks,kaks:t.kaks,kat:t.kat,on:t.on,yan:t.yan})};
+A.yapi.tipSec=k=>{const t=TIPLER[k];A.yapi.ayar.tip=k;if(k!='beyan'&&k!='el')A.yapi.ayar.hmax=null;if(t&&k!='el')Object.assign(A.yapi.ayar,{taks:t.taks,kaks:t.kaks,kat:t.kat,on:t.on,yan:t.yan})};
 // ---------- OSM (Overpass): binalar, yollar, arazi kullanımı ----------
 const osmYukle=A.osmYukle=async p=>{
  if(A.yapi.osm&&A.yapi.osmId==p.id)return A.yapi.osm;
@@ -91,12 +91,16 @@ A.yapiHesapla=(p,osm)=>{
  const uy=[],ok=[];
  // istenen kat sayısı emsale sığmıyorsa taban küçültülür (emsal/kat); taban çok küçülürse kat düşürülür
  let kat=Math.max(1,a.kat||1),tabanTaks=taban;
+ // belgeden/elle girilen kat sabittir: emsale sığmazsa taban küçülür; hazır tiplerde taban çok küçülecekse kat düşer
+ const katSabit=a.tip=='beyan'||a.tip=='el';
  if(oturum&&taban>1&&taban*kat>toplamKaks+1e-6){const hedef=toplamKaks/kat;
-  if(hedef>=Math.max(40,taban*.25)){try{oturum=T.transformScale(oturum,Math.sqrt(hedef/taban),{origin:'centroid'});taban=T.area(oturum)}catch(e){}
+  if(katSabit||hedef>=Math.max(40,taban*.25)){
+   if(hedef<40)uy.push({k:'uyari',m:kat+' kat için emsal kat başına yalnız '+hedef.toFixed(0)+' m² taban bırakıyor; bu kadar küçük katlar konut için genellikle kullanışsızdır. Kat sayısını belgeyle kontrol edin.'});try{oturum=T.transformScale(oturum,Math.sqrt(hedef/taban),{origin:'centroid'});taban=T.area(oturum)}catch(e){}
    uy.push({k:'bilgi',m:kat+' kat için taban emsale göre '+hedef.toFixed(0)+' m²\'ye düşürüldü (TAKS/çekme '+tabanTaks.toFixed(0)+' m² izin veriyordu).'})}
   else{kat=Math.max(1,Math.floor(toplamKaks/taban+1e-6)||1);uy.push({k:'bilgi',m:'KAKS/Emsal ('+a.kaks+') '+a.kat+' kata yetmiyor; emsale göre en çok '+kat+' kat ('+toplamKaks.toFixed(0)+' m² toplam inşaat).'})}}
  const toplam=Math.min(toplamKaks,taban*kat);
  const h=kat*a.hkat;
+ if(a.hmax&&h>a.hmax+.01)uy.push({k:'uyari',m:kat+' kat × '+a.hkat+' m = '+h.toFixed(1)+' m, belgedeki Yençok '+a.hmax+' m\'yi aşıyor. Kat yüksekliğini '+(a.hmax/kat).toFixed(2)+' m\'ye düşürün ya da kat sayısını kontrol edin.'});
  const q=p.q||{},nit=String(q.nitelik||'');
  if(/tarla|bağ|bahçe|zeytin|mera|çayır|orman|fındık|fıstık|arazi|incir|narenciye|sera|kavak/i.test(nit))uy.push({k:'kritik',m:'Tapu niteliği "'+nit+'": tarım arazisi. 5403 sayılı Kanun gereği İl Tarım ve Orman Müdürlüğünden tarım dışı kullanım izni alınmadan yapı yapılamaz. Plan dışı (iskân dışı) alanda en çok %5 TAKS, 2 kat / 6.50 m; konut için 250 m² tavan uygulanır.'});
  if(/mera|çayır/i.test(nit))uy.push({k:'kritik',m:'Mera/çayır niteliği: 4342 sayılı Mera Kanunu kapsamında, tahsis amacı değişikliği olmadan hiçbir yapı yapılamaz.'});
@@ -188,7 +192,12 @@ A.PNL.yapi=el=>{
   if(p.imar){$('y_imar').innerHTML=p.imar.length?p.imar.slice(0,12).map(b=>'<div class="uy bilgi"><b>'+esc(b.katman)+'</b><br><small>'+Object.entries(b.o).map(([k,v])=>esc(k+': '+v)).join(' · ')+'</small></div>').join(''):'Bu noktada çevre düzeni planı katmanı bulunamadı.'}
   A.yapi.guncelle=yaz;
  };
- ['y_taks','y_kaks','y_kat','y_hkat','y_on','y_yan'].forEach(i=>$(i).oninput=()=>{a.tip='el';$('y_tip').value='el';oku();yaz()});
+ // beyan varken paneldeki değişiklik beyana yazılır (kart, 3B ve rapor aynı değeri kullanır); yoksa "Elle gir"
+ ['y_taks','y_kaks','y_kat','y_hkat','y_on','y_yan'].forEach(i=>$(i).oninput=()=>{oku();
+  const b=A.imarBeyan&&A.imarBeyan.al(p.id);
+  if(b&&a.tip=='beyan'){A.imarBeyan.yaz(p.id,Object.assign({},b,{emsal:a.kaks,taks:a.taks,kat:a.kat,on:a.on,yan:a.yan}));A.imarKart&&A.imarKart(p)}
+  else{a.tip='el';$('y_tip').value='el'}
+  yaz();A.ucb&&A.ucb.yenile&&A.ucb.yenile()});
  $('y_tip').onchange=()=>{A.yapi.tipSec($('y_tip').value);if($('y_tip').value!='el'){$('y_taks').value=a.taks;$('y_kaks').value=a.kaks;$('y_kat').value=a.kat;$('y_on').value=a.on;$('y_yan').value=a.yan}yaz()};
  $('y_imar_ac').onclick=()=>A.imarAc(p,true);
  $('y_imar_b').onclick=async()=>{$('y_imar').textContent='Plan verisi sorgulanıyor (28 plan alanı taranır, 10-20 sn sürebilir)…';try{await A.imarSorgu(p)}catch(e){p.imar=p.imar||[];$('y_imar').innerHTML='<span class=hata>Plan servisi yanıt vermedi: '+esc(e.message)+'</span>';return}yaz()};

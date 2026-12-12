@@ -7,6 +7,9 @@ const el=$('ucb'),sahne=$('ucb_sahne'),earthEl=$('ucb_earth');
 const st={mod:'dis',p:null,pid:null,kat:0,saat:12,tarih:new Date(),oynat:false,raf:0,gosterKomsu:true,gosterKutle:true};
 let renderer,scene,camera,controls,sun,sunMesh,hemi,ground,gParsel,gBina,gKutle,yerel,klip,katlar=[],kutleBilgi=null,resizeObs;
 const to3=(x,y,z=0)=>new THREE.Vector3(x,z,-y);
+const matBina=new THREE.MeshStandardMaterial({color:0xcdc3b2,roughness:.92});
+const matBinaIc=new THREE.MeshStandardMaterial({color:0x8d6e63,roughness:.9,transparent:true,opacity:.7});
+const matCatiUydu=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95});
 const halka=f=>{const g=f.geometry;if(g.type=='Polygon')return g.coordinates[0];let b=null,ba=0;g.coordinates.forEach(p=>{const a=T.area(T.polygon([p[0]]));if(a>ba){ba=a;b=p[0]}});return b};
 const acik=r=>r.length>1&&r[0][0]==r[r.length-1][0]&&r[0][1]==r[r.length-1][1]?r.slice(0,-1):r;
 function sekil(ring){const s=new THREE.Shape();acik(ring).forEach((c,i)=>{const [x,y]=yerel.xy(c[0],c[1]);i?s.lineTo(x,y):s.moveTo(x,y)});s.closePath();return s}
@@ -28,24 +31,34 @@ function init(){
  resizeObs=new ResizeObserver(()=>boyut());resizeObs.observe(sahne);
 }
 function boyut(){if(!renderer)return;const w=sahne.clientWidth||1,h=sahne.clientHeight||1;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
-// ---------- zemin: Esri uydu karoları tek bir dokuya çizilir ----------
-function zemin(p){
- if(ground){scene.remove(ground);ground.geometry.dispose()}
- const z=18,n=2**z,lat=p.lat,lng=p.lng;
- const px=(lng+180)/360*n*256,py=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n*256;
- const mpp=156543.03392*Math.cos(lat*Math.PI/180)/n; // metre / piksel
- const S=1536,W=S*mpp;
- const cv=document.createElement('canvas');cv.width=cv.height=S;const cx=cv.getContext('2d');cx.fillStyle='#6b7a5a';cx.fillRect(0,0,S,S);
- const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
- ground=new THREE.Mesh(new THREE.PlaneGeometry(W,W),new THREE.MeshStandardMaterial({map:tex,roughness:1,metalness:0}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const x0=px-S/2,y0=py-S/2;let bekleyen=0;
- for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+S)/256);tx++)for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+S)/256);ty++){
-  const img=new Image();img.crossOrigin='anonymous';bekleyen++;
+// ---------- zemin: Esri uydu karoları dokuya çizilir ----------
+// iç halka z19 (~0,23 m/piksel, ~470 m), dış halka z16 (~1,9 km). Çatılar da iç dokudan kaplanır.
+const ESRI='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/';
+let zeminTex=null,zeminW=0;
+function dokuYap(lat,lng,z,S,renk){
+ const n=2**z,px=(lng+180)/360*n*256,py=(1-Math.log(Math.tan(lat*Math.PI/180)+1/Math.cos(lat*Math.PI/180))/Math.PI)/2*n*256;
+ const mpp=156543.03392*Math.cos(lat*Math.PI/180)/n,W=S*mpp;
+ const cv=document.createElement('canvas');cv.width=cv.height=S;const cx=cv.getContext('2d');cx.fillStyle=renk;cx.fillRect(0,0,S,S);
+ const tex=new THREE.CanvasTexture(cv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
+ const x0=px-S/2,y0=py-S/2;
+ for(let tx=Math.floor(x0/256);tx<=Math.floor((x0+S-1)/256);tx++)for(let ty=Math.floor(y0/256);ty<=Math.floor((y0+S-1)/256);ty++){
+  const img=new Image();img.crossOrigin='anonymous';
   img.onload=()=>{cx.drawImage(img,tx*256-x0,ty*256-y0);tex.needsUpdate=true};img.onerror=()=>{};
-  img.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+ty+'/'+tx}
- // çok uzak zemin (düz renk)
- const uzak=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),new THREE.MeshStandardMaterial({color:0x5d6b4c,roughness:1}));uzak.rotation.x=-Math.PI/2;uzak.position.y=-.05;uzak.receiveShadow=true;ground.add(uzak);
+  img.src=ESRI+z+'/'+ty+'/'+tx}
+ return {tex,W};
 }
+function zemin(p){
+ if(ground){scene.remove(ground);ground.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material&&o.material.map)o.material.map.dispose()})}
+ const ic=dokuYap(p.lat,p.lng,19,2048,'#6b7a5a'),dis=dokuYap(p.lat,p.lng,16,1024,'#5d6b4c');
+ zeminTex=ic.tex;zeminW=ic.W;matCatiUydu.map=ic.tex;matCatiUydu.needsUpdate=true;
+ ground=new THREE.Mesh(new THREE.PlaneGeometry(ic.W,ic.W),new THREE.MeshStandardMaterial({map:ic.tex,roughness:1,metalness:0}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ const uzak=new THREE.Mesh(new THREE.PlaneGeometry(dis.W,dis.W),new THREE.MeshStandardMaterial({map:dis.tex,roughness:1,metalness:0}));uzak.position.z=-.06;uzak.receiveShadow=true;ground.add(uzak);
+ const enUzak=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),new THREE.MeshStandardMaterial({color:0x5d6b4c,roughness:1}));enUzak.position.z=-.12;ground.add(enUzak);
+}
+// prizmanın üst yüzüne uydu dokusunu, yerel koordinata göre (zemindeki aynı piksel) eşler
+function uyduUV(geo){const pos=geo.attributes.position,uv=new Float32Array(pos.count*2);
+ for(let i=0;i<pos.count;i++){uv[2*i]=pos.getX(i)/zeminW+.5;uv[2*i+1]=pos.getY(i)/zeminW+.5}
+ geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));return geo}
 // ---------- sahne kurulumu ----------
 function kur(p){
  init();
@@ -66,14 +79,13 @@ function kur(p){
  controls.target.set(0,2,0);camera.position.set(R*.9,R*.7,R*.9);st.R=R;
  $('ucb_bas').textContent=p.baslik+' · '+(p.q.ilAd||'')+' / '+(p.q.ilceAd||'')+' / '+(p.q.mahalleAd||'')+' · fare: döndür · tekerlek: yaklaş · sağ tuş: kaydır';
 }
-const matBina=new THREE.MeshStandardMaterial({color:0xd9cdb4,roughness:.9});
-const matCati=new THREE.MeshStandardMaterial({color:0xa65d4b,roughness:.9});
+
+// komşu binalar: OSM taban + yükseklik; çatı uydu görüntüsünden (gerçek çatı rengi), duvar düz renk
 function binalar(p){
- if(gBina)scene.remove(gBina);gBina=new THREE.Group();scene.add(gBina);
+ if(gBina){scene.remove(gBina);gBina.traverse(o=>o.geometry&&o.geometry.dispose())}gBina=new THREE.Group();scene.add(gBina);
  const o=A.yapi&&A.yapi.osmId==p.id?A.yapi.osm:null;if(!o)return;
  const s=A.yapi.sonuc;const ic=new Set(((s&&s.cevre)?s.cevre.icinde:[]).map(b=>b.id));
- for(const b of o.binalar){try{const m=prizma(b.ring,b.h,ic.has(b.id)?new THREE.MeshStandardMaterial({color:0x8d6e63,roughness:.9,transparent:true,opacity:.7}):matBina);gBina.add(m);
-  const c=prizma(b.ring,.25,matCati,b.h);gBina.add(c)}catch(e){}}
+ for(const b of o.binalar){try{const m=prizma(b.ring,b.h,ic.has(b.id)?[matCatiUydu,matBinaIc]:[matCatiUydu,matBina]);uyduUV(m.geometry);gBina.add(m)}catch(e){}}
  gBina.visible=st.gosterKomsu;
 }
 const matDuvar=new THREE.MeshStandardMaterial({color:0xe8dcc3,roughness:.8,side:THREE.DoubleSide});
@@ -110,7 +122,7 @@ function gunes(){
  sun.intensity=2.6*gun;sun.visible=k.alt>-3;sunMesh.visible=k.alt>-1;
  const renk=new THREE.Color().lerpColors(new THREE.Color(0xff9a4a),new THREE.Color(0xfff6e4),Math.min(1,Math.max(0,k.alt/35)));sun.color.copy(renk);
  hemi.intensity=.12+.38*gun;
- golgePoligon(d);
+ golgePoligon(d);if(st.mod=='gercek')czSaat();
  const gok=new THREE.Color().lerpColors(new THREE.Color(0x1a2240),new THREE.Color(0x9fc5e8),gun);scene.background.copy(gok);scene.fog.color.copy(gok);
  const L=k.alt>.5&&kutleBilgi&&kutleBilgi.h?kutleBilgi.h/Math.tan(alt):null;
  $('ucb_saat_v').textContent=String(Math.floor(st.saat)).padStart(2,'0')+':'+String(Math.round((st.saat%1)*60)).padStart(2,'0');
@@ -133,8 +145,9 @@ function saatler(){const z=G.zamanlar(G.trYap(st.tarih,12),st.p.lat,st.p.lng);co
  document.querySelectorAll('#ucb_saatler button').forEach(bt=>bt.onclick=()=>{st.saat=+bt.dataset.h;st.saatElle=true;$('ucb_saat').value=st.saat;gunes()})}
 // ---------- modlar ----------
 function mod(m){
- st.mod=m;el.classList.toggle('earth',m=='earth');document.querySelectorAll('#ucb .sek button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));
+ st.mod=m;el.classList.toggle('earth',m=='earth');el.classList.toggle('gercek',m=='gercek');document.querySelectorAll('#ucb .sek button').forEach(b=>b.classList.toggle('on',b.dataset.m==m));
  if(m=='earth'){earth();return}
+ if(m=='gercek'){gercek();return}
  const ic=m=='ic',kesit=m=='kesit';const kb=kutleBilgi||{};
  katlar.forEach((k,i)=>{k.duvar.material.transparent=ic;k.duvar.material.opacity=ic?.28:1;k.duvar.material.needsUpdate=true;k.grp.visible=!(ic&&i>st.kat);
   [k.duvar,k.cam,k.grp.children[0]].forEach(x=>{if(x)x.material.clippingPlanes=kesit?[klip]:[]})});
@@ -166,11 +179,78 @@ async function earth(){
  }catch(e){const n=$('ucb_gm_not');if(n)n.innerHTML='Google 3B açılamadı: '+esc(e.message)+'. Anahtarda Map Tiles API ve Maps JavaScript API etkin olmalı. <a style="color:#f5c76b" target=_blank href="'+link+'">Google Earth\'te aç</a>';
   earthEl.insertAdjacentHTML('beforeend','<iframe title="Google uydu" src="https://maps.google.com/maps?q='+p.lat.toFixed(6)+','+p.lng.toFixed(6)+'&t=k&z=19&hl=tr&output=embed"></iframe>')}
 }
+// ---------- Gerçek 3B: CesiumJS + Google Photorealistic 3D Tiles ----------
+// Anahtar sırası: GOOGLE_MAPS_API_KEY (Map Tiles API, faturalı Google hesabı) ya da CESIUM_ION_TOKEN (Cesium ion üzerinden).
+const CZ='https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/';
+let cz=null,czTs=null,czPid=null,czZ=null,czVar=[];
+function czYukle(){
+ if(window.Cesium)return Promise.resolve();
+ window.CESIUM_BASE_URL=CZ;
+ const l=document.createElement('link');l.rel='stylesheet';l.href=CZ+'Widgets/widgets.css';document.head.appendChild(l);
+ return new Promise((ok,hata)=>{const sc=document.createElement('script');sc.src=CZ+'Cesium.js';sc.onload=ok;sc.onerror=()=>hata(Error('CesiumJS indirilemedi (cdn.jsdelivr.net)'));document.head.appendChild(sc)});
+}
+const kap=()=>$('ucb_gercek');
+function czNot(h){let n=$('ucb_cz_not');if(!n){n=document.createElement('div');n.id='ucb_cz_not';n.className='uyari';kap().appendChild(n)}n.innerHTML=h;n.style.display=h?'':'none'}
+function czNasil(){
+ kap().innerHTML='<div class=nasil><h3>Gerçek 3B görünüm (fotogerçekçi şehir modeli)</h3>'+
+ '<p>Bu sekme Google\'ın fotogerçekçi 3B şehir modelini (Google Earth\'teki binalar, ağaçlar, arazi) gösterir; parsel kırmızıyla zemine çizilir, girilen imar değerlerine göre önerilen bina kat kat üstüne oturtulur ve güneş/gölge alttaki saat çubuğuyla değişir.</p>'+
+ '<p>Görüntü için bir anahtar gerekir. Ön ödemesiz yol:</p><ol>'+
+ '<li><a target=_blank rel=noopener href="https://ion.cesium.com/signup/">ion.cesium.com</a> adresinde ücretsiz Community hesabı açın.</li>'+
+ '<li><b>Asset Depot</b> bölümünde <b>Google Photorealistic 3D Tiles</b> öğesini bulup <b>Add to my assets</b> deyin.</li>'+
+ '<li><b>Access Tokens</b> bölümünde yeni bir token oluşturun; <b>Allowed URLs</b> alanına <code>https://xresoftware.com.tr</code> yazın.</li>'+
+ '<li>Sunucudaki <code>.env</code> dosyasına <code>CESIUM_ION_TOKEN=</code> satırıyla ekleyip uygulamayı yeniden başlatın.</li></ol>'+
+ '<p class=k>Not: Cesium ion Community planı kişisel ve ticari olmayan kullanım içindir ve ayda yaklaşık 1.000 Google 3B oturumu içerir. Müşteriye sunulan ticari kullanımda Cesium\'un ücretli planı ya da faturalı bir Google Maps anahtarı (GOOGLE_MAPS_API_KEY, Map Tiles API) gerekir.</p>'+
+ '<p>Anahtar yokken <b>3B Dış</b> sekmesi uydu dokulu zemin ve uydu çatılı komşu binalarla çalışmaya devam eder.</p></div>';
+}
+function czSaat(){if(!cz||!st.p)return;cz.clock.currentTime=Cesium.JulianDate.fromDate(G.trYap(st.tarih,st.saat))}
+async function czZemin(p,ring){
+ const C=Cesium,pts=[[p.lng,p.lat],...acik(ring)].map(c=>C.Cartographic.fromDegrees(c[0],c[1]));
+ try{const r=await cz.scene.sampleHeightMostDetailed(pts,czVar);const h=r.map(x=>x.height).filter(x=>x!=null&&isFinite(x));if(h.length)return Math.min(...h)}catch(e){}
+ return (p.kot&&p.kot.ort!=null?p.kot.ort:1000)+37; // Türkiye'de jeoit ≈ elipsoidin 35-40 m üstü
+}
+function czTemizle(){czVar.forEach(v=>cz.entities.remove(v));czVar=[]}
+function czKutle(){
+ if(!cz||czZ==null||!st.p)return;const C=Cesium,p=st.p,ring=acik(halka(p.f));
+ czTemizle();
+ const ekle=o=>{const e=cz.entities.add(o);czVar.push(e);return e};
+ ekle({polygon:{hierarchy:C.Cartesian3.fromDegreesArray(ring.flat()),material:C.Color.fromCssColorString('#ff2d6f').withAlpha(.35),classificationType:C.ClassificationType.CESIUM_3D_TILE}});
+ ekle({polyline:{positions:C.Cartesian3.fromDegreesArray([...ring,ring[0]].flat()),width:4,material:C.Color.fromCssColorString('#ff2d6f'),clampToGround:true,classificationType:C.ClassificationType.CESIUM_3D_TILE}});
+ const s=A.yapi&&A.yapi.sonuc&&A.yapi.sonuc.id==p.id?A.yapi.sonuc:null;
+ if(st.gosterKutle&&s&&s.oturumRing){const r=acik(s.oturumRing),hz=C.Cartesian3.fromDegreesArray(r.flat()),hk=s.hkat;
+  for(let i=0;i<s.kat;i++){const z0=czZ+i*hk;
+   ekle({polygon:{hierarchy:hz,height:z0,extrudedHeight:z0+hk*.62,material:C.Color.fromCssColorString('#efe3c6').withAlpha(.95),shadows:C.ShadowMode.ENABLED}});
+   ekle({polygon:{hierarchy:hz,height:z0+hk*.62,extrudedHeight:z0+hk-.05,material:C.Color.fromCssColorString('#6f9bbd').withAlpha(.9),shadows:C.ShadowMode.ENABLED}})}
+  ekle({polygon:{hierarchy:hz,height:czZ+s.kat*hk,extrudedHeight:czZ+s.kat*hk+.4,material:C.Color.fromCssColorString('#6e5a4a'),shadows:C.ShadowMode.ENABLED}})}
+ czNot(s&&s.oturumRing?'Önerilen yapı: '+s.kat+' kat · ≈ '+s.h.toFixed(1)+' m · taban '+s.taban.toFixed(0)+' m² (açık bej: kat, mavi: pencere bandı). Sol tuş: kaydır · sağ tuş/tekerlek: yaklaş · Ctrl+sürükle: döndür.':'Kırmızı alan parsel. Yapı kütlesi için İmar ya da Yapılaşma panelinde değer girin.');
+}
+async function gercek(){
+ const p=st.p;if(!p)return;
+ const tok=AYAR.CESIUM_TOKEN||'',key=AYAR.GOOGLE_KEY||'';
+ if(!tok&&!key){czNasil();return}
+ if(cz&&czPid==p.id){czSaat();czKutle();return}
+ try{
+  if(!cz){
+   kap().innerHTML='<div id=ucb_cz></div>';czNot('Gerçek 3B yükleniyor…');
+   await czYukle();const C=Cesium;
+   if(tok)C.Ion.defaultAccessToken=tok;if(key)C.GoogleMaps.defaultApiKey=key;
+   cz=new C.Viewer('ucb_cz',{baseLayer:false,baseLayerPicker:false,geocoder:false,homeButton:false,sceneModePicker:false,navigationHelpButton:false,animation:false,timeline:false,fullscreenButton:false,infoBox:false,selectionIndicator:false,shadows:true,shouldAnimate:false});
+   cz.scene.globe.show=false;cz.scene.shadowMap.softShadows=true;cz.scene.shadowMap.darkness=.4;cz.scene.shadowMap.maximumDistance=1500;
+   czTs=await C.createGooglePhotorealistic3DTileset({onlyUsingWithGoogleGeocoder:true});
+   cz.scene.primitives.add(czTs);
+  }else czNot('Parsel yükleniyor…');
+  const C=Cesium;czPid=p.id;czZ=null;czTemizle();czSaat();
+  cz.camera.setView({destination:C.Cartesian3.fromDegrees(p.lng,p.lat-.006,3200),orientation:{heading:0,pitch:C.Math.toRadians(-55),roll:0}});
+  const ring=halka(p.f);czZ=await czZemin(p,ring);if(czPid!=p.id)return;
+  const R=Math.max(40,st.R||60);
+  cz.camera.flyToBoundingSphere(new C.BoundingSphere(C.Cartesian3.fromDegrees(p.lng,p.lat,czZ+10),R),{offset:new C.HeadingPitchRange(C.Math.toRadians(25),C.Math.toRadians(-32),Math.max(140,R*3.2)),duration:1.2});
+  czKutle();
+ }catch(e){czNot('Gerçek 3B açılamadı: '+esc(e.message||String(e))+(tok?' · Cesium ion token\'ında Google Photorealistic 3D Tiles öğesi "My assets" listesinde olmalı ve token bu adrese izin vermeli.':' · Google anahtarında Map Tiles API etkin ve faturalandırma açık olmalı.'))}
+}
 // ---------- döngü ----------
 let sonT=0;
 function dongu(t){st.raf=requestAnimationFrame(dongu);
  if(st.oynat){const dt=(t-sonT)/1000;st.saat+=dt*1.6;const z=G.zamanlar(G.trYap(st.tarih,12),st.p.lat,st.p.lng);const son=G.trSaat(z.sunset)+.5;if(st.saat>son){st.saat=Math.max(4,G.trSaat(z.sunrise)-.5)}$('ucb_saat').value=st.saat;gunes()}
- sonT=t;controls.update();renderer.render(scene,camera)}
+ sonT=t;if(st.mod=='earth'||st.mod=='gercek')return;controls.update();renderer.render(scene,camera)}
 // ---------- dışa açık ----------
 A.ucb={
  ac(p,m){
@@ -184,7 +264,7 @@ A.ucb={
   cancelAnimationFrame(st.raf);sonT=performance.now();dongu(sonT);
  },
  kapat(){el.classList.remove('acik');st.oynat=false;cancelAnimationFrame(st.raf);$('ucb_oynat').textContent='▶ Günü oynat'},
- yenile(){if(st.p&&el.classList.contains('acik')){binalar(st.p);kutle(st.p);mod(st.mod)}}
+ yenile(){if(st.p&&el.classList.contains('acik')){binalar(st.p);kutle(st.p);if(st.mod=='gercek')czKutle();else mod(st.mod)}}
 };
 $('ucb_kapat').onclick=A.ucb.kapat;
 document.querySelectorAll('#ucb .sek button').forEach(b=>b.onclick=()=>mod(b.dataset.m));
@@ -198,11 +278,12 @@ A.parselDinle(p=>{if(!p)A.ucb.kapat();else if(el.classList.contains('acik'))A.uc
 A.PNL.ucb=pel=>{
  const p=A.sonParsel();
  pel.innerHTML='<div class=not>Seçili parselin çevresiyle birlikte 3 boyutlu görünümü: uydu zemini, OSM komşu binaları, Yapılaşma panelinde hesaplanan yapı kütlesi (kat kat), seçilen tarih ve saatte güneş ışığı ve gölgeler. Dış görünüm, içeriden bakış, kat kesiti ve Google Earth sekmesi.</div>'+
- (p?'<h3>'+esc(p.baslik)+'</h3><div class=dg style="display:flex;gap:5px;flex-wrap:wrap"><button class="dgm kucuk" id=u_dis>3B dış</button><button class="dgm kucuk" id=u_ic>3B iç</button><button class="dgm kucuk" id=u_kesit>Kesit</button><button class="dgm kucuk ikinci" id=u_earth>Google Earth</button></div>':'<div class=not style="margin-top:8px">Önce haritada bir parsele tıklayın.</div>')+
+ (p?'<h3>'+esc(p.baslik)+'</h3><div class=dg style="display:flex;gap:5px;flex-wrap:wrap"><button class="dgm kucuk" id=u_dis>3B dış</button><button class="dgm kucuk" id=u_ic>3B iç</button><button class="dgm kucuk" id=u_kesit>Kesit</button><button class="dgm kucuk" id=u_gercek>Gerçek 3B</button><button class="dgm kucuk ikinci" id=u_earth>Google Earth</button></div>':'<div class=not style="margin-top:8px">Önce haritada bir parsele tıklayın.</div>')+
  '<h3>Katmanlar</h3><div class=grup><div class=s><input type=checkbox id=u_komsu '+(st.gosterKomsu?'checked':'')+'><label for=u_komsu>Komşu binalar (OSM)</label></div><div class=s><input type=checkbox id=u_kutle '+(st.gosterKutle?'checked':'')+'><label for=u_kutle>Önerilen yapı kütlesi</label></div></div>'+
+ '<h3>Gerçek 3B</h3><div class=not>'+(AYAR.CESIUM_TOKEN||AYAR.GOOGLE_KEY?'Fotogerçekçi şehir modeli açık: parsel ve önerilen yapı Google 3B binalarının arasına oturtulur.':'Fotogerçekçi şehir modeli için sunucu .env dosyasına ücretsiz CESIUM_ION_TOKEN ekleyin (sekmede adım adım anlatılıyor).')+'</div>'+
  '<h3>Google Earth</h3><div class=not>'+(AYAR.GOOGLE_KEY?'Google Maps anahtarı tanımlı: fotogerçekçi 3B görünüm açılır.':'Anahtar tanımlı değil: anahtarsız Google uydu gömmesi ve Google Earth bağlantısı gösterilir. Sunucu .env dosyasına GOOGLE_MAPS_API_KEY ekleyin.')+'</div>'+
  '<h3>Kullanım</h3><table class=k><tr><td>Sol tuş</td><td>Döndür / içeride bakın</td></tr><tr><td>Tekerlek</td><td>Yaklaş</td></tr><tr><td>Sağ tuş</td><td>Kaydır</td></tr><tr><td>Esc</td><td>Kapat</td></tr></table>';
- if(p){$('u_dis').onclick=()=>A.ucb.ac(p,'dis');$('u_ic').onclick=()=>A.ucb.ac(p,'ic');$('u_kesit').onclick=()=>A.ucb.ac(p,'kesit');$('u_earth').onclick=()=>A.ucb.ac(p,'earth')}
+ if(p){$('u_dis').onclick=()=>A.ucb.ac(p,'dis');$('u_ic').onclick=()=>A.ucb.ac(p,'ic');$('u_kesit').onclick=()=>A.ucb.ac(p,'kesit');$('u_earth').onclick=()=>A.ucb.ac(p,'earth');$('u_gercek').onclick=()=>A.ucb.ac(p,'gercek')}
  $('u_komsu').onchange=e=>{st.gosterKomsu=e.target.checked;if(gBina)gBina.visible=st.gosterKomsu};
  $('u_kutle').onchange=e=>{st.gosterKutle=e.target.checked;if(gKutle)gKutle.visible=st.gosterKutle;gunes()};
 };

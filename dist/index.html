@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>XRE Parsel Sorgu · Tapu Atlas</title>
-<link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="stil.css?v=4">
+<link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="stil.css?v=5">
 </head><body>
 <div id="app">
  <nav id="ray">
@@ -42,13 +42,13 @@
   <section id="ucb" aria-label="3 boyutlu görünüm">
    <header>
     <div class="sek">
-     <button data-m="dis" class="on">3B Dış</button><button data-m="ic">3B İç</button><button data-m="kesit">Kesit</button><button data-m="earth">Google Earth</button>
+     <button data-m="dis" class="on">3B Dış</button><button data-m="ic">3B İç</button><button data-m="kesit">Kesit</button><button data-m="gercek">Gerçek 3B</button><button data-m="earth">Google Earth</button>
     </div>
     <div id="ucb_bas" class="not"></div>
     <button id="ucb_kapat" title="Kapat">×</button>
    </header>
    <div id="ucb_sahne"></div>
-   <div id="ucb_earth"></div>
+   <div id="ucb_earth"></div><div id="ucb_gercek"></div>
    <footer>
     <label>Tarih <input type="date" id="ucb_tarih"></label>
     <label class="saat">Saat <input type="range" id="ucb_saat" min="4" max="21" step="0.25" value="12"><b id="ucb_saat_v">12:00</b></label>
@@ -68,9 +68,9 @@
 <script src="harita.js?v=2"></script>
 <script src="parsel.js?v=5"></script>
 <script src="paneller.js?v=3"></script>
-<script src="yapi.js?v=4"></script>
-<script src="imar.js?v=2"></script>
+<script src="yapi.js?v=5"></script>
+<script src="imar.js?v=3"></script>
 <script src="gunes.js?v=2"></script>
-<script type="module" src="ucb.js?v=4"></script>
-<script src="sunucu.js?v=3"></script>
+<script type="module" src="ucb.js?v=5"></script>
+<script src="sunucu.js?v=4"></script>
 </body></html>
