@@ -117,3 +117,15 @@ table.gt tr[data-t]{cursor:pointer}table.gt tr[data-t]:hover td{background:var(-
 #ucb_gercek .nasil{max-width:720px;margin:28px auto;padding:20px 24px;background:#121a33;border:1px solid #263055;border-radius:10px;font-size:13.5px;line-height:1.55;overflow:auto;max-height:calc(100% - 56px)}
 #ucb_gercek .nasil h3{margin:0 0 8px;font:600 18px Georgia,serif;color:#fff}#ucb_gercek .nasil a{color:#f5c76b}#ucb_gercek .nasil code{background:#1c2748;padding:1px 5px;border-radius:3px}
 #ucb_gercek .nasil ol{padding-left:20px}#ucb_gercek .nasil .k{color:#aab2d0;font-size:12.5px}
+
+/* ---- sade parsel kartı ---- */
+.k-iy{margin:10px 0 8px;padding:9px 11px;border:1px solid var(--cizgi);border-radius:8px;background:var(--kagit2)}
+.k-iy-b{font:600 11px system-ui;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);margin-bottom:4px}
+.k-sonuc{font-size:15px}.k-beyan{color:#1a5e32;font-size:12.5px;margin-bottom:3px}
+#k_kot:empty{display:none}
+.k-ana{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.k-ana .dgm{padding:9px 4px;font-size:13.5px}
+.k-iki{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.k-iki button,.k-iki a{flex:1 1 auto;background:none;border:1px solid var(--cizgi);border-radius:6px;padding:6px 8px;font:600 12.5px system-ui;color:var(--vurgu);cursor:pointer;text-decoration:none;text-align:center}
+.k-iki button:hover,.k-iki a:hover{background:var(--kagit2)}
+.k-acil{margin-top:8px;border-top:1px solid var(--cizgi);padding-top:6px}.k-acil summary{cursor:pointer;font:600 12.5px system-ui;color:var(--ink2);padding:2px 0}
+.k-acil[open] summary{margin-bottom:4px}

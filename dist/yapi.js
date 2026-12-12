@@ -158,8 +158,11 @@ A.yapiOzet=async p=>{
  const k=$('k_yapi_oz');if(!k)return;
  const by=A.imarBeyan&&A.imarBeyan.al(p.id);if(by)A.imarBeyan.uygula(p,by);else if(A.yapi.ayar.tip=='beyan')A.yapi.tipSec('ayrik2');
  const s=A.yapiHesapla(p,null);if(!s){k.textContent='Geometri yok.';return}
- const yaz=s=>{k.innerHTML='<table class=k><tr><td>Taban (TAKS '+A.yapi.ayar.taks+')</td><td>'+s.taban.toFixed(0)+' m²</td></tr><tr><td>Toplam inşaat</td><td>'+s.toplam.toFixed(0)+' m² · '+s.kat+' kat · '+s.h.toFixed(1)+' m</td></tr>'+
-  (s.uyarilar.filter(u=>u.k=='kritik').length?'<tr><td style="color:var(--hata)">Kısıt</td><td style="color:var(--hata)">'+esc(s.uyarilar.filter(u=>u.k=='kritik')[0].m.split('.')[0])+'.</td></tr>':'')+'</table><span class=not>'+(A.yapi.ayar.tip=='beyan'?'Belgeden girilen değerlerle (üye beyanı)':esc(TIPLER[A.yapi.ayar.tip].ad)+' varsayımıyla')+'; ayrıntı için Yapılaşma.</span>'};
+ const sy=x=>Number(x).toLocaleString('tr',{maximumFractionDigits:2});
+ const yaz=s=>{const kr=s.uyarilar.filter(u=>u.k=='kritik');
+  k.innerHTML='<div class=k-sonuc><b>'+s.kat+' kat</b> · '+sy(s.toplam.toFixed(0))+' m² inşaat</div><div class=not>Taban '+sy(s.taban.toFixed(0))+' m² · yükseklik ≈ '+sy(s.h.toFixed(1))+' m</div>'+
+  (kr.length?'<div class=not style="color:var(--hata)">⚠ '+esc(kr[0].m.split('.')[0])+'.</div>':'')+
+  (A.yapi.ayar.tip=='beyan'?'':'<div class=not>Varsayım: '+esc(TIPLER[A.yapi.ayar.tip]?TIPLER[A.yapi.ayar.tip].ad:'elle girilen değerler')+'. Gerçek değerler için <b>İmar</b>\'a basın.</div>')};
  yaz(s);
  try{const o=await osmYukle(p);if(A.sonParsel()&&A.sonParsel().id==p.id){const s2=A.yapiHesapla(p,o);yaz(s2);A.yapi.guncelle&&A.yapi.guncelle()}}catch(e){}
 };

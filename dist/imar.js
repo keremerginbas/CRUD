@@ -71,5 +71,6 @@ function yenile(p){const b=A.imarBeyan.al(p.id);if(b)A.imarBeyan.uygula(p,b);
  A.yapi.guncelle&&A.yapi.guncelle();A.imarKart&&A.imarKart(p);A.ucb&&A.ucb.yenile&&A.ucb.yenile()}
 // kartta beyan satırı
 A.imarKart=p=>{const k=$('k_imar');if(!k)return;const b=A.imarBeyan.al(p.id);
- k.innerHTML=b?'<div class="uy ok" style="margin:0"><b>Üye beyanı:</b> '+esc(A.imarBeyan.ozet(b))+(b.not?'<br><small>'+esc(b.not)+'</small>':'')+'<br><small>'+new Date(b.t).toLocaleDateString('tr')+' · düzenlemek için "İmar" düğmesi</small></div>':'<span class=not>Belediye e-imar bağlantısı ve belgedeki Emsal/TAKS/kat girişi için "İmar" düğmesine basın.</span>'};
+ const sy=x=>Number(x).toLocaleString('tr',{maximumFractionDigits:2});
+ k.innerHTML=b?'<div class=k-beyan>✓ Belgeden: E '+sy(b.emsal)+' · TAKS '+(b.taks?sy(b.taks):'0,4 (varsayım)')+(b.kat?' · '+b.kat+' kat':'')+(b.hmax?' · Hmax '+sy(b.hmax)+' m':'')+'</div>':''};
 })();

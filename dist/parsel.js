@@ -115,13 +115,13 @@ A.parselGoster=(f,odak)=>{
  A.durum(esc((q.ilAd||'')+' · '+(q.ilceAd||'')+' · '+(q.mahalleAd||''))+' · '+c[1].toFixed(5)+', '+c[0].toFixed(5));
  const nt=A.not.al(id);
  $('kart').innerHTML='<div class=bs><div><h2>'+esc(son.baslik)+'</h2><small>'+esc((q.ilAd||'')+' / '+(q.ilceAd||'')+' / '+(q.mahalleAd||''))+'</small></div><button id=k_kapat title=Kapat>×</button></div><div class=ic>'+
- (q.nitelik?'<span class=rozet style="background:var(--vurgu)">'+esc(q.nitelik)+'</span> ':'')+'<div class=buyuk>'+fa(AA)+'</div><div class=not>Çevre '+fm(CC)+' · '+(tk>0?'Kayıtlı alan '+tk.toLocaleString('tr')+' m²':'Kayıtlı alan yok')+'</div>'+
- '<h4>Tapu bilgisi</h4><table class=k>'+[['Ada / Parsel',(q.adaNo||'')+' / '+(q.parselNo||'')],['Nitelik',q.nitelik],['Mevkii',q.mevkii],['Zemin',q.zeminKmdurum],['Pafta',q.pafta],['Durum',q.durum]].filter(r=>r[1]).map(r=>'<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table>'+
- '<h4>Yapılaşma (ön hesap)</h4><div id=k_yapi_oz class=not>Hesaplanıyor…</div>'+
- '<h4>İmar / plan durumu</h4><div id=k_imar class=not>Belediye e-imar bağlantısı ve belgedeki Emsal/TAKS/kat girişi için "İmar" düğmesine basın.</div>'+
- '<h4>Arazi</h4><div id=k_kot class=not>Köşe kotları ve eğim için düğmeye basın.</div>'+
- '<h4>Durum ve not</h4><select id=k_durum><option value="">İncelenecek</option><option>Görüşülüyor</option><option>Uygun</option><option>Elendi</option></select><textarea id=k_not rows=3 placeholder="Not yazın…" style="margin-top:5px"></textarea>'+
- '<div class=dg><button class="dgm kucuk" id=k_imar_b>İmar</button><button class="dgm kucuk ikinci" id=k_kenar>Kenarlar</button><button class="dgm kucuk ikinci" id=k_kot_b>Kot ve eğim</button><button class="dgm kucuk" id=k_yapi>Yapılaşma</button><button class="dgm kucuk" id=k_3b>3B görünüm</button><button class="dgm kucuk" id=k_gunes>Güneş</button><button class="dgm kucuk" id=k_earth>Google Earth</button><button class="dgm kucuk ikinci" id=k_yil>Uydu geçmişi</button><button class="dgm kucuk ikinci" id=k_ai>Analiz</button><button class="dgm kucuk ikinci" id=k_rapor>Rapor</button><button class="dgm kucuk ikinci" id=k_kop>Köşeleri kopyala</button><button class="dgm kucuk ikinci" id=k_gj>GeoJSON</button><button class="dgm kucuk ikinci" id=k_kml>KML</button><button class="dgm kucuk ikinci" id=k_link>Bağlantı</button>'+(q.mahalleId?'<a class="dgm kucuk ikinci" style="text-decoration:none" target=_blank href="https://parselsorgu.tkgm.gov.tr/#ara/idari/'+q.mahalleId+'/'+q.adaNo+'/'+q.parselNo+'">TKGM\'de aç</a>':'')+'<a class="dgm kucuk ikinci" style="text-decoration:none" target=_blank href="https://www.google.com/maps/@'+c[1].toFixed(6)+','+c[0].toFixed(6)+',19z/data=!3m1!1e3">Google</a></div></div>';
+ (q.nitelik?'<span class=rozet style="background:var(--vurgu)">'+esc(q.nitelik)+'</span> ':'')+'<div class=buyuk>'+fa(AA)+'</div><div class=not>Ada '+esc(q.adaNo||'-')+' · Parsel '+esc(q.parselNo||'-')+(tk>0?' · tapuda '+tk.toLocaleString('tr')+' m²':'')+'</div>'+
+ '<div class=k-iy><div class=k-iy-b>İmar ve yapılaşma</div><div id=k_imar></div><div id=k_yapi_oz class=not>Hesaplanıyor…</div><div id=k_kot class=not></div></div>'+
+ '<div class=k-ana><button class=dgm id=k_imar_b>İmar</button><button class=dgm id=k_3b>3B görünüm</button><button class=dgm id=k_rapor>Rapor</button></div>'+
+ '<div class=k-iki><button id=k_yapi>Yapılaşma</button><button id=k_gunes>Güneş</button><button id=k_kot_b>Kot ve eğim</button><button id=k_ai>Analiz</button></div>'+
+ '<details class=k-acil><summary>Diğer işlemler</summary><div class=k-iki><button id=k_earth>Google Earth</button><button id=k_yil>Uydu geçmişi</button><button id=k_kenar>Kenar ölçüleri</button><button id=k_link>Bağlantı</button><button id=k_kop>Köşeleri kopyala</button><button id=k_gj>GeoJSON</button><button id=k_kml>KML</button>'+(q.mahalleId?'<a target=_blank rel=noopener href="https://parselsorgu.tkgm.gov.tr/#ara/idari/'+q.mahalleId+'/'+q.adaNo+'/'+q.parselNo+'">TKGM\'de aç</a>':'')+'<a target=_blank rel=noopener href="https://www.google.com/maps/@'+c[1].toFixed(6)+','+c[0].toFixed(6)+',19z/data=!3m1!1e3">Google Haritalar</a></div></details>'+
+ '<details class=k-acil><summary>Tapu ayrıntıları</summary><table class=k>'+[['Ada / Parsel',(q.adaNo||'')+' / '+(q.parselNo||'')],['Nitelik',q.nitelik],['Mevkii',q.mevkii],['Zemin',q.zeminKmdurum],['Pafta',q.pafta],['Durum',q.durum]].filter(r=>r[1]).map(r=>'<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td></tr>').join('')+'</table></details>'+
+ '<details class=k-acil'+(nt.n||nt.d?' open':'')+'><summary>Not ve durum'+(nt.d?' · '+esc(nt.d):'')+'</summary><select id=k_durum><option value="">İncelenecek</option><option>Görüşülüyor</option><option>Uygun</option><option>Elendi</option></select><textarea id=k_not rows=3 placeholder="Not yazın…" style="margin-top:5px"></textarea></details></div>';
  $('kart').style.display='block';$('k_durum').value=nt.d||'';$('k_not').value=nt.n||'';
  $('k_durum').onchange=e=>A.not.yaz(id,{d:e.target.value,b:son.baslik,lat:son.lat,lng:son.lng,il:q.ilAd,ilce:q.ilceAd,mah:q.mahalleAd});
  $('k_not').oninput=e=>A.not.yaz(id,{n:e.target.value,b:son.baslik,lat:son.lat,lng:son.lng,il:q.ilAd,ilce:q.ilceAd,mah:q.mahalleAd});
@@ -130,7 +130,6 @@ A.parselGoster=(f,odak)=>{
  $('k_imar_b').onclick=()=>A.imarAc?A.imarAc(son,true):A.imarSorgu(son);
  A.imarKart&&A.imarKart(son);
  $('k_kenar').onclick=()=>{if(map.hasLayer(et))map.removeLayer(et);else et.addTo(map)};
- A.imarSorgu&&0;
  $('k_yil').onclick=()=>A.panel('kat');
  $('k_yapi').onclick=()=>A.panel('yapi');
  $('k_gunes').onclick=()=>A.panel('gunes');
