@@ -19,6 +19,12 @@ XRE Coach — Veri Çekme eklentisinden bağımsız çalışır; ikisi aynı tar
 Yeniden çalıştırdığınızda yalnızca son mesaj tarihi değişen konuşmalar okunur.
 Hepsini baştan okutmak için **Hepsini baştan oku** kutusunu işaretleyin.
 
+## Ofisim (kurumsal) hesabı
+Bireysel hesapta eklenti mesajlar sayfasını kendisi açar. Ofisim'de ise **önce mesajların listelendiği sayfayı açın,
+o sekme öndeyken** eklentiden **Mesajları çek**'e basın; eklenti öndeki sekmede mesaj listesi görürse orayı okur.
+Çekmezse aynı sekmedeyken **Sayfa yapısını kaydet**'e basın; inen `sayfa-yapisi.html` dosyasında tüm harf ve rakamlar
+maskelidir (isim, mesaj, telefon içermez), yalnızca sayfa iskeleti vardır. Bu dosyayla okuyucu o sayfaya uyarlanır.
+
 ## Bilmeniz gerekenler
 - Sahibinden yalnızca son 1 yılın mesajlarını gösterir; eklenti de ancak bunları okuyabilir.
 - Eklenti yalnızca ekranda görüneni okur. Giriş ya da doğrulama sayfası çıkarsa durur; aşmaya çalışmaz.

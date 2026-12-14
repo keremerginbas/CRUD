@@ -95,7 +95,8 @@
     const phoneText = clean(leaves.find(el => PHONE.test(clean(el.textContent)))?.textContent);
     const price = clean(leaves.find(el => PRICE.test(clean(el.textContent)))?.textContent);
     const path = (() => { try { return new URL(href).pathname; } catch { return ''; } })();
-    const parts = path.match(/\/mesajlarim\/(\d+)\/([^/]+)(?:\/([^/]+))?/) || [];
+    // Personal account: /mesajlarim/<listing>/<person>/<thread>. Other panels are matched by the same shape anywhere in the address.
+    const parts = path.match(/\/(\d{8,})\/([0-9a-z-]{12,})(?:\/([0-9a-z-]{12,}))?/i) || [];
     const listingId = parts[1] || clean(leaves.find(el => /^#\d{8,}$/.test(clean(el.textContent)))?.textContent).replace('#', '');
     const anchor = listingId ? [...panel.querySelectorAll('a[href]')].find(a => a.href.includes(listingId) && /sahibinden\.com/.test(a.href)) : null;
     return {
@@ -120,6 +121,22 @@
 
   function messageCount(doc = document) { const panel = detailPanel(doc); return panel ? dateNodes(panel).length : 0; }
 
-  root.MesajReader = {cards, readCard, listScroller, backLink, detailPanel, readDetail, messageScroller, messageCount, isoDate};
+  // Page skeleton with every letter and digit masked, for reporting a layout the reader does not know.
+  function snapshot(doc = document) {
+    const mask = value => String(value).replace(/\p{L}/gu, 'x').replace(/\d/g, '9');
+    const keep = new Set(['class', 'id', 'role', 'type']);
+    const walk = (node, depth) => {
+      if (node.nodeType === 3) { const t = node.nodeValue.replace(/\s+/g, ' ').trim(); return t ? mask(t) : ''; }
+      if (node.nodeType !== 1 || /^(script|style|svg|noscript|link|meta|iframe|template)$/i.test(node.tagName)) return '';
+      const tag = node.tagName.toLowerCase();
+      const attrs = [...node.attributes].filter(a => keep.has(a.name) || a.name === 'placeholder').map(a => ` ${a.name}="${a.value.replace(/"/g, '')}"`).join('');
+      const side = node.children.length ? '' : (() => { const r = node.getBoundingClientRect(); return r.width ? ` data-x="${Math.round(r.left)}-${Math.round(r.right)}"` : ''; })();
+      const inner = depth > 60 ? '' : [...node.childNodes].map(child => walk(child, depth + 1)).filter(Boolean).join('');
+      return `<${tag}${attrs}${side}>${inner}</${tag}>\n`;
+    };
+    return `<!-- ${location.origin}${mask(location.pathname)} genişlik=${innerWidth} kart=${cards(doc).length} -->\n` + walk(doc.body, 0);
+  }
+
+  root.MesajReader = {snapshot, cards, readCard, listScroller, backLink, detailPanel, readDetail, messageScroller, messageCount, isoDate};
   if (typeof module !== 'undefined' && module.exports) module.exports = root.MesajReader;
 })(globalThis);

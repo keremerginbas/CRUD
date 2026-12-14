@@ -54,10 +54,11 @@
     const stale = signature();
     card.scrollIntoView({block: 'center'});
     card.click();
-    const moved = await until(() => location.pathname !== before, 8000);
-    if (!moved && !(/\/mesajlarim\/\d+\//.test(location.pathname) && R.messageCount() > 0)) throw Error('Konuşma açılmadı.');
+    // Most panels change the address when a conversation opens; some only redraw the pane.
+    const opened = await until(() => location.pathname !== before || (signature() !== stale && R.messageCount() > 0), 8000);
+    if (!opened && !(card.classList.contains('active') && R.messageCount() > 0)) throw Error('Konuşma açılmadı.');
     // Do not read the previous conversation while the new one is still loading.
-    if (moved) await until(() => signature() !== stale && R.messageCount() > 0, 8000);
+    await until(() => signature() !== stale && R.messageCount() > 0, opened ? 8000 : 1);
     let count = -1, stable = 0;
     await until(() => { const now = R.messageCount(); stable = now > 0 && now === count ? stable + 1 : 0; count = now; return stable >= 2; }, 10000, 350);
     // Older messages load when the conversation is scrolled to the top.
@@ -84,7 +85,7 @@
       let job = await loadJob();
       if (!job || job.status !== 'running') return;
       if (!await until(() => R.cards().length > 0 || R.backLink(), 15000)) {
-        await saveJob({status: 'stopped', error: 'Mesaj listesi görünmüyor. Sahibinden giriş ya da doğrulama istiyor olabilir; sekmeyi kontrol edip yeniden başlatın.'});
+        await saveJob({status: 'stopped', error: 'Bu sekmede mesaj listesi bulunamadı. Giriş ya da doğrulama isteniyor olabilir. Mesajlar farklı bir sayfadaysa (ör. Ofisim) o sayfayı açıp oradan başlatın; yine olmazsa “Sayfa yapısını kaydet” ile dosyayı gönderin.'});
         return;
       }
       const visited = new Set(job.visited || []);
@@ -125,9 +126,14 @@
   }
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message?.type !== 'MESAJ_RUN') return;
-    run(); sendResponse({ok: true});
+    if (message?.type === 'MESAJ_RUN') { run(); sendResponse({ok: true}); }
+    else if (message?.type === 'MESAJ_PROBE') sendResponse({ok: true, cards: R.cards().length});
+    else if (message?.type === 'MESAJ_SNAPSHOT') sendResponse({ok: true, html: R.snapshot()});
   });
-  // Resume after a reload, but not a job abandoned long ago.
-  loadJob().then(job => { if (job?.status === 'running' && Date.now() - (job.updatedAt || 0) < 15 * 60000) run(); });
+  // Resume after a reload — only in the tab the job belongs to, and not a job abandoned long ago.
+  loadJob().then(async job => {
+    if (job?.status !== 'running' || Date.now() - (job.updatedAt || 0) > 15 * 60000) return;
+    const me = await send({type: 'MESAJ_WHOAMI'});
+    if (me?.tabId === job.tabId) run();
+  });
 })();

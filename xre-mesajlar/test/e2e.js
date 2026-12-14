@@ -40,6 +40,8 @@ async function scenario(mode) {
     job = await finish();
     assert.strictEqual(job.done, 0, JSON.stringify(job)); assert.strictEqual(job.skipped, 7);
 
+    const snap = await sw.evaluate(async () => { const [tab] = await chrome.tabs.query({url: 'https://banaozel.sahibinden.com/*'}); return chrome.tabs.sendMessage(tab.id, {type: 'MESAJ_SNAPSHOT'}); });
+    assert.ok(snap.html.includes('message-card-by-person') && !/Uysal|takas|0530|1311416650/.test(snap.html), 'yapı dosyasında kişisel veri olmamalı');
     await popup.bringToFront();
     assert.strictEqual(await popup.textContent('#conversations'), '7');
     const [download] = await Promise.all([popup.waitForEvent('download'), popup.click('#excel')]);

@@ -33,5 +33,12 @@ $('excel').addEventListener('click', async () => {
     XLSX.writeFile(MesajExport.workbook(XLSX, conversations), 'sahibinden_mesajlar_' + new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-') + '.xlsx');
   } catch (error) { say(error.message, true); }
 });
+$('snapshot').addEventListener('click', async () => {
+  const result = await ask({type: 'MESAJ_SNAPSHOT_ACTIVE'});
+  if (!result?.ok) return say(result?.error || 'Sayfa okunamadı.', true);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([result.html], {type: 'text/html'})); a.download = 'sayfa-yapisi.html'; a.click();
+  say('sayfa-yapisi.html indirildi. İçinde yazılar maskelidir; dosyayı gönderebilirsiniz.');
+});
 chrome.storage.onChanged.addListener(refresh);
 refresh();
