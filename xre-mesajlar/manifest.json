@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "XRE Coach — Mesajlar",
+  "version": "1.0.0",
+  "description": "Sahibinden hesabınızın Mesajlar sekmesindeki konuşmaları kontrollü hızda okuyup Excel'e aktarır.",
+  "minimum_chrome_version": "120",
+  "permissions": ["storage", "unlimitedStorage", "tabs"],
+  "host_permissions": ["https://banaozel.sahibinden.com/*"],
+  "background": {"service_worker": "background.js"},
+  "action": {"default_title": "XRE Coach · Mesajlar", "default_popup": "popup.html"},
+  "icons": {"16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png"},
+  "content_scripts": [
+    {
+      "matches": ["https://banaozel.sahibinden.com/mesajlarim*"],
+      "js": ["sites.js", "core.js", "reader.js", "content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"}
+}

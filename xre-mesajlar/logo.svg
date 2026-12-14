@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -32 340 180" role="img" aria-label="XRE Coach">
+<rect x="-40" y="-8" width="340" height="180" rx="40" fill="#1f2f5c"/>
+<g fill="#ffffff"><polygon points="40.0,32.0 62.0,32.0 104.0,86.0 82.0,86.0"/><polygon points="82.0,32.0 104.0,32.0 62.0,86.0 40.0,86.0"/><rect x="168" y="32" width="42" height="12"/><rect x="168" y="53" width="36" height="12"/><rect x="168" y="74" width="42" height="12"/></g>
+<g fill="none" stroke="#ffffff" stroke-width="13" stroke-linejoin="miter"><polyline points="118.0,86.0 118.0,32.0 146.0,32.0 146.0,32.0 148.6,32.2 151.1,32.9 153.5,34.0 155.6,35.5 157.5,37.4 159.0,39.5 160.1,41.9 160.8,44.4 161.0,47.0 160.8,49.6 160.1,52.1 159.0,54.5 157.5,56.6 155.6,58.5 153.5,60.0 151.1,61.1 148.6,61.8 146.0,62.0 118.0,62.0"/><polyline points="136.0,62.0 157.0,86.0"/></g>
+<g fill="none" stroke="#c59b3c" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="30.0,20.0 23.0,24.0 21.0,34.0 21.0,50.0 19.0,57.0 12.0,59.0 19.0,61.0 21.0,68.0 21.0,84.0 23.0,94.0 30.0,98.0"/><polyline points="230.0,20.0 237.0,24.0 239.0,34.0 239.0,50.0 241.0,57.0 248.0,59.0 241.0,61.0 239.0,68.0 239.0,84.0 237.0,94.0 230.0,98.0"/></g>
+</svg>

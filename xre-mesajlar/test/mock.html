@@ -1,0 +1,42 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Mesajlar</title><style>
+body{font:14px sans-serif;margin:0}.efes-msg-container{display:flex;height:600px}
+.efes-msg-left-panel{width:340px;display:flex;flex-direction:column}.list-scroll-container{overflow-y:auto;height:330px}
+.message-card-by-person{cursor:pointer;height:95px;border-bottom:1px solid #ccc;display:flex}
+.right{flex:1;display:flex;flex-direction:column}.scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;padding:8px}
+.b{max-width:60%;margin:20px 0;padding:6px;background:#eee}.out{align-self:flex-end;background:#dfd}.in{align-self:flex-start}
+.rules{align-self:center;height:150px}
+</style></head><body>
+<efes-message-list-container><div class="efes-msg-wrapper"><div class="efes-msg-container">
+<div class="efes-msg-left-panel"><div id="back" style="display:none"><a href="javascript:void 0"><i></i> Mesaj listesine geri dön</a></div>
+<efes-message-list-panel><div class="message-list-panel"><div class="list-scroll-container"><div class="by-person-list" id="list"></div></div></div></efes-message-list-panel></div>
+<div class="right" id="right"><p>Mesaj detaylarını görmek için listeden bir mesaj seçebilirsiniz.</p></div>
+</div></div></efes-message-list-container>
+<script>
+const NARROW = window.__MODE === 'narrow';
+const D = n => `${String(20-n).padStart(2,'0')}.06.2026 16:${String(40+n).padStart(2,'0')}`;
+const people = ['Asil Arda Uysal','İshak K.','Ali Akpınar','Caner Kaderoğlu','Abdi Kahraman','Selen S.','Mert Y.'];
+const convs = people.map((name,i)=>({name,id:String(1311416650+i),title:`İlan ${i} 2024 WW POLO 1.0 TSİ`,date:D(i),
+  msgs:[['out','Merhaba takas var mı',D(i).replace('16:','15:')],['in','Araç nedir',D(i).replace('16:','15:').replace(/\d$/,'9')],['out',i===1?'Beni arayın 0532 111 22 33':'Citroen ec3 max\nikinci satır',D(i)]]}));
+convs[2].msgs.unshift(['in','',D(2).replace('16:','14:'),'img']);
+for(let k=0;k<4;k++)convs[3].msgs.unshift(['in','Ara mesaj '+k,`0${k+1}.05.2026 10:00`]);
+convs[3].older=[['in','En eski mesaj','01.01.2026 09:00']];
+let shown=4;
+function card(c){return `<efes-message-card-by-person><div class="message-card-by-person" data-id="${c.id}"><div class="message-card-body"><div class="classified-thumb"><img src="https://i0.shbdn.com/photos/41/66/50/thmb_${c.id}koc.jpg"></div><div class="message-content"><div class="classified-title-row"><div class="classified-title"> ${c.title} </div></div><div class="message-header"><h4 class="correspondent-name"> ${c.name} </h4></div><div class="message-preview-row"><div class="message-preview"><i></i> ${c.msgs.at(-1)[1].split('\n')[0]} </div><div class="message-date"> ${c.date} </div></div></div></div></div></efes-message-card-by-person>`;}
+function renderList(only){const list=document.getElementById('list');list.innerHTML=(only?[only]:convs.slice(0,shown)).map(card).join('');
+  document.getElementById('back').style.display=only?'block':'none';
+  list.querySelectorAll('.message-card-by-person').forEach(el=>el.onclick=()=>openConv(convs.find(c=>c.id===el.dataset.id),el));}
+document.querySelector('.list-scroll-container').addEventListener('scroll',e=>{const s=e.target;if(s.scrollTop+s.clientHeight>=s.scrollHeight-5&&shown<convs.length&&!document.getElementById('back').offsetParent){setTimeout(()=>{shown=Math.min(convs.length,shown+2);renderList();},200);}});
+document.querySelector('#back a').onclick=()=>{history.pushState({},'','/mesajlarim');renderList();document.getElementById('right').innerHTML='<p>Mesaj detaylarını görmek için listeden bir mesaj seçebilirsiniz.</p>';};
+const bubble=m=>`<div class="b ${m[0]}">${m[3]?'<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="40" height="40">':`<div class="t">${m[1].replace('\n','<br>')}</div>`}<div class="meta"><span>${m[2]}</span> <i class="tick"></i></div></div>`;
+function openConv(c,el){history.pushState({},'',`/mesajlarim/${c.id}/6a31538b781acc2e2a56${c.id.slice(-4)}/6a31538b781acc2e2a56${c.id.slice(-4)}`);
+  document.querySelectorAll('.message-card-by-person').forEach(x=>x.classList.toggle('active',x===el));
+  if(NARROW)renderList(c);
+  setTimeout(()=>{document.getElementById('right').innerHTML=`<div class="head"><h3>${c.name}</h3><span><i></i> <span>0530 236 05 5${c.id.slice(-1)}</span></span></div>
+   <div class="cl"><a href="https://www.sahibinden.com/ilan/vasita-${c.id}/detay">${c.title}</a><small>#${c.id}</small><b>1.510.000 TL</b></div>
+   <div class="scroll" id="scroll"><div class="rules"><b>Mesajlaşma kuralları</b><p>Reklam amaçlı mesaj göndermeyiniz. 0850 222 44 44</p></div><div id="older"></div>${c.msgs.map(bubble).join('')}</div>
+   <div><textarea placeholder="Mesajınızı yazınız"></textarea><button>›</button></div>`;
+   const sc=document.getElementById('scroll');sc.scrollTop=sc.scrollHeight;let loaded=false;
+   sc.addEventListener('scroll',()=>{if(sc.scrollTop===0&&c.older&&!loaded){loaded=true;setTimeout(()=>{document.getElementById('older').innerHTML=c.older.map(bubble).join('');},150);}});
+  },300);}
+renderList();
+</script></body></html>
