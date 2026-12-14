@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ritim — kulak arkası odak koçu</title>
+<meta name="description" content="Ritim: kulağın hemen arkasına yapışan, 45 dakika odak ve 5 dakika molayı hafif bir titreşimle yöneten ince kapsül. Prototip aşamasında.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700&family=Outfit:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F4EFE6;--ink:#1B1A17;--muted:#5E584D;--coral:#E2492F;--coral-text:#C23B22;--sand:#D9D2C4}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{height:800vh;background:radial-gradient(120% 90% at 70% 40%,#FBF8F2 0%,var(--bg) 55%,#E9E2D4 100%);color:var(--ink);font-family:'Outfit',system-ui,sans-serif;overflow-x:hidden}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:1}
+.grid{position:fixed;inset:0;z-index:2;pointer-events:none;display:flex;justify-content:space-between;padding:0 8vw}
+.grid i{position:relative;width:1px;height:100%;background:rgba(27,26,23,.08)}
+.grid i::after{content:"";position:absolute;left:-2px;top:-10%;width:5px;height:5px;border-radius:50%;background:var(--coral);opacity:.55;animation:drift 14s linear infinite}
+.grid i:nth-child(2)::after{animation-duration:19s;animation-delay:-6s}
+.grid i:nth-child(3)::after{animation-duration:16s;animation-delay:-11s}
+.grid i:nth-child(4)::after{animation-duration:22s;animation-delay:-3s}
+@keyframes drift{to{transform:translateY(120vh)}}
+nav{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:22px 5vw}
+nav .brand{display:flex;align-items:center;gap:12px;color:var(--ink);text-decoration:none;font-family:'Syne',sans-serif;font-weight:700;font-size:24px}
+nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0}
+nav button{background:none;border:0;font:inherit;font-size:15px;color:var(--ink);cursor:pointer;padding:12px 4px;min-height:44px}
+nav button:hover,nav button.on{color:var(--coral-text)}
+.stories{position:fixed;top:0;left:0;right:0;z-index:11;display:flex;gap:6px;padding:10px 5vw 0}
+.stories span{flex:1;height:3px;background:rgba(27,26,23,.12);border-radius:2px;overflow:hidden}
+.stories b{display:block;height:100%;width:0;background:var(--coral)}
+.slides{position:fixed;inset:0;z-index:5;pointer-events:none}
+.slide{position:absolute;left:8vw;bottom:14vh;max-width:min(520px,84vw);opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
+.slide.active{opacity:1;visibility:visible}
+.kick{font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--coral-text);margin:0 0 18px}
+.slide h2{font-family:'Syne',sans-serif;font-weight:700;font-size:clamp(40px,6.4vw,92px);line-height:1;margin:0 0 22px;letter-spacing:-.02em}
+.w{display:inline-block;white-space:nowrap}
+.l{display:inline-block;opacity:0;filter:blur(14px);transform:translateY(.4em)}
+.slide.active .l{animation:up .9s cubic-bezier(.2,.7,.2,1) forwards;animation-delay:calc(var(--i)*38ms)}
+@keyframes up{to{opacity:1;filter:blur(0);transform:none}}
+.slide p{font-size:18px;line-height:1.6;margin:0;color:var(--muted);max-width:460px}
+.pill{display:inline-block;margin-top:24px;padding:12px 20px;border:1.5px solid var(--ink);border-radius:999px;font-size:15px}
+.fine{position:fixed;left:8vw;bottom:4vh;z-index:6;font-size:12px;color:var(--muted);max-width:60vw}
+.hint{position:fixed;right:5vw;bottom:4vh;z-index:6;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--muted)}
+.cur,.cur2{position:fixed;left:0;top:0;z-index:99;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%)}
+.cur{width:8px;height:8px;background:var(--coral)}
+.cur2{width:36px;height:36px;border:1.5px solid rgba(27,26,23,.5)}
+@media (hover:none){.cur,.cur2{display:none}}
+@media (hover:hover){body{cursor:none}nav button{cursor:none}}
+@media (max-width:760px){
+nav ul{display:none}
+.slide{left:6vw;bottom:12vh}
+.slide p{font-size:16px}
+.grid{padding:0 6vw}
+.fine{left:6vw;max-width:88vw}
+.hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){.l{opacity:1;filter:none;transform:none;animation:none!important}.grid i::after{animation:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="scene" aria-label="Ritim cihazının üç boyutlu görüntüsü"></canvas>
+<div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="stories" aria-hidden="true"><span><b></b></span><span><b></b></span><span><b></b></span><span><b></b></span></div>
+<nav>
+<a class="brand" href="#" data-go="0" aria-label="Ritim ana sayfa">
+<svg viewBox="0 0 120 120" width="34" height="34" aria-hidden="true"><g fill="#1B1A17"><rect x="14" y="43" width="10" height="34" rx="5"/><rect x="30" y="31" width="10" height="58" rx="5"/><rect x="46" y="18" width="10" height="84" rx="5"/><rect x="62" y="38" width="10" height="44" rx="5"/><rect x="78" y="27" width="10" height="66" rx="5"/></g><circle cx="106" cy="60" r="6" fill="#E2492F"/></svg>Ritim</a>
+<ul>
+<li><button data-go="0">Ritim</button></li>
+<li><button data-go="0.34">Sensörler</button></li>
+<li><button data-go="0.62">Titreşim</button></li>
+<li><button data-go="0.94">45 / 5</button></li>
+</ul>
+</nav>
+<main class="slides">
+<section class="slide" data-i="0"><p class="kick">Odak koçu · kulak arkası</p><h2>Odağını hisset.</h2><p>Kulağının hemen arkasına yapışan küçücük bir kapsül. Çalışma ritmini 45 dakika odak, 5 dakika mola olarak tutar.</p></section>
+<section class="slide" data-i="1"><p class="kick">01 — Sensörler</p><h2>Sessizce ölçer.</h2><p>Baş duruşunu, hareketini, nabzını ve cilt sıcaklığını izler. Verin cihazda kalır; telefona yalnızca sen istediğinde aktarılır.</p></section>
+<section class="slide" data-i="2"><p class="kick">02 — Titreşim</p><h2>Nazikçe dokunur.</h2><p>Dikkatin dağıldığında hafif bir titreşim verir. İki uyarı arasında en az 10 dakika vardır. Elektrik vermez, tedavi iddiası taşımaz.</p></section>
+<section class="slide" data-i="3"><p class="kick">03 — Ritim</p><h2>45'te çalış, 5'te nefes al.</h2><p>Oturum sayacı çalışma ve mola sürelerini senin yerine tutar.</p><span class="pill">Prototip aşamasında</span></section>
+</main>
+<p class="fine">Ritim tıbbi cihaz değildir; teşhis veya tedavi amacı taşımaz. Görseller tasarım taslağıdır.</p>
+<div class="hint" aria-hidden="true">Kaydır ↓</div>
+<div class="cur" aria-hidden="true"></div><div class="cur2" aria-hidden="true"></div>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3,4,5); scene.add(key);
+
+/* Cihaz: ince kapsül, sensör penceresi, LED, yapışkan taban */
+const rig = new THREE.Group(); scene.add(rig);
+const dev = new THREE.Group(); dev.rotation.z = -0.16; rig.add(dev);
+const bodyMat = new THREE.MeshPhysicalMaterial({color:0xf6f2ea, roughness:.28, clearcoat:1, clearcoatRoughness:.12});
+const body = new THREE.Mesh(new THREE.CapsuleGeometry(.5, 2.5, 24, 64), bodyMat);
+body.rotation.z = Math.PI/2;                 // eksen X'e yatar
+const thin = new THREE.Group(); thin.scale.set(1,1,.62); thin.add(body); dev.add(thin);   // ince kalınlık
+const pad = new THREE.Mesh(new THREE.CapsuleGeometry(.5, 2.5, 16, 48), new THREE.MeshStandardMaterial({color:0xe6c9b2, roughness:.6}));
+pad.rotation.z = Math.PI/2; pad.scale.set(.82,.98,.2); pad.position.z = -.27; dev.add(pad);
+const glass = new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.06,48), new THREE.MeshPhysicalMaterial({color:0x14110e, roughness:.08, metalness:.2, clearcoat:1}));
+glass.rotation.x = Math.PI/2; glass.position.set(1.18,0,.31); glass.scale.set(1,1,.8); dev.add(glass);
+const ledMat = new THREE.MeshStandardMaterial({color:0xe2492f, emissive:0xe2492f, emissiveIntensity:1.2});
+const led = new THREE.Mesh(new THREE.SphereGeometry(.07,24,24), ledMat); led.position.set(1.18,0,.36); dev.add(led);
+const dot = new THREE.Mesh(new THREE.SphereGeometry(.035,16,16), new THREE.MeshStandardMaterial({color:0x8a8478})); dot.position.set(-1.25,0,.29); dev.add(dot);
+
+/* Titreşim halkaları */
+const rings = [0,1,2].map(i=>{
+  const m = new THREE.Mesh(new THREE.TorusGeometry(1,.012,8,96), new THREE.MeshBasicMaterial({color:0xe2492f, transparent:true, opacity:0}));
+  led.add(m); return m;
+});
+
+/* Kıvılcımlar */
+function dotTex(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
+  const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'#fff');r.addColorStop(.4,'#fff');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);}
+const N = 450, pos = new Float32Array(N*3), base = [];
+for(let i=0;i<N;i++){const r=2.2+Math.random()*4.5,a=Math.random()*Math.PI*2,y=(Math.random()-.5)*4;
+  base.push({r,a,y,s:.05+Math.random()*.15}); pos.set([Math.cos(a)*r,y,Math.sin(a)*r],i*3);}
+const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(pos,3));
+const sparks = new THREE.Points(pg, new THREE.PointsMaterial({color:0xe2492f, size:.05, map:dotTex(), transparent:true, opacity:.7, depthWrite:false}));
+scene.add(sparks);
+
+/* Boyut */
+let fit=1;
+function resize(){
+  const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h;
+  const wide = w/h > 1.05; fit = wide?1:Math.min(2.1,1.05/(w/h)+.5);
+  if(wide) camera.setViewOffset(w,h,-w*.17,0,w,h); else camera.setViewOffset(w,h,0,h*.14,w,h);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+
+/* Kaydırma */
+const slides=[...document.querySelectorAll('.slide')];
+const bars=[...document.querySelectorAll('.stories b')];
+const navBtns=[...document.querySelectorAll('nav button')];
+// başlıkları harf harf böl
+let li=0;
+slides.forEach(s=>{const h=s.querySelector('h2');const t=h.textContent;h.setAttribute('aria-label',t);h.textContent='';
+  t.split(' ').forEach((word,wi,arr)=>{const w=document.createElement('span');w.className='w';w.setAttribute('aria-hidden','true');
+    [...word].forEach(ch=>{const l=document.createElement('span');l.className='l';l.style.setProperty('--i',li++);l.textContent=ch;w.appendChild(l);});
+    h.appendChild(w); if(wi<arr.length-1)h.appendChild(document.createTextNode(' '));});
+  li=0;});
+const maxScroll=()=>document.documentElement.scrollHeight-innerHeight;
+let target=0, p=0, active=-1;
+addEventListener('scroll',()=>{target=scrollY/Math.max(1,maxScroll());},{passive:true});
+document.querySelectorAll('[data-go]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();
+  scrollTo({top:parseFloat(el.dataset.go)*maxScroll(),behavior:reduce?'auto':'smooth'});}));
+target=scrollY/Math.max(1,maxScroll()); p=target;
+
+/* İmleç */
+const c1=document.querySelector('.cur'),c2=document.querySelector('.cur2');let mx=-100,my=-100,x2=-100,y2=-100;
+addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;});
+
+const clock=new THREE.Clock(); let pulse=0;
+function frame(){
+  const t=clock.getElapsedTime();
+  p += (target-p)*(reduce?1:.07);
+  const idx=Math.min(3,Math.floor(p*4+1e-6));
+  if(idx!==active){active=idx;slides.forEach((s,i)=>s.classList.toggle('active',i===idx));
+    navBtns.forEach((b,i)=>b.classList.toggle('on',i===idx));}
+  bars.forEach((b,i)=>{b.style.width=(Math.max(0,Math.min(1,p*4-i))*100)+'%';});
+  const ang=p*Math.PI*2, rad=(9.4-Math.sin(p*Math.PI)*1.8)*fit;
+  camera.position.set(Math.sin(ang)*rad, 0.5+Math.sin(ang*.5)*.9, Math.cos(ang)*rad);
+  camera.lookAt(0,0,0);
+  rig.position.y = reduce?0:Math.sin(t*.9)*.06;
+  dev.rotation.y = reduce?0:Math.sin(t*.5)*.05;
+  sparks.rotation.y = t*.04 + p*1.5;
+  const wantPulse = idx===2?1:0; pulse += (wantPulse-pulse)*.06;
+  ledMat.emissiveIntensity = 1.0 + pulse*(1+Math.sin(t*6)*.8);
+  const inv=dev.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(camera.quaternion);
+  rings.forEach((m,i)=>{const k=((t*.6+i/3)%1);const s=.15+k*1.6;m.scale.set(s,s,s);m.material.opacity=pulse*(1-k)*.7;m.quaternion.copy(inv);});
+  if(pulse>.3&&!reduce){dev.position.x=Math.sin(t*90)*.006*pulse;}else dev.position.x=0;
+  c1.style.transform=`translate(${mx}px,${my}px) translate(-50%,-50%)`;
+  x2+=(mx-x2)*.15;y2+=(my-y2)*.15;c2.style.transform=`translate(${x2}px,${y2}px) translate(-50%,-50%)`;
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>
