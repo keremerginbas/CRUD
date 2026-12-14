@@ -55,7 +55,6 @@ nav ul button:hover,nav ul button.on{color:var(--atext)}
 @media (hover:hover){body,nav button,.themes button{cursor:none}}
 @media (max-width:860px){
 nav ul{display:none}
-.themes{margin-left:auto}
 .slide{left:6vw;bottom:12vh}
 .slide p{font-size:16px}
 .grid{padding:0 6vw}
@@ -80,11 +79,6 @@ nav ul{display:none}
 <li><button data-go="0.62">Takılış</button></li>
 <li><button data-go="0.96">45 / 5</button></li>
 </ul>
-<div class="themes" role="group" aria-label="Renk teması">
-<button data-theme="ritim" aria-label="Ritim teması: kırık beyaz ve mercan" aria-pressed="false"><span style="background:linear-gradient(135deg,#F4EFE6 50%,#E2492F 50%)"></span></button>
-<button data-theme="pusula" aria-label="Pusula teması: orman yeşili ve altın" aria-pressed="true"><span style="background:linear-gradient(135deg,#0F2B24 50%,#D9B26A 50%)"></span></button>
-<button data-theme="ufuk" aria-label="Ufuk teması: indigo ve şafak şeftalisi" aria-pressed="false"><span style="background:linear-gradient(135deg,#1B1B3A 50%,#FFB48A 50%)"></span></button>
-</div>
 </nav>
 <main class="slides">
 <section class="slide" data-i="0"><p class="kick">Odak koçu · kulak arkası</p><h2>Odağını hisset.</h2><p>Kulağının hemen arkasına yapışan küçücük bir kapsül. Çalışma ritmini 45 dakika odak, 5 dakika mola olarak tutar.</p></section>
@@ -106,17 +100,11 @@ if(q.has('render')) document.body.classList.add('render');
 
 /* ---------- Temalar ---------- */
 const logos = {
-  ritim:(c,d)=>`<svg viewBox="0 0 120 120"><g fill="${c}"><rect x="14" y="43" width="10" height="34" rx="5"/><rect x="30" y="31" width="10" height="58" rx="5"/><rect x="46" y="18" width="10" height="84" rx="5"/><rect x="62" y="38" width="10" height="44" rx="5"/><rect x="78" y="27" width="10" height="66" rx="5"/></g><circle cx="106" cy="60" r="6" fill="${d}"/></svg>`,
-  pusula:(c,d)=>`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="${c}" stroke-width="4"/><path d="M60 22 L72 60 L60 98 L48 60 Z" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><path d="M60 22 L72 60 L48 60 Z" fill="${d}"/><circle cx="60" cy="60" r="4" fill="${c}"/></svg>`,
-  ufuk:(c,d)=>`<svg viewBox="0 0 120 120"><path d="M24 68 A36 36 0 0 1 96 68 Z" fill="${d}"/><line x1="10" y1="68" x2="110" y2="68" stroke="${c}" stroke-width="4" stroke-linecap="round"/><line x1="28" y1="84" x2="92" y2="84" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-opacity=".6"/><line x1="44" y1="100" x2="76" y2="100" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-opacity=".35"/></svg>`
+  pusula:(c,d)=>`<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="46" fill="none" stroke="${c}" stroke-width="4"/><path d="M60 22 L72 60 L60 98 L48 60 Z" fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round"/><path d="M60 22 L72 60 L48 60 Z" fill="${d}"/><circle cx="60" cy="60" r="4" fill="${c}"/></svg>`
 };
 const THEMES = {
-  ritim:{name:'Ritim', bg:['#FBF8F2','#F4EFE6','#E9E2D4'], ink:'#1B1A17', muted:'#5E584D', accent:'#E2492F', atext:'#C23B22', line:'rgba(27,26,23,.1)', ring:'rgba(27,26,23,.5)',
-    disp:"'Syne',sans-serif", dw:700, body:0xf6f2ea, glass:0x14110e, led:0xe2492f, metal:0xcfc9bd, shadow:.3, skin:0xe0b79b, logo:['#1B1A17','#E2492F']},
   pusula:{name:'Pusula', bg:['#17413A','#0F2B24','#0A1E19'], ink:'#EFE6D2', muted:'#A9B8AE', accent:'#D9B26A', atext:'#D9B26A', line:'rgba(239,230,210,.1)', ring:'rgba(239,230,210,.5)',
-    disp:"'Cormorant Garamond',serif", dw:600, body:0x3e5a50, glass:0x0a1c18, led:0xd9b26a, metal:0xd9b26a, shadow:.5, skin:0xd9a98a, logo:['#EFE6D2','#D9B26A']},
-  ufuk:{name:'Ufuk', bg:['#2B2B5A','#1B1B3A','#11112A'], ink:'#F6EDE6', muted:'#B3B3D1', accent:'#FFB48A', atext:'#FFB48A', line:'rgba(246,237,230,.1)', ring:'rgba(246,237,230,.5)',
-    disp:"'Manrope',sans-serif", dw:700, body:0xd6d0ee, glass:0x1b1b3a, led:0xff8f5e, metal:0xffb48a, shadow:.5, skin:0xd9aa94, logo:['#F6EDE6','#FFB48A']}
+    disp:"'Cormorant Garamond',serif", dw:600, body:0x3e5a50, glass:0x0a1c18, led:0xd9b26a, metal:0xd9b26a, shadow:.5, skin:0xd9a98a, logo:['#EFE6D2','#D9B26A']}
 };
 
 /* ---------- Sahne ---------- */
@@ -205,10 +193,8 @@ function applyTheme(k){
   skinMat.color.set(t.skin);paintHead(t.skin);
   logoEl.innerHTML=logos[k](...t.logo);nameEl.textContent=t.name;lastKick.textContent='04 — '+t.name;
   document.title=t.name+' — kulak arkası odak koçu';
-  document.querySelectorAll('.themes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.theme===k)));
 }
-document.querySelectorAll('.themes button').forEach(b=>b.addEventListener('click',()=>{applyTheme(b.dataset.theme);history.replaceState(null,'','#'+b.dataset.theme);}));
-applyTheme(q.get('theme')||location.hash.slice(1)||'pusula');
+applyTheme('pusula');
 
 /* ---------- Boyut / kaydırma ---------- */
 let fit=1;
