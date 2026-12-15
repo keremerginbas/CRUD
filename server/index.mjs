@@ -13,6 +13,7 @@ import {installAuth} from './auth.mjs';
 import {installIngest} from './ingest.mjs';
 import {installScans} from './scans.mjs';
 import {installBelediye} from './belediye.mjs';
+import {cevreOzet} from './cevre.mjs';
 import {validateClientParcel} from './parcel-validate.mjs';
 const app=express();
 const host=process.env.HOST||'127.0.0.1';
@@ -148,9 +149,14 @@ app.get('/api/health',(_req,res)=>res.json({ok:true,parcelMode:process.env.TKGM_
 app.get('/api/config',(_req,res)=>res.json({googleMapsKey:process.env.GOOGLE_MAPS_API_KEY||'',cesiumToken:process.env.CESIUM_ION_TOKEN||'',thaBase:'',coordinateQueryEnabled:process.env.TKGM_COORDINATE_ENABLED==='true'}));
 
 // OpenStreetMap (Overpass) köprüsü: tarayıcıdan CORS/ağ sorunu olmasın diye sunucu sorgular; sonuç 1 saat önbellekte.
-const OVERPASS_LIST=(process.env.OVERPASS_URL?[process.env.OVERPASS_URL]:[]).concat(['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.openstreetmap.fr/api/interpreter']);
+// Yanıt veren aynalar önde; ana overpass-api.de sık sınır koyduğu için sonda.
+const OVERPASS_LIST=(process.env.OVERPASS_URL?[process.env.OVERPASS_URL]:[]).concat(['https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter']);
+// Overpass'a aynı anda tek istek (paralel istekler 429'u tetikliyor)
+let osmKuyruk=Promise.resolve();
+const osmSirayla=f=>{const r=osmKuyruk.then(f,f);osmKuyruk=r.catch(()=>{});return r};
 const osmCache=new Map();
-app.post('/api/osm',async(req,res)=>{
+app.post('/api/osm',(req,res)=>osmSirayla(()=>osmIstek(req,res)));
+async function osmIstek(req,res){
  const q=String(req.body?.query||'');
  if(!q||q.length>4000||!/^\[out:json\]/.test(q)||/<|(?<!-)>/.test(q))return res.status(400).json({error:'Geçersiz Overpass sorgusu.'});
  const hit=osmCache.get(q);if(hit&&Date.now()<hit.exp)return res.json(hit.data);
@@ -160,7 +166,7 @@ app.post('/api/osm',async(req,res)=>{
   if(/429/.test(sonHata))await new Promise(r=>setTimeout(r,2500));
   try{
    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),25000);
-   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ctl.signal});
+   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'XRE-Parsel-Sorgu/1.0 (parsel cevre analizi)','Accept':'application/json'},body:'data='+encodeURIComponent(q),signal:ctl.signal});
    clearTimeout(t);
    if(!r.ok){sonHata='Overpass '+r.status;continue}
    const data=await r.json();
@@ -170,7 +176,7 @@ app.post('/api/osm',async(req,res)=>{
   }catch(e){sonHata=e.name==='AbortError'?'zaman aşımı':e.message}
  }
  res.status(502).json({error:'OSM servisine ulaşılamadı ('+sonHata+'). Biraz sonra tekrar deneyin.'});
-});
+}
 
 const PARCEL_COLUMNS='id,province,district,neighborhood,block_no,parcel_no,geometry,area_m2,qualification,sheet,source_name,source_checked_at';
 function parcelRow(row){
@@ -517,6 +523,9 @@ KESİN KURALLAR:
 9. "bakisAcisi" (Yatırımcı / Müteahhit / Arsa sahibi / Danışman) kimin gözüyle değerlendireceğini belirtir; "Yatırım Değerlendirmesi" bölümünü o rolün kararına (al-bekle-sat, kat karşılığı mı nakit mi, hangi pazarlık payı) odaklayarak yaz, ama kesin tavsiye verme.
 10. "xreHesaplari" uygulamanın kodda hesapladığı değerleme (arsa/konut/iş yeri m² aralıkları), maliyet ve müteahhit kârlılığı ile OpenStreetMap çevre mesafeleri ve kural tabanlı risk listesidir; sayıları aynen kullan. Maliyet ve satış varsayımlarının kullanıcı girdisi olduğunu, imar değerleri belgeyle doğrulanmadıysa bunu belirt. Boşsa bu bölümleri "hesaplanmadı" diye geç.
 11. "xreHesaplari.belediyeImar" belediyenin açık e-İmar / kent bilgi sisteminden otomatik alınmış imar bilgisidir (kaynak ve belge bağlantısı verilir). Doluysa "imar durumu bilinmiyor" deme; fonksiyon, kat, emsal, TAKS, nizam ve çekmeleri verildiği gibi kullan ve resmî işlem için onaylı imar durum belgesi gerektiğini ekle. planYok=true ise parselin 1/1000 uygulama imar planı dışında olduğunu açıkça belirt. "xreHesaplari.tkgmSatis" yıllara göre parsel çevresindeki (500 m, 1 km, 3 km) TKGM işlem adetleridir; trendi yorumla.
+12. "xreHesaplari.cevre" çevre verisidir (en yakın okul, hastane, durak, market, raylı sistem mesafeleri ve yakın kısıtlar). Doluysa "Çevre ve Ulaşım" bölümünde mesafeleri metre/km olarak yaz ve ulaşım/sosyal donatı açısından yorumla; "çevre bilgisi yok" deme. Yalnızca cevre alanı yoksa ve "cevreNotu" varsa bunu kısaca belirt.
+13. Hiçbir başlığı boş bırakma. "Resmî Kaynak Bulguları" bölümünde web araştırmasında bulduğun bilgileri yaz; bulamadıysan officialSourcesToCheck listesinden bu parsel için hangi kurumdan neyin kontrol edileceğini madde madde yaz. "xreHesaplari.degerleme.proje" doluysa maliyet ve kârlılığı "hesaplanmamış" deme, sayıları kullan.
+14. Metni bir soru ya da "başka yardım ister misiniz" gibi kapanış cümlesiyle bitirme; son bölüm Önerilen Adımlar olsun.
 BAŞLIKLAR (### ile, bu sırayla): Özet, Parsel Verisi, Alım Satım Hareketliliği (TKGM), Emsal Piyasa Analizi, Değer Aralığı (İlan Fiyatlarına Göre), Yatırım Değerlendirmesi, Çevre ve Ulaşım, Resmî Kaynak Bulguları, Riskler ve Eksik Bilgiler, Önerilen Adımlar.
 Maddeleri "- Etiket: değer" biçiminde kısa yaz.`;
 
@@ -557,7 +566,8 @@ app.post('/api/analysis',async(req,res)=>{
  const {lat,lng,context,perspective,extra}=req.body||{};
  if(!validLatLng(lat,lng))return res.status(400).json({error:'Türkiye içinde geçerli koordinat gerekli.'});
  const bakis=['Yatırımcı','Müteahhit','Arsa sahibi','Danışman'].includes(perspective)?perspective:'Yatırımcı';
- let ek=null;try{const t=JSON.stringify(extra??null);if(t.length<=9000)ek=JSON.parse(t)}catch{}
+ // tarayıcı hesapları (değerleme, çevre, imar, TKGM); çok büyükse atılmaz, kırpılır
+ let ek=null;try{const t=JSON.stringify(extra??null);ek=JSON.parse(t);if(t.length>40000&&ek&&typeof ek==='object')ek={belediyeImar:ek.belediyeImar,imarBeyani:ek.imarBeyani,tkgmSatis:ek.tkgmSatis,degerleme:ek.degerleme?{parselDegeri_TL:ek.degerleme.parselDegeri_TL,proje:ek.degerleme.proje}:null}}catch{ek=null}
  if(!process.env.OPENAI_API_KEY)return res.status(503).json({error:'OPENAI_API_KEY sunucuda tanımlı değil.'});
  if(!takeAiQuota())return res.status(429).json({error:`Günlük AI analiz sınırına (${aiDailyLimit}) ulaşıldı. .env içinde AI_DAILY_LIMIT ile değiştirilebilir.`});
  const ctx=typeof context==='object'&&context!==null?context:{};
@@ -567,6 +577,10 @@ app.post('/api/analysis',async(req,res)=>{
  try{if(parcel.province&&parcel.district)market=await loadMarket(parcel)}catch(e){console.error('[MARKET]',e.message)}
  let density={available:false,reason:'Parsel il/ilçe bilgisi yok.'};
  try{if(parcel.province&&parcel.district)density=await loadDensity(parcel,lat,lng)}catch(e){console.error('[DENSITY]',e.message)}
+ // çevre verisi tarayıcıdan gelmediyse sunucu kendisi çeker (analiz her zaman çevreyi bilsin)
+ if(!ek||typeof ek!=='object')ek={};
+ if(!ek.cevre){try{const c=await Promise.race([osmSirayla(()=>cevreOzet(lat,lng,OVERPASS_LIST)),new Promise(r=>setTimeout(()=>r(null),35000))]);if(c?.available)ek.cevre=c;else ek.cevreNotu=c?.reason||'çevre verisi zaman aşımı'}catch(e){ek.cevreNotu=e.message}}
+ const kullanilan={imar:!!(ek.belediyeImar||ek.imarBeyani),cevre:!!ek.cevre,degerleme:!!ek.degerleme,tkgm:!!(ek.tkgmSatis||density?.available),emsal:!!market?.available};
  const sources=officialSources(parcel);
  const webSearch=process.env.AI_WEB_SEARCH!=='false';
  const body={model:process.env.OPENAI_MODEL||'gpt-4.1-mini',instructions:ANALYSIS_INSTRUCTIONS,max_output_tokens:2400,
@@ -583,7 +597,7 @@ app.post('/api/analysis',async(req,res)=>{
   }
   if(!r.ok)return res.status(502).json({error:'OpenAI API isteği başarısız.',details:r.data.error?.message||'Bilinmeyen hata'});
   const out=extractOutput(r.data);
-  res.json({analysis:out.text,citations:out.citations,webSearch:usedWeb,note,market,density,sources,model:body.model,
+  res.json({analysis:out.text,citations:out.citations,webSearch:usedWeb,note,market,density,sources,model:body.model,kullanilan,
    source:'OpenAI; yerel TKGM verisi + içe aktarılan emsal ilanlar'+(usedWeb?' + web araştırması':'')});
  }catch(e){console.error('[AI]',e.message);res.status(502).json({error:'AI servisine erişilemedi.'})}
 });

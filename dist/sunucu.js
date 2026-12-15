@@ -58,6 +58,7 @@ function analizPanel(el){
 function goster(d){
  const o=$('ai_o');if(!o)return;
  let h=A.analizHtml?A.analizHtml(d.analysis||''):'<h3>Değerlendirme</h3><div style="white-space:pre-wrap">'+esc(d.analysis||'')+'</div>';
+ if(d.kullanilan){const ad={imar:'Belediye imarı',cevre:'Çevre',degerleme:'Değerleme / maliyet',tkgm:'TKGM satışları',emsal:'Emsal ilanlar'};h='<div class=ai-veri>Analize giren veriler: '+Object.entries(ad).map(([k,v])=>'<span class="oto '+(d.kullanilan[k]?'ok':'yok')+'">'+v+'</span>').join(' ')+'</div>'+h}
  if(d.note)h+='<div class=not style="margin-top:6px">'+esc(d.note)+'</div>';
  const m=d.market;if(m&&m.available!==false&&(m.comparables||[]).length)h+='<h3>Emsaller</h3><ul class=liste>'+m.comparables.slice(0,8).map(c=>'<li style="cursor:default"><div style="flex:1"><b>'+esc(c.title||c.neighborhood||'İlan')+'</b><small>'+esc([c.neighborhood,c.district].filter(Boolean).join(' / '))+(c.area?' · '+Math.round(c.area).toLocaleString('tr')+' m²':'')+'</small></div><span class=not>'+(c.price?Math.round(c.price).toLocaleString('tr')+' '+(c.currency||'TL'):'')+'</span></li>').join('')+'</ul>';
  else if(m&&m.reason)h+='<div class=not style="margin-top:6px">Emsal: '+esc(m.reason)+'</div>';
