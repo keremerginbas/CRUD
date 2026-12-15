@@ -11,7 +11,14 @@ const txt=(v,n=500)=>v==null?'':String(v).trim().slice(0,n);
 const kucuk=s=>txt(s,400).toLocaleLowerCase('tr-TR');
 
 function kategori(r){
- const s=kucuk([r.kategori,r.tur,r.baslik].join(' '));
+ // Önce sitenin kendi kategori alanı (Konut / İşyeri / Arsa); başlık yalnız kategori boşsa okunur,
+ // çünkü konut ilanlarında "arsa payı" gibi ifadeler geçer.
+ const k=kucuk(r.kategori);
+ if(/^arsa|arazi/.test(k))return 'arsa';
+ if(/iş ?yeri|isyeri|ticari/.test(k))return 'isyeri';
+ if(/konut/.test(k))return 'konut';
+ if(k)return 'diger';
+ const s=kucuk([r.tur,r.baslik].join(' '));
  if(/arsa|tarla|bağ|bahçe|zeytinlik|arazi|çiftlik/.test(s))return 'arsa';
  if(/iş ?yeri|dükkan|dükkân|ofis|büro|depo|plaza|mağaza|fabrika|atölye|imalathane|otel/.test(s))return 'isyeri';
  if(/konut|daire|villa|rezidans|residence|müstakil|yalı|köşk|çatı katı|dubleks|apart/.test(s))return 'konut';
