@@ -233,3 +233,7 @@ body.suruk{user-select:none;cursor:col-resize}
  #app:not(.kapali) #kart{display:none!important}
  .dg-f{grid-template-columns:1fr 112px}
 }
+/* imar penceresi: otomatik belediye sonucu; THA kilidi */
+.im-oto{background:#eef6f1;border:1px solid #b9dcc5;border-radius:8px;padding:8px 10px;margin:0 0 12px}.im-oto.bos{background:#f6f3ec;border-color:var(--cizgi)}
+.im-oto-b{font-weight:700;font-size:13px;margin-bottom:4px}.im-oto table{width:100%}
+.tha-kilit{text-align:center;padding:24px 8px}.tha-kilit .tk-ikon{font-size:38px}.tha-kilit h3{margin:6px 0}.tha-kilit input{text-align:center;font-size:16px;margin-top:12px}
