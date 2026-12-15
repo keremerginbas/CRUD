@@ -1,0 +1,144 @@
+// Belediye kent bilgi sistemleri (Netcad NetGIS / KEOS) üzerinden parselin imar bilgisini çeker.
+// Herkese açık KEOS sayfasının kullandığı servisler kullanılır: sayfa açılır (oturum çerezi + SessionId),
+// tablolar keşfedilir, parsel TKGM mahalle kimliği + ada + parsel ile bulunur, imar planı katmanları
+// parsel geometrisiyle kesiştirilir. İstekler parsel başına ve önbellekli yapılır; toplu indirme yapılmaz.
+import {placeKey} from './market.mjs';
+
+const UA='Mozilla/5.0 (compatible; XRE-Parsel-Sorgu/1.0; parsel imar sorgusu)';
+const T_ISTEK=25000;
+// Bilinen KEOS adresleri (ilçe anahtarı → kök). Listede olmayan ilçeler için yaygın adres kalıpları denenir.
+export const KEOS_BILINEN={
+ 'ankara|etimesgut':'https://keos.etimesgut.bel.tr',
+ 'mersin|mezitli':'https://keos.mezitli.bel.tr',
+ 'kocaeli|darica':'https://keos.darica.bel.tr',
+ 'ankara|polatli':'https://keos.polatli.bel.tr',
+ 'bursa|nilufer':'https://webgis.nilufer.bel.tr',
+ 'istanbul|beylikduzu':'https://webgis.beylikduzu.bel.tr'
+};
+const WS_ADAY=['EIMAR6','IMAR6','EIMAR','IMAR','KEOS6','KEOS','REHBER6','REHBER','KENTREHBERI'];
+const asc=s=>placeKey(s).replace(/\s+/g,'');
+const xmlEsc=s=>String(s).replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]));
+const unesc=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+
+const siteCache=new Map();   // kök → {ok, ws, sid, cookie, tables, until}
+const yokCache=new Map();    // ilçe → zaman (bulunamadı)
+const parselCache=new Map(); // anahtar → {data, until}
+
+async function al(url,opt={}){
+ const ac=new AbortController(),t=setTimeout(()=>ac.abort(),opt.timeout||T_ISTEK);
+ try{return await fetch(url,{...opt,signal:ac.signal,redirect:'follow',headers:{'User-Agent':UA,...(opt.headers||{})}})}finally{clearTimeout(t)}
+}
+// KEOS sayfasını açıp oturum bilgilerini al
+async function oturum(kok,ws){
+ const r=await al(kok+'/keos/'+(ws?'?p='+encodeURIComponent(ws):''),{timeout:15000});
+ if(!r.ok)throw Error('KEOS sayfası '+r.status);
+ const html=await r.text();
+ const m=html.match(/_startupParameters\s*=\s*(\{.*?\})\s*<\/script>/s);if(!m)throw Error('KEOS başlangıç bilgisi yok');
+ let p;try{p=JSON.parse(m[1])}catch{throw Error('KEOS başlangıç bilgisi okunamadı')}
+ const cookie=(r.headers.getSetCookie?.()||[]).map(c=>c.split(';')[0]).join('; ');
+ const netgis=String(p.WebgisUrl||'').startsWith('http')?p.WebgisUrl:kok+'/Netgis7';
+ return {sid:p.SessionId,ws:p.Workspace,netgis,cookie,kok};
+}
+async function runxml(o,ws,servis,data){
+ const body=new URLSearchParams({WorkSpace:ws,ServiceName:servis,SessionId:o.sid,DataXML:data,ServiceDependency:''});
+ const r=await al(o.netgis+'/ncwebgisservice.asmx/RunXML',{method:'POST',body,headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8','X-Requested-With':'XMLHttpRequest',Referer:o.kok+'/keos/',Cookie:o.cookie}});
+ if(!r.ok)throw Error('NetGIS '+r.status);
+ const t=await r.text();const i=t.indexOf('>',t.indexOf('<string'));return unesc(t.slice(i+1,t.lastIndexOf('</string>')));
+}
+function tablolar(xml){
+ return [...xml.matchAll(/<Table>([\s\S]*?)<\/Table>/g)].map(m=>{
+  const name=(m[1].match(/<TableName>(.*?)<\/TableName>/)||[])[1]||'';
+  return {name,layer:name.split('.').pop(),fields:[...new Set([...m[1].matchAll(/<FieldName>(.*?)<\/FieldName>/g)].map(x=>x[1].toLowerCase()))]};
+ });
+}
+// Belediye kökünü bul, çalışma alanlarını gez, kullanılacak katmanları seç
+async function site(kok){
+ const c=siteCache.get(kok);if(c&&c.until>Date.now())return c;
+ const base=await oturum(kok);
+ const out={ok:false,kok,katman:{},until:Date.now()+6*3600e3};
+ const wsler=[...new Set([base.ws,...WS_ADAY].filter(Boolean))];
+ for(const ws of wsler){
+  let o=base;
+  try{
+   if(ws!==base.ws)o=await oturum(kok,ws);
+   const t=tablolar(await runxml(o,ws,'NCDD.NCDDSERVICES','<NETCADWEBSERVICES><NCDD><METHOD>GETTABLES</METHOD></NCDD></NETCADWEBSERVICES>'));
+   if(!t.length)continue;
+   const has=(tb,...f)=>f.every(x=>tb.fields.includes(x));
+   for(const tb of t){
+    const k=out.katman,ek=(tur,puan)=>{if(!k[tur]||k[tur].puan<puan)k[tur]={ws,o,layer:tb.layer,fields:tb.fields,puan}};
+    if(has(tb,'ada','parsel')){let p=1;if(tb.fields.includes('mahalleref'))p+=2;['emsal','kaks','taks','insaat_nizami','tapualan','tapucinsaciklama'].forEach(f=>{if(tb.fields.includes(f))p+=1});ek('parsel',p)}
+    if(tb.fields.some(f=>/fonksiyon/.test(f))&&tb.fields.some(f=>/kat_adedi|hmaks|emsal|kaks|taks/.test(f)))ek('plan',/1000/.test(tb.layer)?3:2);
+    if(tb.fields.some(f=>/plannotu|plan_notu/.test(f)))ek('kisit',1);
+    if(has(tb,'katadedi')||has(tb,'kat_adedi','daire_sayisi')||(tb.fields.includes('daire_sayisi')&&tb.fields.includes('parsel_id')))ek('yapi',1);
+   }
+  }catch(e){/* bu çalışma alanı yok ya da kapalı */}
+ }
+ out.ok=Boolean(out.katman.parsel);
+ siteCache.set(kok,out);return out;
+}
+const kayitlar=xml=>[...xml.matchAll(/<(?:Record|gml:featureMember)[^>]*>([\s\S]*?)<\/(?:Record|gml:featureMember)>/g)].map(m=>{
+ const d={};for(const x of m[1].matchAll(/<([a-zA-Z_][\w]*)>([^<]*)<\/\1>/g)){const k=x[1].toLowerCase();if(!(k in d))d[k]=x[2].trim()}
+ const g=m[1].match(/<gml:coordinates[^>]*>([^<]*)<\/gml:coordinates>/);if(g)d.__koord=g[1].trim();
+ const sr=m[1].match(/srsName="([^"]+)"/);if(sr)d.__srs=sr[1];
+ return d;
+});
+const esit=(f,v)=>`<PropertyIsEqualTo regularExpressions="false"><PropertyName>${f}</PropertyName><Literal>${xmlEsc(v)}</Literal></PropertyIsEqualTo>`;
+async function getinfo(K,filtre,geom=false,max=20){
+ const q=`<GetInfo version="2.0"><LayerName>${K.layer}</LayerName><Filter><And>${filtre}</And></Filter><MaxRecordCount>${max}</MaxRecordCount></GetInfo>`;
+ return kayitlar(await runxml(K.o,K.ws,geom?'CONMAN.GETINFOEX':'CONMAN.GETINFO',geom?`<GetInfoEx version="2.0">${q}</GetInfoEx>`:q));
+}
+const temiz=d=>Object.fromEntries(Object.entries(d).filter(([k,v])=>v&&v!=='-'&&!k.startsWith('__')&&!/^(m_|user_|nc_|geo_|upsert|objectid$|fid$|gml$|netcad_pl|sistemkayit|zeminid)/.test(k)));
+const sayi=v=>{if(v==null||v==='')return null;const m=String(v).replace(',','.').match(/-?\d+(\.\d+)?/);return m?Number(m[0]):null};
+const fonk=s=>String(s||'').replace(/^PL_/i,'').replace(/_/g,' ').toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g,c=>c.toLocaleUpperCase('tr-TR'));
+// Ana sorgu
+export async function belediyeImar({province,district,mahalleId,mahalle,ada,parsel}){
+ const ik=asc(province)+'|'+asc(district);
+ const key=ik+'|'+(mahalleId||asc(mahalle))+'|'+ada+'/'+parsel;
+ const pc=parselCache.get(key);if(pc&&pc.until>Date.now())return pc.data;
+ const kokler=KEOS_BILINEN[ik]?[KEOS_BILINEN[ik]]:[`https://keos.${asc(district)}.bel.tr`,`https://webgis.${asc(district)}.bel.tr`,`https://kbs.${asc(district)}.bel.tr`];
+ if(!KEOS_BILINEN[ik]&&yokCache.get(ik)>Date.now())return {available:false,reason:'Bu belediyenin açık KEOS servisi bulunamadı.'};
+ let S=null,hata='';
+ for(const k of kokler){try{S=await site(k);if(S.ok)break}catch(e){hata=e.message;S=null}}
+ if(!S?.ok){yokCache.set(ik,Date.now()+24*3600e3);return {available:false,reason:'Bu belediyenin açık KEOS servisi bulunamadı'+(hata?' ('+hata+')':'')+'.'}}
+ const P=S.katman.parsel;
+ let f=esit('ada',ada)+esit('parsel',parsel);
+ if(mahalleId&&P.fields.includes('mahalleref'))f=esit('mahalleref',mahalleId)+f;
+ let rec=await getinfo(P,f,true,5);
+ if(!rec.length&&mahalle&&P.fields.includes('tapu_mah_adi')){const all=await getinfo(P,esit('ada',ada)+esit('parsel',parsel),true,20);rec=all.filter(r=>placeKey(r.tapu_mah_adi)===placeKey(mahalle))}
+ if(!rec.length)return {available:false,kaynak:S.kok,reason:'Parsel belediye sisteminde bulunamadı.'};
+ const pr=rec[0],out={available:true,kaynak:S.kok+'/keos/',sorgu:new Date().toISOString(),parsel:temiz(pr),plan:[],kisit:[],yapi:[]};
+ // imar değerleri parsel tablosunda varsa
+ const iz={emsal:sayi(pr.emsal)??sayi(pr.kaks),taks:sayi(pr.taks),nizam:pr.insaat_nizami||null,tapuAlan:sayi(pr.tapualan)??sayi(pr.tapuyuzolcumu)??sayi(pr.alan),nitelik:pr.tapucinsaciklama||null,subasman:sayi(pr.subasman_kotu)};
+ // parsel geometrisi → plan ve kısıt katmanları
+ if(pr.__koord){
+  const coords=pr.__koord.split(/\s+/).map(x=>x.split(',').slice(0,2).join(',')).join(' ');
+  const srs=pr.__srs||'EPSG:2321';
+  const poly=`<gml:Polygon srsName="${srs}" xmlns:gml="http://www.opengis.net/gml"><outerBoundaryIs><LinearRing><coordinates decimal="." cs="," ts=" ">${coords}</coordinates></LinearRing></outerBoundaryIs></gml:Polygon>`;
+  const kes=`<Intersects><PropertyName>Geometry</PropertyName>${poly}</Intersects>`;
+  for(const tur of ['plan','kisit']){const K=S.katman[tur];if(!K)continue;try{out[tur]=(await getinfo(K,kes,false,15)).map(temiz)}catch(e){out[tur+'Hata']=e.message}}
+ }
+ if(S.katman.yapi&&pr.objectid&&S.katman.yapi.fields.includes('parsel_id')){try{out.yapi=(await getinfo(S.katman.yapi,esit('parsel_id',pr.objectid),false,20)).map(temiz)}catch{}}
+ // plan fonksiyonundan özet: en büyük alanlı fonksiyon esas
+ const pl=[...out.plan].sort((a,b)=>(sayi(b.fonksiyon_alan)||0)-(sayi(a.fonksiyon_alan)||0));
+ const ana=pl[0]||{};
+ out.ozet={
+  fonksiyon:ana.fonksiyon_adi?fonk(ana.fonksiyon_adi):null,digerFonksiyonlar:pl.slice(1).map(x=>fonk(x.fonksiyon_adi)).filter(Boolean),
+  emsal:iz.emsal??sayi(ana.emsal)??sayi(ana.maks_kaks),taks:iz.taks??sayi(ana.maks_taks),
+  kat:sayi(ana.maks_kat_adedi)??sayi(ana.kat_adedi),hmax:/kat/i.test(ana.maks_hmaks||'')?null:(sayi(ana.maks_hmaks)??sayi(ana.maks_yukseklik)??sayi(ana.yukseklik)),
+  nizam:iz.nizam||ana.insaat_nizami||null,onBahce:sayi(ana.on_bahce),yanBahce:sayi(ana.yan_bahce),arkaBahce:sayi(ana.arka_bahce),
+  planAdi:ana.plan_adi||null,aciklama:ana.aciklama||null,tapuAlan:iz.tapuAlan,nitelik:iz.nitelik,subasman:iz.subasman,
+  planNotlari:out.kisit.map(k=>[k.sinir_adi,k.sinir_plannotu].filter(Boolean).join(': ')).filter(Boolean).slice(0,6),
+  yapi:out.yapi.slice(0,3).map(y=>({kat:sayi(y.katadedi),daire:sayi(y.daire_sayisi),insaat:sayi(y.insaat_alani),taban:sayi(y.tabanalani),ad:y.yapi_adi||y.site_adi||null}))
+ };
+ parselCache.set(key,{data:out,until:Date.now()+7*24*3600e3});
+ if(parselCache.size>3000)parselCache.delete(parselCache.keys().next().value);
+ return out;
+}
+export function installBelediye(app){
+ app.post('/api/belediye/imar',async(req,res)=>{
+  const b=req.body||{},s=(v,n=100)=>String(v??'').slice(0,n);
+  const q={province:s(b.province),district:s(b.district),mahalle:s(b.neighborhood,150),mahalleId:/^\d{1,9}$/.test(String(b.mahalleId||''))?String(b.mahalleId):'',ada:s(b.block,20).replace(/\D/g,''),parsel:s(b.parcel,20).replace(/\D/g,'')};
+  if(!q.province||!q.district||!q.ada||!q.parsel)return res.status(400).json({error:'İl, ilçe, ada ve parsel gerekli.'});
+  try{res.json(await belediyeImar(q))}catch(e){console.error('[KEOS]',e.message);res.json({available:false,reason:'Belediye servisine ulaşılamadı ('+e.message+').'})}
+ });
+}

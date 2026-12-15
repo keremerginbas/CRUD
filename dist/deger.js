@@ -98,6 +98,7 @@ A.PNL.deger=el=>{
   const ems=(r.arsa&&r.arsa.comparables)||[];
   if(ems.length)s+='<details><summary>En yakın büyüklükteki '+ems.length+' arsa ilanı</summary><ul class=liste>'+ems.map(c=>'<li style="cursor:default"><div style="flex:1"><a target=_blank rel=noopener href="'+esc(c.url)+'">'+esc(c.title||'İlan')+'</a><small>'+esc(c.neighborhood||'')+' · '+sayi(c.area)+' m²'+(c.imar?' · '+esc(c.imar):'')+(c.kaks?' · E '+esc(c.kaks):'')+'</small></div><span class=not>'+sayi(c.pricePerM2)+' TL/m²</span></li>').join('')+'</ul></details>';
   s+='<h3>Fiyat değişimi</h3>'+grafik(r.monthly);
+  if(A.otoTkgmHtml)s+=A.otoTkgmHtml();
   // arz, satış hızı, sosyoekonomik sıra
   const hs=r.neighborhoods.filter(n=>n.konut||n.arsa);
   if(hs.length){const sira=[...r.neighborhoods].filter(n=>n.konut&&n.konut.n>=3).sort((x,y)=>y.konut.median-x.konut.median),hedef=r.neighborhoods.find(n=>n.isTarget);
@@ -131,8 +132,9 @@ A.PNL.deger=el=>{
  el.innerHTML=s;
  $('dg_getir').onclick=async()=>{const b=$('dg_getir');b.disabled=true;$('dg_d').textContent='Emsal arşivi taranıyor…';
   try{const q=p.q;st.rapor=await j('market/report',{method:'POST',body:JSON.stringify({province:q.ilAd,district:q.ilceAd,neighborhood:q.mahalleAd,areaM2:Math.round(parselAlan(p)),block:q.adaNo,parcel:q.parselNo,lat:p.lat,lng:p.lng})});st.pid=p.id;
-   A.PNL.deger(el);if(!st.rapor.total)$('dg_d').innerHTML='Bu ilçe için arşivde ilan yok. İlan5 eklentisiyle sahibinden / hepsiemlak / emlakjet ilanlarını tarayıp aktarın.'}
-  catch(e){$('dg_d').textContent='Alınamadı: '+e.message;b.disabled=false}};
+   if(!b.isConnected)return; // bu arada başka panele geçildi
+   A.PNL.deger(el);if(!st.rapor.total&&$('dg_d'))$('dg_d').innerHTML='Bu ilçe için arşivde ilan yok. İlan5 eklentisiyle sahibinden / hepsiemlak / emlakjet ilanlarını tarayıp aktarın.'}
+  catch(e){if(b.isConnected){$('dg_d').textContent='Alınamadı: '+e.message;b.disabled=false}}};
  if(!r)return;
  el.querySelectorAll('#dg_hk [data-h]').forEach(b=>b.onclick=()=>{el.querySelectorAll('#dg_hk button').forEach(x=>x.classList.toggle('on',x==b));if(b.dataset.h)haritaCiz(b.dataset.h);else{st.katman.clearLayers();A.durum('')}});
  el.querySelectorAll('.dg-f input').forEach(i=>i.onchange=()=>{const k=i.id.slice(3),a=ayar(),v=oku(i.value);
@@ -143,6 +145,8 @@ A.PNL.deger=el=>{
  $('dg_ai').onclick=()=>{A.yatirimAnalizi=true;A.panel('ai');setTimeout(()=>A.analizBaslat&&A.analizBaslat(),100)};
 };
 A.parselDinle&&A.parselDinle(p=>{if(!p||p.id!=st.pid){st.katman.clearLayers()}});
+// otomatik tarama için: emsal raporunu paneli açmadan getir
+A.degerGetir=async p=>{if(st.pid==p.id&&st.rapor)return st.rapor;const q=p.q;st.rapor=await j('market/report',{method:'POST',body:JSON.stringify({province:q.ilAd,district:q.ilceAd,neighborhood:q.mahalleAd,areaM2:Math.round(parselAlan(p)),block:q.adaNo,parcel:q.parselNo,lat:p.lat,lng:p.lng})});st.pid=p.id;return st.rapor};
 // rapor bölümü
 A.degerRaporHtml=p=>{
  if(!st.rapor||st.pid!=p.id)return '';const h=hesapla();if(!h)return '';

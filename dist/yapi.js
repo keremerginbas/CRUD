@@ -76,7 +76,8 @@ function cevreOzet(p,osm){
 let yl=L.layerGroup().addTo(map);
 A.yapiHesapla=(p,osm)=>{
  const a=A.yapi.ayar,ring=ilkHalka(p.f);if(!ring)return null;
- const P=poly(ring),alan=T.area(P);
+ // emsal/TAKS yasal olarak tapu yüzölçümüne uygulanır; tapu alanı yoksa çizimden hesaplanan alan kullanılır
+ const P=poly(ring),alan=p.tk>0?p.tk:T.area(P);
  const cv=osm?cevreOzet(p,osm):null;
  // çekme: tüm kenarlardan yan, yola bakan kenarlardan ön
  let yer=null;try{yer=T.buffer(P,-Math.max(0,a.yan),{units:'meters'})}catch(e){}
@@ -174,7 +175,7 @@ A.PNL.yapi=el=>{
  if(!p){el.innerHTML='<div class=not>Haritada bir parsele tıklayın; parsel gelince TAKS/KAKS/çekme hesabı, çekme sonrası yapı yeri, komşu binalar ve yapılabilir/yapılamaz uyarıları burada görünür.</div><h3>İmar tipleri</h3><ul class=liste>'+Object.entries(TIPLER).filter(([k])=>k!='el').map(([k,t])=>'<li style="cursor:default"><div><b>'+esc(t.ad)+'</b></div></li>').join('')+'</ul><div class=not style="margin-top:8px">Değerler tipik plan notlarıdır; kesin değer belediye imar durum belgesinden alınır.</div>';return}
  const a=A.yapi.ayar;
  const by=A.imarBeyan&&A.imarBeyan.al(p.id);
- el.innerHTML='<div class=not>'+esc(p.baslik)+' · '+fa(p.alan)+'</div>'+
+ el.innerHTML='<div class=not>'+esc(p.baslik)+' · '+fa(p.tk||p.alan)+'</div>'+
  (by?'<div class="uy ok"><b>Üye beyanı:</b> '+esc(A.imarBeyan.ozet(by))+'</div>':'<div class="uy bilgi">İmar durum belgeniz varsa değerleri <b>İmar</b> düğmesiyle girin; aşağıdaki tip seçimi yalnız varsayımdır.</div>')+
  '<button class="dgm kucuk" id=y_imar_ac style="margin-top:4px">İmar · belediye bağlantısı / belgeden gir</button>'+
  '<h3>İmar tipi</h3><select id=y_tip>'+Object.entries(TIPLER).map(([k,t])=>'<option value="'+k+'"'+(a.tip==k?' selected':'')+'>'+esc(t.ad)+'</option>').join('')+'</select>'+

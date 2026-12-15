@@ -115,8 +115,8 @@ A.parselGoster=(f,odak)=>{
  A.durum(esc((q.ilAd||'')+' · '+(q.ilceAd||'')+' · '+(q.mahalleAd||''))+' · '+c[1].toFixed(5)+', '+c[0].toFixed(5));
  const nt=A.not.al(id);
  $('kart').innerHTML='<div class=bs><div><h2>'+esc(son.baslik)+'</h2><small>'+esc((q.ilAd||'')+' / '+(q.ilceAd||'')+' / '+(q.mahalleAd||''))+'</small></div><button id=k_kapat title=Kapat>×</button></div><div class=ic>'+
- (q.nitelik?'<span class=rozet style="background:var(--vurgu)">'+esc(q.nitelik)+'</span> ':'')+'<div class=buyuk>'+fa(AA)+'</div><div class=not>Ada '+esc(q.adaNo||'-')+' · Parsel '+esc(q.parselNo||'-')+(tk>0?' · tapuda '+tk.toLocaleString('tr')+' m²':'')+'</div>'+
- '<div class=k-iy><div class=k-iy-b>İmar ve yapılaşma</div><div id=k_imar></div><div id=k_yapi_oz class=not>Hesaplanıyor…</div><div id=k_kot class=not></div></div>'+
+ (q.nitelik?'<span class=rozet style="background:var(--vurgu)">'+esc(q.nitelik)+'</span> ':'')+'<div class=buyuk>'+fa(tk>0?tk:AA)+'</div><div class=not>Ada '+esc(q.adaNo||'-')+' · Parsel '+esc(q.parselNo||'-')+' · '+(tk>0?'tapu yüzölçümü'+(Math.abs(AA-tk)/tk>.005?' <span class="alan-fark'+(Math.abs(AA-tk)/tk>.03?' buyuk-fark':'')+'" title="Haritadaki çizimden hesaplanan alan; fark ölçü/projeksiyon kaynaklıdır, resmî alan tapudakidir.">çizim '+fa(AA)+' ('+(AA>tk?'+':'')+((AA-tk)/tk*100).toFixed(1)+'%)</span>':''):'çizimden hesaplanan (tapu alanı gelmedi)')+'</div>'+
+ '<div id=k_oto class=k-oto></div>'+'<div class=k-iy><div class=k-iy-b>İmar ve yapılaşma</div><div id=k_imar></div><div id=k_yapi_oz class=not>Hesaplanıyor…</div><div id=k_kot class=not></div></div>'+
  '<div class=k-ana><button class=dgm id=k_imar_b>İmar</button><button class=dgm id=k_3b>3B görünüm</button><button class=dgm id=k_rapor>Rapor</button></div>'+
  '<div class=k-iki><button id=k_yapi>Yapılaşma</button><button id=k_gunes>Güneş</button><button id=k_kot_b>Kot ve eğim</button><button id=k_ai>Analiz</button><button id=k_deger>Değerleme</button><button id=k_cevre>Çevre · Risk</button></div>'+
  '<details class=k-acil><summary>Diğer işlemler</summary><div class=k-iki><button id=k_koord>Koordinat · DXF</button><button id=k_earth>Google Earth</button><button id=k_yil>Uydu geçmişi</button><button id=k_kenar>Kenar ölçüleri</button><button id=k_link>Bağlantı</button><button id=k_kop>Köşeleri kopyala</button><button id=k_gj>GeoJSON</button><button id=k_kml>KML</button>'+(q.mahalleId?'<a target=_blank rel=noopener href="https://parselsorgu.tkgm.gov.tr/#ara/idari/'+q.mahalleId+'/'+q.adaNo+'/'+q.parselNo+'">TKGM\'de aç</a>':'')+'<a target=_blank rel=noopener href="https://www.google.com/maps/@'+c[1].toFixed(6)+','+c[0].toFixed(6)+',19z/data=!3m1!1e3">Google Haritalar</a></div></details>'+
@@ -154,7 +154,7 @@ A.imarSorgu=async p=>{
   const S=await yukle('cdp',AYAR.THA+'data/cdp_wms.json');
   const vk=S.filter(s=>p.lng>=s.bb[0]&&p.lng<=s.bb[2]&&p.lat>=s.bb[1]&&p.lat<=s.bb[3]);
   const d=0.0004,bb=(p.lat-d)+','+(p.lng-d)+','+(p.lat+d)+','+(p.lng+d);
-  const sor=async(s,ly)=>{const u='https://tucbs-public-api.csb.gov.tr/csb_cdp_'+s.k+'_wms?'+new URLSearchParams({SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetFeatureInfo',LAYERS:ly,QUERY_LAYERS:ly,INFO_FORMAT:'text/xml',CRS:'EPSG:4326',BBOX:bb,WIDTH:101,HEIGHT:101,I:50,J:50,FEATURE_COUNT:5});
+  const sor=async(s,ly)=>{const u=(A.sunucuVar?'api/cdp/'+s.k+'?':'https://tucbs-public-api.csb.gov.tr/csb_cdp_'+s.k+'_wms?')+new URLSearchParams({SERVICE:'WMS',VERSION:'1.3.0',REQUEST:'GetFeatureInfo',LAYERS:ly,QUERY_LAYERS:ly,INFO_FORMAT:'text/xml',CRS:'EPSG:4326',BBOX:bb,WIDTH:101,HEIGHT:101,I:50,J:50,FEATURE_COUNT:5});
    const r=await fetch(u);if(!r.ok)return[];const x=new DOMParser().parseFromString(await r.text(),'text/xml');return[...x.getElementsByTagNameNS('*','FIELDS')].map(f=>{const o={};[...f.attributes].forEach(a=>{if(!/^(shape|objectid|fid|id$)/i.test(a.name)&&a.value&&a.value.trim()&&a.value!='0'&&!/^\d+(\.\d+)?$/.test(a.value))o[a.name]=a.value});return o}).filter(o=>Object.keys(o).length)};
   const bul=[];
   await Promise.all(vk.map(async s=>{
@@ -174,7 +174,7 @@ const kml=p=>{const R=halkalar(p.f.geometry);return'<?xml version="1.0" encoding
 A.kartMesaj=(b,m,renk)=>{$('kart').innerHTML='<div class=bs><div><h2 style="font-size:17px;color:'+(renk||'inherit')+'">'+b+'</h2></div><button id=k_kapat>×</button></div><div class=ic>'+m+'</div>';$('kart').style.display='block';$('k_kapat').onclick=()=>$('kart').style.display='none'};
 // ---------- kot ve eğim ----------
 A.kotGoster=async p=>{
- const kutu=$('k_kot');kutu.textContent='Yükseklik verisi alınıyor…';
+ const kutu=$('k_kot')||document.createElement('div');kutu.textContent='Yükseklik verisi alınıyor…';
  try{
   let n=acik(halkalar(p.f.geometry)[0]);if(n.length>60){const adim=Math.ceil(n.length/60);n=n.filter((_,i)=>i%adim==0)}
   const pts=[...n,[p.lng,p.lat]];
@@ -250,7 +250,7 @@ A.rapor=p=>{
  let pov='';const pz=16,ppx=tx(p.lng,pz)*256,ppy=ty(p.lat,pz)*256;
  for(let a=Math.floor((ppx-B/4)/256);a<=Math.floor((ppx+B/4)/256);a++)for(let b=Math.floor((ppy-B/4)/256);b<=Math.floor((ppy+B/4)/256);b++)pov+='<img src="'+O+'tiles/p_line/16/'+a+'/'+b+'.png" style="position:absolute;left:'+((a*256-(ppx-B/4))*2)+'px;top:'+((b*256-(ppy-B/4))*2)+'px;width:512px;height:512px" onerror="this.remove()">';
  const by=A.imarBeyan&&A.imarBeyan.al(p.id),ys=A.yapi&&A.yapi.sonuc&&A.yapi.sonuc.id==p.id?A.yapi.sonuc:null;
- const imarS=(by?'<tr><td>İmar (üye beyanı)</td><td>'+esc(A.imarBeyan.ozet(by))+(by.not?' · '+esc(by.not):'')+' <small>(kullanıcı tarafından imar durum belgesinden girildi; belediye kaydı değildir)</small></td></tr>':'')+
+ const imarS=(by?'<tr><td>İmar ('+(by.kaynak==='belediye'?'belediye KEOS':'üye beyanı')+')</td><td>'+esc(A.imarBeyan.ozet(by))+(by.not?' · '+esc(by.not):'')+' <small>('+(by.kaynak==='belediye'?'belediyenin açık kent bilgi sisteminden otomatik alındı':'kullanıcı tarafından imar durum belgesinden girildi; belediye kaydı değildir')+')</small></td></tr>':'')+
   (ys?'<tr><td>Yapılaşma hesabı</td><td>Kullanılabilir taban '+ys.taban.toFixed(0)+' m² · toplam inşaat '+ys.toplam.toFixed(0)+' m² · '+ys.kat+' kat · ≈ '+ys.h.toFixed(1)+' m'+(by?' (beyan değerleriyle)':' (varsayılan plan tipiyle)')+'</td></tr>':'');
  const kot=(p.kot?'<tr><td>Kot / eğim</td><td>Merkez '+Math.round(p.kot.ort)+' m · köşeler '+Math.round(p.kot.min)+'–'+Math.round(p.kot.max)+' m · eğim %'+p.kot.egim.toFixed(1)+' · bakı '+p.kot.yon+'</td></tr>':'')+(p.kot&&p.kot.koseler?'<tr><td>Köşe kotları</td><td>'+p.kot.koseler.map((k,i)=>(i+1)+': '+k.z.toFixed(1)+' m').join(' · ')+' <small>(Copernicus DEM, yaklaşık)</small></td></tr>':'');
  const ai=A.sonAnaliz&&A.sonAnaliz.id==p.id?'<h2>Analiz</h2><div style="white-space:pre-wrap">'+esc(A.sonAnaliz.metin)+'</div>':'';
@@ -258,7 +258,7 @@ A.rapor=p=>{
  '<div class=no><button onclick=print()>Yazdır / PDF kaydet</button> Görseller yüklendikten sonra yazdırın.</div><div class=xre><div class=lg><img src="'+O+'xre-logo.png" alt="" onerror="this.remove()"><b>XRE</b><span>Parsel<br>değerlendirme raporu</span></div><div class=sg>Rapor tarihi '+new Date().toLocaleDateString('tr')+'<br>'+esc(p.id)+'</div></div><h1>Parsel raporu · '+esc(p.baslik)+'</h1><div>'+esc((q.ilAd||'')+' / '+(q.ilceAd||'')+' / '+(q.mahalleAd||''))+' · '+new Date().toLocaleDateString('tr')+'</div>'+
  '<h2>Tapu ve ölçü</h2><table><tr><td>Ada / Parsel</td><td>'+esc((q.adaNo||'')+' / '+(q.parselNo||''))+'</td></tr><tr><td>Nitelik</td><td>'+esc(q.nitelik||'-')+'</td></tr><tr><td>Mevkii</td><td>'+esc(q.mevkii||'-')+'</td></tr><tr><td>Pafta</td><td>'+esc(q.pafta||'-')+'</td></tr><tr><td>Hesaplanan alan</td><td>'+fa(p.alan)+' · çevre '+fm(p.cevre)+'</td></tr><tr><td>TKGM kayıtlı alan</td><td>'+(p.tk>0?p.tk.toLocaleString('tr')+' m²':'yok')+'</td></tr><tr><td>Merkez koordinat</td><td>'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+'</td></tr>'+imarS+kot+(nt.d?'<tr><td>Durum</td><td>'+esc(nt.d)+'</td></tr>':'')+(nt.n?'<tr><td>Not</td><td>'+esc(nt.n)+'</td></tr>':'')+'</table>'+
  (A.koordTablo?(()=>{const k=A.koordTablo(p);return '<h2>Köşe koordinatları (ITRF96, 3°, DOM '+k.dom+')</h2>'+k.html})():'')+
- (A.degerRaporHtml?A.degerRaporHtml(p):'')+(A.cevreRaporHtml?A.cevreRaporHtml(p):'')+
+ (A.otoRaporHtml?A.otoRaporHtml(p):'')+(A.degerRaporHtml?A.degerRaporHtml(p):'')+(A.cevreRaporHtml?A.cevreRaporHtml(p):'')+
  '<h2>Güncel görüntü ve parsel sınırları</h2><div class=gr>'+hc('Güncel (Esri)',esri)+hc('Güncel + parsel çizgileri',esri,pov)+'</div>'+
  '<h2>Yıllara göre uydu görüntüsü</h2><div class=gr>'+A.WB.map(([d,k])=>hc(d+' (Esri Wayback)',way(k))).join('')+'</div>'+ai+
  '<div class=u>Kaynak: TKGM parsel verisi, Esri Wayback, Copernicus DEM. Bu rapor bilgilendirme amaçlıdır, resmî tapu belgesi yerine geçmez.</div></body></html>';

@@ -64,3 +64,12 @@ Tarayıcıda `http://localhost:3001/` → şifre → haritada bir parsele tıkla
 - Gölgeler düz zemin varsayımıyla hesaplanır; komşu bina yükseklikleri OSM'de yoksa kat sayısından türetilir.
 - "İç görünüm" gerçek bina içi değil, önerilen kütlenin kat planı ve pencere bandından çevreye/güneşe bakıştır.
 - TKGM kullanım koşulları: toplu/otomatik tarama yapmayın; günlük sınır dolarsa sorgu sunucuya düşer.
+
+## Otomatik tarama (açık kaynaklar)
+
+Haritada bir parsel seçildiğinde, sunucu bağlıysa aşağıdakiler kendiliğinden sorgulanır; kartta durum şeridi (İmar · Kot · Çevre · Emsal · TKGM · Plan) gösterilir:
+
+- **Belediye imarı (Netcad KEOS):** `server/belediye.mjs`. Belediyenin herkese açık KEOS sayfasının kullandığı NetGIS servisleriyle parsel TKGM mahalle kimliği + ada + parsel ile bulunur; 1/1000 plan fonksiyonu, kat adedi, Hmax, nizam, bahçe mesafeleri, plan notları ve parseldeki binalar alınır. Bilinen adresler `KEOS_BILINEN` listesinde; listede olmayan ilçeler için `keos.<ilce>.bel.tr`, `webgis.<ilce>.bel.tr`, `kbs.<ilce>.bel.tr` denenir. Parsel başına sorgu yapılır ve 7 gün önbelleğe alınır; toplu indirme yapılmaz. Belediyede emsal yoksa değer uydurulmaz.
+- **TKGM alım-satım yoğunluğu:** `/api/auto/tkgm-satis`; son 4 yıl, parselin 500 m / 1 km / 3 km çevresi. Eksik yıllar TKGM'den çekilip veritabanına yazılır.
+- **ÇŞİDB çevre düzeni planı:** `/api/cdp/:kod` (TUCBS servisi tarayıcıya CORS izni vermediği için sunucu üzerinden).
+- OpenStreetMap çevre ve risk, Copernicus DEM kot, emsal ilan arşivi.

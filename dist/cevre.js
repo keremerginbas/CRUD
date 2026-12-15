@@ -94,7 +94,10 @@ function riskler(p,k){
  if(/kat (mülkiyeti|irtifakı)/i.test(q.zeminKmdurum||''))ek('orta','Hukuki','Kat mülkiyeti / irtifakı kurulu','Satın alınan bir bağımsız bölümdür; arsanın tamamı üzerinde tasarruf için tüm maliklerin onayı gerekir.');
  ek('bilgi','Hukuki','Tapu kaydı ve takyidatlar','Hisse, şerh, ipotek, haciz, intifa ve beyanlar haritada görünmez: e-Devlet "Tapu Bilgilerim" ya da tapu müdürlüğünden güncel tapu kaydı alın.');
  const by=A.imarBeyan&&A.imarBeyan.al(p.id);
- if(!by)ek('yuksek','Hukuki','İmar durumu doğrulanmadı','Yapılaşma değerleri varsayımdır. Belediyeden imar durum belgesi ve plan notlarını alıp İmar bölümüne girin.');
+ const bel=A.oto&&A.oto.son().imar;
+ if(!by&&bel&&bel.available)ek('orta','Hukuki','Belediye planı alındı, emsal doğrulanmadı','Belediye kent bilgi sisteminde: '+[bel.ozet.fonksiyon,bel.ozet.kat&&bel.ozet.kat+' kat'].filter(Boolean).join(', ')+'. Emsal ve plan notları için imar durum belgesini alın.');
+ else if(!by)ek('yuksek','Hukuki','İmar durumu doğrulanmadı','Yapılaşma değerleri varsayımdır. Belediyeden imar durum belgesi ve plan notlarını alıp İmar bölümüne girin.');
+ else if(by.kaynak==='belediye')ek('olumlu','Hukuki','İmar belediye sisteminden alındı','Değerler belediyenin açık kent bilgi sisteminden; resmî işlem için imar durum belgesi alın.');
  if(k.kiyi)ek(k.kiyi.d<=100?'yuksek':'orta','Hukuki','Kıyıya '+m(k.kiyi.d),'Kıyı Kanunu: kıyı kenar çizgisinden itibaren en az 100 m sahil şeridinde yapılaşma kısıtlıdır.');
  if(k.orman)ek(k.orman.d==0?'yuksek':'orta','Hukuki',k.orman.d==0?'Orman / ağaçlık alanla kesişiyor':'Orman / ağaçlık alana '+m(k.orman.d),'6831 sayılı Orman Kanunu: orman sınırı içi yapılaşmaya kapalıdır; orman kadastro haritasından ve OGM\'den sınırı doğrulayın.');
  if(k.koruma)ek('yuksek','Hukuki','Koruma alanına '+m(k.koruma.d)+(ad(k.koruma.t)?' ('+ad(k.koruma.t)+')':''),'Doğal/arkeolojik sit veya koruma alanı içinde Koruma Bölge Kurulu kararı gerekir.');
@@ -144,11 +147,13 @@ A.PNL.cevre=el=>{
  }
  el.innerHTML=s;
  $('cv_tara').onclick=async()=>{const b=$('cv_tara');b.disabled=true;$('cv_d').textContent='OpenStreetMap sorgulanıyor (10–30 sn)…';
-  try{const d=await osm(sorgu(p.lat,p.lng));st.veri=cozumle(p,d);st.pid=p.id;st.hata=null;ciz();A.PNL.cevre(el)}
-  catch(e){st.hata='Çevre verisi alınamadı: '+e.message;$('cv_d').textContent=st.hata;b.disabled=false}};
+  try{const d=await osm(sorgu(p.lat,p.lng));st.veri=cozumle(p,d);st.pid=p.id;st.hata=null;ciz();if(b.isConnected)A.PNL.cevre(el)}
+  catch(e){st.hata='Çevre verisi alınamadı: '+e.message;if(b.isConnected){$('cv_d').textContent=st.hata;b.disabled=false}}};
  if(v)$('cv_har').onchange=e=>e.target.checked?ciz():st.katman.remove();
 };
 A.parselDinle&&A.parselDinle(p=>{if(!p||p.id!=st.pid)st.katman.clearLayers()});
+// otomatik tarama için: paneli açmadan çevreyi tara
+A.cevreTara=async p=>{if(st.pid==p.id&&st.veri)return st.veri;const d=await osm(sorgu(p.lat,p.lng));st.veri=cozumle(p,d);st.pid=p.id;return st.veri};
 A.cevreRaporHtml=p=>{
  const v=A.cevre.son();if(!v)return '';
  return '<h2>Risk kontrolleri</h2><table>'+v.riskler.map(r=>'<tr><td style="color:'+RENK[r.seviye]+';white-space:nowrap"><b>'+SEV[r.seviye]+'</b></td><td><b>'+esc(r.baslik)+'</b>'+(r.acik?'<br><small>'+esc(r.acik)+'</small>':'')+'</td></tr>').join('')+'</table>'+

@@ -12,6 +12,7 @@ import {densitySummary, normalizeDensityRows} from './density.mjs';
 import {installAuth} from './auth.mjs';
 import {installIngest} from './ingest.mjs';
 import {installScans} from './scans.mjs';
+import {installBelediye} from './belediye.mjs';
 import {validateClientParcel} from './parcel-validate.mjs';
 const app=express();
 const host=process.env.HOST||'127.0.0.1';
@@ -40,6 +41,8 @@ installIngest(app,{token:process.env.XRE_INGEST_TOKEN||'',save:records=>saveList
 const auth=installAuth(app,{basePath});
 // Saha taraması (Gaussian splat) dosyaları: oturum gerektirir, parçalı yükleme.
 installScans(app);
+// Belediye kent bilgi sistemlerinden (Netcad KEOS) parsel imar bilgisi.
+installBelediye(app);
 // OpenAI faturasını korumak için günlük AI analiz sınırı (varsayılan 50; 0 = sınırsız).
 const aiDailyLimit=Number(process.env.AI_DAILY_LIMIT??50);
 const aiUsage={day:'',count:0};
@@ -324,6 +327,49 @@ async function neighborhoodCenters(province,district){
   return out;
  }catch(e){console.error('[MAHALLE MERKEZ]',e.message);return {}}
 }
+// ÇŞİDB çevre düzeni planı (TUCBS) WMS bilgi sorgusu: servis tarayıcıdan gelen isteklere CORS izni vermediği için sunucu üzerinden.
+const cdpCache=new Map();
+app.get('/api/cdp/:k',async(req,res)=>{
+ const k=String(req.params.k);if(!/^[a-z0-9_]{2,20}$/.test(k))return res.status(400).json({error:'Geçersiz plan kodu.'});
+ const izin=['SERVICE','VERSION','REQUEST','LAYERS','QUERY_LAYERS','INFO_FORMAT','CRS','BBOX','WIDTH','HEIGHT','I','J','FEATURE_COUNT'];
+ const q=new URLSearchParams();for(const a of izin)if(req.query[a]!=null)q.set(a,String(req.query[a]).slice(0,300));
+ if(q.get('REQUEST')!=='GetFeatureInfo')return res.status(400).json({error:'Yalnız GetFeatureInfo.'});
+ const url='https://tucbs-public-api.csb.gov.tr/csb_cdp_'+k+'_wms?'+q;
+ const hit=cdpCache.get(url);if(hit&&hit.exp>Date.now())return res.type('text/xml').send(hit.body);
+ try{const r=await fetch(url,{signal:AbortSignal.timeout(20000),headers:{'User-Agent':'Mozilla/5.0 (compatible; XRE-Parsel-Sorgu/1.0)'}});
+  const body=await r.text();if(!r.ok)return res.status(502).type('text').send('ÇŞİDB '+r.status);
+  cdpCache.set(url,{body,exp:Date.now()+24*3600e3});if(cdpCache.size>2000)cdpCache.delete(cdpCache.keys().next().value);
+  res.type('text/xml').send(body)}
+ catch(e){res.status(502).type('text').send('ÇŞİDB servisine ulaşılamadı')}
+});
+// TKGM alım-satım yoğunluğu: parsel çevresinde yıllara göre işlem sayısı. Eksik yıllar TKGM'den çekilip saklanır.
+async function districtIdOf(province,district){
+ const pr=await regionList('province');if(!pr.ok)return null;
+ const il=(pr.items||[]).find(x=>placeKey(x.name)===placeKey(province));if(!il)return null;
+ const dr=await regionList('district',Number(il.id));if(!dr.ok)return null;
+ const ilce=(dr.items||[]).find(x=>placeKey(x.name)===placeKey(district));return ilce?Number(ilce.id):null;
+}
+app.post('/api/auto/tkgm-satis',async(req,res)=>{
+ if(!await requireDb(res))return;
+ const b=req.body||{},province=String(b.province||'').slice(0,100),district=String(b.district||'').slice(0,100),lat=Number(b.lat),lng=Number(b.lng);
+ if(!province||!district||!validLatLng(lat,lng))return res.status(400).json({error:'İl, ilçe ve konum gerekli.'});
+ const pk=placeKey(province),dk=placeKey(district),simdi=new Date().getFullYear(),yillar=[simdi-1,simdi-2,simdi-3,simdi-4];
+ let did=null,notlar=[];
+ const out=[];
+ for(const y of yillar){
+  let [[c]]=await pool.execute('SELECT COUNT(*) AS n FROM density_points WHERE year=? AND province_key=? AND district_key=?',[y,pk,dk]);
+  if(!Number(c.n)){
+   try{
+    did=did??await districtIdOf(province,district);
+    if(did){const r=await tkgmQuery({action:'analysis',analysisType:1,year:y,districtId:did},{cacheMs:24*60*60*1000});
+     if(r.ok&&r.rows?.length)await saveDensity(y,province,district,r.rows);else if(!r.ok)notlar.push(y+': '+(r.error||r.code||'TKGM yanıt vermedi'))}
+   }catch(e){notlar.push(y+': '+e.message)}
+  }
+  const [pts]=await pool.execute('SELECT parcel_ref AS parcelRef,lat,lng,count FROM density_points WHERE year=? AND province_key=? AND district_key=?',[y,pk,dk]);
+  if(pts.length){const s=densitySummary(pts,{lat,lng});out.push({year:y,district:s.district,near:s.near})}
+ }
+ res.json({available:out.length>0,years:out.sort((a,b)=>a.year-b.year),source:'TKGM Parsel Sorgu > Analiz > Alım Satım Yoğunluğu',notes:notlar.slice(0,4)});
+});
 // Değerleme paneli: arsa / konut / iş yeri ayrı emsal analizleri, mahalle haritası ve aylık fiyat serisi.
 app.post('/api/market/report',async(req,res)=>{
  if(!await requireDb(res))return;

@@ -85,7 +85,7 @@ function yenile(p){const b=A.imarBeyan.al(p.id);if(b)A.imarBeyan.uygula(p,b);
 // kartta beyan satırı
 A.imarKart=p=>{const k=$('k_imar');if(!k)return;const b=A.imarBeyan.al(p.id);
  const sy=x=>Number(x).toLocaleString('tr',{maximumFractionDigits:2});
- k.innerHTML=b?'<div class=k-beyan>✓ Belgeden: E '+sy(b.emsal)+' · TAKS '+(b.taks?sy(b.taks):'0,4 (varsayım)')+(b.kat?' · '+b.kat+' kat':'')+(b.hmax?' · Hmax '+sy(b.hmax)+' m':'')+'</div>':''};
+ k.innerHTML=b?'<div class=k-beyan>'+(b.kaynak==='belediye'?'🏛 Belediyeden':'✓ Belgeden')+': E '+sy(b.emsal)+' · TAKS '+(b.taks?sy(b.taks):'0,4 (varsayım)')+(b.kat?' · '+b.kat+' kat':'')+(b.hmax?' · Hmax '+sy(b.hmax)+' m':'')+'</div>':''};
 })();
 
 // Belge (PDF ya da fotoğraf) → en çok 2 sayfa JPEG (data URL). PDF için pdf.js yalnız gerektiğinde yüklenir.
