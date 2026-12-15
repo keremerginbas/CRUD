@@ -46,6 +46,8 @@ function analizPanel(el){
  const h=hedef();
  el.innerHTML='<div class=not>Seçili parsel ya da THA alanı için yapay zekâ destekli değerlendirme: emsal ilanlar, TKGM alım satım yoğunluğu ve resmî kaynak listesi bir arada.</div>'+
  '<h3>Hedef</h3><div id=ai_h class=not>'+(h?esc((h.context.neighborhood||'')+' '+(h.context.block?h.context.block+'/'+h.context.parcel:'')+' · '+h.lat.toFixed(5)+', '+h.lng.toFixed(5)):'Haritada bir parsele ya da THA alanına tıklayın.')+'</div>'+
+ '<label class=not style="display:block;margin:6px 0 4px">Kimin gözüyle?</label><select id=ai_bak>'+['Yatırımcı','Müteahhit','Arsa sahibi','Danışman'].map(x=>'<option'+(A.aiBakis==x?' selected':'')+'>'+x+'</option>').join('')+'</select>'+
+ '<div class=not style="margin:4px 0 8px">Değerleme ve Çevre panellerinde hesap yaptıysanız sonuçlar da analize eklenir.</div>'+
  '<button class="dgm tam" id=ai_go '+(h?'':'disabled')+'>Analiz et</button><div id=ai_s class=not style="margin-top:10px"></div><div id=ai_o></div><h3>Emsal ilan arşivi</h3><div id=ai_e class=not>Yükleniyor…</div>';
  $('ai_go').onclick=()=>A.analizBaslat();
  j('comparables/summary').then(d=>{$('ai_e').innerHTML=d.total?'<b>'+d.total+'</b> ilan ('+d.usable+' kullanılabilir arsa)<ul class=liste>'+(d.districts||[]).slice(0,8).map(x=>'<li style="cursor:default"><div style="flex:1"><b>'+esc(x.district)+'</b><small>'+esc(x.city)+'</small></div><span class=not>'+x.n+'</span></li>').join('')+'</ul>':'Emsal ilan yok. İlan5 eklentisinden aktarın.'}).catch(()=>{$('ai_e').textContent='Okunamadı'});
@@ -64,7 +66,10 @@ function goster(d){
 A.analizBaslat=async()=>{
  if(!A.sunucu){if($('pgov'))$('pgov').innerHTML='<div class=not>Analiz için uygulamanın XRE sunucusundan açılmış olması gerekir (şifre ve OpenAI anahtarı sunucuda durur).</div>';return}
  const h=hedef();if(!h)return;const s=$('ai_s');if(s)s.textContent='Analiz hazırlanıyor, yarım dakika sürebilir…';
- try{const d=await j('analysis',{method:'POST',body:JSON.stringify({lat:h.lat,lng:h.lng,context:h.context})});
+ const p=A.sonParsel&&A.sonParsel(),bk=$('ai_bak');if(bk)A.aiBakis=bk.value;
+ const by=p&&A.imarBeyan&&A.imarBeyan.al(p.id);
+ const extra=p&&h.id==p.id?{degerleme:A.degerAiBaglam?A.degerAiBaglam(p):null,cevre:A.cevreAiBaglam?A.cevreAiBaglam(p):null,imarBeyani:by?{emsal:by.emsal,taks:by.taks,kat:by.kat,hmax:by.hmax,kaynak:'kullanıcı imar durum belgesinden girdi'}:null}:null;
+ try{const d=await j('analysis',{method:'POST',body:JSON.stringify({lat:h.lat,lng:h.lng,context:h.context,perspective:A.aiBakis||'Yatırımcı',extra})});
   A.sonAnaliz={id:h.id,metin:d.analysis,ham:d};if(s)s.textContent='';goster(d)}
  catch(x){if(s)s.innerHTML='<span class=hata>'+esc(x.message)+'</span>'}
 };

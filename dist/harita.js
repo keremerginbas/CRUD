@@ -39,6 +39,8 @@ A.WB=[["2026-11","3692"],["2025-12","13192"],["2024-12","16453"],["2023-12","561
 A.zaman={};
 A.zamanKatman=k=>{const [t,v]=k.split(':');
  if(t=='wb')return L.tileLayer('https://wayback.maptiles.arcgis.com/arcgis/rest/services/world_imagery/wmts/1.0.0/default028mm/mapserver/tile/'+v+'/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'Esri Wayback '+(A.WB.find(x=>x[1]==v)||[''])[0]});
+ // en güncel Sentinel-2 sahnesi (Microsoft Planetary Computer, anahtarsız): s2:<sahne kimliği>
+ if(t=='s2')return L.tileLayer('https://planetarycomputer.microsoft.com/api/data/v1/item/tiles/WebMercatorQuad/{z}/{x}/{y}@1x?collection=sentinel-2-l2a&item='+encodeURIComponent(v)+'&assets=visual&asset_bidx=visual%7C1%2C2%2C3&nodata=0&format=png',{maxZoom:19,maxNativeZoom:16,minZoom:8,attribution:'Copernicus Sentinel-2 '+v.split('_')[2].slice(0,8).replace(/(\d{4})(\d\d)(\d\d)/,'$3.$2.$1')+' · Microsoft Planetary Computer'});
  if(t=='eox')return L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless'+(v=='2016'?'':'-'+v)+'_3857/default/g/{z}/{y}/{x}.jpg',{maxZoom:19,maxNativeZoom:15,attribution:'Sentinel-2 bulutsuz '+v+' · EOX'});
  return L.tileLayer('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual/default/'+v+'/GoogleMapsCompatible_Level12/{z}/{y}/{x}.jpg',{maxZoom:19,maxNativeZoom:12,attribution:'NASA GIBS Landsat '+v.slice(0,4)});
 };

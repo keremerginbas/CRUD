@@ -138,7 +138,9 @@ PNL.kat=el=>{
  h+='<h3>Katmanlar</h3><div class=grup>'+Object.entries(A.katmanlar).map(([ad,g],i)=>'<div class=s><input type=checkbox id=kt'+i+' data-k="'+esc(ad)+'" '+(g.on?'checked':'')+'><label for=kt'+i+'>'+esc(ad)+'</label>'+(g.op?'<input type=range min=20 max=100 value=100 data-o="'+esc(ad)+'" title=Saydamlık>':'')+'</div>').join('')+'</div>';
  h+='<h3>Geçmiş uydu görüntüsü</h3><div class=not>Yıl seçin; ok tuşlarıyla yıllar arasında gezin. Perdeyi açınca soldaki güncel, sağdaki seçili yıl görünür.</div>';
  h+='<div class=yillar id=k_yil><button data-y="" class="'+(A.yil?'':'on')+'">Güncel</button>'+A.WB.map(([d,k])=>'<button data-y="wb:'+k+'" class="'+(A.yil=='wb:'+k?'on':'')+'">'+d.slice(0,4)+'</button>').join('')+'</div>';
- h+='<div class=not style="margin-top:6px">Sentinel-2 (10 m)</div><div class=yillar id=k_s2>'+[2025,2024,2023,2022,2021,2020,2019,2018,2017,2016].map(y=>'<button data-y="eox:'+y+'" class="'+(A.yil=='eox:'+y?'on':'')+'">'+y+'</button>').join('')+'</div>';
+ h+='<h3>En güncel uydu</h3><div class=not>Sentinel-2 (10 m, 2–5 günde bir çekim). Parsel ya da harita merkezi için son bulutsuz görüntüleri listeler; netlik parsel sınırı için yetersiz, ama son günlerde kazı, yapı, hafriyat başladı mı görülür.</div><button class="dgm tam" id=k_s2son>Son görüntüleri getir</button><div class=yillar id=k_s2l></div>';
+ h+='<div class=dg style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><a class="dgm kucuk ikinci" id=k_cop target=_blank rel=noopener>Copernicus Browser</a><a class="dgm kucuk ikinci" id=k_gea target=_blank rel=noopener>Google Earth</a></div>';
+ h+='<div class=not style="margin-top:6px">Sentinel-2 yıllık bulutsuz (10 m)</div><div class=yillar id=k_s2>'+[2025,2024,2023,2022,2021,2020,2019,2018,2017,2016].map(y=>'<button data-y="eox:'+y+'" class="'+(A.yil=='eox:'+y?'on':'')+'">'+y+'</button>').join('')+'</div>';
  h+='<div class=not>Landsat (30–38 m, çok eski)</div><div class=yillar id=k_ls>'+[['2000','ls:2000-12-01'],['1999','ls:1999-12-01'],['1990','ls:1989-12-01'],['1985','ls:1984-12-01']].map(([t,v])=>'<button data-y="'+v+'" class="'+(A.yil==v?'on':'')+'">'+t+'</button>').join('')+'</div>';
  h+='<label style="display:flex;gap:8px;margin-top:12px;align-items:center;cursor:pointer"><input type=checkbox id=k_perde '+(A.perdeAcik?'checked':'')+'> Perde ile karşılaştır</label>';
  el.innerHTML=h;
@@ -148,10 +150,25 @@ PNL.kat=el=>{
  const yb=()=>[...el.querySelectorAll('[data-y]')];
  const yilSec=b=>{yb().forEach(x=>x.classList.toggle('on',x==b));A.yilSec(b.dataset.y||null);if(b.dataset.y)A.durum('Uydu görüntüsü: '+b.textContent+(A.perdeAcik?' (perde)':''));else A.durum('')};
  yb().forEach(b=>b.onclick=()=>yilSec(b));
+ const merkez=()=>{const p=A.sonParsel&&A.sonParsel();if(p)return[p.lat,p.lng];const c=map.getCenter();return[c.lat,c.lng]};
+ const bag=()=>{const [la,ln]=merkez(),z=Math.max(15,Math.min(18,map.getZoom()));$('k_cop').href='https://browser.dataspace.copernicus.eu/?zoom='+z+'&lat='+la.toFixed(5)+'&lng='+ln.toFixed(5);$('k_gea').href='https://earth.google.com/web/@'+la.toFixed(6)+','+ln.toFixed(6)+',0a,400d,35y,0h,0t,0r'};
+ bag();$('k_cop').onmouseenter=$('k_gea').onmouseenter=bag;
+ const s2Ciz=l=>{$('k_s2l').innerHTML=l.length?l.map(x=>'<button data-y="s2:'+esc(x.id)+'" title="Bulut %'+x.bulut.toFixed(1)+'" class="'+(A.yil=='s2:'+x.id?'on':'')+'">'+x.tarih+'</button>').join(''):'<span class=not>Son 6 ayda az bulutlu görüntü bulunamadı.</span>';
+  $('k_s2l').querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>yilSec(b))};
+ if(A.s2Son)s2Ciz(A.s2Son);
+ $('k_s2son').onclick=async()=>{const b=$('k_s2son'),[la,ln]=merkez();b.disabled=true;b.textContent='Aranıyor…';
+  try{const bas=new Date(Date.now()-183*864e5).toISOString();
+   const r=await fetch('https://planetarycomputer.microsoft.com/api/stac/v1/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({collections:['sentinel-2-l2a'],intersects:{type:'Point',coordinates:[ln,la]},datetime:bas+'/..',sortby:[{field:'datetime',direction:'desc'}],limit:12,query:{'eo:cloud_cover':{lt:25}},fields:{include:['id','properties.datetime','properties.eo:cloud_cover'],exclude:['assets','links','geometry']}})});
+   if(!r.ok)throw Error('Sentinel-2 arşivi yanıt vermedi ('+r.status+')');
+   const d=await r.json(),gun=new Set();
+   A.s2Son=(d.features||[]).map(f=>({id:f.id,bulut:f.properties['eo:cloud_cover']||0,tarih:new Date(f.properties.datetime).toLocaleDateString('tr',{day:'2-digit',month:'2-digit',year:'2-digit'})})).filter(x=>!gun.has(x.tarih)&&gun.add(x.tarih)).slice(0,8);
+   s2Ciz(A.s2Son);const ilk=$('k_s2l').querySelector('[data-y]');if(ilk){yilSec(ilk);if(map.getZoom()>16)map.setZoom(16)}
+  }catch(e){$('k_s2l').innerHTML='<span class=not>'+esc(e.message)+'</span>'}
+  b.disabled=false;b.textContent='Son görüntüleri getir'};
  $('k_perde').onchange=e=>{A.perdeAcik=e.target.checked;A.perdeGuncelle()};
  A.yilGez=d=>{const l=yb(),k=l.findIndex(x=>x.classList.contains('on'));const n=l[Math.max(0,Math.min(WBN,k+d))];n&&yilSec(n)};
 };
-const WBN=13;
+const WBN=40;
 document.addEventListener('keydown',e=>{if(aktif=='kat'&&A.yilGez&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||'')){if(e.key=='ArrowLeft')A.yilGez(1);if(e.key=='ArrowRight')A.yilGez(-1)}});
 // ---------- THA ----------
 const sinif=e=>{if(!e)return{ad:'Tarım verisi yok',renk:'#6b7774',n:0};const v=[e[0],e[1],e[2],e[3]].filter(x=>x!=null),n=v.filter(x=>x>=50).length;

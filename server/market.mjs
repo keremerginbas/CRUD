@@ -72,12 +72,12 @@ export function summarize(values){
 export const MIN_SAMPLE=5;
 
 // rows: veritabanindaki emsal satirlari; parcel: {province,district,neighborhood,areaM2,block,parcel}
-export function marketAnalysis(rows,parcel){
+export function marketAnalysis(rows,parcel,category='arsa'){
  const cityKey=placeKey(parcel?.province),districtKey=placeKey(parcel?.district),neighborhoodKey=placeKey(parcel?.neighborhood);
  const base={available:false,minSample:MIN_SAMPLE,currency:'TRY',scope:null,stats:null,estimate:null,comparables:[],sameParcelListings:[],
   totals:{district:0,neighborhood:0}};
  if(!cityKey||!districtKey)return {...base,reason:'Parsel il/ilçe bilgisi yok; emsal eşleştirilemedi.'};
- const usable=rows.filter(r=>r.category==='arsa'&&r.currency==='TRY'&&r.listing_status!=='removed'&&r.price>0&&r.area>0
+ const usable=rows.filter(r=>r.category===category&&r.currency==='TRY'&&r.listing_status!=='removed'&&r.price>0&&r.area>0
   &&r.city_key===cityKey&&r.district_key===districtKey);
  const inNeighborhood=neighborhoodKey?usable.filter(r=>r.neighborhood_key===neighborhoodKey):[];
  base.totals={district:usable.length,neighborhood:inNeighborhood.length};
@@ -91,8 +91,8 @@ export function marketAnalysis(rows,parcel){
  // Benzer büyüklük (1/3x–3x) yeterli örnek veriyorsa tercih edilir; m² fiyatı büyüklükle değişir.
  const area=Number(parcel?.areaM2)||0;
  let sizeBand=false;
- if(area>0){const near=pool.filter(r=>r.area>=area/3&&r.area<=area*3);if(near.length>=MIN_SAMPLE){pool=near;sizeBand=true}}
- if(pool.length<MIN_SAMPLE)return {...base,scope,reason:`Bu ilçede yeterli arsa emsali yok (${pool.length} ilan; en az ${MIN_SAMPLE} gerekir).`};
+ if(area>0&&category==='arsa'){const near=pool.filter(r=>r.area>=area/3&&r.area<=area*3);if(near.length>=MIN_SAMPLE){pool=near;sizeBand=true}}
+ if(pool.length<MIN_SAMPLE)return {...base,scope,reason:`Bu ilçede yeterli ${({arsa:'arsa',konut:'konut',isyeri:'iş yeri'})[category]||category} emsali yok (${pool.length} ilan; en az ${MIN_SAMPLE} gerekir).`};
  const {lo,hi,...stats}=summarize(pool.map(r=>r.price/r.area));
  // Listede de yalnızca istatistiğe giren emsaller gösterilir.
  pool=pool.filter(r=>r.price/r.area>=lo&&r.price/r.area<=hi);
@@ -103,4 +103,27 @@ export function marketAnalysis(rows,parcel){
 function publicRow(r){
  return {source:r.source,listingId:r.listing_id,title:r.title,url:r.url,price:r.price,area:r.area,pricePerM2:r.price/r.area,
   neighborhood:r.neighborhood,imar:r.imar||null,kaks:r.kaks||null,tapu:r.tapu||null,adaParsel:r.ada_parsel||null,capturedAt:r.captured_at||null};
+}
+
+// Tarama zamanı → "YYYY-AA" (ISO ya da gg.aa.yyyy); anlaşılmazsa null.
+export function monthOf(v){
+ const s=String(v||'');let m=s.match(/^(\d{4})-(\d{2})/);if(m)return m[1]+'-'+m[2];
+ m=s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);return m?m[3]+'-'+m[2].padStart(2,'0'):null;
+}
+// İlçe geneli: mahalle bazında kategori medyanları, aktif/kalkan ilan sayıları ve aylık medyan seri.
+export function districtOverview(rows,parcel){
+ const ck=placeKey(parcel?.province),dk=placeKey(parcel?.district);
+ const inD=rows.filter(r=>r.city_key===ck&&r.district_key===dk&&r.currency==='TRY'&&r.price>0&&r.area>0&&['arsa','konut','isyeri'].includes(r.category));
+ const hoods=new Map(),months={arsa:new Map(),konut:new Map(),isyeri:new Map()};
+ for(const r of inD){
+  const k=r.neighborhood_key||'-';let h=hoods.get(k);
+  if(!h){h={key:k,name:r.neighborhood||'Mahalle belirtilmemiş',active:0,removed:0,arsa:[],konut:[],isyeri:[]};hoods.set(k,h)}
+  if(r.listing_status==='removed')h.removed++;else{h.active++;h[r.category].push(r.price/r.area)}
+  const mo=monthOf(r.captured_at);if(mo){const mm=months[r.category];if(!mm.has(mo))mm.set(mo,[]);mm.get(mo).push(r.price/r.area)}
+ }
+ const st=v=>{if(!v.length)return null;const s=summarize(v);return {n:s.n,median:s.median}};
+ return {
+  neighborhoods:[...hoods.values()].map(h=>({key:h.key,name:h.name,active:h.active,removed:h.removed,arsa:st(h.arsa),konut:st(h.konut),isyeri:st(h.isyeri)})).sort((a,b)=>b.active-a.active),
+  monthly:Object.fromEntries(Object.entries(months).map(([c,mm])=>[c,[...mm.entries()].sort().map(([month,v])=>({month,...st(v)}))]))
+ };
 }

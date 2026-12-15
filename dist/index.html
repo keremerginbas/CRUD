@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>XRE Parsel Sorgu · Tapu Atlas</title>
-<link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="stil.css?v=8">
+<link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="stil.css?v=9">
 </head><body>
 <div id="app">
  <nav id="ray">
@@ -13,6 +13,8 @@
   <button data-t="ucb"><svg viewBox="0 0 24 24"><path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5l9 4.5 9-4.5M12 12v9"/></svg><span>3B</span></button>
   <button data-t="tha"><svg viewBox="0 0 24 24"><path d="M4 18c2-6 5-9 8-9s5 2 8-3"/><path d="M4 18h16"/><circle cx="12" cy="9" r="1.6"/></svg><span>THA</span></button>
   <button data-t="not"><svg viewBox="0 0 24 24"><path d="M6 4h9l4 4v12H6z"/><path d="M14 4v5h5M9 13h7M9 16h5"/></svg><span>Notlar</span></button>
+  <button data-t="deger"><svg viewBox="0 0 24 24"><path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.4 4.5 3.2-2 3-4.5 3-4.5-1.3-4.5-3"/></svg><span>Değer</span></button>
+  <button data-t="cevre"><svg viewBox="0 0 24 24"><circle cx="12" cy="11" r="3"/><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/></svg><span>Çevre</span></button>
   <button data-t="ai"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>Analiz</span></button>
   <div class="bos"></div>
   <button data-t="hak" class="kucuk"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg><span>Bilgi</span></button>
@@ -66,15 +68,17 @@
 <script src="lib/turf.min.js"></script>
 <script src="lib/suncalc.js"></script>
 <script src="ayar.js?v=2"></script>
-<script src="harita.js?v=2"></script>
-<script src="parsel.js?v=7"></script>
-<script src="paneller.js?v=3"></script>
+<script src="harita.js?v=3"></script>
+<script src="parsel.js?v=8"></script>
+<script src="paneller.js?v=4"></script>
 <script src="yapi.js?v=6"></script>
-<script src="imar.js?v=4"></script>
+<script src="imar.js?v=5"></script>
 <script src="koordinat.js?v=1"></script>
+<script src="deger.js?v=1"></script>
+<script src="cevre.js?v=1"></script>
 <script src="gunes.js?v=2"></script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <script type="module" src="ucb.js?v=7"></script>
 <script type="module" src="tarama.js?v=1"></script>
-<script src="sunucu.js?v=4"></script>
+<script src="sunucu.js?v=5"></script>
 </body></html>

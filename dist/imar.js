@@ -39,6 +39,7 @@ A.imarAc=async(p,odak)=>{
  '<h3>1 · Belediye e-imar</h3><div id=im_bel class=not>Bakılıyor…</div>'+
  '<div class=dg style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px"><a class="dgm kucuk ikinci" target=_blank rel=noopener href="https://www.google.com/search?q='+ara+'">Belediye e-imar ara</a><a class="dgm kucuk ikinci" target=_blank rel=noopener href="https://www.turkiye.gov.tr/arama?aranan='+encodeURIComponent((ilce||il||'belediye')+' imar')+'&type=3">e-Devlet\'te '+esc(ilce||il||'belediye')+' imar hizmetleri</a><a class="dgm kucuk ikinci" target=_blank rel=noopener href="https://mekansalplan.csb.gov.tr/">e-Plan (ÇŞİDB)</a><button class="dgm kucuk ikinci" id=im_cdp>Çevre düzeni planı katmanları</button></div><div id=im_cdp_s class=not style="margin-top:6px"></div>'+
  '<h3>2 · Belgedeki değerleri girin</h3><div class=not>Belediyeden aldığınız imar durum belgesinde (ya da e-imar sayfasında) yazan değerleri girin. 3B görünüm, Yapılaşma hesabı ve rapor bu değerlerle çalışır; raporda <b>üye beyanı</b> olarak belirtilir.</div>'+
+ (A.sunucuVar?'<div class=im-oku><b>Belgeyi otomatik oku</b><div class=not>İmar durum belgesinin fotoğrafını ya da PDF\'ini seçin; yapay zekâ değerleri okuyup aşağıya yazar. Kaydetmeden önce belgeyle karşılaştırın.</div><label class="dgm kucuk" style="display:inline-block;cursor:pointer;margin-top:6px">Belge seç (PDF / fotoğraf)<input type=file id=im_dosya accept="application/pdf,image/*" hidden></label><div id=im_oku_d class=not></div></div>':'')+
  '<div class=ornek><div class=ob>Belgede böyle görünür (örnek)</div><table class=k><tr><td>Emsal (KAKS / E)</td><td><b>1,50</b></td></tr><tr><td>TAKS</td><td><b>0,40</b></td></tr><tr><td>Kat adedi / Yençok</td><td><b>5 kat</b></td></tr></table></div>'+
  '<label class=e>Emsal (KAKS / E) *</label><input type=text id=im_emsal inputmode=decimal placeholder="örn. 1,50" value="'+esc(b.emsal||'')+'"><div class=not>Belgenizde "Emsal", "KAKS" ya da "E=" satırında yazan sayı.</div>'+
  '<div class=sat><div><label class=e>Kat adedi</label><input type=text id=im_kat inputmode=numeric placeholder="örn. 5" value="'+esc(b.kat||'')+'"></div><div><label class=e>Yençok / Hmax (m)</label><input type=text id=im_hmax inputmode=decimal placeholder="örn. 15,50" value="'+esc(b.hmax||'')+'"></div></div><div class=not>"Kat adedi", "Yençok" ya da "Z+4" biçiminde yazar (Z+4 = 5 kat). Boş bırakırsanız kat sayısını emsal ve TAKS belirler.</div>'+
@@ -63,6 +64,18 @@ A.imarAc=async(p,odak)=>{
  if($('im_sil'))$('im_sil').onclick=()=>{A.imarBeyan.sil(p.id);A.yapi.tipSec('ayrik2');yenile(p);m.style.display='none'};
  $('im_cdp').onclick=async()=>{const s=$('im_cdp_s');s.textContent='Çevre düzeni planı sorgulanıyor (10–20 sn)…';try{await A.imarSorgu(p)}catch(e){}
   s.innerHTML=p.imar&&p.imar.length?p.imar.slice(0,10).map(x=>'<div class="uy bilgi"><b>'+esc(x.katman)+'</b><br><small>'+Object.entries(x.o).map(([k,v])=>esc(k+': '+v)).join(' · ')+'</small></div>').join('')+'<div class=not>1/25.000–1/100.000 çevre düzeni planı; parsel bazlı 1/1000 plan değildir.</div>':'Bu noktada çevre düzeni planı katmanı bulunamadı.'};
+ if($('im_dosya'))$('im_dosya').onchange=async e=>{const f=e.target.files[0];if(!f)return;const d=$('im_oku_d');
+  try{d.textContent='Belge hazırlanıyor…';const imgs=await A.belgeGoruntu(f);d.textContent='Yapay zekâ okuyor (10–30 sn)…';
+   const r=await fetch('api/imar/read',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({images:imgs})});
+   const x=await r.json().catch(()=>({}));if(!r.ok)throw Error(x.error||r.status);
+   const yaz=(id,v)=>{if(v!=null&&$(id)){$(id).value=String(v).replace('.',',');$(id).classList.add('im-dolu')}};
+   yaz('im_emsal',x.emsal);yaz('im_taks',x.taks);yaz('im_kat',x.katAdedi);yaz('im_hmax',x.hmax);yaz('im_on',x.onBahce);yaz('im_yan',x.yanBahce);
+   const not=[x.belgeTuru,x.fonksiyon&&('Fonksiyon: '+x.fonksiyon),x.nizam&&('Nizam: '+x.nizam),x.arkaBahce!=null&&('Arka bahçe: '+x.arkaBahce+' m'),...(x.planNotlari||[])].filter(Boolean).join(' · ');
+   if(not)$('im_not').value=not.slice(0,500);
+   const adaUy=x.ada&&x.parsel&&(String(x.ada).replace(/\D/g,'')!=String(q.adaNo)||String(x.parsel).replace(/\D/g,'')!=String(q.parselNo));
+   d.innerHTML=(x.emsal==null?'<span class=hata>Emsal okunamadı; değeri elle girin.</span> ':'✓ Okunan değerler sarıyla işaretlendi; belgeyle karşılaştırıp <b>Kaydet</b>\'e basın.')+
+    (adaUy?'<div class=hata>Dikkat: belgedeki ada/parsel ('+esc(x.ada+'/'+x.parsel)+') bu parselle eşleşmiyor.</div>':'')+((x.okunamayan||[]).length?'<div>Okunamayan: '+esc(x.okunamayan.join(', '))+'</div>':'');
+  }catch(er){d.innerHTML='<span class=hata>Okunamadı: '+esc(er.message)+'</span>'}e.target.value=''};
  if(odak)setTimeout(()=>$('im_emsal').focus(),50);
 };
 // beyan değişince hesap, kart özeti, panel ve 3B yenilenir (kart kapalıysa yalnız hesap)
@@ -74,3 +87,16 @@ A.imarKart=p=>{const k=$('k_imar');if(!k)return;const b=A.imarBeyan.al(p.id);
  const sy=x=>Number(x).toLocaleString('tr',{maximumFractionDigits:2});
  k.innerHTML=b?'<div class=k-beyan>✓ Belgeden: E '+sy(b.emsal)+' · TAKS '+(b.taks?sy(b.taks):'0,4 (varsayım)')+(b.kat?' · '+b.kat+' kat':'')+(b.hmax?' · Hmax '+sy(b.hmax)+' m':'')+'</div>':''};
 })();
+
+// Belge (PDF ya da fotoğraf) → en çok 2 sayfa JPEG (data URL). PDF için pdf.js yalnız gerektiğinde yüklenir.
+A.belgeGoruntu=async f=>{
+ const kucult=(src,w0,h0)=>{const k=Math.min(1,1800/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.round(w0*k);c.height=Math.round(h0*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)};
+ if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){
+  const pdfjs=await import('./lib/pdfjs/pdf.min.mjs');pdfjs.GlobalWorkerOptions.workerSrc=new URL('lib/pdfjs/pdf.worker.min.mjs',location.href).href;
+  const doc=await pdfjs.getDocument({data:await f.arrayBuffer()}).promise,out=[];
+  for(let i=1;i<=Math.min(2,doc.numPages);i++){const pg=await doc.getPage(i),v0=pg.getViewport({scale:1}),sc=Math.min(2.5,1800/Math.max(v0.width,v0.height)),v=pg.getViewport({scale:sc});
+   const c=document.createElement('canvas');c.width=v.width;c.height=v.height;const cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:cx,viewport:v}).promise;out.push(c.toDataURL('image/jpeg',.85))}
+  return out}
+ if(!/^image\//.test(f.type))throw Error('PDF ya da fotoğraf seçin');
+ const bmp=await createImageBitmap(f);return [kucult(bmp,bmp.width,bmp.height)];
+};
