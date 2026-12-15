@@ -13,7 +13,7 @@ $('pkapa').onclick=()=>{$('app').classList.add('kapali');setTimeout(()=>map.inva
 const STY={color:'#0f5c5a',weight:2,fill:false,dashArray:'6 4'};let bolge=null;
 const goster=l=>{if(bolge)map.removeLayer(bolge);bolge=l.addTo(map);map.fitBounds(l.getBounds(),{padding:[50,50],maxZoom:19})};
 A.mahalleGit=async(ilId,ilAd,ilceAd,mahAd)=>{const rows=await A.ilDosya(ilId);const r=rows.find(r=>r[0]==mahAd&&r[1]==ilceAd);
- if(r)goster(L.geoJSON({type:'MultiPolygon',coordinates:r[3]},{style:{color:'#0f5c5a',weight:3,fillColor:'#0f5c5a',fillOpacity:.07,dashArray:'6 4'}}))};
+ if(r)goster(L.geoJSON({type:'MultiPolygon',coordinates:r[3]},{style:{color:'#e51c22',weight:3,fillColor:'#ed2935',fillOpacity:.06}}))};
 // ---------- idari listeler (TKGM'den, tam liste) ----------
 const LK='ta_idari';let lc={};try{lc=JSON.parse(localStorage.getItem(LK)||'{}')}catch(e){}
 A._il={};
@@ -33,8 +33,26 @@ const yMah=(il,ic)=>async()=>{const {IDL}=await A.idler();const v=IDL[il]&&IDL[i
 A.iller=()=>liste('ilListe','il',yIl,['province',0]);
 A.ilceler=id=>liste('ilceListe/'+id,'ilce'+id,yIlce(id),['district',id]);
 A.mahalleler=(ilceId,ilId)=>liste('mahalleListe/'+ilceId,'mah'+ilceId,yMah(ilId,ilceId),['neighborhood',ilceId]);
-A.sinirGoster=(x,dolgu)=>{const st=dolgu?{color:'#0f5c5a',weight:3,fillColor:'#0f5c5a',fillOpacity:.07,dashArray:'6 4'}:STY;
- if(x.g)goster(L.geoJSON({type:'Feature',geometry:x.g},{style:st}));else if(x.bb&&x.bb[0]<1e8)goster(L.rectangle([[x.bb[1],x.bb[0]],[x.bb[3],x.bb[2]]],st))};
+// Seçilen il / ilçe / mahallenin TKGM sınırı: kırmızı kenar + beyaz hâle (TKGM Parsel Sorgu görünümü)
+const sinirOnbellek=new Map();let sinirSira=0;
+A.sinirGoster=async(x,seviye,ust)=>{
+ const sira=++sinirSira,Z={province:9,district:13,neighborhood:17}[seviye]||16;
+ let g=x.g||null;const key=seviye+'/'+(ust||0)+'/'+x.id;
+ if(!g&&sinirOnbellek.has(key))g=sinirOnbellek.get(key);
+ if(!g&&seviye&&A.sunucuVar){try{const r=await fetch('api/regions/boundary/'+key,{credentials:'same-origin'});if(r.ok){const d=await r.json();if(d&&d.feature&&String(d.feature.properties.id)==String(x.id))g=d.feature.geometry}}catch(e){}}
+ if(!g&&seviye){try{const yol=seviye=='province'?'ilListe':seviye=='district'?'ilceListe/'+ust:'mahalleListe/'+ust;const r=await fetch(AYAR.TKGM+'idariYapi/'+yol);if(r.ok){const f=((await r.json()).features||[]).find(f=>f.properties&&String(f.properties.id)==String(x.id));if(f)g=f.geometry}}catch(e){}}
+ if(sira!==sinirSira)return; // bu arada başka bir seçim yapıldı
+ if(bolge){map.removeLayer(bolge);bolge=null}
+ if(g){sinirOnbellek.set(key,g);if(sinirOnbellek.size>60)sinirOnbellek.delete(sinirOnbellek.keys().next().value);
+  const f={type:'Feature',geometry:g,properties:{}},ciz=st=>L.geoJSON(f,{style:st,interactive:false,smoothFactor:.4});
+  const kenar=ciz({color:'#e51c22',weight:seviye=='neighborhood'?3.2:2.8,opacity:1,fillColor:'#ed2935',fillOpacity:seviye=='neighborhood'?.06:.035});
+  bolge=L.featureGroup([ciz({color:'#fffffa',opacity:.75,weight:6,fill:false}),kenar]).addTo(map);kenar.bringToFront();
+  const b=kenar.getBounds();if(b.isValid())map.stop().fitBounds(b,{padding:[50,50],maxZoom:Z,animate:true});
+  A.durum(esc(x.text)+' · TKGM sınırı');
+ }else if(x.bb&&x.bb[0]<1e8){bolge=L.rectangle([[x.bb[1],x.bb[0]],[x.bb[3],x.bb[2]]],{color:'#e51c22',weight:2,fill:false,dashArray:'6 4'}).addTo(map);map.fitBounds(bolge.getBounds(),{padding:[50,50],maxZoom:Z})}
+ else A.durum(esc(x.text)+' · sınır alınamadı');
+};
+A.sinirTemizle=()=>{sinirSira++;if(bolge){map.removeLayer(bolge);bolge=null}};
 // ---------- Ara paneli ----------
 PNL.ara=async el=>{
  el.innerHTML='<h3>Parsel sorgu</h3><label class=e>İl</label><select id=s_il><option value="">Yükleniyor…</option></select>'+
@@ -49,13 +67,15 @@ PNL.ara=async el=>{
  await ilYukle();
  A.sunucuBaglandi=()=>{if(!ilL.length&&$('s_il')==il)ilYukle()};
  il.onchange=async()=>{A.listeYedek=false;doldur(ilce,[],'Önce il seçin');doldur(mah,[],'Önce ilçe seçin');$('s_mf').disabled=true;if(!il.value)return;
-  const x=ilL.find(v=>v.id==il.value);x&&A.sinirGoster(x);ilce.innerHTML='<option>Yükleniyor…</option>';
+  const x=ilL.find(v=>v.id==il.value);x&&A.sinirGoster(x,'province',0);ilce.innerHTML='<option>Yükleniyor…</option>';
   try{ilceL=await A.ilceler(il.value);doldur(ilce,ilceL,'İlçe seçin');if(A.listeYedek)$('s_msg').innerHTML='<span class=hata>İlçe listesi eksik olabilir (TKGM listesine ulaşılamadı, yedek veri kullanılıyor).</span> Haritada mahalleye gidip <b>"Haritanın ortasındaki mahalleyi seç"</b> düğmesini kullanın.'}catch(e){ilce.innerHTML='<option>Alınamadı</option>'}};
  ilce.onchange=async()=>{doldur(mah,[],'Önce ilçe seçin');$('s_mf').disabled=true;if(!ilce.value)return;
-  const x=ilceL.find(v=>v.id==ilce.value);x&&A.sinirGoster(x);mah.innerHTML='<option>Yükleniyor…</option>';
+  const x=ilceL.find(v=>v.id==ilce.value);x&&A.sinirGoster(x,'district',il.value);mah.innerHTML='<option>Yükleniyor…</option>';
   try{mL=await A.mahalleler(ilce.value,il.value);doldur(mah,mL,'Mahalle seçin');$('s_mf').disabled=false;$('s_mf').value=''}catch(e){mah.innerHTML='<option>Alınamadı</option>'}};
- $('s_mf').oninput=e=>{const q=nrm(e.target.value);doldur(mah,mL.filter(m=>nrm(m.text).includes(q)),'Mahalle seçin')};
- mah.onchange=()=>{const x=mL.find(v=>v.id==mah.value);x&&A.sinirGoster(x,true)};
+ // yazılan ada tek mahalle uyuyorsa (ya da tam eşleşme varsa) kendiliğinden seçilir ve sınırı çizilir
+ $('s_mf').oninput=e=>{const q=nrm(e.target.value),L2=mL.filter(m=>nrm(m.text).includes(q));doldur(mah,L2,'Mahalle seçin');
+  const tam=L2.filter(m=>nrm(m.text)===q),sec=q&&(L2.length==1?L2[0]:tam.length==1?tam[0]:null);if(sec&&mah.value!=String(sec.id)){mah.value=sec.id;mah.onchange()}};
+ mah.onchange=()=>{const x=mL.find(v=>v.id==mah.value);x&&A.sinirGoster(x,'neighborhood',ilce.value)};
  const sorgu=async()=>{const m=mah.value,a=$('s_ada').value.trim(),p=$('s_par').value.trim(),msg=$('s_msg');
   if(!m||!a||!p){msg.innerHTML='<span class=hata>Mahalle, ada ve parsel girin.</span>';return}
   msg.textContent='Sorgulanıyor…';
@@ -124,7 +144,7 @@ async function sec(x){hs.style.display='none';
  if(x.koord){A.koordParsel(x.koord[0],x.koord[1]);return}
  if(x.adres){try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tr&q='+encodeURIComponent(x.adres));const j=await r.json();if(j[0]){A.zumGit(+j[0].lat,+j[0].lon,16);A.durum(esc(j[0].display_name.slice(0,90)))}else A.durum('Adres bulunamadı')}catch(e){A.durum('Adres servisi yanıt vermedi')}return}
  hq.value=(x.mid?x.mah+' / ':'')+x.ilce+(x.ilce?' / ':'')+x.il+(adaP&&x.mid?' '+adaP[0]+'/'+adaP[1]:'');
- if(x.g||x.bb)A.sinirGoster(x,!!x.mid);else if(x.ii)A.mahalleGit(x.ii,x.il,x.ilce,x.mah);
+ if(x.g||x.bb)A.sinirGoster(x,null);else if(x.ii)A.mahalleGit(x.ii,x.il,x.ilce,x.mah);
  if(adaP&&x.mid){try{const f=await A.tkgmAdaParsel(x.mid,adaP[0],adaP[1],{province:x.il,district:x.ilce,neighborhood:x.mah});if(f){A.parselGoster(f,true)}else A.kartMesaj('Parsel bulunamadı','<span class=not>'+esc(x.mah+' '+adaP[0]+'/'+adaP[1])+' için kayıt yok.</span>')}
   catch(e){A.kartMesaj('Sorgu yapılamadı','<span class=hata>'+esc(/sınır/.test(e.message)?'TKGM günlük sorgu sınırı dolmuş. IKA anahtarı (Bilgi sekmesi) kullanabilirsiniz.':e.message)+'</span>')}}}
 hq.addEventListener('input',hizliAra);
