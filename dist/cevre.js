@@ -143,7 +143,8 @@ A.PNL.cevre=el=>{
   s+='<h3>Risk kontrolleri</h3><div class=cv-oz>'+['yuksek','orta','bilgi','olumlu'].map(t=>'<span style="background:'+RENK[t]+'">'+SEV[t]+' '+say(t)+'</span>').join('')+'</div>'+
    '<ul class=cv-risk>'+v.riskler.map(r=>'<li style="border-color:'+RENK[r.seviye]+'"><b>'+esc(r.baslik)+'</b> <small>'+r.tur+' · '+SEV[r.seviye]+'</small>'+(r.acik?'<div>'+esc(r.acik)+'</div>':'')+'</li>').join('')+'</ul>'+
    '<div class=not><a target=_blank rel=noopener href="https://tdth.afad.gov.tr">AFAD deprem tehlike haritası</a> · <a target=_blank rel=noopener href="https://www.mta.gov.tr/v3.0/hizmetler/yenilenmis-diri-fay-haritalari">MTA diri fay haritası</a> · <a target=_blank rel=noopener href="https://www.turkiye.gov.tr/tapu-bilgileri-sorgulama">e-Devlet tapu bilgileri</a></div>';
-  s+='<h3>Mesafeler</h3><table class="k cv-t"><tr><th>En yakın</th><th>Mesafe</th><th>Yürüme</th></tr>'+v.mesafeler.map(x=>'<tr><td>'+x.baslik+(x.ad?'<small>'+esc(x.ad)+'</small>':'')+'</td><td>'+(x.d==null?'<span class=not>'+m(x.r)+' içinde yok</span>':m(x.d))+'</td><td>'+(x.d==null?'':yuru(x.d))+'</td></tr>').join('')+'</table>';
+  if(v.yedek)s+='<div class=uyari-k>Mesafeler yedek kaynaktan ('+esc(v.yedek)+').</div>';
+ s+='<h3>Mesafeler</h3><table class="k cv-t"><tr><th>En yakın</th><th>Mesafe</th><th>Yürüme</th></tr>'+v.mesafeler.map(x=>'<tr><td>'+x.baslik+(x.ad?'<small>'+esc(x.ad)+'</small>':'')+'</td><td>'+(x.d==null?'<span class=not>'+m(x.r)+' içinde yok</span>':m(x.d))+'</td><td>'+(x.d==null?'':yuru(x.d))+'</td></tr>').join('')+'</table>';
   s+='<h3>Çevredeki projeler</h3>'+(v.projeler.length?'<ul class=liste>'+v.projeler.map(x=>'<li style="cursor:default"><div style="flex:1"><b>'+esc(x.ad)+'</b><small>'+(x.tur=='alan'&&x.alan?Math.round(x.alan).toLocaleString('tr')+' m² inşaat alanı':x.tur)+'</small></div><span class=not>'+m(x.d)+'</span></li>').join('')+'</ul>':'<div class=not>OSM\'de 4 km içinde işaretli inşaat yok.</div>')+
    '<div class=not>Büyük kamu yatırımları (metro, yol, kentsel dönüşüm) için belediye meclis kararları ve <a target=_blank rel=noopener href="https://e-plan.gov.tr">e-Plan</a> plan değişikliklerine de bakın.</div>'+
    '<label style="display:flex;gap:8px;margin-top:10px;align-items:center"><input type=checkbox id=cv_har '+(map.hasLayer(st.katman)?'checked':'')+'> Haritada göster</label>';
@@ -151,7 +152,7 @@ A.PNL.cevre=el=>{
  el.innerHTML=s;
  $('cv_tara').onclick=async()=>{const b=$('cv_tara');b.disabled=true;$('cv_d').textContent='OpenStreetMap sorgulanıyor (10–30 sn)…';
   st.yukleniyor=true;
-  try{const d=await osm(sorgu(p.lat,p.lng));st.veri=cozumle(p,d);st.pid=p.id;st.hata=null;ciz();if(b.isConnected)A.PNL.cevre(el)}
+  try{let v;try{v=cozumle(p,await osm(sorgu(p.lat,p.lng)))}catch(e1){$('cv_d').textContent='Overpass yanıt vermedi, yedek kaynak deneniyor…';v=await yedekOzet(p)}st.veri=v;st.pid=p.id;st.hata=null;ciz();if(b.isConnected)A.PNL.cevre(el)}
   catch(e){st.hata='Çevre verisi alınamadı: '+e.message;st.hataPid=p.id;st.hataZaman=Date.now();if(b.isConnected){$('cv_d').textContent=st.hata;b.disabled=false}}
   finally{st.yukleniyor=false}};
  if(v)$('cv_har').onchange=e=>e.target.checked?ciz():st.katman.remove();
@@ -159,7 +160,18 @@ A.PNL.cevre=el=>{
 };
 A.parselDinle&&A.parselDinle(p=>{if(!p||p.id!=st.pid)st.katman.clearLayers()});
 // otomatik tarama için: paneli açmadan çevreyi tara
-A.cevreTara=async p=>{if(st.pid==p.id&&st.veri)return st.veri;const d=await osm(sorgu(p.lat,p.lng));st.veri=cozumle(p,d);st.pid=p.id;return st.veri};
+// Overpass çökerse sunucunun yedek özeti (Nominatim) ile mesafeler doldurulur; kısıt katmanları o zaman eksik kalır
+async function yedekOzet(p){
+ const r=await fetch('api/cevre/ozet?lat='+p.lat.toFixed(6)+'&lng='+p.lng.toFixed(6),{credentials:'same-origin'});const o=await r.json().catch(()=>({}));
+ if(!r.ok||!o.available)throw Error(o.reason||o.error||'çevre verisi alınamadı');
+ const ad2k={'Hastane':'hastane','Sağlık ocağı / klinik':'saglik','Eczane':'eczane','Anaokulu':'anaokul','Okul':'okul','Üniversite':'uni','Market':'market','Alışveriş merkezi':'avm','Otobüs durağı':'durak','Metro / tren / tramvay':'rayli','Park':'park','İbadethane':'ibadet'};
+ const mesafeler=GRUP.map(([k,baslik,,r])=>{const kay=Object.entries(o.mesafeler_m||{}).find(([b])=>ad2k[b]===k);const x=kay&&kay[1];return {k,baslik,ad:x&&x.ad||'',d:x?x.m:null,adet:x?1:0,yer:null,r}});
+ const bos={dere:null,hat:null,demir:null,orman:null,kiyi:null,hava:null,koruma:null,tarihi:null,askeri:null,mezar:null,sanayi:null,yol:{d:0,t:{}}};
+ const v={mesafeler,projeler:[],k:bos,riskler:riskler(p,bos).filter(r=>!/Yola cepheli|En yakın yol/.test(r.baslik)),zaman:Date.now(),yedek:o.kaynak};
+ v.riskler.push({seviye:'bilgi',tur:'Teknik',baslik:'Kısıt katmanları alınamadı',acik:'OpenStreetMap Overpass servisi şu an yanıt vermiyor; dere, enerji hattı, orman gibi yakın kısıtlar daha sonra yeniden taranmalı.'});
+ return v;
+}
+A.cevreTara=async p=>{if(st.pid==p.id&&st.veri)return st.veri;let v;try{v=cozumle(p,await osm(sorgu(p.lat,p.lng)))}catch(e){v=await yedekOzet(p)}st.veri=v;st.pid=p.id;return st.veri};
 A.cevreRaporHtml=p=>{
  const v=A.cevre.son();if(!v)return '';
  return '<h2>Risk kontrolleri</h2><table>'+v.riskler.map(r=>'<tr><td style="color:'+RENK[r.seviye]+';white-space:nowrap"><b>'+SEV[r.seviye]+'</b></td><td><b>'+esc(r.baslik)+'</b>'+(r.acik?'<br><small>'+esc(r.acik)+'</small>':'')+'</td></tr>').join('')+'</table>'+

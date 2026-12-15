@@ -149,8 +149,8 @@ app.get('/api/health',(_req,res)=>res.json({ok:true,parcelMode:process.env.TKGM_
 app.get('/api/config',(_req,res)=>res.json({googleMapsKey:process.env.GOOGLE_MAPS_API_KEY||'',cesiumToken:process.env.CESIUM_ION_TOKEN||'',thaBase:'',coordinateQueryEnabled:process.env.TKGM_COORDINATE_ENABLED==='true'}));
 
 // OpenStreetMap (Overpass) köprüsü: tarayıcıdan CORS/ağ sorunu olmasın diye sunucu sorgular; sonuç 1 saat önbellekte.
-// Yanıt veren aynalar önde; ana overpass-api.de sık sınır koyduğu için sonda.
-const OVERPASS_LIST=(process.env.OVERPASS_URL?[process.env.OVERPASS_URL]:[]).concat(['https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass-api.de/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter']);
+// Overpass aynaları (kimlikli istek); arızalı ayna hata sayfası döndürürse sıradakine geçilir.
+const OVERPASS_LIST=(process.env.OVERPASS_URL?[process.env.OVERPASS_URL]:[]).concat(['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter']);
 // Overpass'a aynı anda tek istek (paralel istekler 429'u tetikliyor)
 let osmKuyruk=Promise.resolve();
 const osmSirayla=f=>{const r=osmKuyruk.then(f,f);osmKuyruk=r.catch(()=>{});return r};
@@ -169,7 +169,8 @@ async function osmIstek(req,res){
    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'XRE-Parsel-Sorgu/1.0 (parsel cevre analizi)','Accept':'application/json'},body:'data='+encodeURIComponent(q),signal:ctl.signal});
    clearTimeout(t);
    if(!r.ok){sonHata='Overpass '+r.status;continue}
-   const data=await r.json();
+   const txt=await r.text();if(!/^\s*\{/.test(txt)){sonHata=new URL(url).host+' arızalı';continue}
+   const data=JSON.parse(txt);
    if(!data||!Array.isArray(data.elements)){sonHata='Overpass geçersiz yanıt';continue}
    if(osmCache.size>300)osmCache.delete(osmCache.keys().next().value);osmCache.set(q,{data,exp:Date.now()+12*60*60*1000});
    return res.json(data);
@@ -440,6 +441,11 @@ app.get('/api/cdp/:k',async(req,res)=>{
   cdpCache.set(url,{body,exp:Date.now()+24*3600e3});if(cdpCache.size>2000)cdpCache.delete(cdpCache.keys().next().value);
   res.type('text/xml').send(body)}
  catch(e){res.status(502).type('text').send('ÇŞİDB servisine ulaşılamadı')}
+});
+// Çevre özeti (Overpass, o da olmazsa Nominatim): tarayıcının çevre taraması başarısız olunca yedek
+app.get('/api/cevre/ozet',async(req,res)=>{
+ const lat=Number(req.query.lat),lng=Number(req.query.lng);if(!validLatLng(lat,lng))return res.status(400).json({error:'Geçerli koordinat gerekli.'});
+ try{res.json(await osmSirayla(()=>cevreOzet(lat,lng,OVERPASS_LIST)))}catch(e){res.status(502).json({error:e.message})}
 });
 // TKGM alım-satım yoğunluğu: parsel çevresinde yıllara göre işlem sayısı. Eksik yıllar TKGM'den çekilip saklanır.
 async function districtIdOf(province,district){

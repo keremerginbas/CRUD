@@ -31,9 +31,14 @@ export async function cevreOzet(lat,lng,urls){
  for(const [i,u] of [...urls,...urls.slice(0,2)].entries()){
   if(/429/.test(son))await new Promise(r=>setTimeout(r,2000+i*500));
   try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'XRE-Parsel-Sorgu/1.0 (parsel cevre analizi)','Accept':'application/json'},body:'data='+encodeURIComponent(q),signal:AbortSignal.timeout(30000)});
-   if(!r.ok){son='Overpass '+r.status;continue}const j=await r.json();if(Array.isArray(j?.elements)){data=j;break}}catch(e){son=e.name==='TimeoutError'?'zaman aşımı':e.message}
+   if(!r.ok){son='Overpass '+r.status;continue}
+   const t=await r.text();
+   // arızalı aynalar 200 ile hata sayfası döndürür: tanı ve sıradakine geç
+   if(!/^\s*\{/.test(t)){son=new URL(u).host+': '+((t.match(/Error<\/strong>:\s*([^<]{0,90})/)||t.match(/<remark>\s*([^<]{0,90})/)||[])[1]||'JSON olmayan yanıt').trim();continue}
+   const j=JSON.parse(t);if(Array.isArray(j?.elements)){data=j;break}}catch(e){son=e.name==='TimeoutError'?'zaman aşımı':e.message}
  }
- if(!data)return {available:false,reason:'OpenStreetMap servisine ulaşılamadı ('+son+')'};
+ if(!data){const n=await nominatimOzet(lat,lng).catch(e=>({available:false,reason:e.message}));if(n.available){onbellek.set(key,{v:n,exp:Date.now()+24*3600e3});return n}
+  return {available:false,reason:'OpenStreetMap servisine ulaşılamadı ('+son+'); yedek arama: '+n.reason}}
  const el=data.elements.map(e=>{const la=e.lat??e.center?.lat,lo=e.lon??e.center?.lon;return la==null?null:{t:e.tags||{},d:Math.round(mesafe(lat,lng,la,lo))}}).filter(Boolean);
  const ad=t=>t.name||t['name:tr']||t.brand||t.operator||'';
  const enYakin=f=>el.filter(x=>f(x.t)).sort((a,b)=>a.d-b.d)[0]||null;
@@ -44,4 +49,28 @@ export async function cevreOzet(lat,lng,urls){
  const v={available:true,kaynak:'OpenStreetMap (sunucu; parsel merkezinden kuş uçuşu)',mesafeler_m:mesafeler,yakinKisitlar:kisitlar,projeler};
  onbellek.set(key,{v,exp:Date.now()+24*3600e3});if(onbellek.size>500)onbellek.delete(onbellek.keys().next().value);
  return v;
+}
+
+// Yedek: Nominatim (OSM arama). Overpass aynaları arızalıyken en yakın tesisleri bulur.
+// Kullanım kuralı gereği istekler arasında en az 1,1 sn beklenir; yalnız mesafeler (kısıtlar Overpass gerektirir).
+const NOM=[['Hastane','amenity=hospital',4000],['Sağlık ocağı / klinik','amenity=clinic',2500],['Eczane','amenity=pharmacy',1500],['Okul','amenity=school',2500],
+ ['Anaokulu','amenity=kindergarten',2000],['Üniversite','amenity=university',5000],['Market','q=[supermarket]',1500],['Alışveriş merkezi','q=[mall]',5000],
+ ['Otobüs durağı','q=[bus stop]',1500],['Metro / tren / tramvay','q=[station]',5000],['Park','q=[park]',1500],['İbadethane','amenity=place_of_worship',1500]];
+let nomSon=0;
+async function nominatimOzet(lat,lng){
+ const mesafeler={};let basari=0,hata='';
+ for(const [baslik,par,r] of NOM){
+  const dLat=r/111320,dLng=r/(111320*Math.cos(lat*Math.PI/180));
+  const vb=[lng-dLng,lat+dLat,lng+dLng,lat-dLat].map(x=>x.toFixed(5)).join(',');
+  const bekle=Math.max(0,nomSon+1150-Date.now());if(bekle)await new Promise(x=>setTimeout(x,bekle));nomSon=Date.now();
+  try{const [k,v]=par.split('=');const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&bounded=1&viewbox='+vb+'&'+k+'='+encodeURIComponent(v);
+   const res=await fetch(url,{headers:{'User-Agent':'XRE-Parsel-Sorgu/1.0 (parsel cevre analizi)','Accept-Language':'tr'},signal:AbortSignal.timeout(15000)});
+   if(!res.ok){hata='Nominatim '+res.status;mesafeler[baslik]=null;continue}
+   const L=await res.json();basari++;
+   const en=(Array.isArray(L)?L:[]).map(x=>({d:Math.round(mesafe(lat,lng,+x.lat,+x.lon)),ad:x.name||null})).filter(x=>x.d<=r).sort((a,b)=>a.d-b.d)[0];
+   mesafeler[baslik]=en?{m:en.d,ad:en.ad}:null;
+  }catch(e){hata=e.message;mesafeler[baslik]=null}
+ }
+ if(!basari)return {available:false,reason:hata||'Nominatim yanıt vermedi'};
+ return {available:true,kaynak:'OpenStreetMap Nominatim (sunucu; parsel merkezinden kuş uçuşu; kısıt katmanları alınamadı)',mesafeler_m:mesafeler,yakinKisitlar:{},projeler:[]};
 }
