@@ -72,6 +72,7 @@ async function tara(p){
  st.pid=p.id;st.d={};st.durum={};ADIM.forEach(([k])=>st.durum[k]='bekle');serit();
  const ayni=()=>st.pid==p.id,q=p.q;
  const is=async(k,f)=>{isaretle(k,'calis');try{const r=await f();if(!ayni())return;isaretle(k,r===false?'yok':'ok')}catch(e){if(ayni())isaretle(k,'hata',e.message)}};
+ let bitti;st.bitti=new Promise(r=>bitti=r);
  await Promise.all([
   is('imar',async()=>{const r=await imarZinciri(p);st.d.imar=r;if(!r.available){st.d.imarNeden=r.reason;return false}imarUygula(p,r);A.imarKart&&A.imarKart(p);return true}),
   is('kot',async()=>{if(!$('k_kot'))return false;await A.kotGoster(p);return !!p.kot}),
@@ -81,7 +82,9 @@ async function tara(p){
   is('plan',async()=>{await A.imarSorgu(p);st.d.plan=p.imar||[];return (p.imar||[]).length>0})
  ]);
  if(ayni()&&A.yapi&&A.yapi.guncelle)A.yapi.guncelle();
+ bitti();if(ayni()&&$('ai_ozet')&&A.analizOzet)A.analizOzet($('ai_ozet'));
 }
+A.otoBitti=()=>st.bitti||Promise.resolve();
 A.parselDinle(p=>{if(p&&p.id!==st.pid)setTimeout(()=>tara(A.sonParsel()),300)});
 A.otoSerit=serit;A.otoTara=()=>{st.pid=null;tara(A.sonParsel())};
 // ---------- kartta belediye imar satırı ----------

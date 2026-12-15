@@ -23,7 +23,7 @@ async function baglan(){
   liste:async(seviye,ust)=>{const yol=seviye=='province'?'regions/provinces':seviye=='district'?'regions/districts/'+ust:'regions/neighborhoods/'+ust;const r=await j(yol);return (r.items||[]).map(x=>({id:+x.id,text:x.name,bb:null}))},
   arsiv:async(lat,lng)=>{try{const r=await j('parcels/containing?lat='+lat.toFixed(6)+'&lng='+lng.toFixed(6));return r&&r.parcel?tkgmBicim(r):null}catch(e){return null}},
   sakla:async f=>{try{const q=f.properties||{};if(!q.ilAd||!q.ilceAd||!q.mahalleAd||!/^\d+$/.test(String(q.adaNo))||!/^\d+$/.test(String(q.parselNo)))return;
-   const a=parseFloat(String(q.alan||'').replace(/\./g,'').replace(',','.'))||null;
+   const a=A.sayiTR(q.alan)||null;
    await j('parcels/store',{method:'POST',body:JSON.stringify({parcel:{province:q.ilAd,district:q.ilceAd,neighborhood:q.mahalleAd,block:String(q.adaNo),parcel:String(q.parselNo),areaM2:a,qualification:q.nitelik||null,sheet:q.pafta||null,geometry:{type:'Feature',properties:{},geometry:f.geometry}}})})}catch(e){}},
   osm:async q=>{const r=await j('osm',{method:'POST',body:JSON.stringify({query:q})});if(!r||!r.elements)throw Error((r&&r.error)||'OSM yanıtı yok');return r},
   koordinat:async(lat,lng)=>{const r=await j('parcels/coordinate',{method:'POST',body:JSON.stringify({lat,lng})});return r.ok===false?null:tkgmBicim(r)},
@@ -45,17 +45,19 @@ function hedef(){const p=A.sonParsel&&A.sonParsel();
 function analizPanel(el){
  const h=hedef();
  el.innerHTML='<div class=not>Seçili parsel ya da THA alanı için yapay zekâ destekli değerlendirme: emsal ilanlar, TKGM alım satım yoğunluğu ve resmî kaynak listesi bir arada.</div>'+
+ '<div class=ai-ust><button type=button class="dgm kucuk ikinci" id=ai_genis title="Okuma görünümü">⤢ Geniş görünüm</button></div><div id=ai_ozet></div>'+
  '<h3>Hedef</h3><div id=ai_h class=not>'+(h?esc((h.context.neighborhood||'')+' '+(h.context.block?h.context.block+'/'+h.context.parcel:'')+' · '+h.lat.toFixed(5)+', '+h.lng.toFixed(5)):'Haritada bir parsele ya da THA alanına tıklayın.')+'</div>'+
  '<label class=not style="display:block;margin:6px 0 4px">Kimin gözüyle?</label><select id=ai_bak>'+['Yatırımcı','Müteahhit','Arsa sahibi','Danışman'].map(x=>'<option'+(A.aiBakis==x?' selected':'')+'>'+x+'</option>').join('')+'</select>'+
  '<div class=not style="margin:4px 0 8px">Değerleme ve Çevre panellerinde hesap yaptıysanız sonuçlar da analize eklenir.</div>'+
  '<button class="dgm tam" id=ai_go '+(h?'':'disabled')+'>Analiz et</button><div id=ai_s class=not style="margin-top:10px"></div><div id=ai_o></div><h3>Emsal ilan arşivi</h3><div id=ai_e class=not>Yükleniyor…</div>';
  $('ai_go').onclick=()=>A.analizBaslat();
- j('comparables/summary').then(d=>{$('ai_e').innerHTML=d.total?'<b>'+d.total+'</b> ilan ('+d.usable+' kullanılabilir arsa)<ul class=liste>'+(d.districts||[]).slice(0,8).map(x=>'<li style="cursor:default"><div style="flex:1"><b>'+esc(x.district)+'</b><small>'+esc(x.city)+'</small></div><span class=not>'+x.n+'</span></li>').join('')+'</ul>':'Emsal ilan yok. İlan5 eklentisinden aktarın.'}).catch(()=>{$('ai_e').textContent='Okunamadı'});
+ if(A.analizOzet&&$('ai_ozet'))A.analizOzet($('ai_ozet'));if($('ai_genis'))$('ai_genis').onclick=()=>A.analizGenis&&A.analizGenis();
+ j('comparables/summary').then(d=>{if(!$('ai_e'))return;$('ai_e').innerHTML=d.total?'<b>'+d.total+'</b> ilan ('+d.usable+' kullanılabilir arsa)<ul class=liste>'+(d.districts||[]).slice(0,8).map(x=>'<li style="cursor:default"><div style="flex:1"><b>'+esc(x.district)+'</b><small>'+esc(x.city)+'</small></div><span class=not>'+x.n+'</span></li>').join('')+'</ul>':'Emsal ilan yok. İlan5 eklentisinden aktarın.'}).catch(()=>{if($('ai_e'))$('ai_e').textContent='Okunamadı'});
  if(A.sonAnaliz&&A.sonAnaliz.id==(h&&h.id))goster(A.sonAnaliz.ham);
 }
 function goster(d){
  const o=$('ai_o');if(!o)return;
- let h='<h3>Değerlendirme</h3><div style="white-space:pre-wrap">'+esc(d.analysis||'')+'</div>';
+ let h=A.analizHtml?A.analizHtml(d.analysis||''):'<h3>Değerlendirme</h3><div style="white-space:pre-wrap">'+esc(d.analysis||'')+'</div>';
  if(d.note)h+='<div class=not style="margin-top:6px">'+esc(d.note)+'</div>';
  const m=d.market;if(m&&m.available!==false&&(m.comparables||[]).length)h+='<h3>Emsaller</h3><ul class=liste>'+m.comparables.slice(0,8).map(c=>'<li style="cursor:default"><div style="flex:1"><b>'+esc(c.title||c.neighborhood||'İlan')+'</b><small>'+esc([c.neighborhood,c.district].filter(Boolean).join(' / '))+(c.area?' · '+Math.round(c.area).toLocaleString('tr')+' m²':'')+'</small></div><span class=not>'+(c.price?Math.round(c.price).toLocaleString('tr')+' '+(c.currency||'TL'):'')+'</span></li>').join('')+'</ul>';
  else if(m&&m.reason)h+='<div class=not style="margin-top:6px">Emsal: '+esc(m.reason)+'</div>';
@@ -66,6 +68,8 @@ function goster(d){
 A.analizBaslat=async()=>{
  if(!A.sunucu){if($('pgov'))$('pgov').innerHTML='<div class=not>Analiz için uygulamanın XRE sunucusundan açılmış olması gerekir (şifre ve OpenAI anahtarı sunucuda durur).</div>';return}
  const h=hedef();if(!h)return;const s=$('ai_s');if(s)s.textContent='Analiz hazırlanıyor, yarım dakika sürebilir…';
+ {const p0=A.sonParsel&&A.sonParsel();if(p0&&h.id==p0.id){const bekle=[];if(A.cevreTara&&!(A.cevre&&A.cevre.son()))bekle.push(A.cevreTara(p0).catch(()=>null));if(A.otoBitti)bekle.push(A.otoBitti());
+  if(bekle.length){if(s)s.textContent='Çevre ve belediye verileri toplanıyor…';await Promise.race([Promise.all(bekle),new Promise(r=>setTimeout(r,25000))]);if(s)s.textContent='Analiz hazırlanıyor, yarım dakika sürebilir…'}}}
  const p=A.sonParsel&&A.sonParsel(),bk=$('ai_bak');if(bk)A.aiBakis=bk.value;
  const by=p&&A.imarBeyan&&A.imarBeyan.al(p.id);
  const extra=p&&h.id==p.id?{degerleme:A.degerAiBaglam?A.degerAiBaglam(p):null,cevre:A.cevreAiBaglam?A.cevreAiBaglam(p):null,imarBeyani:by?{emsal:by.emsal,taks:by.taks,kat:by.kat,hmax:by.hmax,kaynak:by.kaynak==='belediye'?'belediye e-İmar (otomatik)':'kullanıcı imar durum belgesinden girdi'}:null,belediyeImar:(()=>{const r=A.oto&&A.oto.son().imar;if(!r||!r.available)return null;const o=r.ozet||{};return {kaynak:r.saglayici,belge:r.belge||null,fonksiyon:o.fonksiyon,planYok:!!o.planYok,kat:o.kat,emsal:o.emsal,taks:o.taks,hmax:o.hmax,nizam:o.nizam,onBahce:o.onBahce,yanBahce:o.yanBahce,plan:o.planAdi,planNotlari:(o.planNotlari||[]).slice(0,5),mevcutBinalar:(o.yapi||[]).slice(0,4)}})(),tkgmSatis:(()=>{const t=A.oto&&A.oto.son().tkgm;return t&&t.available?t.years.map(y=>({yil:y.year,m500:y.near[0].transactions,km1:y.near[1].transactions,km3:y.near[2].transactions})):null})()}:null;

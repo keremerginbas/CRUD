@@ -63,7 +63,7 @@ PNL.ara=async el=>{
  '<h3>Son aramalar</h3><ul class=liste id=s_son></ul>';
  const il=$('s_il'),ilce=$('s_ilce'),mah=$('s_mah');let ilL=[],ilceL=[],mL=[];
  const doldur=(sel,items,ph)=>{sel.innerHTML='<option value="">'+ph+'</option>'+items.map(x=>'<option value="'+x.id+'">'+esc(x.text)+'</option>').join('');sel.disabled=!items.length};
- const ilYukle=async()=>{try{ilL=await A.iller();doldur(il,ilL,'İl seçin');if($('s_msg'))$('s_msg').innerHTML=''}catch(e){il.innerHTML='<option>Liste alınamadı</option>';$('s_msg').innerHTML='<span class=hata>'+esc(e.message)+'</span>'}};
+ const ilYukle=async()=>{try{ilL=await A.iller();doldur(il,ilL,'İl seçin');if($('s_msg'))$('s_msg').innerHTML=''}catch(e){il.innerHTML='<option>Liste alınamadı</option>';if($('s_msg'))$('s_msg').innerHTML='<span class=hata>'+esc(e.message)+'</span>'}};
  await ilYukle();
  A.sunucuBaglandi=()=>{if(!ilL.length&&$('s_il')==il)ilYukle()};
  il.onchange=async()=>{A.listeYedek=false;doldur(ilce,[],'Önce il seçin');doldur(mah,[],'Önce ilçe seçin');$('s_mf').disabled=true;if(!il.value)return;

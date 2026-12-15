@@ -109,7 +109,9 @@ A.parselTemizle=()=>{if(pl)map.removeLayer(pl);pl=null;et.clearLayers();son=null
 A.parselGoster=(f,odak)=>{
  const q=f.properties||{},R=halkalar(f.geometry);let AA=0,CC=0;R.forEach(r=>{AA+=alan(r);CC+=cevre(r)});
  A.analizHedef=null;A.parselCiz(f);if(odak)map.fitBounds(pl.getBounds(),{maxZoom:19,padding:[80,80]});
- const c=A.merkez(R[0]),tk=parseFloat(String(q.alan||'').replace(/\./g,'').replace(',','.'))||0;
+ const c=A.merkez(R[0]),tk=(()=>{const t=A.sayiTR(q.alan);if(!(t>0)||AA<5||(t>AA*0.2&&t<AA*5))return t>0?t:0;
+  // biçim belirsizse (ör. "10.132" ya da "4,123") ayraçsız oku; o da çizimle uyuşmazsa tapu alanı kullanılmaz
+  const alt=parseFloat(String(q.alan).replace(/[^\d]/g,''));return alt>AA*0.5&&alt<AA*2?alt:0})();
  const id='p:'+(q.mahalleId||q.mahalleAd)+':'+q.adaNo+'/'+q.parselNo;
  son={f,q,id,alan:AA,cevre:CC,lng:c[0],lat:c[1],tk,baslik:q.ozet||(q.adaNo+'/'+q.parselNo)};
  A.durum(esc((q.ilAd||'')+' · '+(q.ilceAd||'')+' · '+(q.mahalleAd||''))+' · '+c[1].toFixed(5)+', '+c[0].toFixed(5));

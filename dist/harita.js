@@ -2,6 +2,13 @@
 (function(){
 const A=window.A={},T=AYAR.THA,NONE='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 A.$=id=>document.getElementById(id);
+// Türkçe ya da İngilizce biçimli sayıyı oku: "4.123,45", "4,123.45", "4123.45", "4123,45", 4123.45
+A.sayiTR=v=>{if(typeof v=='number')return isFinite(v)?v:0;let t=String(v==null?'':v).replace(/[^\d.,-]/g,'');if(!t)return 0;
+ const sv=t.lastIndexOf(','),sn=t.lastIndexOf('.');
+ if(sv>-1&&sn>-1){t=sv>sn?t.replace(/\./g,'').replace(',','.'):t.replace(/,/g,'')}
+ else if(sv>-1){t=/,\d{3}$/.test(t)&&(t.match(/,/g)||[]).length>1?t.replace(/,/g,''):t.replace(',','.')}
+ else if(sn>-1&&((t.match(/\./g)||[]).length>1||/^\d{1,3}\.\d{3}$/.test(t)&&false))t=t.replace(/\./g,'');
+ const n=parseFloat(t);return isFinite(n)?n:0};
 A.esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const map=A.map=L.map('map',{maxZoom:19,zoomControl:false,attributionControl:false}).setView([39.0,35.2],6);
 L.control.zoom({position:'topleft'}).addTo(map);

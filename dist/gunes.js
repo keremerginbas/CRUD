@@ -56,11 +56,11 @@ G.hesapla=(p,d)=>{
  return r;
 };
 G.ciz=(p,d,vurgu)=>{
- const r=G.hesapla(p,d);const op=vurgu?.45:.18;
- if(r.kutle)L.geoJSON(r.kutle,{style:{color:'#1d2b53',weight:vurgu?1.5:.5,fillColor:'#1d2b53',fillOpacity:op}}).addTo(gl);
- r.komsu.forEach(f=>L.geoJSON(f,{style:{color:'#4a3b7a',weight:.5,fillColor:'#4a3b7a',fillOpacity:op*.8}}).addTo(gl));
+ const r=G.hesapla(p,d);const op=vurgu?.6:.16;
+ if(r.kutle)L.geoJSON(r.kutle,{style:{color:'#0b1a3a',weight:vurgu?2:.5,fillColor:'#0b1a3a',fillOpacity:op}}).addTo(gl);
+ r.komsu.forEach(f=>L.geoJSON(f,{style:{color:'#3b2a6b',weight:vurgu?1:.5,fillColor:'#3b2a6b',fillOpacity:op*.85}}).addTo(gl));
  if(vurgu&&r.k.alt>0){const uc=T.destination(T.point([p.lng,p.lat]),Math.max(30,Math.min(80,r.L)),r.k.az,{units:'meters'}).geometry.coordinates;
-  L.polyline([[p.lat,p.lng],[uc[1],uc[0]]],{color:'#f5a623',weight:3,dashArray:'2 6'}).addTo(gl);
+  L.polyline([[p.lat,p.lng],[uc[1],uc[0]]],{color:'#ffb020',weight:5,opacity:.95}).addTo(gl);L.circleMarker([uc[1],uc[0]],{radius:11,color:'#fff',weight:2,fillColor:'#ffb020',fillOpacity:1}).addTo(gl);
   L.marker([uc[1],uc[0]],{icon:L.divIcon({className:'ml gs',html:'☀ '+saat(d)+' · '+r.k.alt.toFixed(0)+'°',iconSize:null}),interactive:false}).addTo(gl)}
  return r;
 };
@@ -73,8 +73,10 @@ A.PNL.gunes=el=>{
  '<div class=sat><div><label class=e>Tarih</label><input type=date id=g_tarih value="'+iso(t)+'"></div><div><label class=e>Aralık</label><select id=g_adim><option value=0.5'+(G.adim==.5?' selected':'')+'>30 dakika</option><option value=1'+(G.adim==1?' selected':'')+'>1 saat</option><option value=2'+(G.adim==2?' selected':'')+'>2 saat</option></select></div></div>'+
  '<div class=yillar id=g_hizli><button data-d="12-21">21 Aralık (en kısa gün)</button><button data-d="03-21">21 Mart</button><button data-d="06-21">21 Haziran (en uzun)</button><button data-d="09-23">23 Eylül</button><button data-d="bugun">Bugün</button></div>'+
  '<label class=e><input type=checkbox id=g_komsu '+(G.komsu?'checked':'')+' style="width:auto;margin-right:6px">Komşu binaların gölgesini hesapla (OSM)</label>'+
+ '<div id=g_kart></div><div id=g_serit></div>'+
+ '<div class=dg style="display:flex;gap:5px;flex-wrap:wrap;margin:8px 0"><button class="dgm kucuk" id=g_oynat>▶ Günü oynat</button><button class="dgm kucuk ikinci" id=g_mevsim>Kış / yaz karşılaştır</button></div><div id=g_mevsim_s></div>'+
  '<div id=g_zaman class=not style="margin-top:6px"></div>'+
- '<h3>Saat saat güneş</h3><div id=g_tablo></div>'+
+ '<details class=g-ay><summary>Saat saat ayrıntı tablosu</summary><div id=g_tablo></div></details>'+
  '<div class=dg style="display:flex;gap:5px;flex-wrap:wrap;margin-top:10px"><button class="dgm kucuk" id=g_hepsi>Tüm gölgeleri çiz</button><button class="dgm kucuk ikinci" id=g_sil>Temizle</button><button class="dgm kucuk ikinci" id=g_3b>3B\'de izle</button></div>'+
  '<div id=g_ozet class=not style="margin-top:10px"></div>'+
  '<div class=not style="margin-top:12px">Gölgeler düz zemin ve dikey cepheler varsayımıyla hesaplanır; arazi eğimi ve ağaçlar dikkate alınmaz. Komşu bina yükseklikleri OSM\'de yoksa kat sayısından ya da tipik değerden türetilir.</div>';
@@ -85,6 +87,16 @@ A.PNL.gunes=el=>{
   const rows=sa.map(t=>{const r=G.hesapla(p,t);topOran+=r.oran;sat.push(r);return'<tr data-t="'+t.getTime()+'"><td>'+saat(t)+'</td><td>'+r.k.alt.toFixed(0)+'°</td><td>'+r.k.az.toFixed(0)+'° '+yonAd(r.k.az)+'</td><td>'+(r.L?r.L.toFixed(1)+' m':'-')+'</td><td>'+(G.komsu?(r.oran*100).toFixed(0)+'%':'-')+'</td></tr>'});
   $('g_tablo').innerHTML='<table class="k gt"><tr><th>Saat</th><th>Yüks.</th><th>Yön</th><th>Gölge</th><th title="Parselin komşu gölgesinde kalan oranı">Gölgede</th></tr>'+rows.join('')+'</table><div class=not style="margin-top:4px">Satıra tıklayın: o saatin gölgesi ve güneş yönü haritaya çizilir.</div>';
   const ort=sa.length?topOran/sa.length:0;
+  // güneşlenme süresi: güneş ufkun üstündeyken parselin gölgede olmayan payı
+  const gun=(z.sunset-z.sunrise)/36e5,gunduz=sat.filter(r=>r.k.alt>0),gunesSaat=gunduz.length?gun*gunduz.reduce((t,r)=>t+(G.komsu?1-r.oran:1),0)/gunduz.length:0;
+  const not=gunesSaat>=Math.min(6,gun*.75)?['İyi','var(--ok)']:gunesSaat>=Math.min(3.5,gun*.45)?['Orta','#c58b1b']:['Zayıf','var(--hata)'];
+  $('g_kart').innerHTML='<div class=gk style="--gk:'+not[1]+'"><div class=gk-i>☀</div><div><div class=gk-b>'+new Date(d).toLocaleDateString('tr',{day:'numeric',month:'long'})+' · doğrudan güneş</div><div class=gk-d>≈ '+gunesSaat.toFixed(1)+' saat <span>'+not[0]+'</span></div><div class=gk-a>Gün uzunluğu '+gun.toFixed(1)+' sa · öğlen güneş '+G.konum(z.solarNoon,p.lat,p.lng).alt.toFixed(0)+'° yükseklikte'+(G.komsu?'':' · komşu gölgesi hesaba katılmadı')+'</div></div></div>';
+  // renkli gün şeridi: sarı = güneşte, lacivert = gölgede (komşu binalar)
+  $('g_serit').innerHTML='<div class=gs-serit>'+sat.map(r=>{const g=r.k.alt>0?(G.komsu?1-r.oran:1):0,ren=r.k.alt<=0?'#2a3550':'color-mix(in srgb,#ffb020 '+Math.round(g*100)+'%,#1d2b53)';
+   return '<button data-t="'+r.d.getTime()+'" style="background:'+ren+';height:'+(18+Math.max(0,r.k.alt)*0.9)+'px" title="'+saat(r.d)+' · güneş '+r.k.alt.toFixed(0)+'° · '+(r.k.alt>0?Math.round(g*100)+'% güneşte':'gece')+'"></button>'}).join('')+'</div><div class=gs-etiket><span>'+saat(sat[0]?sat[0].d:z.sunrise)+'</span><span>☀ güneşte · ■ gölgede</span><span>'+saat(sat.length?sat[sat.length-1].d:z.sunset)+'</span></div>';
+  el.querySelectorAll('.gs-serit button').forEach(b=>b.onclick=()=>{gl.clearLayers();el.querySelectorAll('.gs-serit .on').forEach(x=>x.classList.remove('on'));b.classList.add('on');G.ciz(p,new Date(+b.dataset.t),true)});
+  // açılışta şimdiki (ya da öğlen) saatin gölgesi çizilir
+  if(!gl.getLayers().length){const simdi=Date.now(),hedef=sat.filter(r=>r.k.alt>0).reduce((a,r)=>Math.abs(r.d-simdi)<Math.abs(a.d-simdi)?r:a,sat.find(r=>r.k.alt>0)||sat[0]);if(hedef){G.ciz(p,hedef.d,true);const bb=el.querySelector('.gs-serit button[data-t="'+hedef.d.getTime()+'"]');if(bb)bb.classList.add('on')}}
   $('g_ozet').innerHTML=G.komsu?'Gün boyunca parselin ortalama <b>%'+(ort*100).toFixed(0)+'</b>\'i komşu gölgesinde'+(ort<.1?' — iyi güneşlenme.':ort<.3?' — orta.':' — gölgeli parsel.')+(sat.length?' En gölgeli saat '+saat(sat.reduce((a,b)=>b.oran>a.oran?b:a).d)+'.':''):'';
   el.querySelectorAll('tr[data-t]').forEach(tr=>tr.onclick=()=>{gl.clearLayers();el.querySelectorAll('tr.on').forEach(x=>x.classList.remove('on'));tr.classList.add('on');G.ciz(p,new Date(+tr.dataset.t),true)});
  };
@@ -95,6 +107,12 @@ A.PNL.gunes=el=>{
  $('g_hepsi').onclick=()=>{gl.clearLayers();G.saatler(G.tarih,p.lat,p.lng,G.adim).forEach(t=>G.ciz(p,t,false))};
  $('g_sil').onclick=()=>gl.clearLayers();
  $('g_3b').onclick=()=>A.ucb&&A.ucb.ac(p,'dis');
+ let oyn=null;$('g_oynat').onclick=()=>{if(oyn){clearInterval(oyn);oyn=null;$('g_oynat').textContent='▶ Günü oynat';return}
+  const bt=[...el.querySelectorAll('.gs-serit button')].filter(b=>b.title.indexOf('gece')<0);let i=0;$('g_oynat').textContent='❚❚ Durdur';
+  oyn=setInterval(()=>{if(!el.isConnected||!bt.length){clearInterval(oyn);oyn=null;return}bt[i%bt.length].click();i++;if(i>=bt.length){clearInterval(oyn);oyn=null;$('g_oynat').textContent='▶ Günü oynat'}},900)};
+ $('g_mevsim').onclick=()=>{const y=new Date().getFullYear(),hesap=t=>{const d=new Date(y+'-'+t+'T12:00:00+03:00'),z=S.getTimes(trYap(d,12),p.lat,p.lng);let top=0,n=0;G.saatler(d,p.lat,p.lng,1).forEach(x=>{const r=G.hesapla(p,x);if(r.k.alt>0){top+=G.komsu?1-r.oran:1;n++}});const gun=(z.sunset-z.sunrise)/36e5;return{gs:n?gun*top/n:0,gun,ogle:G.konum(z.solarNoon,p.lat,p.lng).alt}};
+  const k=hesap('12-21'),yz=hesap('06-21');
+  $('g_mevsim_s').innerHTML='<div class=g-mevsim><div><b>❄ 21 Aralık</b><span>≈ '+k.gs.toFixed(1)+' sa güneş</span><small>gün '+k.gun.toFixed(1)+' sa · öğlen '+k.ogle.toFixed(0)+'°</small></div><div><b>☀ 21 Haziran</b><span>≈ '+yz.gs.toFixed(1)+' sa güneş</span><small>gün '+yz.gun.toFixed(1)+' sa · öğlen '+yz.ogle.toFixed(0)+'°</small></div></div>'};
  yaz();
  if(A.osmYukle)A.osmYukle(p).then(()=>{if(A.sonParsel()==p){A.yapiHesapla(p,A.yapi.osm);yaz()}}).catch(()=>{});
 };
