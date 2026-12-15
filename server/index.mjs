@@ -43,6 +43,96 @@ const auth=installAuth(app,{basePath});
 installScans(app);
 // Belediye kent bilgi sistemlerinden (Netcad KEOS) parsel imar bilgisi.
 installBelediye(app);
+// ---- XRE studio sürümleri (V8–V17) ----
+// XRE16
+import {register16} from './xre16.mjs';
+register16(app,basePath,auth);
+// END16
+// XRE17
+import {register17} from './xre17.mjs';
+register17(app,pool,auth,{openaiResponse,takeAiQuota,extractOutput});
+// END17
+// XRE13
+import {register13,check13} from './xre13.mjs';
+register13(app,pool);
+// XRE14
+import {register14} from './xre14.mjs';
+register14(app,pool,{loadDensity,openaiResponse,takeAiQuota,extractOutput});
+// END14
+// END13
+app.get("/api/xre12/model",(req,res)=>{if(!auth.enabled)return res.sendStatus(403);res.set("Cache-Control","private, no-store");res.sendFile(process.cwd()+"/XRE-V12.html")});
+app.get("/studio-v12.html",(req,res)=>res.redirect(302,basePath+"/api/xre12/model"));
+// XRE10
+{
+const site='https://imardurumu.cankaya.bel.tr/'
+const dec=s=>s.replace(/&#(x[0-9a-f]+|\d+);/gi,(_,x)=>String.fromCodePoint(x[0].toLowerCase()==='x'?parseInt(x.slice(1),16):Number(x)))
+const clean=s=>String(s||'').trim().toLocaleUpperCase('tr').replace(/İ/g,'I').replace(/\s+MAH(?:ALLESI)?\.?$/,'')
+let busy=0
+app.get('/api/xre10/:mode',async(req,res)=>{
+ const {ada,parsel,mah}=req.query,mode=req.params.mode
+ if(!['ara','imar','arsiv'].includes(mode)||![ada,parsel].every(x=>typeof x==='string'&&/^\d{1,10}$/.test(x)))return res.sendStatus(400)
+ if(mode==='arsiv'){
+ try{const [items]=await pool.execute('SELECT id,province,district,neighborhood FROM parcels WHERE block_no=? AND parcel_no=? AND geometry IS NOT NULL ORDER BY id DESC LIMIT 100',[ada,parsel])
+ return res.json({items})}catch{return res.status(503).json({error:'Arşiv kullanılamadı.'})}
+ }
+ if(busy>=5)return res.status(429).json({error:'Sorgu yoğun. Tekrar deneyin.'})
+ busy++
+ try{
+ const signal=AbortSignal.timeout(23000)
+ async function read(path,opts={}){
+ const r=await fetch(site+path,{...opts,signal,redirect:'error'})
+ if(!r.ok)throw Error()
+ return r.text()
+ }
+ const html=dec(await read('Home/ParselleriGetir',{method:'POST',body:new URLSearchParams({mahalleid:'0',ada,parsel})}))
+ const items=[]
+ for(const chunk of html.split(/Tapu Mahalle:\s*<\/span>/i).slice(1)){
+ const m=chunk.match(/^\s*([^<]+)<[\s\S]*?Ada\/Parsel:\s*<\/span>\s*(\d+)\s*\/\s*(\d+)\s*<[\s\S]*?ParselBelgeGetir\('([a-f0-9-]{36})'\)/i)
+ if(!m||m[2]!==ada||m[3]!==parsel||items.some(i=>i.id===m[4]))continue
+ const amount=chunk.match(/Alan:\s*<\/span>\s*([0-9]+(?:[.,][0-9]+)?)\s*</i)
+ items.push({province:'Ankara',district:'Çankaya',neighborhood:m[1].trim(),id:m[4],area:amount?Number(amount[1].replace(',','.')):null})
+ }
+ if(mode==='ara')return res.json({items})
+ const matched=items.filter(i=>clean(i.neighborhood)===clean(mah))
+ if(matched.length!==1)return res.json({items,error:matched.length?'Aynı tapu mahallesinde birden fazla kayıt var.':'Tapu mahallesi ve numaralar eşleştirilemedi.'})
+ const id=matched[0].id,path='ImarBelgesi?id='+id,doc=await read(path)
+ if(dec(doc).includes('fonksiyon bilgisi bulunamamıştır'))return res.json({items,empty:true,url:site+path,mah:matched[0].neighborhood})
+ const rows=JSON.parse(doc.match(/var\s+aijson\s*=\s*(\[[^\r\n]*\])/i)?.[1]||'[]')
+ if(!rows.length||!rows.every(x=>String(x.AdaNo)===ada&&String(x.ParselNo)===parsel&&x.ParselGuid===id&&clean(x.TapuMahalleAd)===clean(mah)))return res.json({items,error:'Belge ile parsel eşleşmesi doğrulanamadı.'})
+ return res.json({items,url:site+path,rows:rows.map(x=>[x.TapuMahalleAd,x.IdariMahalleAd,x.TamAd,x.InsaatNizam,x.Taks,x.Kaks,x.KatAdedi,x.OnBahce,x.YanBahce,x.ArkaBahce,x.Yencok,x.KesisimOraniYuzde])})
+ }catch{return res.status(502).json({error:'Belediye yanıtı alınamadı veya okunamadı.'})}finally{busy--}
+})
+}
+// END10
+
+// XRE8
+{
+let busy=0
+const site='https://imardurumu.cankaya.bel.tr/'
+app.get('/api/xre8/cankaya',async(req,res)=>{
+ const {ada,parsel}=req.query
+ if(![ada,parsel].every(v=>typeof v==='string'&&/^\d{1,10}$/.test(v)))return res.sendStatus(400)
+ if(busy>=4)return res.sendStatus(429)
+ busy++
+ try{
+ const signal=AbortSignal.timeout(18000)
+ async function read(path,opts={}){
+ const r=await fetch(site+path,{...opts,signal,redirect:'error'})
+ if(!r.ok)throw Error()
+ return r.text()
+ }
+ const html=await read('Home/ParselleriGetir',{method:'POST',body:new URLSearchParams({mahalleid:'0',ada,parsel})})
+ const ids=[...new Set([...html.matchAll(/ParselBelgeGetir\((?:&#x27;|')([0-9a-f-]{36})(?:&#x27;|')\)/ig)].map(m=>m[1]))]
+ if(ids.length!==1)return res.json({error:ids.length?'Birden fazla kayıt bulundu.':'Tekil kayıt doğrulanamadı.'})
+ const path='ImarBelgesi?id='+ids[0],doc=await read(path)
+ const rows=JSON.parse(doc.match(/var\s+aijson\s*=\s*(\[.*?\])\s*;?\s*(?:\r?\n|<)/)?.[1]||'[]')
+ if(!rows.length||!rows.every(x=>String(x.AdaNo)===ada&&String(x.ParselNo)===parsel&&x.ParselGuid===ids[0]))throw Error()
+ res.json({url:site+path,rows:rows.map(x=>[x.TapuMahalleAd,x.IdariMahalleAd,x.TamAd,x.InsaatNizam,x.Taks,x.Kaks,x.KatAdedi,x.OnBahce,x.YanBahce,x.ArkaBahce,x.Yencok,x.KesisimOraniYuzde])})
+ }catch{res.status(502).json({error:'Belediye belgesi doğrulanamadı.'})}finally{busy--}
+})
+}
+// END8
+// ---- XRE studio sürümleri sonu ----
 // OpenAI faturasını korumak için günlük AI analiz sınırı (varsayılan 50; 0 = sınırsız).
 const aiDailyLimit=Number(process.env.AI_DAILY_LIMIT??50);
 const aiUsage={day:'',count:0};
@@ -55,7 +145,7 @@ function takeAiQuota(){
 app.get('/api/health',(_req,res)=>res.json({ok:true,parcelMode:process.env.TKGM_PARCEL_MODE||'public',parcelProviderConfigured:true,parcelProviderReachable:'test edilmedi',authorizedTokenConfigured:Boolean(process.env.TKGM_TOKEN),coordinateQueryEnabled:process.env.TKGM_COORDINATE_ENABLED==='true',pythonBridge:true,aiConfigured:Boolean(process.env.OPENAI_API_KEY),aiWebSearch:process.env.AI_WEB_SEARCH!=='false',authRequired:auth.enabled,aiDailyLimit,database:databaseMode}));
 
 // Arayüz yapılandırması (girişli kullanıcıya): Google Maps anahtarı (tarayıcıda kullanılan, referrer kısıtlı açık anahtar) ve THA karo adresi.
-app.get('/api/config',(_req,res)=>res.json({googleMapsKey:process.env.GOOGLE_MAPS_API_KEY||'',cesiumToken:process.env.CESIUM_ION_TOKEN||'',thaBase:process.env.THA_BASE_URL||'',coordinateQueryEnabled:process.env.TKGM_COORDINATE_ENABLED==='true'}));
+app.get('/api/config',(_req,res)=>res.json({googleMapsKey:process.env.GOOGLE_MAPS_API_KEY||'',cesiumToken:process.env.CESIUM_ION_TOKEN||'',thaBase:'',coordinateQueryEnabled:process.env.TKGM_COORDINATE_ENABLED==='true'}));
 
 // OpenStreetMap (Overpass) köprüsü: tarayıcıdan CORS/ağ sorunu olmasın diye sunucu sorgular; sonuç 1 saat önbellekte.
 const OVERPASS_LIST=(process.env.OVERPASS_URL?[process.env.OVERPASS_URL]:[]).concat(['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']);
@@ -192,6 +282,7 @@ app.post('/api/parcels/search',async(req,res)=>{
   return res.status(400).json({error:'İl, ilçe, mahalle, ada ve parsel bilgilerini kontrol edin.'});
  const result=await tkgmQuery({action:'parcel',province,district,neighborhood,neighborhoodId:idOk?neighborhoodId:null,block:v,parcel:n});
  if(!result.ok)return sendProviderResult(res,result);
+ if(req.body.xre13===true&&!check13(req.body,result.parcel))return res.status(409).json({error:'İl, ilçe, tapu mahallesi veya ada/parsel uyuşmuyor.'});
  try{result.localParcelId=await storeVerifiedParcel(req.body,result)}
  catch(e){console.error('[PARCEL STORE]',e.message);result.warning='Parsel verisi alındı ancak yerel arşive kaydedilemedi.'}
  return res.json(result);

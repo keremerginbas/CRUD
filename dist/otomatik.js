@@ -38,7 +38,16 @@ async function tara(p){
  const ayni=()=>st.pid==p.id,q=p.q;
  const is=async(k,f)=>{isaretle(k,'calis');try{const r=await f();if(!ayni())return;isaretle(k,r===false?'yok':'ok')}catch(e){if(ayni())isaretle(k,'hata',e.message)}};
  await Promise.all([
-  is('imar',async()=>{const r=await j('belediye/imar',{method:'POST',body:JSON.stringify({province:q.ilAd,district:q.ilceAd,neighborhood:q.mahalleAd,mahalleId:q.mahalleId,block:q.adaNo,parcel:q.parselNo})});
+  is('imar',async()=>{
+   // Çankaya: belediyenin e-İmar belgesi (V8 sorgusu) KEOS'tan daha ayrıntılı; önce o denenir
+   if(/^cankaya$/i.test(String(q.ilceAd||'').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i'))){
+    try{const c=await j('xre8/cankaya?ada='+encodeURIComponent(q.adaNo)+'&parsel='+encodeURIComponent(q.parselNo));
+     if(c&&c.rows&&c.rows.length){const sade=x=>String(x||'').toLocaleUpperCase('tr').replace(/İ/g,'I').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]/g,'');
+      const rows=[...c.rows].sort((x,y)=>(+y[11]||0)-(+x[11]||0)),m=rows.find(x=>sade(x[0])===sade(q.mahalleAd))||rows[0],sy=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:null};
+      const r={available:true,kaynak:c.url,sorgu:new Date().toISOString(),belge:c.url,ozet:{fonksiyon:m[2],nizam:m[3],taks:sy(m[4]),emsal:sy(m[5]),kat:sy(m[6]),onBahce:sy(m[7]),yanBahce:sy(m[8]),arkaBahce:sy(m[9]),hmax:sy(m[10]),digerFonksiyonlar:rows.filter(x=>x!==m).map(x=>x[2]),planNotlari:[],yapi:[],nitelik:null}};
+      st.d.imar=r;imarUygula(p,r);A.imarKart&&A.imarKart(p);return true}}catch(e){}
+   }
+   const r=await j('belediye/imar',{method:'POST',body:JSON.stringify({province:q.ilAd,district:q.ilceAd,neighborhood:q.mahalleAd,mahalleId:q.mahalleId,block:q.adaNo,parcel:q.parselNo})});
    st.d.imar=r;if(!r.available){st.d.imarNeden=r.reason;return false}imarUygula(p,r);A.imarKart&&A.imarKart(p);return true}),
   is('kot',async()=>{if(!$('k_kot'))return false;await A.kotGoster(p);return !!p.kot}),
   is('cevre',async()=>{st.d.cevre=await A.cevreTara(p);if(ayni()&&$('cv_tara')&&!document.querySelector('.cv-risk'))A.PNL.cevre($('pgov'));return true}),
@@ -57,7 +66,7 @@ A.imarKart=p=>{eskiKart&&eskiKart(p);const k=$('k_imar');if(!k)return;const r=st
  const parca=[o.fonksiyon,o.kat!=null&&o.kat+' kat',o.hmax&&('Hmax '+sy(o.hmax)+' m'),o.emsal&&('E '+sy(o.emsal)),o.taks&&('TAKS '+sy(o.taks)),o.nizam].filter(Boolean);
  const say={};((r.yapi&&r.yapi.length?r.yapi.map(y=>({kat:+y.katadedi||null})):o.yapi)||[]).forEach(y=>{if(y.kat)say[y.kat]=(say[y.kat]||0)+1});
  const yapi=Object.entries(say).map(([k,n])=>(n>1?n+' bina ':'')+k+' kat');
- k.insertAdjacentHTML('beforeend','<div class=k-bel title="'+esc(r.kaynak)+'">🏛 Belediye planı: <b>'+esc(parca.join(' · ')||'kayıt var')+'</b>'+(yapi.length?' · mevcut: '+esc(yapi.join(', ')):'')+(o.emsal==null&&!(b&&b.kaynak!=='belediye')?'<small> · emsal belediye sisteminde yok: İmar\'a basıp belgedeki emsali girin</small>':'')+'</div>');
+ k.insertAdjacentHTML('beforeend','<div class=k-bel title="'+esc(r.kaynak)+'">🏛 Belediye planı'+(r.belge?' (<a target=_blank rel=noopener href="'+esc(r.belge)+'">belge</a>)':'')+': <b>'+esc(parca.join(' · ')||'kayıt var')+'</b>'+(yapi.length?' · mevcut: '+esc(yapi.join(', ')):'')+(o.emsal==null&&!(b&&b.kaynak!=='belediye')?'<small> · emsal belediye sisteminde yok: İmar\'a basıp belgedeki emsali girin</small>':'')+'</div>');
 };
 // ---------- rapor bölümü ----------
 A.otoRaporHtml=p=>{

@@ -7,3 +7,9 @@ tmp/
 __pycache__/
 *.pyc
 .DS_Store
+
+# XRE studio kurulum yedekleri ve THA şifre özeti (sunucuya özel)
+server/xre*-backup/
+server/xre*-private/
+server/*.bak
+server/index.mjs.yedek-*
