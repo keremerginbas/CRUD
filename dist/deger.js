@@ -133,7 +133,7 @@ A.PNL.deger=el=>{
  $('dg_getir').onclick=async()=>{const b=$('dg_getir');b.disabled=true;$('dg_d').textContent='Emsal arşivi taranıyor…';
   try{const q=p.q;st.rapor=await j('market/report',{method:'POST',body:JSON.stringify({province:q.ilAd,district:q.ilceAd,neighborhood:q.mahalleAd,areaM2:Math.round(parselAlan(p)),block:q.adaNo,parcel:q.parselNo,lat:p.lat,lng:p.lng})});st.pid=p.id;
    if(!b.isConnected)return; // bu arada başka panele geçildi
-   A.PNL.deger(el);if(!st.rapor.total&&$('dg_d'))$('dg_d').innerHTML='Bu ilçe için arşivde ilan yok. İlan5 eklentisiyle sahibinden / hepsiemlak / emlakjet ilanlarını tarayıp aktarın.'}
+   A.PNL.deger(el);if(!st.rapor.total&&$('dg_d'))$('dg_d').innerHTML='Bu ilçe için arşivde ilan yok. veri.xresoftware.com.tr ilanları her 3 saatte bir otomatik aktarılır; bu ilçede henüz taranmış ilan yoksa İlan5 eklentisiyle tarayın.'}
   catch(e){if(b.isConnected){$('dg_d').textContent='Alınamadı: '+e.message;b.disabled=false}}};
  if(!r)return;
  el.querySelectorAll('#dg_hk [data-h]').forEach(b=>b.onclick=()=>{el.querySelectorAll('#dg_hk button').forEach(x=>x.classList.toggle('on',x==b));if(b.dataset.h)haritaCiz(b.dataset.h);else{st.katman.clearLayers();A.durum('')}});

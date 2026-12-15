@@ -14,6 +14,7 @@ import {installIngest} from './ingest.mjs';
 import {installScans} from './scans.mjs';
 import {installBelediye} from './belediye.mjs';
 import {cevreOzet} from './cevre.mjs';
+import {installVeri} from './veri.mjs';
 import {validateClientParcel} from './parcel-validate.mjs';
 const app=express();
 const host=process.env.HOST||'127.0.0.1';
@@ -345,6 +346,8 @@ app.get('/api/comparables/summary',async(_req,res)=>{
   res.json({total:Number(totals?.total||0),usable:Number(totals?.usable||0),districts});
  }catch(e){console.error('[COMPARABLES SUMMARY]',e.message);res.status(500).json({error:'Emsal özeti okunamadı.'})}
 });
+// veri.xresoftware.com.tr ilanları (aynı sunucudaki veri.db) emsal tablosuna düzenli aktarılır.
+installVeri(app,{pool,databaseMode,columns:COMPARABLE_COLUMNS});
 app.delete('/api/comparables',async(_req,res)=>{
  try{await pool.execute('DELETE FROM comparables');res.json({ok:true})}catch{res.status(500).json({error:'Silinemedi.'})}
 });
