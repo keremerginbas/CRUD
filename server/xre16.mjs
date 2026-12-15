@@ -4,6 +4,7 @@ import {promisify} from 'node:util';
 import {readFileSync} from 'node:fs';
 import {posix} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {thaDosya} from './tha-kaynak.mjs';
 const derive=promisify(scrypt);
 const forms=/^data\/(bos_tha|tha_ekim)\.json$/;
 const tiles=/^tiles\/(deg|deg_512|deg_1024|z17_deg|z17_onc|z17_paf)\/\d{1,2}\/\d{1,8}\/\d{1,8}\.png$/;
@@ -61,23 +62,12 @@ export function register16(app,basePath,auth){
   if(!left(req)||!['GET','HEAD'].includes(req.method))return no(res);
   const file=req.path.slice(1);
   if(!forms.test(file)&&!tiles.test(file))return res.sendStatus(404);
-  const remote=(process.env.THA_BASE_URL||'').trim();
-  if(!remote||remote==='./'||remote===basePath+'/'||remote==='/'){
-   return res.sendFile(file,{root,dotfiles:'deny',cacheControl:false},err=>{
-    if(err&&!res.headersSent)res.sendStatus(err.statusCode===404?404:503)
-   })
-  }
+  // Yerel dist/ kopyası, yoksa THA_BASE_URL (THA_USER/THA_PASS ile) — bkz. tha-kaynak.mjs
   try{
-   const base=new URL(remote);
-   if(base.protocol!=='https:'||base.search||base.hash||base.username||base.password)throw Error();
-   if(!base.pathname.endsWith('/'))base.pathname+='/';
-   const rr=await fetch(new URL(file,base),{signal:AbortSignal.timeout(25000),redirect:'error'});
-   if(!rr.ok)return res.sendStatus(rr.status===404?404:502);
-   const bytes=Buffer.from(await rr.arrayBuffer());
-   if(forms.test(file))JSON.parse(bytes.toString('utf8'));
-   else if(bytes.readUInt32BE(0)!==0x89504e47)throw Error();
+   const s=await thaDosya(file);
+   if(s.durum!==200)return res.sendStatus(s.durum);
    if(!left(req))return no(res);
-   res.type(forms.test(file)?'application/json':'image/png').send(bytes)
+   res.set('Cache-Control','private, no-store').type(s.tur).send(s.govde)
   }catch{res.sendStatus(502)}
  });
  app.use(P,(_req,res)=>res.sendStatus(404))

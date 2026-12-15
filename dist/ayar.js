@@ -7,7 +7,7 @@
    GOOGLE_KEY: Google Maps Platform anahtarı. Boşsa sunucudan (/api/config) alınır; o da boşsa
         Google Earth sekmesi anahtarsız uydu gömmesi + Google Earth bağlantısı gösterir. */
 window.AYAR={
- THA:'./',
+ THA:'api/tha-katman/',
  TKGM:'https://cbsapi.tkgm.gov.tr/megsiswebapi.v3/api/',
  YUKSEKLIK:'https://api.open-meteo.com/v1/elevation',
  OVERPASS:'https://overpass-api.de/api/interpreter',

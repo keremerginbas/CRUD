@@ -15,6 +15,7 @@ import {installScans} from './scans.mjs';
 import {installBelediye} from './belediye.mjs';
 import {cevreOzet} from './cevre.mjs';
 import {installVeri} from './veri.mjs';
+import {installThaKatman} from './tha-kaynak.mjs';
 import {validateClientParcel} from './parcel-validate.mjs';
 const app=express();
 const host=process.env.HOST||'127.0.0.1';
@@ -45,6 +46,8 @@ const auth=installAuth(app,{basePath});
 installScans(app);
 // Belediye kent bilgi sistemlerinden (Netcad KEOS) parsel imar bilgisi.
 installBelediye(app);
+// THA / parsel karoları ve veri dosyaları (vakıfbarter, sunucu tarafında kimlikli).
+installThaKatman(app);
 // ---- XRE studio sürümleri (V8–V17) ----
 // XRE16
 import {register16} from './xre16.mjs';
