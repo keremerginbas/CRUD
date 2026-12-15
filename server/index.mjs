@@ -148,14 +148,16 @@ app.get('/api/health',(_req,res)=>res.json({ok:true,parcelMode:process.env.TKGM_
 app.get('/api/config',(_req,res)=>res.json({googleMapsKey:process.env.GOOGLE_MAPS_API_KEY||'',cesiumToken:process.env.CESIUM_ION_TOKEN||'',thaBase:'',coordinateQueryEnabled:process.env.TKGM_COORDINATE_ENABLED==='true'}));
 
 // OpenStreetMap (Overpass) köprüsü: tarayıcıdan CORS/ağ sorunu olmasın diye sunucu sorgular; sonuç 1 saat önbellekte.
-const OVERPASS_LIST=(process.env.OVERPASS_URL?[process.env.OVERPASS_URL]:[]).concat(['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter']);
+const OVERPASS_LIST=(process.env.OVERPASS_URL?[process.env.OVERPASS_URL]:[]).concat(['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.openstreetmap.fr/api/interpreter']);
 const osmCache=new Map();
 app.post('/api/osm',async(req,res)=>{
  const q=String(req.body?.query||'');
  if(!q||q.length>4000||!/^\[out:json\]/.test(q)||/<|(?<!-)>/.test(q))return res.status(400).json({error:'Geçersiz Overpass sorgusu.'});
  const hit=osmCache.get(q);if(hit&&Date.now()<hit.exp)return res.json(hit.data);
  let sonHata='';
- for(const url of OVERPASS_LIST){
+ // yoğunluk (429) durumunda tüm aynalar bir kez daha, kısa beklemeyle denenir
+ for(const url of [...OVERPASS_LIST,...OVERPASS_LIST.slice(0,2)]){
+  if(/429/.test(sonHata))await new Promise(r=>setTimeout(r,2500));
   try{
    const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),25000);
    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(q),signal:ctl.signal});
@@ -163,7 +165,7 @@ app.post('/api/osm',async(req,res)=>{
    if(!r.ok){sonHata='Overpass '+r.status;continue}
    const data=await r.json();
    if(!data||!Array.isArray(data.elements)){sonHata='Overpass geçersiz yanıt';continue}
-   if(osmCache.size>200)osmCache.clear();osmCache.set(q,{data,exp:Date.now()+60*60*1000});
+   if(osmCache.size>300)osmCache.delete(osmCache.keys().next().value);osmCache.set(q,{data,exp:Date.now()+12*60*60*1000});
    return res.json(data);
   }catch(e){sonHata=e.name==='AbortError'?'zaman aşımı':e.message}
  }
@@ -514,6 +516,7 @@ KESİN KURALLAR:
 8. "tkgmTransactionDensity" TKGM'nin resmî alım satım yoğunluğu verisidir (işlem adedi, fiyat değil). available=true ise bölgenin piyasa hareketliliğini bununla yorumla; sayıları verildiği gibi kullan, yılını belirt. thisParcel.matched=false ise "bu parselde o yıl işlem kaydı görünmüyor" de, "hiç satılmamış" deme.
 9. "bakisAcisi" (Yatırımcı / Müteahhit / Arsa sahibi / Danışman) kimin gözüyle değerlendireceğini belirtir; "Yatırım Değerlendirmesi" bölümünü o rolün kararına (al-bekle-sat, kat karşılığı mı nakit mi, hangi pazarlık payı) odaklayarak yaz, ama kesin tavsiye verme.
 10. "xreHesaplari" uygulamanın kodda hesapladığı değerleme (arsa/konut/iş yeri m² aralıkları), maliyet ve müteahhit kârlılığı ile OpenStreetMap çevre mesafeleri ve kural tabanlı risk listesidir; sayıları aynen kullan. Maliyet ve satış varsayımlarının kullanıcı girdisi olduğunu, imar değerleri belgeyle doğrulanmadıysa bunu belirt. Boşsa bu bölümleri "hesaplanmadı" diye geç.
+11. "xreHesaplari.belediyeImar" belediyenin açık e-İmar / kent bilgi sisteminden otomatik alınmış imar bilgisidir (kaynak ve belge bağlantısı verilir). Doluysa "imar durumu bilinmiyor" deme; fonksiyon, kat, emsal, TAKS, nizam ve çekmeleri verildiği gibi kullan ve resmî işlem için onaylı imar durum belgesi gerektiğini ekle. planYok=true ise parselin 1/1000 uygulama imar planı dışında olduğunu açıkça belirt. "xreHesaplari.tkgmSatis" yıllara göre parsel çevresindeki (500 m, 1 km, 3 km) TKGM işlem adetleridir; trendi yorumla.
 BAŞLIKLAR (### ile, bu sırayla): Özet, Parsel Verisi, Alım Satım Hareketliliği (TKGM), Emsal Piyasa Analizi, Değer Aralığı (İlan Fiyatlarına Göre), Yatırım Değerlendirmesi, Çevre ve Ulaşım, Resmî Kaynak Bulguları, Riskler ve Eksik Bilgiler, Önerilen Adımlar.
 Maddeleri "- Etiket: değer" biçiminde kısa yaz.`;
 

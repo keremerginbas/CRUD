@@ -56,10 +56,10 @@ async function imarZinciri(p){
  // Türkiye geneli: belediyenin Netcad KEOS kent bilgi sistemi (otomatik keşif)
  let keos=null;
  try{keos=await j('belediye/imar',{method:'POST',body:JSON.stringify({province:q.ilAd,district:q.ilceAd,neighborhood:q.mahalleAd,mahalleId:q.mahalleId,block:q.adaNo,parcel:q.parselNo})});
-  if(keos&&keos.available)keos.saglayici='Belediye KEOS';else notlar.push('KEOS: '+((keos&&keos.reason)||'yok'))}catch(e){notlar.push('KEOS: '+e.message)}
+  if(keos&&keos.available)keos.saglayici=keos.saglayici||'Belediye KEOS';else notlar.push('KEOS: '+((keos&&keos.reason)||'yok'))}catch(e){notlar.push('KEOS: '+e.message)}
  // Ankara (Çankaya dışı): Büyükşehir e-İmar raporu bağlantısı
- if(il==='ANKARA'&&ilce!=='CANKAYA'){
-  try{const r=await j('xre13/abb?'+qs(temel));if(r&&r.url){if(keos&&keos.available){keos.belge=r.url;return keos}
+ if(il==='ANKARA'&&ilce!=='CANKAYA'&&!(keos&&keos.available&&keos.belge)){
+  try{const r=await j('xre13/abb?'+qs(temel));if(r&&r.url){if(keos&&keos.available){keos.belge=keos.belge||r.url;return keos}
    return {available:true,kaynak:r.url,belge:r.url,sorgu:new Date().toISOString(),saglayici:'Ankara BB e-İmar',ozet:{fonksiyon:null,planNotlari:['Değerler Büyükşehir e-İmar raporunda (belge bağlantısı)'],yapi:[],digerFonksiyonlar:[]}}}}
   catch(e){notlar.push('ABB: '+e.message)}
  }
@@ -88,6 +88,7 @@ A.otoSerit=serit;A.otoTara=()=>{st.pid=null;tara(A.sonParsel())};
 const eskiKart=A.imarKart;
 A.imarKart=p=>{eskiKart&&eskiKart(p);const k=$('k_imar');if(!k)return;const r=st.pid==p.id&&st.d.imar;if(!r||!r.available)return;const o=r.ozet||{};
  const b=A.imarBeyan.al(p.id),sy=x=>Number(x).toLocaleString('tr',{maximumFractionDigits:2});
+ if(b&&b.kaynak==='belediye'){const kb=k.querySelector('.k-beyan');if(kb)kb.remove()} // aynı bilgi aşağıdaki belediye satırında
  const parca=[o.fonksiyon,o.kat!=null&&o.kat+' kat',o.hmax&&('Hmax '+sy(o.hmax)+' m'),o.emsal&&('E '+sy(o.emsal)),o.taks&&('TAKS '+sy(o.taks)),o.nizam].filter(Boolean);
  const say={};((r.yapi&&r.yapi.length?r.yapi.map(y=>({kat:+y.katadedi||null})):o.yapi)||[]).forEach(y=>{if(y.kat)say[y.kat]=(say[y.kat]||0)+1});
  const yapi=Object.entries(say).map(([k,n])=>(n>1?n+' bina ':'')+k+' kat');
@@ -97,7 +98,7 @@ A.imarKart=p=>{eskiKart&&eskiKart(p);const k=$('k_imar');if(!k)return;const r=st
 A.otoRaporHtml=p=>{
  const d=A.oto.son();let h='';
  if(d.imar&&d.imar.available){const o=d.imar.ozet||{},sat=(a,v)=>v!=null&&v!==''?'<tr><td>'+a+'</td><td>'+esc(v)+'</td></tr>':'';
-  h+='<h2>Belediye imar bilgisi (KEOS)</h2><table>'+sat('Plan fonksiyonu',o.fonksiyon)+sat('Diğer fonksiyonlar',(o.digerFonksiyonlar||[]).join(', '))+sat('Kat adedi',o.kat)+sat('Hmax (m)',o.hmax)+sat('Emsal',o.emsal)+sat('TAKS',o.taks)+sat('Nizam',o.nizam)+sat('Ön / yan bahçe (m)',[o.onBahce,o.yanBahce].filter(x=>x!=null).join(' / '))+sat('Tapu cinsi',o.nitelik)+sat('Plan notları',(o.planNotlari||[]).join(' | '))+sat('Mevcut yapılar',(o.yapi||[]).map(y=>[y.ad,y.kat&&y.kat+' kat',y.daire&&y.daire+' daire'].filter(Boolean).join(' ')).join('; '))+'</table><small>Kaynak: '+esc(d.imar.kaynak)+' ('+new Date(d.imar.sorgu).toLocaleDateString('tr')+'). Resmî imar durum belgesi yerine geçmez.</small>'}
+  h+='<h2>Belediye imar bilgisi ('+esc(d.imar.saglayici||'belediye')+')</h2><table>'+sat('Plan fonksiyonu',o.fonksiyon)+sat('Diğer fonksiyonlar',(o.digerFonksiyonlar||[]).join(', '))+sat('Kat adedi',o.kat)+sat('Hmax (m)',o.hmax)+sat('Emsal',o.emsal)+sat('TAKS',o.taks)+sat('Nizam',o.nizam)+sat('Ön / yan bahçe (m)',[o.onBahce,o.yanBahce].filter(x=>x!=null).join(' / '))+sat('Plan',[o.planAdi,o.olcek,o.meclisTarihi&&('meclis '+o.meclisTarihi)].filter(Boolean).join(' · '))+sat('Tapu cinsi',o.nitelik)+sat('Plan notları',(o.planNotlari||[]).join(' | '))+sat('Mevcut yapılar',(o.yapi||[]).map(y=>[y.ad,y.kat&&y.kat+' kat',y.daire&&y.daire+' daire'].filter(Boolean).join(' ')).join('; '))+'</table><small>Kaynak: '+esc(d.imar.kaynak)+' ('+new Date(d.imar.sorgu).toLocaleDateString('tr')+'). Resmî imar durum belgesi yerine geçmez.</small>'}
  if(d.tkgm&&d.tkgm.available)h+='<h2>TKGM alım-satım (parsel çevresi)</h2><table><tr><th style="text-align:left">Yıl</th><th>500 m</th><th>1 km</th><th>3 km</th><th>İlçe toplam</th></tr>'+d.tkgm.years.map(y=>'<tr><td>'+y.year+'</td>'+y.near.map(n=>'<td style="text-align:right">'+n.transactions.toLocaleString('tr')+'</td>').join('')+'<td style="text-align:right">'+y.district.transactions.toLocaleString('tr')+'</td></tr>').join('')+'</table><small>Kaynak: '+esc(d.tkgm.source)+' (işlem adedi; fiyat değildir).</small>';
  return h;
 };

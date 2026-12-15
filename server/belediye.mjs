@@ -90,12 +90,73 @@ async function getinfo(K,filtre,geom=false,max=20){
 const temiz=d=>Object.fromEntries(Object.entries(d).filter(([k,v])=>v&&v!=='-'&&!k.startsWith('__')&&!/^(m_|user_|nc_|geo_|upsert|objectid$|fid$|gml$|netcad_pl|sistemkayit|zeminid)/.test(k)));
 const sayi=v=>{if(v==null||v==='')return null;const m=String(v).replace(',','.').match(/-?\d+(\.\d+)?/);return m?Number(m[0]):null};
 const fonk=s=>String(s||'').replace(/^PL_/i,'').replace(/_/g,' ').toLocaleLowerCase('tr-TR').replace(/(^|\s)\S/g,c=>c.toLocaleUpperCase('tr-TR'));
+// ---------- KEOS e-İmar modülü (/imardurumu): belediyenin imar durumu raporu ----------
+// service/imarsvc.aspx?type=adaparsel → parsel kimliği; imar.aspx?parselid= → rapor (TAKS, KAKS, kat, nizam, çekmeler, plan).
+export const EIMAR_BILINEN={'ankara|akyurt':'http://keos.akyurt.bel.tr/imardurumu'};
+const eimarYok=new Map(),eimarKok=new Map();
+async function metin(url,timeout=15000){
+ const r=await al(url,{timeout});if(!r.ok)throw Error('e-İmar '+r.status);
+ const ct=(r.headers.get('content-type')||'').toLowerCase(),buf=Buffer.from(await r.arrayBuffer());
+ const cs=/charset=(utf-?8)/.test(ct)?'utf-8':/charset=(iso-8859-9|windows-1254)/.test(ct)?'windows-1254':null;
+ if(cs)return new TextDecoder(cs).decode(buf);
+ const u=new TextDecoder('utf-8',{fatal:false}).decode(buf);return u.includes('�')?new TextDecoder('windows-1254').decode(buf):u;
+}
+async function eimarBul(ik,d){
+ if(EIMAR_BILINEN[ik])return EIMAR_BILINEN[ik];
+ if(eimarKok.has(ik))return eimarKok.get(ik);
+ if(eimarYok.get(ik)>Date.now())return null;
+ const aday=[`https://keos.${d}.bel.tr/imardurumu`,`http://keos.${d}.bel.tr/imardurumu`,`https://eimar.${d}.bel.tr/imardurumu`,`http://eimar.${d}.bel.tr/imardurumu`,`https://webgis.${d}.bel.tr/imardurumu`,`https://kbs.${d}.bel.tr/imardurumu`,`https://www.${d}.bel.tr/imardurumu`];
+ const sonuc=await Promise.all(aday.map(async k=>{try{const t=await metin(k+'/service/imarsvc.aspx?type=tapuMahalle',8000);return /^\s*\[/.test(t)&&/TAPU_MAH_ADI/.test(t)?k:null}catch{return null}}));
+ const k=sonuc.find(Boolean)||null;
+ if(k)eimarKok.set(ik,k);else eimarYok.set(ik,Date.now()+24*3600e3);
+ return k;
+}
+const etiketTemiz=s=>s.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(+n)).replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
+function eimarRaporOku(html){
+ const alan={};
+ for(const m of html.matchAll(/divTableCellLabel[^>]*>([\s\S]*?)<\/div>\s*<div class="divTableCell divTableContent">([\s\S]*?)<\/div>\s*<\/div>\s*<\/div>\s*<\/div>/g)){
+  const k=etiketTemiz(m[1]).replace(/\(\s*\d+\s*\)/g,'').replace(/\s+$/,'').toLocaleLowerCase('tr-TR');const v=etiketTemiz(m[2]);
+  if(k&&!(k in alan))alan[k]=v;
+ }
+ const fonks=[...new Set([...html.matchAll(/class='fonksiyonalani'[\s\S]*?<span[^>]*>([^<]+)<\/span>/g)].map(m=>etiketTemiz(m[1])).filter(Boolean))];
+ return {alan,fonks};
+}
+async function eimarSorgu(kok,{ada,parsel,mahalle}){
+ const liste=JSON.parse(await metin(kok+'/service/imarsvc.aspx?type=adaparsel&adaparsel='+encodeURIComponent(ada+'/'+parsel)+'&tmahalle=&tamKelimeAra=1'));
+ const tam=(Array.isArray(liste)?liste:[]).filter(x=>String(x.ADAPARSEL).replace(/\s/g,'')===ada+'/'+parsel);
+ const esle=mahalle?tam.filter(x=>x.TAPU_MAH_ADI&&placeKey(x.TAPU_MAH_ADI)===placeKey(mahalle)):[];
+ const sec=esle.length===1?esle[0]:tam.filter(x=>x.TAPU_MAH_ADI).length===1&&!mahalle?tam.find(x=>x.TAPU_MAH_ADI):null;
+ if(!sec)return {bulundu:false,adaylar:tam.map(x=>x.TAPU_MAH_ADI).filter(Boolean)};
+ const url=kok+'/imar.aspx?parselid='+sec.OBJECTID,html=await metin(url,20000),{alan,fonks}=eimarRaporOku(html);
+ let notlar=[];try{const n=JSON.parse(await metin(kok+'/service/imarsvc.aspx?type=ozelnot&parselid='+sec.OBJECTID,10000));notlar=(Array.isArray(n)?n:[]).map(x=>x.SINIR_PLANNOTU).filter(Boolean).map(String).slice(0,6)}catch{}
+ const g=k=>{const v=alan[k];return v&&v!=='-'?v:null};
+ const pf=g('plan fonksiyonu'),planYok=/mevcut değil/i.test(pf||'');
+ return {bulundu:true,url,alan,ozet:{planYok,
+  fonksiyon:fonks[0]||(planYok?'İmar planı yok (1/1000 uygulama planı dışında)':null),digerFonksiyonlar:fonks.slice(1),kat:sayi(g('kat adedi')),nizam:g('inşaat nizamı'),taks:sayi(g('t.a.k.s.')),emsal:sayi(g('k.a.k.s (emsal)')??g('k.a.k.s.')??g('emsal')),
+  hmax:sayi(g('bina yüksekliği')),onBahce:sayi(g('ön bahçe')),yanBahce:sayi(g('yan bahçe')),arkaBahce:sayi(g('arka bahçe')),binaDerinligi:sayi(g('bina derinliği')),
+  planAdi:g("mer'i imar planı"),olcek:g('ölçeği'),meclisTarihi:g('ilçe bld.mec.kar.trh'),bsbTarihi:g('bşb mec.kar.trh'),kisitlama:g('kısıtlama'),sit:g('sit açıklama'),
+  planNotlari:[...notlar,g('açıklama'),g('kısıtlama')&&('Kısıtlama: '+g('kısıtlama'))].filter(Boolean),pafta:g('pafta'),idariMahalle:g('idari mahalle'),adres:[g('cadde / sokak'),g('kapı no')&&('No '+g('kapı no'))].filter(Boolean).join(' '),yapi:[]}};
+}
 // Ana sorgu
 export async function belediyeImar({province,district,mahalleId,mahalle,ada,parsel}){
  const ik=asc(province)+'|'+asc(district);
  const key=ik+'|'+(mahalleId||asc(mahalle))+'|'+ada+'/'+parsel;
  const pc=parselCache.get(key);if(pc&&pc.until>Date.now())return pc.data;
- const kokler=KEOS_BILINEN[ik]?[KEOS_BILINEN[ik]]:[`https://keos.${asc(district)}.bel.tr`,`https://webgis.${asc(district)}.bel.tr`,`https://kbs.${asc(district)}.bel.tr`];
+ // önce belediyenin e-İmar raporu (TAKS/KAKS dahil); sonra KEOS harita servisi (bina bilgisi)
+ let eim=null;
+ const keosP=belediyeKeos({province,district,mahalleId,mahalle,ada,parsel,ik,key}).catch(e=>({available:false,reason:e.message}));
+ try{const ek=await eimarBul(ik,asc(district));if(ek){const r=await eimarSorgu(ek,{ada,parsel,mahalle});if(r.bulundu)eim={kok:ek,...r};else if(r.adaylar?.length)eim={kok:ek,bulundu:false,adaylar:r.adaylar}}}catch(e){console.error('[E-IMAR]',e.message)}
+ if(eim?.bulundu){
+  const out={available:true,kaynak:eim.url,belge:eim.url,saglayici:'Belediye e-İmar',sorgu:new Date().toISOString(),ozet:eim.ozet,eimar:eim.alan,parsel:{},plan:[],kisit:[],yapi:[]};
+  try{const k=await Promise.race([keosP,new Promise(r=>setTimeout(()=>r(null),12000))]);if(k?.available){out.yapi=k.yapi;out.ozet.yapi=k.ozet.yapi;out.parsel=k.parsel;out.ozet.nitelik=k.ozet.nitelik}}catch{}
+  parselCache.set(key,{data:out,until:Date.now()+7*24*3600e3});return out;
+ }
+ const k=await keosP;
+ if(!k.available&&eim&&!eim.bulundu)k.reason='Belediye e-İmar\'da '+ada+'/'+parsel+' için tapu mahallesi eşleşmedi (kayıtlar: '+eim.adaylar.join(', ')+').';
+ return k;
+}
+async function belediyeKeos({province,district,mahalleId,mahalle,ada,parsel,ik,key}){
+ const d=asc(district),kokler=KEOS_BILINEN[ik]?[KEOS_BILINEN[ik]]:[`https://keos.${d}.bel.tr`,`http://keos.${d}.bel.tr`,`https://webgis.${d}.bel.tr`,`https://kbs.${d}.bel.tr`];
  if(!KEOS_BILINEN[ik]&&yokCache.get(ik)>Date.now())return {available:false,reason:'Bu belediyenin açık KEOS servisi bulunamadı.'};
  let S=null,hata='';
  for(const k of kokler){try{S=await site(k);if(S.ok)break}catch(e){hata=e.message;S=null}}

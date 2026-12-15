@@ -68,7 +68,7 @@ A.analizBaslat=async()=>{
  const h=hedef();if(!h)return;const s=$('ai_s');if(s)s.textContent='Analiz hazırlanıyor, yarım dakika sürebilir…';
  const p=A.sonParsel&&A.sonParsel(),bk=$('ai_bak');if(bk)A.aiBakis=bk.value;
  const by=p&&A.imarBeyan&&A.imarBeyan.al(p.id);
- const extra=p&&h.id==p.id?{degerleme:A.degerAiBaglam?A.degerAiBaglam(p):null,cevre:A.cevreAiBaglam?A.cevreAiBaglam(p):null,imarBeyani:by?{emsal:by.emsal,taks:by.taks,kat:by.kat,hmax:by.hmax,kaynak:'kullanıcı imar durum belgesinden girdi'}:null}:null;
+ const extra=p&&h.id==p.id?{degerleme:A.degerAiBaglam?A.degerAiBaglam(p):null,cevre:A.cevreAiBaglam?A.cevreAiBaglam(p):null,imarBeyani:by?{emsal:by.emsal,taks:by.taks,kat:by.kat,hmax:by.hmax,kaynak:by.kaynak==='belediye'?'belediye e-İmar (otomatik)':'kullanıcı imar durum belgesinden girdi'}:null,belediyeImar:(()=>{const r=A.oto&&A.oto.son().imar;if(!r||!r.available)return null;const o=r.ozet||{};return {kaynak:r.saglayici,belge:r.belge||null,fonksiyon:o.fonksiyon,planYok:!!o.planYok,kat:o.kat,emsal:o.emsal,taks:o.taks,hmax:o.hmax,nizam:o.nizam,onBahce:o.onBahce,yanBahce:o.yanBahce,plan:o.planAdi,planNotlari:(o.planNotlari||[]).slice(0,5),mevcutBinalar:(o.yapi||[]).slice(0,4)}})(),tkgmSatis:(()=>{const t=A.oto&&A.oto.son().tkgm;return t&&t.available?t.years.map(y=>({yil:y.year,m500:y.near[0].transactions,km1:y.near[1].transactions,km3:y.near[2].transactions})):null})()}:null;
  try{const d=await j('analysis',{method:'POST',body:JSON.stringify({lat:h.lat,lng:h.lng,context:h.context,perspective:A.aiBakis||'Yatırımcı',extra})});
   A.sonAnaliz={id:h.id,metin:d.analysis,ham:d};if(s)s.textContent='';goster(d)}
  catch(x){if(s)s.innerHTML='<span class=hata>'+esc(x.message)+'</span>'}

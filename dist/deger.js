@@ -151,8 +151,9 @@ A.degerGetir=async p=>{if(st.pid==p.id&&st.rapor)return st.rapor;const q=p.q;st.
 A.degerRaporHtml=p=>{
  if(!st.rapor||st.pid!=p.id)return '';const h=hesapla();if(!h)return '';
  const sat=(ad,v)=>v?'<tr><td>'+ad+' (TL/m²)</td><td>'+sayi(v.birim.hizli)+'</td><td>'+sayi(v.birim.orta)+'</td><td>'+sayi(v.birim.yuksek)+'</td><td>'+v.n+' ilan</td></tr>':'';
- return '<h2>Değerleme (emsal ilanlardan, %'+h.a.pazarlik+' pazarlık payı düşülmüş)</h2><table class=c4><tr><th></th><th>Hızlı satış</th><th>Ortalama</th><th>Yüksek</th><th>Örnek</th></tr>'+sat('Arsa',h.ar)+sat('Konut',h.ko)+sat('İş yeri',h.is)+
-  (h.ar&&h.ar.toplam?'<tr><td><b>Parsel değeri</b></td><td>'+TLk(h.ar.toplam.hizli)+'</td><td><b>'+TLk(h.ar.toplam.orta)+'</b></td><td>'+TLk(h.ar.toplam.yuksek)+'</td><td></td></tr>':'')+'</table>'+
+ const degVar=h.ar||h.ko||h.is;
+ return (degVar?'<h2>Değerleme (emsal ilanlardan, %'+h.a.pazarlik+' pazarlık payı düşülmüş)</h2><table class=c4><tr><th></th><th>Hızlı satış</th><th>Ortalama</th><th>Yüksek</th><th>Örnek</th></tr>'+sat('Arsa',h.ar)+sat('Konut',h.ko)+sat('İş yeri',h.is)+
+  (h.ar&&h.ar.toplam?'<tr><td><b>Parsel değeri</b></td><td>'+TLk(h.ar.toplam.hizli)+'</td><td><b>'+TLk(h.ar.toplam.orta)+'</b></td><td>'+TLk(h.ar.toplam.yuksek)+'</td><td></td></tr>':'')+'</table>':'<h2>Değerleme</h2><p>Bu ilçe için emsal ilan arşivinde yeterli kayıt yok; değer aralığı hesaplanmadı.</p>')+
   (h.insaat?'<h2>Maliyet ve müteahhit kârlılığı</h2><table><tr><td>İnşaat alanı</td><td>'+sayi(h.insaat)+' m² + bodrum '+sayi(h.bodrum)+' m²</td></tr><tr><td>Birim maliyet</td><td>'+sayi(h.a.birim)+' TL/m²</td></tr><tr><td>Toplam maliyet</td><td>'+TLk(h.toplamMaliyet)+'</td></tr><tr><td>Satış hasılatı</td><td>'+TLk(h.hasilat)+' (net '+sayi(h.net)+' m² × '+sayi(h.satisM2)+' TL/m²)</td></tr><tr><td>Arsa sahibi payı (%'+h.a.arsaPay+')</td><td>'+TLk(h.arsaPayi)+'</td></tr><tr><td>Müteahhit kârı</td><td><b>'+TLk(h.kar)+'</b>'+(h.marj!=null?' · ciro marjı %'+h.marj.toFixed(1):'')+'</td></tr>'+(h.basabasPay!=null?'<tr><td>Başabaş arsa payı</td><td>%'+h.basabasPay.toFixed(1)+'</td></tr>':'')+'</table>':'');
 };
 // AI analizine giden ek bağlam: kodda hesaplanmış değerleme ve kârlılık
