@@ -61,9 +61,13 @@ function goster(d){
  if(d.note)h+='<div class=not style="margin-top:6px">'+esc(d.note)+'</div>';
  const m=d.market;if(m&&m.available!==false&&(m.comparables||[]).length)h+='<h3>Emsaller</h3><ul class=liste>'+m.comparables.slice(0,8).map(c=>'<li style="cursor:default"><div style="flex:1"><b>'+esc(c.title||c.neighborhood||'İlan')+'</b><small>'+esc([c.neighborhood,c.district].filter(Boolean).join(' / '))+(c.area?' · '+Math.round(c.area).toLocaleString('tr')+' m²':'')+'</small></div><span class=not>'+(c.price?Math.round(c.price).toLocaleString('tr')+' '+(c.currency||'TL'):'')+'</span></li>').join('')+'</ul>';
  else if(m&&m.reason)h+='<div class=not style="margin-top:6px">Emsal: '+esc(m.reason)+'</div>';
+ const kb=m&&m.konutBaglam;if(kb&&(kb.comparables||[]).length)h+='<h3>Yakındaki konut ilanları <small class=not>(bağlam; arsa değeri değildir)</small></h3><div class=not>'+kb.stats.n+' ilan · '+(kb.scope=='neighborhood'?'aynı mahalle':kb.scope=='near'?kb.radiusKm+' km içi':'ilçe')+' · m² medyan <b>'+Math.round(kb.stats.median).toLocaleString('tr')+' TL</b> ('+Math.round(kb.stats.p25).toLocaleString('tr')+' – '+Math.round(kb.stats.p75).toLocaleString('tr')+')</div><ul class=liste>'+kb.comparables.slice(0,8).map((c,i)=>'<li style="cursor:default"><div style="flex:1"><b>[K'+(i+1)+'] '+esc(c.title||'İlan')+'</b><small>'+esc(c.neighborhood||'')+(c.area?' · '+Math.round(c.area).toLocaleString('tr')+' m²':'')+' · '+Math.round(c.pricePerM2).toLocaleString('tr')+' TL/m²</small></div><span>'+(c.url?'<a target=_blank rel=noopener href="'+esc(c.url)+'">'+Math.round(c.price).toLocaleString('tr')+' TL</a>':Math.round(c.price).toLocaleString('tr')+' TL')+'</span></li>').join('')+'</ul>';
  if((d.citations||[]).length)h+='<h3>Kaynaklar</h3><ul class=liste>'+d.citations.slice(0,8).map(c=>'<li style="cursor:default"><a target=_blank rel=noopener href="'+esc(c.url||c)+'">'+esc(c.title||c.url||c)+'</a></li>').join('')+'</ul>';
  if((d.sources||[]).length)h+='<h3>Resmî kaynaklar</h3><ul class=liste>'+d.sources.slice(0,8).map(c=>'<li style="cursor:default"><div><b>'+esc(c.title)+'</b><small>'+esc(c.detail||'')+'</small></div></li>').join('')+'</ul>';
+ h='<div class=ai-arac><button class="dgm kucuk" id=ai_pdf>📄 PDF rapor</button></div>'+h;
  o.innerHTML=h;
+ const pb=$('ai_pdf');if(pb)pb.onclick=()=>{const p=A.sonParsel&&A.sonParsel();if(p&&A.rapor)A.rapor(p);else alert('PDF rapor için önce bir parsel seçin.')};
+ if(d.cevre&&A.cevreSunucudan)A.cevreSunucudan(d.cevre);
 }
 A.analizBaslat=async()=>{
  if(!A.sunucu){if($('pgov'))$('pgov').innerHTML='<div class=not>Analiz için uygulamanın XRE sunucusundan açılmış olması gerekir (şifre ve OpenAI anahtarı sunucuda durur).</div>';return}

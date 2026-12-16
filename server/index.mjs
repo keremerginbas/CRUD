@@ -456,7 +456,7 @@ app.get('/api/cdp/:k',async(req,res)=>{
 // Çevre özeti (Overpass, o da olmazsa Nominatim): tarayıcının çevre taraması başarısız olunca yedek
 app.get('/api/cevre/ozet',async(req,res)=>{
  const lat=Number(req.query.lat),lng=Number(req.query.lng);if(!validLatLng(lat,lng))return res.status(400).json({error:'Geçerli koordinat gerekli.'});
- try{res.json(await osmSirayla(()=>cevreOzet(lat,lng,OVERPASS_LIST)))}catch(e){res.status(502).json({error:e.message})}
+ try{res.json(await cevreOzet(lat,lng,OVERPASS_LIST,15000))}catch(e){res.status(502).json({error:e.message})}
 });
 // TKGM alım-satım yoğunluğu: parsel çevresinde yıllara göre işlem sayısı. Eksik yıllar TKGM'den çekilip saklanır.
 async function districtIdOf(province,district){
@@ -517,16 +517,19 @@ app.post('/api/market/report',async(req,res)=>{
 async function loadMarket(context){
  const [rows]=await pool.execute(`SELECT ${COMPARABLE_COLUMNS.join(',')} FROM comparables WHERE city_key=? AND district_key=?`,[placeKey(context.province),placeKey(context.district)]);
  const centers=rows.length?await neighborhoodCenters(context.province,context.district):{};
- return marketAnalysis(rows,context,'arsa',centers);
+ const arsa=marketAnalysis(rows,context,'arsa',centers);
+ // arsa emsali yoksa yakın konut ilanları bağlam olarak verilir (arsa değeri bundan türetilmez)
+ if(!arsa.available){const k=marketAnalysis(rows,{...context,areaM2:null},'konut',centers);if(k.available)arsa.konutBaglam=k}
+ return arsa;
 }
 const round=(n,step=1)=>n==null?null:Math.round(n/step)*step;
 // LLM'e giden piyasa özeti: sayılar kodda hesaplanmış ve yuvarlanmıştır.
-function marketForPrompt(m){
+function marketForPrompt(m,pre='E'){
  if(!m.available)return {available:false,reason:m.reason,totals:m.totals};
  return {available:true,scope:m.scope==='neighborhood'?'aynı mahalle':m.scope==='near'?`parsele ${m.radiusKm} km içindeki mahalleler`:'aynı ilçe',sizeBand:m.sizeBand,sample:m.stats.n,outliersRemoved:m.stats.trimmed,
   pricePerM2_TRY:{median:round(m.stats.median),p25:round(m.stats.p25),p75:round(m.stats.p75),min:round(m.stats.min),max:round(m.stats.max)},
   askingValueRange_TRY:m.estimate&&{low:round(m.estimate.low,1000),mid:round(m.estimate.mid,1000),high:round(m.estimate.high,1000),areaM2:m.estimate.areaM2},
-  comparables:m.comparables.map((c,i)=>({ref:`E${i+1}`,source:c.source,neighborhood:c.neighborhood,areaM2:c.area,priceTRY:c.price,pricePerM2:round(c.pricePerM2),imar:c.imar,kaks:c.kaks,tapu:c.tapu,url:c.url})),
+  comparables:m.comparables.map((c,i)=>({ref:`${pre}${i+1}`,source:c.source,neighborhood:c.neighborhood,areaM2:c.area,priceTRY:c.price,pricePerM2:round(c.pricePerM2),imar:c.imar,kaks:c.kaks,tapu:c.tapu,url:c.url})),
   sameParcelListings:m.sameParcelListings.map(c=>({source:c.source,priceTRY:c.price,areaM2:c.area,imar:c.imar,url:c.url}))};
 }
 const ANALYSIS_INSTRUCTIONS=`Sen Türkiye'de arsa değerlemesi ve imar konusunda deneyimli, temkinli bir gayrimenkul analistisin. Türkçe yaz.
@@ -549,6 +552,8 @@ BAŞLIKLAR (### ile, bu sırayla): Özet, Parsel Verisi, Alım Satım Hareketlil
 Maddeleri "- Etiket: değer" biçiminde kısa yaz.
 15. imarBeyani.katEsasli=true ise planda emsal (KAKS) yazmıyor, yapılaşma kat adedi esaslıdır; emsal değeri UYDURMA, "belgede emsal yok, kat adedi ve çekme mesafeleri belirler" de. TAKS belgede yoksa 0,40'ın varsayım olduğunu belirt.
 16. market.scope 'parsele X km içindeki mahalleler' ise emsallerin yakın mahallelerden geldiğini yaz. market.available=false ise değer aralığı verme; konut emsallerinden arsa değeri türetme.
+17. "yakinKonutIlanlari" doluysa (arsa emsali yokken) yakındaki KONUT ilanlarının m² fiyatlarını (medyan, aralık, ilan sayısı, kapsam) 'bölge konut piyasası' olarak ver ve [K1], [K2] diye atıf yap; bunun arsa değeri olmadığını, arsa değerinin kat karşılığı/maliyet hesabıyla (xreHesaplari) ya da belge ve ekspertizle bulunacağını yaz.
+18. Her bölümü doldur; veri yoksa bölümü tamamen atla, boş başlık yazma. Bölümler arasına '---' koyma.
 `;
 
 async function openaiResponse(body){
@@ -602,12 +607,12 @@ app.post('/api/analysis',async(req,res)=>{
  // çevre verisi tarayıcıdan gelmediyse sunucu kendisi çeker (analiz her zaman çevreyi bilsin)
  if(!ek||typeof ek!=='object')ek={};
  const cevreDolu=c=>c&&Object.values(c.mesafeler_m||{}).some(v=>v!=null);
- if(!cevreDolu(ek.cevre)){const eski=ek.cevre;ek.cevre=null;try{const c=await Promise.race([osmSirayla(()=>cevreOzet(lat,lng,OVERPASS_LIST)),new Promise(r=>setTimeout(()=>r(null),35000))]);if(c?.available)ek.cevre=c;else{ek.cevre=eski||null;ek.cevreNotu=c?.reason||'çevre verisi zaman aşımı'}}catch(e){ek.cevre=eski||null;ek.cevreNotu=e.message}}
+ if(!cevreDolu(ek.cevre)){const eski=ek.cevre;ek.cevre=null;try{const c=await Promise.race([cevreOzet(lat,lng,OVERPASS_LIST,15000),new Promise(r=>setTimeout(()=>r(null),45000))]);if(c?.available)ek.cevre=c;else{ek.cevre=eski||null;ek.cevreNotu=c?.reason||'çevre verisi zaman aşımı'}}catch(e){ek.cevre=eski||null;ek.cevreNotu=e.message}}
  const kullanilan={imar:!!(ek.belediyeImar||ek.imarBeyani),cevre:!!ek.cevre,degerleme:!!ek.degerleme,tkgm:!!(ek.tkgmSatis||density?.available),emsal:!!market?.available};
  const sources=officialSources(parcel);
  const webSearch=process.env.AI_WEB_SEARCH!=='false';
  const body={model:process.env.OPENAI_MODEL||'gpt-4.1-mini',instructions:ANALYSIS_INSTRUCTIONS,max_output_tokens:2400,
-  input:JSON.stringify({coordinates:{lat,lng},verifiedContext:ctx,market:marketForPrompt(market),tkgmTransactionDensity:density,
+  input:JSON.stringify({coordinates:{lat,lng},verifiedContext:ctx,market:marketForPrompt(market),yakinKonutIlanlari:market.konutBaglam?marketForPrompt(market.konutBaglam,'K'):null,tkgmTransactionDensity:density,
    officialSourcesToCheck:sources.map(s=>({title:s.title,detail:s.detail})),bakisAcisi:bakis,xreHesaplari:ek,today:new Date().toISOString().slice(0,10)})};
  try{
   let usedWeb=webSearch,note=null;
@@ -620,7 +625,7 @@ app.post('/api/analysis',async(req,res)=>{
   }
   if(!r.ok)return res.status(502).json({error:'OpenAI API isteği başarısız.',details:r.data.error?.message||'Bilinmeyen hata'});
   const out=extractOutput(r.data);
-  res.json({analysis:out.text,citations:out.citations,webSearch:usedWeb,note,market,density,sources,model:body.model,kullanilan,
+  res.json({analysis:out.text,citations:out.citations,webSearch:usedWeb,note,market,density,sources,model:body.model,kullanilan,cevre:ek.cevre||null,
    source:'OpenAI; yerel TKGM verisi + içe aktarılan emsal ilanlar'+(usedWeb?' + web araştırması':'')});
  }catch(e){console.error('[AI]',e.message);res.status(502).json({error:'AI servisine erişilemedi.'})}
 });

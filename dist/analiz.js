@@ -42,7 +42,7 @@ A.analizHtml=metin=>{
   // başlık: ##..###### ya da tek başına kalın satır (**Başlık**); madde içindeki kalın yazı başlık sayılmaz
   const h=l.match(/^\s*#{1,6}\s*(.+?)\s*$/)||l.match(/^\s*\*\*([^*:]{3,60})\*\*\s*:?\s*$/);
   if(h){cur={bas:h[1].replace(/[*#]/g,'').trim(),satir:[]};bolum.push(cur);return}
-  if(!l.trim())return;if(!cur){cur={bas:'Özet',satir:[]};bolum.push(cur)}cur.satir.push(l);
+  if(!l.trim()||/^\s*([-*_•—]\s*){1,}$/.test(l))return;if(!cur){cur={bas:'Özet',satir:[]};bolum.push(cur)}cur.satir.push(l);
  });
  for(let i=bolum.length-1;i>=0;i--)if(!bolum[i].satir.length)bolum.splice(i,1); // boş başlıklar gösterilmez
  if(!bolum.length)return '<div style="white-space:pre-wrap">'+esc(metin)+'</div>';

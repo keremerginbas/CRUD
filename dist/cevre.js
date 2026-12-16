@@ -164,6 +164,9 @@ A.parselDinle&&A.parselDinle(p=>{if(!p||p.id!=st.pid)st.katman.clearLayers()});
 async function yedekOzet(p){
  const r=await fetch('api/cevre/ozet?lat='+p.lat.toFixed(6)+'&lng='+p.lng.toFixed(6),{credentials:'same-origin'});const o=await r.json().catch(()=>({}));
  if(!r.ok||!o.available)throw Error(o.reason||o.error||'çevre verisi alınamadı');
+ return sunucuOzeti(p,o);
+}
+function sunucuOzeti(p,o){
  const ad2k={'Hastane':'hastane','Sağlık ocağı / klinik':'saglik','Eczane':'eczane','Anaokulu':'anaokul','Okul':'okul','Üniversite':'uni','Market':'market','Alışveriş merkezi':'avm','Otobüs durağı':'durak','Metro / tren / tramvay':'rayli','Park':'park','İbadethane':'ibadet'};
  const mesafeler=GRUP.map(([k,baslik,,r])=>{const kay=Object.entries(o.mesafeler_m||{}).find(([b])=>ad2k[b]===k);const x=kay&&kay[1];return {k,baslik,ad:x&&x.ad||'',d:x?x.m:null,adet:x?1:0,yer:null,r}});
  const bos={dere:null,hat:null,demir:null,orman:null,kiyi:null,hava:null,koruma:null,tarihi:null,askeri:null,mezar:null,sanayi:null,yol:{d:0,t:{}}};
@@ -171,6 +174,9 @@ async function yedekOzet(p){
  v.riskler.push({seviye:'bilgi',tur:'Teknik',baslik:'Kısıt katmanları alınamadı',acik:'OpenStreetMap Overpass servisi şu an yanıt vermiyor; dere, enerji hattı, orman gibi yakın kısıtlar daha sonra yeniden taranmalı.'});
  return v;
 }
+// analiz sunucusu çevreyi kendisi bulduysa (tarayıcı taraması bitmemişken) panel ve kartlar da onu kullanır
+A.cevreSunucudan=o=>{const p=A.sonParsel&&A.sonParsel();if(!p||!o||!o.mesafeler_m||(st.pid==p.id&&st.veri))return;
+ try{st.veri=sunucuOzeti(p,o);st.pid=p.id;st.hata=null;if($('ai_ozet')&&A.analizOzet)A.analizOzet($('ai_ozet'))}catch(e){}};
 A.cevreTara=async p=>{if(st.pid==p.id&&st.veri)return st.veri;let v;try{v=cozumle(p,await osm(sorgu(p.lat,p.lng)))}catch(e){v=await yedekOzet(p)}st.veri=v;st.pid=p.id;return st.veri};
 A.cevreRaporHtml=p=>{
  const v=A.cevre.son();if(!v)return '';

@@ -25,12 +25,15 @@ function sorgu(lat,lng){
   `way${a(150)}[waterway];way${a(150)}[power=line];way${a(150)}[railway~"^(rail|light_rail|subway)$"];nwr${a(400)}[landuse=forest];nwr${a(400)}[natural=wood];way${a(500)}[natural=coastline];`+
   `node${a(6000)}[aeroway=aerodrome];way${a(6000)}[aeroway=aerodrome];nwr${a(1000)}[landuse=military];nwr${a(500)}[landuse~"^(industrial|cemetery)$"];nwr${a(2000)}[landuse=construction];nwr${a(2000)}[building=construction];);out tags center qt;`;
 }
-export async function cevreOzet(lat,lng,urls){
+// butce_ms: Overpass denemelerine ayrılan toplam süre; dolunca Nominatim yedeğine geçilir (analiz beklemesin).
+export async function cevreOzet(lat,lng,urls,butce_ms=18000){
  const key=lat.toFixed(4)+','+lng.toFixed(4),hit=onbellek.get(key);if(hit&&hit.exp>Date.now())return hit.v;
  const q=sorgu(lat,lng);let data=null,son='';
+ const bitis=Date.now()+butce_ms;
  for(const [i,u] of [...urls,...urls.slice(0,2)].entries()){
-  if(/429/.test(son))await new Promise(r=>setTimeout(r,2000+i*500));
-  try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'XRE-Parsel-Sorgu/1.0 (parsel cevre analizi)','Accept':'application/json'},body:'data='+encodeURIComponent(q),signal:AbortSignal.timeout(30000)});
+  if(Date.now()>bitis-3000){son=son||'süre doldu';break}
+  if(/429/.test(son))await new Promise(r=>setTimeout(r,Math.min(2000+i*500,Math.max(0,bitis-Date.now()-3000))));
+  try{const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','User-Agent':'XRE-Parsel-Sorgu/1.0 (parsel cevre analizi)','Accept':'application/json'},body:'data='+encodeURIComponent(q),signal:AbortSignal.timeout(Math.max(3000,Math.min(30000,bitis-Date.now())))});
    if(!r.ok){son='Overpass '+r.status;continue}
    const t=await r.text();
    // arızalı aynalar 200 ile hata sayfası döndürür: tanı ve sıradakine geç
@@ -64,7 +67,7 @@ async function nominatimOzet(lat,lng){
   const vb=[lng-dLng,lat+dLat,lng+dLng,lat-dLat].map(x=>x.toFixed(5)).join(',');
   const bekle=Math.max(0,nomSon+1150-Date.now());if(bekle)await new Promise(x=>setTimeout(x,bekle));nomSon=Date.now();
   try{const [k,v]=par.split('=');const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=15&bounded=1&viewbox='+vb+'&'+k+'='+encodeURIComponent(v);
-   const res=await fetch(url,{headers:{'User-Agent':'XRE-Parsel-Sorgu/1.0 (parsel cevre analizi)','Accept-Language':'tr'},signal:AbortSignal.timeout(15000)});
+   const res=await fetch(url,{headers:{'User-Agent':'XRE-Parsel-Sorgu/1.0 (parsel cevre analizi)','Accept-Language':'tr'},signal:AbortSignal.timeout(8000)});
    if(!res.ok){hata='Nominatim '+res.status;mesafeler[baslik]=null;continue}
    const L=await res.json();basari++;
    const en=(Array.isArray(L)?L:[]).map(x=>({d:Math.round(mesafe(lat,lng,+x.lat,+x.lon)),ad:x.name||null})).filter(x=>x.d<=r).sort((a,b)=>a.d-b.d)[0];

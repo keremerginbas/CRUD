@@ -9,6 +9,7 @@ const DIST=fileURLToPath(new URL('../dist/',import.meta.url));
 const VARSAYILAN='https://harita.vakifbarter.com/';
 // Uygulama girişi yeterli olan (THA şifresi istemeyen) dosyalar.
 const ACIK_VERI=/^data\/(idler|cdp_wms|eimar|mahalle\/index|mahalle\/\d{1,4})\.json$/;
+const ACIK_LOGO=/^xre-logo\.png$/;
 const ACIK_KARO=/^tiles\/(p_line|idari|tkgm_512|tkgm_1024|z17_parsel|z17_parsel_1024)\/\d{1,2}\/\d{1,8}\/\d{1,8}\.png$/;
 const yok=new Map();// uzakta olmayan karolar (çoğu boş alan): tekrar sorulmasın
 const YOK_OMUR=6*3600e3;
@@ -49,7 +50,7 @@ export async function thaDosya(dosya){
 export function installThaKatman(app){
  app.get(/^\/api\/tha-katman\/(.+)$/,async(req,res)=>{
   const dosya=req.params[0];
-  if(!ACIK_VERI.test(dosya)&&!ACIK_KARO.test(dosya))return res.sendStatus(404);
+  if(!ACIK_VERI.test(dosya)&&!ACIK_KARO.test(dosya)&&!ACIK_LOGO.test(dosya))return res.sendStatus(404);
   const s=await thaDosya(dosya);
   if(s.durum!==200)return res.sendStatus(s.durum);
   res.set('Cache-Control',dosya.endsWith('.png')?'private, max-age=604800':'private, max-age=3600').type(s.tur).send(s.govde);
