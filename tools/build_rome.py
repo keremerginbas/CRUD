@@ -4,7 +4,7 @@ Rome Pharma statik site üreticisi.
 
 Orphion Pharma üreticisini (build_site.py) Rome Pharma'nın marka ayarları,
 metinleri ve iletişim bilgisiyle çalıştırır. İletişim kısmı (ofisler, telefonlar)
-Orphion ile birebir aynıdır; e-posta olarak yalnızca fevziaydin@rome-pharma.com
+Orphion ile birebir aynıdır; sitede e-posta olarak info@romepharma.com
 kullanılır.
 
 Kullanım:
@@ -27,7 +27,8 @@ REPO = Path(__file__).resolve().parent.parent
 SRC = REPO / "orphion-pharma"
 DST = REPO / "rome-pharma"
 
-EMAIL = "fevziaydin@rome-pharma.com"
+# Sitede görünen adres (Zoho'da Fevzi Bey'in hesabına bağlı takma ad; form mailleri contact.php MAIL_TO'ya gider)
+EMAIL = "info@romepharma.com"
 MAIL_FROM = "no-reply@romepharma.com"
 
 

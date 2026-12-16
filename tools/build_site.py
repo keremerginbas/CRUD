@@ -70,8 +70,6 @@ OFFICES = [
         "key": "us",
         "title": {"tr": "ABD İrtibat Ofisi", "en": "US Outreach Office"},
         "lines": ["3324 Sunbeam Place", "Batavia, OH 45103", "United States"],
-        # Ortak footer'da açık adres yerine yalnızca bu kısa satır gösterilir
-        "footer": {"tr": "ABD İrtibat — Ohio, Amerika Birleşik Devletleri", "en": "US Outreach — Ohio, United States"},
         "phones": [("+1 (513) 388-1634", "+15133881634")],
         "maps_query": "3324 Sunbeam Place, Batavia, OH 45103",
     },
