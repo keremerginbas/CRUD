@@ -68,14 +68,17 @@ function goster(d){
 A.analizBaslat=async()=>{
  if(!A.sunucu){if($('pgov'))$('pgov').innerHTML='<div class=not>Analiz için uygulamanın XRE sunucusundan açılmış olması gerekir (şifre ve OpenAI anahtarı sunucuda durur).</div>';return}
  const h=hedef();if(!h)return;const s=$('ai_s');if(s)s.textContent='Analiz hazırlanıyor, yarım dakika sürebilir…';
+ if($('ai_o'))$('ai_o').innerHTML=''; // önceki parselin sonucu yeni hedefin altında kalmasın
+ A.aiIstek=(A.aiIstek||0)+1;const no=A.aiIstek;
  {const p0=A.sonParsel&&A.sonParsel();if(p0&&h.id==p0.id){const bekle=[];if(A.cevreTara&&!(A.cevre&&A.cevre.son()))bekle.push(A.cevreTara(p0).catch(()=>null));if(A.otoBitti)bekle.push(A.otoBitti());
   if(bekle.length){if(s)s.textContent='Çevre ve belediye verileri toplanıyor…';await Promise.race([Promise.all(bekle),new Promise(r=>setTimeout(r,25000))]);if(s)s.textContent='Analiz hazırlanıyor, yarım dakika sürebilir…'}}}
  const p=A.sonParsel&&A.sonParsel(),bk=$('ai_bak');if(bk)A.aiBakis=bk.value;
  const by=p&&A.imarBeyan&&A.imarBeyan.al(p.id);
  const extra=p&&h.id==p.id?{degerleme:A.degerAiBaglam?A.degerAiBaglam(p):null,cevre:A.cevreAiBaglam?A.cevreAiBaglam(p):null,imarBeyani:by?{emsal:by.emsal,katEsasli:!!by.katEsasli,taks:by.taks,kat:by.kat,hmax:by.hmax,kaynak:by.kaynak==='belediye'?'belediye e-İmar (otomatik)':'kullanıcı imar durum belgesinden girdi'}:null,belediyeImar:(()=>{const r=A.oto&&A.oto.son().imar;if(!r||!r.available)return null;const o=r.ozet||{};return {kaynak:r.saglayici,belge:r.belge||null,fonksiyon:o.fonksiyon,planYok:!!o.planYok,kat:o.kat,emsal:o.emsal,taks:o.taks,hmax:o.hmax,nizam:o.nizam,onBahce:o.onBahce,yanBahce:o.yanBahce,plan:o.planAdi,planNotlari:(o.planNotlari||[]).slice(0,5),mevcutBinalar:(o.yapi||[]).slice(0,4)}})(),tkgmSatis:(()=>{const t=A.oto&&A.oto.son().tkgm;return t&&t.available?t.years.map(y=>({yil:y.year,m500:y.near[0].transactions,km1:y.near[1].transactions,km3:y.near[2].transactions})):null})()}:null;
  try{const d=await j('analysis',{method:'POST',body:JSON.stringify({lat:h.lat,lng:h.lng,context:h.context,perspective:A.aiBakis||'Yatırımcı',extra})});
-  A.sonAnaliz={id:h.id,metin:d.analysis,ham:d};if(s)s.textContent='';goster(d)}
- catch(x){if(s)s.innerHTML='<span class=hata>'+esc(x.message)+'</span>'}
+  if(no!==A.aiIstek)return; // bu arada başka parsel için analiz başlatıldı
+  A.sonAnaliz={id:h.id,metin:d.analysis,ham:d};const hh=hedef();if(hh&&hh.id!=h.id){if(s)s.textContent='';return}if(s)s.textContent='';goster(d)}
+ catch(x){if(no===A.aiIstek&&s)s.innerHTML='<span class=hata>'+esc(x.message)+'</span>'}
 };
 baglan();
 })();

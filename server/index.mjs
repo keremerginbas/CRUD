@@ -601,7 +601,8 @@ app.post('/api/analysis',async(req,res)=>{
  try{if(parcel.province&&parcel.district)density=await loadDensity(parcel,lat,lng)}catch(e){console.error('[DENSITY]',e.message)}
  // çevre verisi tarayıcıdan gelmediyse sunucu kendisi çeker (analiz her zaman çevreyi bilsin)
  if(!ek||typeof ek!=='object')ek={};
- if(!ek.cevre){try{const c=await Promise.race([osmSirayla(()=>cevreOzet(lat,lng,OVERPASS_LIST)),new Promise(r=>setTimeout(()=>r(null),35000))]);if(c?.available)ek.cevre=c;else ek.cevreNotu=c?.reason||'çevre verisi zaman aşımı'}catch(e){ek.cevreNotu=e.message}}
+ const cevreDolu=c=>c&&Object.values(c.mesafeler_m||{}).some(v=>v!=null);
+ if(!cevreDolu(ek.cevre)){const eski=ek.cevre;ek.cevre=null;try{const c=await Promise.race([osmSirayla(()=>cevreOzet(lat,lng,OVERPASS_LIST)),new Promise(r=>setTimeout(()=>r(null),35000))]);if(c?.available)ek.cevre=c;else{ek.cevre=eski||null;ek.cevreNotu=c?.reason||'çevre verisi zaman aşımı'}}catch(e){ek.cevre=eski||null;ek.cevreNotu=e.message}}
  const kullanilan={imar:!!(ek.belediyeImar||ek.imarBeyani),cevre:!!ek.cevre,degerleme:!!ek.degerleme,tkgm:!!(ek.tkgmSatis||density?.available),emsal:!!market?.available};
  const sources=officialSources(parcel);
  const webSearch=process.env.AI_WEB_SEARCH!=='false';

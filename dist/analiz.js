@@ -39,12 +39,14 @@ function satir(t){
 A.analizHtml=metin=>{
  const bolum=[];let cur=null;
  String(metin||'').split(/\r?\n/).forEach(l=>{
-  const h=l.match(/^\s*#{2,4}\s*(.+?)\s*$/);
+  // başlık: ##..###### ya da tek başına kalın satır (**Başlık**); madde içindeki kalın yazı başlık sayılmaz
+  const h=l.match(/^\s*#{1,6}\s*(.+?)\s*$/)||l.match(/^\s*\*\*([^*:]{3,60})\*\*\s*:?\s*$/);
   if(h){cur={bas:h[1].replace(/[*#]/g,'').trim(),satir:[]};bolum.push(cur);return}
   if(!l.trim())return;if(!cur){cur={bas:'Özet',satir:[]};bolum.push(cur)}cur.satir.push(l);
  });
+ for(let i=bolum.length-1;i>=0;i--)if(!bolum[i].satir.length)bolum.splice(i,1); // boş başlıklar gösterilmez
  if(!bolum.length)return '<div style="white-space:pre-wrap">'+esc(metin)+'</div>';
- return '<h3>Yapay zekâ değerlendirmesi</h3><div class=as-liste>'+bolum.map((b,i)=>'<details class=as'+(i<3||/Yatırım|Risk/.test(b.bas)?' open':'')+'><summary>'+(IKON[b.bas]||'•')+' '+esc(b.bas)+'</summary><div class=as-ic>'+b.satir.map(satir).join('')+'</div></details>').join('')+'</div>';
+ return '<h3>Yapay zekâ değerlendirmesi</h3><div class=as-liste>'+bolum.map((b,i)=>'<details class=as'+(i<3||/Yatırım|Risk/.test(b.bas)?' open':'')+'><summary>'+(IKON[b.bas]||(Object.entries(IKON).find(([k])=>b.bas.startsWith(k.split(' (')[0]))||[])[1]||'•')+' '+esc(b.bas)+'</summary><div class=as-ic>'+b.satir.map(satir).join('')+'</div></details>').join('')+'</div>';
 };
 // ---------- geniş görünüm: paneli genişlet / okuma penceresi ----------
 A.analizGenis=()=>{
