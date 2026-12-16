@@ -219,6 +219,10 @@ def prepare_output():
         p = ROOT / rel
         if p.exists():
             keep[rel] = p.read_bytes()
+    og_dir = ROOT / "assets/images/og"  # blog paylaşım görselleri (tools/web/og-blog.mjs)
+    if og_dir.exists():
+        for p in og_dir.iterdir():
+            keep[f"assets/images/og/{p.name}"] = p.read_bytes()
     events_dir = ROOT / "assets/images/events"
     if events_dir.exists():
         for p in events_dir.iterdir():
@@ -552,8 +556,10 @@ def article_meta(page, lang):
 def head(page, lang, title, desc, extra=""):
     other = "en" if lang == "tr" else "tr"
     og_rel = getattr(s, "OG_IMAGES", {}).get(page) if page.startswith("event-") else None
+    if page in POSTS and (ROOT / f"assets/images/og/{POSTS[page]['id']}-{lang}.jpg").exists():
+        og_rel = f"assets/images/og/{POSTS[page]['id']}-{lang}.jpg"
     og = s.SITE_URL + (og_rel or f"assets/images/og-{lang}.jpg")
-    og_size = "" if og_rel else '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' 
+    og_size = "" if og_rel and page not in POSTS else '\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">' 
     inline = [JS_CLASS]
     globe_js = ""
     if page == "home" and BRAND_KEY == "rome":
@@ -693,7 +699,8 @@ def post_schema(page, lang):
          "inLanguage": "tr-TR" if lang == "tr" else "en-US", "datePublished": p["date"],
          "dateModified": p.get("modified", p["date"]), "articleSection": p["category"][lang],
          "keywords": ", ".join(p["keywords"][lang]), "wordCount": words,
-         "image": s.SITE_URL + f"assets/images/og-{lang}.jpg",
+         "image": s.SITE_URL + (f"assets/images/og/{p['id']}-{lang}.jpg"
+                                if (ROOT / f"assets/images/og/{p['id']}-{lang}.jpg").exists() else f"assets/images/og-{lang}.jpg"),
          "author": {"@id": s.SITE_URL + "#organization"}, "publisher": publisher(),
          "isPartOf": {"@id": page_url("blog", lang) + "#blog"},
          "abstract": " ".join(p["summary"][lang]),
