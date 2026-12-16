@@ -270,3 +270,7 @@ body.ai-genis .as-s{font-size:14px}
 details.g-ay{margin-top:8px}details.g-ay summary{cursor:pointer;color:var(--vurgu);font-weight:600;font-size:13px}
 .ml.gs{font-size:13px!important;font-weight:800!important;background:#ffb020!important;color:#1c2b2a!important;padding:4px 8px!important;border-radius:6px!important}
 .ai-veri{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:12px;color:var(--ink2);margin:8px 0}
+
+.im-diger{margin:10px 0;border:1px solid var(--cizgi,#dfe4e2);border-radius:10px;padding:6px 10px}
+.im-diger>summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--vurgu,#1d5c4d)}
+.im-diger[open]>summary{margin-bottom:6px}

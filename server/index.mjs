@@ -422,7 +422,12 @@ async function loadDensity(parcel,lat,lng){
 // Mahalle merkezleri: TKGM bölge listesinden (önbellekli) sınır geometrisinin köşe ortalaması.
 const ringMean=g=>{const r=g?.type==='Polygon'?g.coordinates[0]:g?.type==='MultiPolygon'?g.coordinates.map(p=>p[0]).sort((a,b)=>b.length-a.length)[0]:null;
  if(!r?.length)return null;let x=0,y=0;for(const c of r){x+=c[0];y+=c[1]}return [y/r.length,x/r.length]};
+const centersCache=new Map();
 async function neighborhoodCenters(province,district){
+ const ck=placeKey(province)+'|'+placeKey(district),c0=centersCache.get(ck);if(c0&&Date.now()-c0.t<864e5)return c0.v;
+ const v=await neighborhoodCenters0(province,district);if(Object.keys(v).length){if(centersCache.size>300)centersCache.clear();centersCache.set(ck,{t:Date.now(),v})}return v;
+}
+async function neighborhoodCenters0(province,district){
  try{
   const pr=await regionList('province');if(!pr.ok)return {};
   const il=(pr.items||[]).find(x=>placeKey(x.name)===placeKey(province));if(!il)return {};
@@ -490,7 +495,8 @@ app.post('/api/market/report',async(req,res)=>{
  try{
   const [rows]=await pool.execute(`SELECT ${COMPARABLE_COLUMNS.join(',')} FROM comparables WHERE city_key=? AND district_key=?`,[placeKey(ctx.province),placeKey(ctx.district)]);
   const ov=districtOverview(rows,ctx);
-  const centers=ov.neighborhoods.length?await neighborhoodCenters(ctx.province,ctx.district):{};
+  const centers=rows.length?await neighborhoodCenters(ctx.province,ctx.district):{};
+  ctx.lat=Number(b.lat)||null;ctx.lng=Number(b.lng)||null;
   ov.neighborhoods.forEach(n=>{n.center=centers[n.key]||null;n.isTarget=n.key===placeKey(ctx.neighborhood)});
   let density=null;try{if(b.lat&&b.lng)density=await loadDensity(ctx,Number(b.lat),Number(b.lng))}catch{}
   // İlan ada/parseli arşivdeki bir parselle eşleşirse ilan o parselin merkezine konur (yaklaşık değil, parselin kendisi).
@@ -505,18 +511,19 @@ app.post('/api/market/report',async(req,res)=>{
      points.push({lat:c[0],lng:c[1],category:r.category,price:r.price,area:r.area,pricePerM2:r.price/r.area,url:r.url,title:r.title,status:r.listing_status,ref:m[1]+'/'+m[2]})}
    }
   }catch(e){console.error('[EMSAL KONUM]',e.message)}
-  res.json({total:rows.length,arsa:marketAnalysis(rows,ctx,'arsa'),konut:marketAnalysis(rows,{...ctx,areaM2:null},'konut'),isyeri:marketAnalysis(rows,{...ctx,areaM2:null},'isyeri'),...ov,density,points:points.slice(0,500)});
+  res.json({total:rows.length,arsa:marketAnalysis(rows,ctx,'arsa',centers),konut:marketAnalysis(rows,{...ctx,areaM2:null},'konut',centers),isyeri:marketAnalysis(rows,{...ctx,areaM2:null},'isyeri',centers),...ov,density,points:points.slice(0,500)});
  }catch(e){console.error('[MARKET REPORT]',e.message);res.status(500).json({error:'Emsal raporu hazırlanamadı.'})}
 });
 async function loadMarket(context){
  const [rows]=await pool.execute(`SELECT ${COMPARABLE_COLUMNS.join(',')} FROM comparables WHERE city_key=? AND district_key=?`,[placeKey(context.province),placeKey(context.district)]);
- return marketAnalysis(rows,context);
+ const centers=rows.length?await neighborhoodCenters(context.province,context.district):{};
+ return marketAnalysis(rows,context,'arsa',centers);
 }
 const round=(n,step=1)=>n==null?null:Math.round(n/step)*step;
 // LLM'e giden piyasa özeti: sayılar kodda hesaplanmış ve yuvarlanmıştır.
 function marketForPrompt(m){
  if(!m.available)return {available:false,reason:m.reason,totals:m.totals};
- return {available:true,scope:m.scope==='neighborhood'?'aynı mahalle':'aynı ilçe',sizeBand:m.sizeBand,sample:m.stats.n,outliersRemoved:m.stats.trimmed,
+ return {available:true,scope:m.scope==='neighborhood'?'aynı mahalle':m.scope==='near'?`parsele ${m.radiusKm} km içindeki mahalleler`:'aynı ilçe',sizeBand:m.sizeBand,sample:m.stats.n,outliersRemoved:m.stats.trimmed,
   pricePerM2_TRY:{median:round(m.stats.median),p25:round(m.stats.p25),p75:round(m.stats.p75),min:round(m.stats.min),max:round(m.stats.max)},
   askingValueRange_TRY:m.estimate&&{low:round(m.estimate.low,1000),mid:round(m.estimate.mid,1000),high:round(m.estimate.high,1000),areaM2:m.estimate.areaM2},
   comparables:m.comparables.map((c,i)=>({ref:`E${i+1}`,source:c.source,neighborhood:c.neighborhood,areaM2:c.area,priceTRY:c.price,pricePerM2:round(c.pricePerM2),imar:c.imar,kaks:c.kaks,tapu:c.tapu,url:c.url})),
@@ -539,7 +546,10 @@ KESİN KURALLAR:
 13. Hiçbir başlığı boş bırakma. "Resmî Kaynak Bulguları" bölümünde web araştırmasında bulduğun bilgileri yaz; bulamadıysan officialSourcesToCheck listesinden bu parsel için hangi kurumdan neyin kontrol edileceğini madde madde yaz. "xreHesaplari.degerleme.proje" doluysa maliyet ve kârlılığı "hesaplanmamış" deme, sayıları kullan.
 14. Metni bir soru ya da "başka yardım ister misiniz" gibi kapanış cümlesiyle bitirme; son bölüm Önerilen Adımlar olsun.
 BAŞLIKLAR (### ile, bu sırayla): Özet, Parsel Verisi, Alım Satım Hareketliliği (TKGM), Emsal Piyasa Analizi, Değer Aralığı (İlan Fiyatlarına Göre), Yatırım Değerlendirmesi, Çevre ve Ulaşım, Resmî Kaynak Bulguları, Riskler ve Eksik Bilgiler, Önerilen Adımlar.
-Maddeleri "- Etiket: değer" biçiminde kısa yaz.`;
+Maddeleri "- Etiket: değer" biçiminde kısa yaz.
+15. imarBeyani.katEsasli=true ise planda emsal (KAKS) yazmıyor, yapılaşma kat adedi esaslıdır; emsal değeri UYDURMA, "belgede emsal yok, kat adedi ve çekme mesafeleri belirler" de. TAKS belgede yoksa 0,40'ın varsayım olduğunu belirt.
+16. market.scope 'parsele X km içindeki mahalleler' ise emsallerin yakın mahallelerden geldiğini yaz. market.available=false ise değer aralığı verme; konut emsallerinden arsa değeri türetme.
+`;
 
 async function openaiResponse(body){
  const response=await fetch((process.env.OPENAI_BASE_URL||'https://api.openai.com/v1').replace(/\/$/,'')+'/responses',{method:'POST',headers:{'Authorization':`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -584,7 +594,7 @@ app.post('/api/analysis',async(req,res)=>{
  if(!takeAiQuota())return res.status(429).json({error:`Günlük AI analiz sınırına (${aiDailyLimit}) ulaşıldı. .env içinde AI_DAILY_LIMIT ile değiştirilebilir.`});
  const ctx=typeof context==='object'&&context!==null?context:{};
  const parcel={province:String(ctx.province||''),district:String(ctx.district||''),neighborhood:String(ctx.neighborhood||''),
-  block:String(ctx.block||''),parcel:String(ctx.parcel||''),areaM2:Number(ctx.areaM2)||null};
+  block:String(ctx.block||''),parcel:String(ctx.parcel||''),areaM2:Number(ctx.areaM2)||null,lat,lng};
  let market={available:false,reason:'Parsel sorgulanmadı; emsal eşleştirmesi için önce ada/parsel sorgulayın.',totals:{district:0,neighborhood:0},comparables:[],sameParcelListings:[]};
  try{if(parcel.province&&parcel.district)market=await loadMarket(parcel)}catch(e){console.error('[MARKET]',e.message)}
  let density={available:false,reason:'Parsel il/ilçe bilgisi yok.'};

@@ -72,7 +72,12 @@ export function summarize(values){
 export const MIN_SAMPLE=5;
 
 // rows: veritabanindaki emsal satirlari; parcel: {province,district,neighborhood,areaM2,block,parcel}
-export function marketAnalysis(rows,parcel,category='arsa'){
+// İki nokta arası km (mahalle merkezleri için yeterli doğruluk).
+function km(a,b){const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.hypot(x,y)*6371}
+export const RINGS_KM=[1.5,3,5];
+// centers: {mahalleAnahtari:[lat,lng]}. Verilirse emsal havuzu mahalleden başlayıp yakın mahallelere (1,5 / 3 / 5 km)
+// genişler; ilçenin uzak/kırsal mahalleleri (ör. merkez parsel için köy ilanları) değeri bozmasın diye karışmaz.
+export function marketAnalysis(rows,parcel,category='arsa',centers=null){
  const cityKey=placeKey(parcel?.province),districtKey=placeKey(parcel?.district),neighborhoodKey=placeKey(parcel?.neighborhood);
  const base={available:false,minSample:MIN_SAMPLE,currency:'TRY',scope:null,stats:null,estimate:null,comparables:[],sameParcelListings:[],
   totals:{district:0,neighborhood:0}};
@@ -87,7 +92,16 @@ export function marketAnalysis(rows,parcel,category='arsa'){
   const re=new RegExp(`(^|\\D)${block}\\s*[/\\-]\\s*${number}(\\D|$)`);
   base.sameParcelListings=usable.filter(r=>r.neighborhood_key===neighborhoodKey&&re.test(r.ada_parsel||'')).map(publicRow);
  }
- let pool=inNeighborhood.length>=MIN_SAMPLE?inNeighborhood:usable,scope=inNeighborhood.length>=MIN_SAMPLE?'neighborhood':'district';
+ let pool=inNeighborhood.length>=MIN_SAMPLE?inNeighborhood:usable,scope=inNeighborhood.length>=MIN_SAMPLE?'neighborhood':'district',radiusKm=null;
+ const here=Number(parcel?.lat)&&Number(parcel?.lng)?[Number(parcel.lat),Number(parcel.lng)]:centers?.[neighborhoodKey]||null;
+ if(scope==='district'&&here&&centers&&Object.keys(centers).length){
+  const dist=r=>r.neighborhood_key===neighborhoodKey?0:centers[r.neighborhood_key]?km(here,centers[r.neighborhood_key]):Infinity;
+  let found=null;
+  for(const R of RINGS_KM){const ring=usable.filter(r=>dist(r)<=R);if(ring.length>=MIN_SAMPLE){found=ring;radiusKm=R;break}}
+  if(!found){const n=usable.filter(r=>dist(r)<=RINGS_KM.at(-1)).length;
+   return {...base,scope:'near',radiusKm:RINGS_KM.at(-1),reason:`Parsele ${RINGS_KM.at(-1)} km içindeki mahallelerde yeterli ${({arsa:'arsa',konut:'konut',isyeri:'iş yeri'})[category]||category} ilanı yok (${n} ilan; en az ${MIN_SAMPLE} gerekir). İlçenin uzak mahalleleri yanıltıcı olacağı için değer hesaplanmadı.`}}
+  pool=found;scope='near';
+ }
  // Benzer büyüklük (1/3x–3x) yeterli örnek veriyorsa tercih edilir; m² fiyatı büyüklükle değişir.
  const area=Number(parcel?.areaM2)||0;
  let sizeBand=false;
@@ -98,7 +112,7 @@ export function marketAnalysis(rows,parcel,category='arsa'){
  pool=pool.filter(r=>r.price/r.area>=lo&&r.price/r.area<=hi);
  const estimate=area>0?{low:area*stats.p25,mid:area*stats.median,high:area*stats.p75,areaM2:area}:null;
  const comparables=[...pool].sort((a,b)=>Math.abs(Math.log(a.area/(area||a.area)))-Math.abs(Math.log(b.area/(area||b.area)))).slice(0,12).map(publicRow);
- return {...base,available:true,scope,sizeBand,stats,estimate,comparables};
+ return {...base,available:true,scope,radiusKm,sizeBand,stats,estimate,comparables};
 }
 function publicRow(r){
  return {source:r.source,listingId:r.listing_id,title:r.title,url:r.url,price:r.price,area:r.area,pricePerM2:r.price/r.area,

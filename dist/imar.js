@@ -10,11 +10,11 @@ A.imarBeyan={
  yaz:(id,o)=>{const n=oku();n[id]=Object.assign({},o,{t:Date.now()});localStorage.setItem(BK,JSON.stringify(n));return n[id]},
  sil:id=>{const n=oku();delete n[id];localStorage.setItem(BK,JSON.stringify(n))},
  // beyanı Yapılaşma ayarına uygular; kat boşsa emsal/TAKS'tan türetilir
- uygula:(p,b)=>{if(!b)return false;const a=A.yapi.ayar;a.tip='beyan';a.kaks=+b.emsal||a.kaks;a.taks=+b.taks||.40;
+ uygula:(p,b)=>{if(!b)return false;const a=A.yapi.ayar;a.tip='beyan';a.kaks=+b.emsal||(b.katEsasli&&+b.kat?+b.kat:a.kaks);a.taks=+b.taks||.40;
   // kat: belgede yazan kat > Yençok/kat yüksekliği > emsal/TAKS. Girilen kat Yençok yüzünden sessizce düşürülmez (hesapta uyarı verilir)
   a.hmax=+b.hmax||null;a.kat=+b.kat||(a.hmax?Math.max(1,Math.floor(a.hmax/a.hkat+1e-6)):Math.max(1,Math.ceil((a.kaks||1)/a.taks-1e-6)));
   if(b.on!=null&&b.on!=='')a.on=+b.on;if(b.yan!=null&&b.yan!=='')a.yan=+b.yan;return true},
- ozet:b=>b?'E='+b.emsal+(b.taks?' · TAKS '+b.taks:' · TAKS 0,40 (varsayım)')+(b.kat?' · '+b.kat+' kat':' · kat emsalden')+(b.hmax?' · Hmax '+b.hmax+' m':''):''
+ ozet:b=>b?(b.emsal?'E='+b.emsal:'Emsal belgede yok (kat adedi esas)')+(b.taks?' · TAKS '+b.taks:' · TAKS 0,40 (varsayım)')+(b.kat?' · '+b.kat+' kat':' · kat emsalden')+(b.hmax?' · Hmax '+b.hmax+' m':''):''
 };
 const nrm=s=>String(s||'').toLocaleUpperCase('tr').replace(/İ/g,'I').replace(/Ğ/g,'G').replace(/Ü/g,'U').replace(/Ş/g,'S').replace(/Ö/g,'O').replace(/Ç/g,'C').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 let EIMAR=null;
@@ -85,7 +85,7 @@ function yenile(p){const b=A.imarBeyan.al(p.id);if(b)A.imarBeyan.uygula(p,b);
 // kartta beyan satırı
 A.imarKart=p=>{const k=$('k_imar');if(!k)return;const b=A.imarBeyan.al(p.id);
  const sy=x=>Number(x).toLocaleString('tr',{maximumFractionDigits:2});
- k.innerHTML=b?'<div class=k-beyan>'+(b.kaynak==='belediye'?'🏛 Belediyeden':'✓ Belgeden')+': E '+sy(b.emsal)+' · TAKS '+(b.taks?sy(b.taks):'0,4 (varsayım)')+(b.kat?' · '+b.kat+' kat':'')+(b.hmax?' · Hmax '+sy(b.hmax)+' m':'')+'</div>':''};
+ k.innerHTML=b?'<div class=k-beyan>'+(b.kaynak==='belediye'?'🏛 Belediyeden':'✓ Belgeden')+': '+(b.emsal?'E '+sy(b.emsal):'kat adedi esaslı')+' · TAKS '+(b.taks?sy(b.taks):'0,4 (varsayım)')+(b.kat?' · '+b.kat+' kat':'')+(b.hmax?' · Hmax '+sy(b.hmax)+' m':'')+'</div>':''};
 })();
 
 // Belge (PDF ya da fotoğraf) → en çok 2 sayfa JPEG (data URL). PDF için pdf.js yalnız gerektiğinde yüklenir.

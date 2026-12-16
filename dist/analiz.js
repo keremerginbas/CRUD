@@ -16,10 +16,10 @@ A.analizOzet=kutu=>{
  const kartlar=[];
  kartlar.push(kart('📐','Alan',sy(p.tk||p.alan)+' m²',p.tk?'tapu yüzölçümü':'çizimden'));
  if(im)kartlar.push(kart('🏛️','İmar',esc(im.planYok?'Plan dışı':(im.fonksiyon||'kayıt var')),[im.kat&&im.kat+' kat',im.emsal!=null&&'E '+sy(im.emsal,2),im.taks!=null&&'TAKS '+sy(im.taks,2)].filter(Boolean).join(' · ')||esc(o.imar.saglayici||''),im.planYok?'var(--hata)':null));
- else if(b)kartlar.push(kart('🏛️','İmar','E '+sy(b.emsal,2),(b.kat?b.kat+' kat · ':'')+'beyan'));
+ else if(b)kartlar.push(kart('🏛️','İmar',b.emsal?'E '+sy(b.emsal,2):(b.kat?b.kat+' kat':'kayıt var'),(b.kat?b.kat+' kat · ':'')+'beyan'));
  else kartlar.push(kart('🏛️','İmar','Belirsiz','belediye verisi yok','#a8561a'));
  if(h&&h.ar&&h.ar.toplam)kartlar.push(kart('💰','Değer (ortalama)',TLk(h.ar.toplam.orta),'hızlı '+TLk(h.ar.toplam.hizli)+' · yüksek '+TLk(h.ar.toplam.yuksek)));
- else kartlar.push(kart('💰','Değer','—','emsal ilan yetersiz','#6b7774'));
+ else kartlar.push(kart('💰','Arsa değeri','—',h&&h.ko?'yakında arsa ilanı yetersiz · konut ilanı m² '+TLk(h.ko.birim.orta):'yakında arsa ilanı yetersiz','#6b7774'));
  if(tk&&tk.length){const s=tk[tk.length-1],o2=tk.length>1?tk[tk.length-2]:null,v=(s.near[1]||{}).transactions||0,v0=o2?(o2.near[1]||{}).transactions||0:null,deg=v0?((v/v0-1)*100):null;
   kartlar.push(kart('📈','TKGM satış (1 km)',sy(v)+' işlem',s.year+(deg!=null?' · '+(deg>=0?'▲ +':'▼ ')+deg.toFixed(0)+'%':''),deg!=null&&deg<-15?'#a8561a':null))}
  if(cv){const y=cv.riskler.filter(r=>r.seviye=='yuksek').length,o3=cv.riskler.filter(r=>r.seviye=='orta').length;

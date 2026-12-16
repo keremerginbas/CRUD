@@ -22,7 +22,7 @@ const parselAlan=p=>p.tk||p.alan;
 // değer aralığı: P25 = hızlı satış, medyan = ortalama, P75 = yüksek; ilan fiyatından pazarlık payı düşülür
 function aralik(m,alan,a){
  if(!m||!m.available)return null;const k=1-a.pazarlik/100,s=m.stats;
- return {n:s.n,scope:m.scope,birim:{hizli:s.p25*k,orta:s.median*k,yuksek:s.p75*k},toplam:alan?{hizli:s.p25*k*alan,orta:s.median*k*alan,yuksek:s.p75*k*alan}:null};
+ return {n:s.n,scope:m.scope,r:m.radiusKm,birim:{hizli:s.p25*k,orta:s.median*k,yuksek:s.p75*k},toplam:alan?{hizli:s.p25*k*alan,orta:s.median*k*alan,yuksek:s.p75*k*alan}:null};
 }
 // ---------- maliyet ve kârlılık ----------
 function hesapla(){
@@ -89,7 +89,7 @@ A.PNL.deger=el=>{
   s+='<table class="k dg-t"><tr><th></th><th>Hızlı satış</th><th>Ortalama</th><th>Yüksek</th></tr>';
   [['arsa',h.ar],['konut',h.ko],['isyeri',h.is]].forEach(([k,v])=>{const m=r[k];
    if(!v){s+='<tr><td>'+KAT[k]+' m²</td><td colspan=3 class=not>'+esc(m&&m.reason||'Emsal yok')+'</td></tr>';return}
-   s+='<tr><td>'+KAT[k]+' m²<small>'+v.n+' ilan · '+(v.scope=='neighborhood'?'mahalle':'ilçe')+'</small></td><td>'+sayi(v.birim.hizli)+'</td><td><b>'+sayi(v.birim.orta)+'</b></td><td>'+sayi(v.birim.yuksek)+'</td></tr>';
+   s+='<tr><td>'+KAT[k]+' m²<small>'+v.n+' ilan · '+(v.scope=='neighborhood'?'mahalle':v.scope=='near'?(v.r||'')+' km içi':'ilçe')+'</small></td><td>'+sayi(v.birim.hizli)+'</td><td><b>'+sayi(v.birim.orta)+'</b></td><td>'+sayi(v.birim.yuksek)+'</td></tr>';
    if(v.toplam)s+='<tr class=dg-top><td>Parsel değeri</td><td>'+TLk(v.toplam.hizli)+'</td><td><b>'+TLk(v.toplam.orta)+'</b></td><td>'+TLk(v.toplam.yuksek)+'</td></tr>'});
   s+='</table>';
   if(h.ys||h.insaat){const pd=h.hasilat;s+='<div class=not>Projenin satış değeri (net '+sayi(h.net)+' m² × konut ortalaması): <b>'+TLk(pd)+'</b></div>'}

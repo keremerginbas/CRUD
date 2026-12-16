@@ -21,12 +21,15 @@ function imarUygula(p,r){
  const o=r.ozet||{};if(!o.fonksiyon&&o.kat==null&&o.emsal==null)return false;
  const mevcut=A.imarBeyan.al(p.id);if(mevcut&&mevcut.kaynak!=='belediye')return false; // kullanıcı beyanı öncelikli
  // emsal belediyede yoksa uydurulmaz: beyan yazılmaz, plan bilgisi kartta gösterilir ve kullanıcıdan emsal istenir
- if(o.emsal==null)return false;
- const taks=o.taks||null,emsal=o.emsal;
- const kayit={emsal,taks,kat:o.kat,hmax:o.hmax,on:o.onBahce,yan:o.yanBahce,
+ // emsalsiz ama kat adedi yazan planlar (ör. Çankaya "KONUT 4KAT"): emsal uydurulmaz, kat adedi esas alınır;
+ // taban TAKS (belgede yoksa 0,40 varsayımı, açıkça yazılır) ve çekme mesafeleriyle sınırlanır.
+ const katEsasli=o.emsal==null&&o.kat>0;
+ if(o.emsal==null&&!katEsasli)return false;
+ const taks=o.taks||null,emsal=o.emsal??null;
+ const kayit={emsal,katEsasli,taks,kat:o.kat,hmax:o.hmax,on:o.onBahce,yan:o.yanBahce,
   not:[o.fonksiyon,o.nizam&&('Nizam: '+o.nizam),...(o.planNotlari||[])].filter(Boolean).join(' · ').slice(0,500),
   kaynak:'belediye',kaynakAdres:r.kaynak,il:p.q.ilAd,ilce:p.q.ilceAd,mah:p.q.mahalleAd,ada:p.q.adaNo,parsel:p.q.parselNo};
- if(!kayit.emsal)return false;
+ if(!kayit.emsal&&!katEsasli)return false;
  A.imarBeyan.yaz(p.id,kayit);const b=A.imarBeyan.al(p.id);A.imarBeyan.uygula(p,b);
  if($('k_yapi_oz'))A.yapiOzet&&A.yapiOzet(p);A.yapi.guncelle&&A.yapi.guncelle();A.imarKart&&A.imarKart(p);A.ucb&&A.ucb.yenile&&A.ucb.yenile();
  return true;
@@ -95,7 +98,7 @@ A.imarKart=p=>{eskiKart&&eskiKart(p);const k=$('k_imar');if(!k)return;const r=st
  const parca=[o.fonksiyon,o.kat!=null&&o.kat+' kat',o.hmax&&('Hmax '+sy(o.hmax)+' m'),o.emsal&&('E '+sy(o.emsal)),o.taks&&('TAKS '+sy(o.taks)),o.nizam].filter(Boolean);
  const say={};((r.yapi&&r.yapi.length?r.yapi.map(y=>({kat:+y.katadedi||null})):o.yapi)||[]).forEach(y=>{if(y.kat)say[y.kat]=(say[y.kat]||0)+1});
  const yapi=Object.entries(say).map(([k,n])=>(n>1?n+' bina ':'')+k+' kat');
- k.insertAdjacentHTML('beforeend','<div class=k-bel title="'+esc(r.kaynak)+'">🏛 '+esc(r.saglayici||'Belediye planı')+(r.belge?' (<a target=_blank rel=noopener href="'+esc(r.belge)+'">belge</a>)':'')+': <b>'+esc(parca.join(' · ')||'kayıt var')+'</b>'+(yapi.length?' · mevcut: '+esc(yapi.join(', ')):'')+(o.emsal==null&&!(b&&b.kaynak!=='belediye')?'<small> · emsal belediye sisteminde yok: İmar\'a basıp belgedeki emsali girin</small>':'')+'</div>');
+ k.insertAdjacentHTML('beforeend','<div class=k-bel title="'+esc(r.kaynak)+'">🏛 '+esc(r.saglayici||'Belediye planı')+(r.belge?' (<a target=_blank rel=noopener href="'+esc(r.belge)+'">belge</a>)':'')+': <b>'+esc(parca.join(' · ')||'kayıt var')+'</b>'+(yapi.length?' · mevcut: '+esc(yapi.join(', ')):'')+(o.emsal==null&&!(b&&b.kaynak!=='belediye')?(b&&b.katEsasli?'<small> · emsal belgede yok; yapılaşma '+b.kat+' kat ve TAKS '+(b.taks?sy(b.taks):'0,40 (varsayım)')+' ile hesaplandı. Kesin değer için belgeyi kontrol edin.</small>':'<small> · emsal belediye sisteminde yok: İmar\'a basıp belgedeki emsali girin</small>'):'')+'</div>');
 };
 // ---------- rapor bölümü ----------
 A.otoRaporHtml=p=>{
@@ -128,6 +131,11 @@ A.otoTkgmHtml=()=>{const d=A.oto.son();if(!d.tkgm||!d.tkgm.available)return '';c
     yaz('im_emsal',o.emsal);yaz('im_taks',o.taks);yaz('im_kat',o.kat);yaz('im_hmax',o.hmax);yaz('im_on',o.onBahce);yaz('im_yan',o.yanBahce)}
   }else{const d=A.oto.durum().imar;h='<div class=im-oto bos><div class=im-oto-b>'+(d=='calis'||d=='bekle'?'⏳ Belediye e-İmar sorgulanıyor…':'Belediye e-İmar verisi otomatik alınamadı'+(A.oto.son().imarNeden?': '+esc(A.oto.son().imarNeden):'')+'. Belgedeki değerleri aşağıya girin ya da belgeyi yükleyin.')+'</div></div>'}
   g.insertAdjacentHTML('afterbegin',h);
+  // otomatik sorgu başarılıysa e-Devlet / arama bağlantıları kapalı bir bölüme iner (ekran kalabalığı)
+  if(r&&r.available){const h3=[...g.querySelectorAll('h3')],b1=h3.find(x=>/^1\s*·/.test(x.textContent)),b2=h3.find(x=>/^2\s*·/.test(x.textContent));
+   if(b1&&b2&&b1.parentNode===b2.parentNode){const d=document.createElement('details');d.className='im-diger';d.innerHTML='<summary>Diğer resmî kaynaklar (e-Devlet, e-Plan, çevre düzeni planı)</summary>';
+    b1.parentNode.insertBefore(d,b1);let n=b1.nextSibling;b1.remove();while(n&&n!==b2){const s=n.nextSibling;d.appendChild(n);n=s}}
+   const o=r.ozet||{};if(o.emsal==null&&o.kat>0)g.querySelector('.im-oto').insertAdjacentHTML('beforeend','<div class=not style="margin-top:6px">Bu planda emsal yazmıyor; yapılaşma <b>'+o.kat+' kat</b> ve çekme mesafeleriyle hesaplanıyor (TAKS belgede yoksa 0,40 varsayılır). Belgede farklı bir emsal/TAKS görürseniz aşağıya girip kaydedin.</div>')}
  };
  // Analiz sekmesi: açılınca bu parsel için analiz yoksa kendiliğinden başlar
  const eskiAi=A.PNL.ai,yapildi=new Set();
