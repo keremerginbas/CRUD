@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // Uygulama bir alt yolda (ör. /soa-yeni/) yayınlanır; dosya yolları ona göre çözülsün.
+  document.write('<base href="' + location.pathname.replace(/[^/]*$/, '') + '">');
+  var koyu = (localStorage.getItem('soa_tema') || 'dark') === 'dark';
+  document.documentElement.classList.add(koyu ? 'dark' : 'light');
+</script>
+<title>Santral · SOA CRM</title>
+<link rel="icon" href="img/favicon.png">
+<link rel="stylesheet" href="css/tema.css">
+<link rel="stylesheet" href="css/santral.css">
+<style>
+  .sn-tek-ust { display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 26px; border-bottom: 1px solid var(--border); background: var(--card); }
+  .sn-tek-ust a { color: var(--text-muted); font-size: 14px; }
+  .sn-tek-ust a:hover { color: var(--text); }
+  .sn-tek-ust b { font-weight: 600; }
+</style>
+</head>
+<body>
+<header class="sn-tek-ust"><a href="./" id="sn-geri">&larr; SOA CRM'e dön</a><b>Santral</b></header>
+<main class="icerik" id="icerik"><div class="yukleniyor">Yükleniyor…</div></main>
+<script type="module" src="js/santral-tek.js"></script>
+</body>
+</html>

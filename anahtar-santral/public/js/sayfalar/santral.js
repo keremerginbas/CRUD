@@ -3,7 +3,10 @@
 import { html, ham, api, durum, adSoyad, tarihSaat, stil } from '../cekirdek.js';
 import { ikon } from '../ikon.js';
 import { modal } from '../bilesen.js';
-import { rolAdi } from '../kabuk.js';
+
+// Rol adları burada da durur: sayfa kabuk dosyalarına bağlı kalmadan tek başına da açılabilsin.
+const ROL = { OWNER: 'Şirket Sahibi', ADMIN: 'Yönetici', SALES_CONSULTANT: 'Satış Danışmanı', CALL_CENTER: 'Çağrı Merkezi', FINANCE: 'Finans', OPERATIONS: 'Operasyon', LEGAL: 'Hukuk' };
+const rolAdi = r => ROL[r] || r || '';
 
 const TIK = ham('<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>');
 let V = null;             // sunucudan gelen durum
