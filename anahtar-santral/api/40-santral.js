@@ -106,6 +106,11 @@ async function ara(a, { ext, numara, bekle = false }) {
   } finally { clearTimeout(sure); }
   let govde = null;
   try { const j = JSON.parse(metin); if (j && typeof j === 'object' && !Array.isArray(j)) govde = j; } catch { /* düz metin */ }
+  // Sonuç beklenirken "No Answer" / "Busy": Netgsm aramayı yaptı, telefon çaldı ama açılmadı ya da meşguldü.
+  // Bağlantı çalışıyor demektir; kurulum hatası değildir.
+  const sonuc = govde ? String(govde.message ?? '').trim().toLowerCase() : '';
+  if (bekle && yanit.ok && /^(no answer|noanswer|busy|cancel|cancelled)$/.test(sonuc))
+    return { ok: true, cevapsiz: true, mesaj: sonuc === 'busy' ? 'Telefon çaldırıldı ama hat meşguldü.' : 'Telefon çaldı ama açılmadı.' };
   if (!yanit.ok || !govde || !kabulMu(govde)) {
     if (!govde && yanit.ok) return { ok: false, tur: 'diger', mesaj: 'Netgsm beklenmeyen bir yanıt verdi; aramanın başlayıp başlamadığı anlaşılamadı.' };
     return { ok: false, ...hataMetni(govde, yanit.status, a.sifre) };

@@ -123,7 +123,8 @@ function denemeBolumu() {
       <button class="dugme birincil" type="submit" ${deneme && deneme.bekliyor ? 'disabled' : ''}>${ikon('telefon')}${deneme && deneme.bekliyor ? 'Aranıyor…' : 'Dahiliyi çaldır'}</button>
     </form>
     ${deneme && deneme.bekliyor ? html`<p class="sn-sonuc bekle" role="status"><span class="sn-nabiz" aria-hidden="true"></span>Dahili çalıyor. Açın; ardından yazdığınız numara aranacak. Sonuç gelene kadar 45 saniye sürebilir.</p>` : ''}
-    ${deneme && !deneme.bekliyor ? html`<div class="sn-sonuc ${deneme.ok ? 'iyi' : 'kotu'}" role="status"><b>${deneme.ok ? 'Arama gerçekleşti. Santral bağlantısı çalışıyor.' : 'Arama yapılamadı'}</b>
+    ${deneme && !deneme.bekliyor ? html`<div class="sn-sonuc ${deneme.ok ? 'iyi' : 'kotu'}" role="status"><b>${deneme.ok ? (deneme.cevapsiz ? 'Santral bağlantısı çalışıyor.' : 'Arama gerçekleşti. Santral bağlantısı çalışıyor.') : 'Arama yapılamadı'}</b>
+      ${deneme.ok && deneme.cevapsiz ? html`<p>${deneme.mesaj} Dahili açıldığında yazdığınız numara aranır; tam görüşmeyi denemek için tekrar çaldırıp telefonu açın.</p>` : ''}
       ${deneme.ok ? '' : html`<p>${deneme.mesaj}</p>${ipucu[deneme.tur] ? html`<p class="soluk">${ipucu[deneme.tur]}</p>` : ''}`}</div>` : ''}`}
   </section>`;
 }
