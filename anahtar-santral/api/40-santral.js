@@ -1,0 +1,238 @@
+// Santral (Netgsm Netsantral): hesap bağlantısı, dahili listesi, tıkla-ara ve deneme araması.
+// Ayarlar kv tablosunda durur ("santral/ayar", "santral/dahililer"); API şifresi şifreli saklanır
+// ve hiçbir yanıtta, günlükte ya da hata iletisinde geri verilmez.
+'use strict';
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const D = require('../db');
+
+const YONETICI = ['OWNER', 'ADMIN'];
+const SERVIS = process.env.NETSANTRAL_API_URL || 'http://crmsntrl.netgsm.com.tr:9111';
+const yonetici = u => YONETICI.includes(u.role);
+const rakam = v => String(v ?? '').replace(/\D/g, '');
+
+// ---- şifreleme: anahtar veritabanının yanındaki dosyada (yalnız servis kullanıcısı okur) ----
+let anahtar = null;
+function anahtarAl() {
+  if (anahtar) return anahtar;
+  const f = path.join(path.dirname(D.DB_PATH), 'santral.key');
+  try { anahtar = Buffer.from(fs.readFileSync(f, 'utf8').trim(), 'hex'); } catch { /* ilk kullanım */ }
+  if (!anahtar || anahtar.length !== 32) { anahtar = crypto.randomBytes(32); fs.writeFileSync(f, anahtar.toString('hex'), { mode: 0o600 }); }
+  return anahtar;
+}
+function sifrele(metin) {
+  const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', anahtarAl(), iv);
+  const govde = Buffer.concat([c.update(String(metin), 'utf8'), c.final()]);
+  return ['v1', iv.toString('hex'), c.getAuthTag().toString('hex'), govde.toString('hex')].join(':');
+}
+function coz(saklanan) {
+  try {
+    const [v, iv, tag, govde] = String(saklanan || '').split(':'); if (v !== 'v1') return '';
+    const d = crypto.createDecipheriv('aes-256-gcm', anahtarAl(), Buffer.from(iv, 'hex')); d.setAuthTag(Buffer.from(tag, 'hex'));
+    return Buffer.concat([d.update(Buffer.from(govde, 'hex')), d.final()]).toString('utf8');
+  } catch { return ''; }
+}
+
+// ---- kayıtlar ----
+const ayarAl = () => D.kvAl('santral/ayar') || {};
+const dahililerAl = () => D.kvAl('santral/dahililer') || [];
+const eksikler = a => [!a.usercode && 'API kullanıcı adı', !a.sifre && 'API şifresi', !a.pbxnum && 'Santral numarası'].filter(Boolean);
+const hazir = a => eksikler(a).length === 0;
+function ayarGorunum(a) {
+  return { usercode: a.usercode || '', pbxnum: a.pbxnum || '', trunk: a.trunk || '', ring_timeout: a.ring_timeout || 20, sira: a.sira === 'of' ? 'of' : 'if',
+    sifre_var: Boolean(a.sifre), updated_at: a.updated_at || null, updated_by: a.updated_by || null };
+}
+// Bu sunucunun internete çıktığı adres: Netgsm'deki "API IP Erişim" listesine yazılacak adres.
+function sunucuIp() {
+  if (process.env.SUNUCU_IP) return process.env.SUNUCU_IP;
+  for (const liste of Object.values(os.networkInterfaces()))
+    for (const n of liste || [])
+      if (n.family === 'IPv4' && !n.internal && !/^(10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.)/.test(n.address)) return n.address;
+  return '';
+}
+const benimDahili = u => dahililerAl().find(d => d.user_id === u.id) || null;
+
+// ---- Netgsm çağrısı ----
+// Müşteri numarası Netgsm'e yurt içi biçimde (0XXXXXXXXXX) gider.
+function aranacak(numara) {
+  const d = rakam(numara);
+  if (d.length === 12 && d.startsWith('90')) return '0' + d.slice(2);
+  if (d.length === 10 && d.startsWith('5')) return '0' + d;
+  return d;
+}
+const gizle = (metin, sifre) => { let o = String(metin ?? ''); for (const s of [sifre, encodeURIComponent(sifre || '')]) if (s) o = o.split(s).join('***'); return o.replace(/https?:\/\/\S+/gi, '[adres]').replace(/\s+/g, ' ').trim().slice(0, 160); };
+
+// Netgsm'in yanıtını ekipteki kişinin anlayacağı, ne yapacağını söyleyen bir iletiye çevirir.
+function hataMetni(govde, httpKod, sifre) {
+  const g = govde && typeof govde === 'object' ? govde : {};
+  const kod = Number(g.code), ham = gizle(g.message, sifre);
+  if (kod === 30 || /do[gğ]rulanamad/i.test(ham))
+    return { tur: 'giris', mesaj: 'Netgsm girişi kabul etmedi. API kullanıcı adı ya da şifresi yanlış olabilir, ya da Netgsm panelindeki IP izin listesinde bu sunucunun adresi yok.' };
+  if (/no registration/i.test(ham))
+    return { tur: 'dahili', mesaj: 'Bu dahili santrale bağlı görünmüyor. Dahilinin telefonu (ya da telefon uygulaması) açık ve bağlı mı, kontrol edin.' };
+  if (/parametre/i.test(ham))
+    return { tur: 'numara', mesaj: 'Netgsm isteği kabul etmedi: dahili numarası ya da santral / dış hat numarası santralde tanımlı görünmüyor.' };
+  if (kod === 40) return { tur: 'numara', mesaj: 'Netgsm santral numarasını tanımadı. Santral numarasını kontrol edin.' };
+  if (kod === 70) return { tur: 'numara', mesaj: 'Netgsm isteği eksik buldu. Hesap alanlarını kontrol edin.' };
+  if (kod === 80) return { tur: 'bekle', mesaj: 'Netgsm çok sık istek geldiğini bildirdi. Bir dakika bekleyip yeniden deneyin.' };
+  if (kod === 100) return { tur: 'bekle', mesaj: 'Netgsm tarafında geçici bir sorun var. Biraz sonra yeniden deneyin.' };
+  return { tur: 'diger', mesaj: ham ? `Netgsm aramayı başlatmadı: ${ham}` : `Netgsm aramayı başlatmadı (yanıt kodu ${httpKod}).` };
+}
+function kabulMu(g) {
+  const durum = String(g.status ?? '').trim().toLowerCase(), mesaj = String(g.message ?? '').trim().toLowerCase();
+  if (/^(error|fail|failed|failure|hata)$/.test(durum) || /do[gğ]rulanamad|parametre|not specified|no registration|hata|error|fail/.test(mesaj)) return false;
+  const iyi = v => /^(success|successfully|ok|queued)\b|ba[sş]ar[ıi]l[ıi]|successfully queued/.test(v);
+  return iyi(durum) || iyi(mesaj) || Boolean(g.unique_id || g.uniqueid || g.uniqueId);
+}
+let getir = (...a) => fetch(...a); // testler için değiştirilebilir
+// bekle=true: Netgsm aramanın sonucunu bekler; dahili bağlı değilse hemen söyler (deneme araması için).
+async function ara(a, { ext, numara, bekle = false }) {
+  const u = new URL(SERVIS);
+  const yol = u.pathname.replace(/\/+$/, '') || '/' + encodeURIComponent(a.usercode);
+  const adres = new URL(yol + '/originate', u.origin);
+  const p = { username: a.usercode, password: a.sifre, customer_num: aranacak(numara), pbxnum: a.pbxnum, internal_num: ext, ring_timeout: String(a.ring_timeout || 20),
+    crm_id: 'crm-' + crypto.randomUUID(), wait_response: bekle ? '1' : '0', originate_order: a.sira === 'of' ? 'of' : 'if', trunk: a.trunk || a.pbxnum };
+  for (const [k, v] of Object.entries(p)) adres.searchParams.set(k, v);
+  let yanit, metin = '';
+  const kes = new AbortController(), sure = setTimeout(() => kes.abort(), bekle ? 45000 : 15000);
+  try {
+    yanit = await getir(adres, { method: 'GET', headers: { accept: 'application/json' }, signal: kes.signal, redirect: 'error' });
+    metin = (await yanit.text()).slice(0, 4000);
+  } catch (e) {
+    // Asıl hata adresi (dolayısıyla şifreyi) içerebilir; bilerek aktarılmaz.
+    return { ok: false, tur: 'ag', mesaj: e && e.name === 'AbortError' ? 'Netgsm zamanında yanıt vermedi. Biraz sonra yeniden deneyin.' : 'Netgsm sunucusuna ulaşılamadı. Sunucunun internet çıkışını kontrol edin.' };
+  } finally { clearTimeout(sure); }
+  let govde = null;
+  try { const j = JSON.parse(metin); if (j && typeof j === 'object' && !Array.isArray(j)) govde = j; } catch { /* düz metin */ }
+  if (!yanit.ok || !govde || !kabulMu(govde)) {
+    if (!govde && yanit.ok) return { ok: false, tur: 'diger', mesaj: 'Netgsm beklenmeyen bir yanıt verdi; aramanın başlayıp başlamadığı anlaşılamadı.' };
+    return { ok: false, ...hataMetni(govde, yanit.status, a.sifre) };
+  }
+  return { ok: true, mesaj: bekle ? 'Arama tamamlandı.' : 'Netgsm aramayı kabul etti; önce dahili, sonra karşı taraf çalar.' };
+}
+const ayarCozulmus = () => { const a = ayarAl(); return { ...a, sifre: coz(a.sifre_enc) }; };
+
+// ---- doğrulama ----
+function ayarOku(b, eski) {
+  // Numaralar başında 0 olmadan saklanır (0850… yazılırsa 850… olur).
+  const sifirsiz = v => { const d = rakam(v); return d.length === 11 && d.startsWith('0') ? d.slice(1) : d; };
+  const usercode = String(b.usercode ?? '').trim(), pbxnum = sifirsiz(b.pbxnum), trunk = sifirsiz(b.trunk);
+  if (!/^[\w.@+-]{3,64}$/.test(usercode)) throw new Error('API kullanıcı adı 3-64 karakter olmalı (harf, rakam, . _ - @).');
+  if (pbxnum.length < 7 || pbxnum.length > 15) throw new Error('Santral numarasını rakamlarla yazın (ör. 8501234567).');
+  if (trunk && (trunk.length < 7 || trunk.length > 15)) throw new Error('Dış hat numarasını rakamlarla yazın ya da boş bırakın.');
+  const sure = Math.round(Number(b.ring_timeout || 20));
+  if (!(sure >= 5 && sure <= 120)) throw new Error('Çalma süresi 5 ile 120 saniye arasında olmalı.');
+  const sifre = String(b.sifre ?? '');
+  if (sifre.length > 128 || /[\r\n]/.test(sifre)) throw new Error('API şifresi en fazla 128 karakter olabilir.');
+  if (!sifre && !eski.sifre_enc) throw new Error('API şifresini yazın.');
+  return { usercode, pbxnum, trunk, ring_timeout: sure, sira: b.sira === 'of' ? 'of' : 'if', sifre_enc: sifre ? sifrele(sifre) : eski.sifre_enc };
+}
+function dahiliOku(b, liste, kendiId) {
+  const ext = String(b.ext ?? '').trim();
+  if (!/^\d{2,6}$/.test(ext)) throw new Error('Dahili numarası yalnız rakamlardan oluşmalı, 2-6 haneli (ör. 125).');
+  if (liste.some(d => d.ext === ext && d.id !== kendiId)) throw new Error(`Dahili ${ext} listede zaten var.`);
+  const user_id = b.user_id ? String(b.user_id) : null;
+  if (user_id && !D.al('users', user_id)) throw new Error('Seçilen kullanıcı bulunamadı.');
+  return { ext, user_id, not: String(b.not ?? '').trim().slice(0, 80) };
+}
+function dahiliGorunum(d) {
+  const u = d.user_id ? D.al('users', d.user_id) : null;
+  return { ...d, kullanici: u ? { id: u.id, first_name: u.first_name, last_name: u.last_name, role: u.role, is_active: u.is_active !== false } : null };
+}
+function gunluk(u, action, changes) {
+  D.koy('audit_logs', { id: D.uuid(), user_id: u.id, action, entity_type: 'santral', entity_id: 'santral', changes, created_at: D.iso() });
+}
+const yasak = hata => hata(403, 'Bu ayarı yalnız yönetici değiştirebilir.');
+// Deneme ve tıkla-ara için kişi başına dakikada en çok 6 arama.
+const SIKLIK = new Map();
+function cokSik(u) {
+  const simdi = Date.now(), l = (SIKLIK.get(u.id) || []).filter(t => simdi - t < 60e3);
+  if (l.length >= 6) return true;
+  l.push(simdi); SIKLIK.set(u.id, l); return false;
+}
+
+module.exports = [
+  ['GET', '/santral', ({ u, ok }) => {
+    const a = ayarCozulmus(), benim = benimDahili(u);
+    if (!yonetici(u)) return ok({ yonetici: false, hazir: hazir(a), benim: benim ? { ext: benim.ext } : null });
+    return ok({ yonetici: true, hazir: hazir(a), eksik: eksikler(a), ayar: ayarGorunum(a), dahililer: dahililerAl().map(dahiliGorunum),
+      sunucu_ip: sunucuIp(), son_deneme: D.kvAl('santral/son-deneme'), benim: benim ? { ext: benim.ext } : null });
+  }],
+  ['PUT', '/santral/ayar', ({ u, b, ok, hata }) => {
+    if (!yonetici(u)) return yasak(hata);
+    const eski = ayarAl();
+    let yeni;
+    try { yeni = ayarOku(b, eski); } catch (e) { return hata(422, e.message); }
+    D.kvKoy('santral/ayar', { ...yeni, updated_at: D.iso(), updated_by: [u.first_name, u.last_name].filter(Boolean).join(' ') });
+    gunluk(u, 'update', { santral: 'hesap ayarları', sifre_degisti: Boolean(b.sifre) });
+    const a = ayarCozulmus();
+    return ok({ ayar: ayarGorunum(a), hazir: hazir(a), eksik: eksikler(a) });
+  }],
+  ['POST', '/santral/dahililer', ({ u, b, ok, hata }) => {
+    if (!yonetici(u)) return yasak(hata);
+    let liste = dahililerAl(), d;
+    if (liste.length >= 200) return hata(422, 'En fazla 200 dahili eklenebilir.');
+    try { d = dahiliOku(b, liste); } catch (e) { return hata(422, e.message); }
+    // Bir kullanıcının tek dahilisi olur: yeni atama eskisini boşa çıkarır.
+    if (d.user_id) liste = liste.map(x => x.user_id === d.user_id ? { ...x, user_id: null } : x);
+    const kayit = { id: D.uuid(), ...d, created_at: D.iso() };
+    D.kvKoy('santral/dahililer', [...liste, kayit].sort((x, y) => Number(x.ext) - Number(y.ext)));
+    gunluk(u, 'create', { dahili: d.ext, user_id: d.user_id });
+    return ok({ dahililer: dahililerAl().map(dahiliGorunum) });
+  }],
+  ['PATCH', '/santral/dahililer/:id', ({ u, p, b, ok, hata }) => {
+    if (!yonetici(u)) return yasak(hata);
+    let liste = dahililerAl();
+    const eski = liste.find(x => x.id === p.id); if (!eski) return hata(404, 'Dahili bulunamadı.');
+    let d;
+    try { d = dahiliOku({ ext: b.ext ?? eski.ext, user_id: b.user_id === undefined ? eski.user_id : b.user_id, not: b.not ?? eski.not }, liste, eski.id); } catch (e) { return hata(422, e.message); }
+    if (d.user_id) liste = liste.map(x => x.user_id === d.user_id && x.id !== eski.id ? { ...x, user_id: null } : x);
+    D.kvKoy('santral/dahililer', liste.map(x => x.id === eski.id ? { ...x, ...d } : x).sort((x, y) => Number(x.ext) - Number(y.ext)));
+    gunluk(u, 'update', { dahili: d.ext, user_id: d.user_id });
+    return ok({ dahililer: dahililerAl().map(dahiliGorunum) });
+  }],
+  ['DELETE', '/santral/dahililer/:id', ({ u, p, ok, hata }) => {
+    if (!yonetici(u)) return yasak(hata);
+    const liste = dahililerAl(), eski = liste.find(x => x.id === p.id); if (!eski) return hata(404, 'Dahili bulunamadı.');
+    D.kvKoy('santral/dahililer', liste.filter(x => x.id !== p.id));
+    gunluk(u, 'delete', { dahili: eski.ext });
+    return ok({ dahililer: dahililerAl().map(dahiliGorunum) });
+  }],
+  // Deneme araması: seçilen dahiliyi çaldırır, açınca yazılan numarayı arar. Netgsm sonucu beklenir.
+  ['POST', '/santral/deneme', async ({ u, b, ok, hata }) => {
+    if (!yonetici(u)) return yasak(hata);
+    const a = ayarCozulmus();
+    if (!hazir(a)) return hata(422, `Önce hesabı bağlayın. Eksik: ${eksikler(a).join(', ')}.`);
+    const ext = rakam(b.ext), numara = aranacak(b.numara);
+    if (!/^\d{2,6}$/.test(ext)) return hata(422, 'Denenecek dahiliyi seçin.');
+    if (!/^0\d{10}$/.test(numara)) return hata(422, 'Aranacak numarayı yazın (ör. 0532 123 45 67).');
+    if (cokSik(u)) return hata(429, 'Çok sık deneme yapıldı. Bir dakika bekleyin.');
+    const r = await ara(a, { ext, numara, bekle: true });
+    D.kvKoy('santral/son-deneme', { ok: r.ok, tur: r.tur || null, mesaj: r.mesaj, ext, at: D.iso() });
+    return ok(r);
+  }],
+  // Tıkla-ara: oturumdaki kişinin dahilisini çaldırır, açınca müşteriyi arar.
+  ['POST', '/santral/ara', async ({ u, b, ok, hata }) => {
+    const a = ayarCozulmus();
+    if (!hazir(a)) return hata(422, 'Santral henüz bağlanmamış. Yöneticinizden Santral sayfasını doldurmasını isteyin.');
+    const benim = benimDahili(u);
+    if (!benim) return hata(422, 'Size tanımlı bir dahili yok. Yöneticinizden Santral sayfasında dahilinizi atamasını isteyin.');
+    const lead = b.lead_id ? D.al('leads', b.lead_id) : null;
+    if (b.lead_id && !lead) return hata(404, 'Müşteri bulunamadı.');
+    const numara = aranacak(lead ? lead.contact && lead.contact.gsm_normalized : b.numara);
+    if (!/^0\d{10}$/.test(numara)) return hata(422, 'Bu kayıtta aranabilir bir telefon numarası yok.');
+    if (cokSik(u)) return hata(429, 'Çok sık arama başlatıldı. Bir dakika bekleyin.');
+    const r = await ara(a, { ext: benim.ext, numara });
+    if (!r.ok) return hata(502, r.mesaj);
+    if (lead) {
+      const simdi = D.iso();
+      D.koy('events', { id: D.uuid(), lead_id: lead.id, contact_id: lead.contact_id, project_id: lead.project_id, campaign_id: lead.campaign_id, actor_user_id: u.id,
+        actor: { id: u.id, first_name: u.first_name, last_name: u.last_name }, event_type: 'call_started', source: 'USER', payload: { provider: 'netsantral', ext: benim.ext }, created_at: simdi });
+      lead.last_event_at = simdi; lead.updated_at = simdi; D.koy('leads', lead);
+    }
+    return ok({ ok: true, mesaj: `Dahiliniz (${benim.ext}) çalıyor; açınca müşteri aranır.`, ext: benim.ext });
+  }],
+];
+module.exports._test = { getirDegistir: fn => { getir = fn || ((...a) => fetch(...a)); }, aranacak, kabulMu, hataMetni, sifrele, coz };
