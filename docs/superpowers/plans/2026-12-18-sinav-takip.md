@@ -4,7 +4,7 @@
 
 **Goal:** Excel yükleyip sınavları tabloda düzenlemeyi ve özetini görmeyi sağlayan, bir siteye gömülebilir tek sayfalık araç.
 
-**Architecture:** Arayüzden bağımsız saf mantık modülü (`js/cekirdek.js`, hem Node hem tarayıcı) + localStorage deposu + üç görünümü çizen arayüz betiği. Derleme adımı yok; `tools/build.js` isteğe bağlı tek dosya üretir.
+**Architecture:** Arayüzden bağımsız saf mantık modülü (`js/cekirdek.js`) + PHP/SQLite sunucu (`api.php`) + görünümleri çizen arayüz betiği. Derleme adımı yok.
 
 **Tech Stack:** Düz HTML/CSS/JS, SheetJS (depoda `js/vendor/xlsx.full.min.js`), testler `node --test`, uçtan uca kontrol Playwright.
 
@@ -15,7 +15,7 @@
 - Dış ağ isteği yok (font, CDN yok); tüm yollar göreli.
 - Tüm CSS seçicileri `#sinav-takip` altında.
 - Kullanıcı verisi DOM'a yalnızca `textContent`/`value` ile yazılır (innerHTML yok).
-- localStorage anahtarı: `sinavTakip.v1` → `{satirlar:[{id,okul,tarih,bb,ekstra:{}}], ekSutunlar:[string]}`.
+- Sunucu PHP 7.4+ ile uyumlu, yalnız PDO SQLite; ek kurulum yok.
 
 ## Review Focus
 1. Başlık satırının üstünde unvan/boş satır olan Excel → başlık satırı yine bulunur.
@@ -42,23 +42,28 @@
 - [ ] Uygula, `npm test` → PASS
 - [ ] Commit
 
-### Task 2: Arayüz
-**Files:** Create `index.html`, `css/stil.css`, `js/depo.js`, `js/uygulama.js`, `js/vendor/xlsx.full.min.js`; replace `README.md` (Türkçe: nasıl açılır, siteye nasıl gömülür).
+### Task 2: Sunucu (api.php)
+**Files:** Create `api.php`, `veri/.htaccess`, `tests/api.test.js` (php -S üzerinde fetch ile).
 
-**Interfaces — Consumes:** Task 1'in tümü. **Produces:** `window.SinavDepo = {oku(), yaz(durum)}`.
+**Interfaces — Produces:** `api.php?islem=<ad>`; yanıt `{tamam:true,...}` ya da `{tamam:false,hata}`; POST gövdesi JSON, başlık `X-CSRF-Token`.
+- GET `durum` → `{kurulumGerekli, kullanici:null|{id,kullaniciAdi,ad,rol}, csrf}`
+- POST `kurulum` `{kullaniciAdi,ad,sifre}` (yalnız kullanıcı yokken) · `giris` `{kullaniciAdi,sifre}` · `cikis` · `sifre-degistir` `{eski,yeni}`
+- GET `sinavlar` → `{satirlar:[{id,okul,tarih,bb,ekstra}], ekSutunlar}` · POST `sinav-kaydet` `{satirlar:[{id?,...}], ekSutunlar?}` → `{satirlar}` · `sinav-sil` `{id}` · `sinav-temizle`
+- Yönetici: GET `kullanicilar` · POST `kullanici-ekle` `{kullaniciAdi,ad,sifre,rol}` · `kullanici-sil` `{id}` · `kullanici-sifre` `{id,sifre}`
+- Durum kodları: 400 geçersiz girdi, 401 giriş yok, 403 yetki/CSRF, 429 çok deneme. Şifre en az 8 karakter. Roller `yonetici`|`kullanici`.
 
-- Görünümler `#giris`, `#panel`, `#sinavlar`; hash yoksa veri varsa panel, yoksa giriş.
-- Panel: 3 sayı kutusu (Toplam Sınav, Önümüzdeki 7 Gün, Geçmiş Sınav), BB durumu sayıları, Yaklaşan Sınavlar listesi; veri yoksa "Excel Yükle"ye yönlendiren boş durum.
-- Sınavlar: Excel Yükle (.xlsx,.xls,.csv), Satır Ekle, Excel İndir, arama; hücreler `input`, değişince anında kaydolur; tarih hücresi blur'da `tarihCevir` ile düzeltilir; satır başına Sil (onay ister); "Tümünü Sil" (onay ister).
-- Yükleme sonrası bildirim: "12 sınav eklendi, 3 güncellendi". Hata → Türkçe uyarı.
-
-- [ ] Uygula
-- [ ] Playwright ile doğrula: örnek xlsx yükle → tablo dolu; hücre düzenle + yenile → kalıcı; panel sayıları doğru; aynı dosya tekrar → sayı artmaz; `<script>` içeren okul adı çalışmaz; indirilen dosya okunur; 375px genişlikte kullanılabilir
+- [ ] API testlerini yaz, çalıştır → FAIL
+- [ ] Uygula → PASS
 - [ ] Commit
 
-### Task 3: Tek dosya çıktısı
-**Files:** Create `tools/build.js`; output `dist/sinav-takip.html` (depoya işlenir, kullanıcı doğrudan alsın).
+### Task 3: Arayüz
+**Files:** Create `index.html`, `css/stil.css`, `js/api.js`, `js/uygulama.js`, `js/vendor/xlsx.full.min.js`; replace `README.md`.
 
-- [ ] `index.html` içindeki `<link rel=stylesheet>` ve `<script src>` etiketlerini dosya içerikleriyle satır içi yap (`</script` kaçışlı)
-- [ ] Playwright ile `dist/sinav-takip.html` üzerinde yükleme akışını tekrar doğrula
+- Görünümler: giriş (tanıtım + giriş formu; kullanıcı yoksa ilk yönetici formu), panel, sınavlar, kullanıcılar (yalnız yönetici). Üstte kullanıcı adı ve Çıkış.
+- Panel: Toplam Sınav, Önümüzdeki 7 Gün, Geçmiş Sınav kutuları, BB durumu sayıları, Yaklaşan Sınavlar.
+- Sınavlar: Excel Yükle, Satır Ekle, Excel İndir, arama; hücreler `input`, değişince sunucuya kaydolur; satır Sil ve Tümünü Sil onay ister.
+- Kullanıcılar: liste, kullanıcı ekle formu, şifre sıfırla, sil.
+
+- [ ] Uygula
+- [ ] Playwright ile doğrula: kurulum → giriş → xlsx yükle → düzenle + yenile kalıcı → panel sayıları → tekrar yükleme çoğaltmaz → `<script>` çalışmaz → kullanıcı ekle → o kullanıcıyla giriş, Kullanıcılar sekmesi yok → çıkış; 375px
 - [ ] Commit, push

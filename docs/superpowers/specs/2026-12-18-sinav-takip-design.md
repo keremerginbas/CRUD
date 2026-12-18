@@ -38,3 +38,16 @@ diğer sütunlar) tek yerden takip etmek. Herkesin ilk bakışta anlayacağı ka
 
 ## Yapana bırakılan (benim kararlarım)
 Görsel dil, dosya düzeni, test aracı (node:test).
+
+## Güncelleme (kullanıcı isteği): giriş sistemi ve sunucu veritabanı
+Kullanıcı sonradan şunları istedi: giriş/çıkış ekranı, istenildiği kadar kullanıcı eklenebilen bir
+sayfa ve verilerin sunucuda (PHP + veritabanı) tutulması. Buna göre:
+- "Hedef dışı" listesindeki giriş/sunucu maddesi ve yaklaşım 1'deki localStorage kararı geçersiz;
+  yaklaşım 3 (sunucu + veritabanı) seçildi. Tek dosya (`dist/`) çıktısı kaldırıldı.
+- Sunucu: tek dosya `api.php`, veritabanı SQLite (PDO) — kurulum gerektirmez, dosyaları yükleyince çalışır.
+  Veritabanı dosyası `veri/` içinde, rastgele adla, `.htaccess` ile dışarıya kapalı.
+- İlk açılışta kullanıcı yoksa "ilk yönetici hesabını oluştur" ekranı çıkar.
+- Roller: yönetici (kullanıcı ekler/siler, şifre sıfırlar) ve kullanıcı (sınavları görür/düzenler).
+- Güvenlik: `password_hash`, oturum çerezi HttpOnly + SameSite=Lax, her POST'ta CSRF anahtarı,
+  hazırlanmış sorgular, 15 dakikada 5 hatalı girişte geçici kilit, son yönetici silinemez.
+- Veri tüm kullanıcılar için ortaktır; aynı hücreyi iki kişi değiştirirse son yazan geçerli olur.
