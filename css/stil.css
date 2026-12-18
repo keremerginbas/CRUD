@@ -200,3 +200,57 @@
   #sinav-takip .roller-cubugu select { flex: 1; }
   #sinav-takip .roller-ipucu { margin-left: 0; }
 }
+
+/* ---- Görsel iyileştirme turu ---- */
+/* Üst bar: sabit, taşmayı önle, çıkış butonu belirgin */
+#sinav-takip .ust { position: sticky; top: 0; z-index: 20;
+  box-shadow: 0 1px 0 rgba(255,255,255,.06), 0 8px 22px rgba(11,22,40,.16); }
+#sinav-takip .marka { min-width: 0; }
+#sinav-takip .marka-yazi strong, #sinav-takip .marka-yazi small {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; display: block; }
+#sinav-takip .menu, #sinav-takip .hesap { flex-shrink: 0; }
+#sinav-takip .hesap { gap: 10px; }
+#sinav-takip .hesap-rozet { width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(255,255,255,.16); color: #fff; display: inline-flex; align-items: center;
+  justify-content: center; font-size: .78em; font-weight: 700; letter-spacing: .02em; flex-shrink: 0; }
+#sinav-takip .hesap-ad { color: #eaf1f9; font-weight: 500; }
+#sinav-takip .dugme.cikis { display: inline-flex; align-items: center; gap: 7px;
+  border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.08); color: #fff; padding: 7px 14px; }
+#sinav-takip .dugme.cikis:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.55); }
+#sinav-takip .dugme.cikis svg { opacity: .9; }
+
+/* İçeriğe biraz hava */
+#sinav-takip .icerik { padding-top: 36px; }
+#sinav-takip .sayfa-baslik { font-size: 27px; letter-spacing: -.015em; }
+
+/* Durum kutuları: daha canlı */
+#sinav-takip .kutu { transition: transform .12s, box-shadow .12s; }
+#sinav-takip .kutu:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(22,38,61,.08), 0 10px 26px rgba(22,38,61,.1); }
+#sinav-takip .kutu-sayi { letter-spacing: -.02em; }
+
+/* Tablolar: zebra ve daha net başlık */
+#sinav-takip .tablo tbody tr:nth-child(even) { background: #fafbfd; }
+#sinav-takip .tablo tbody tr:hover { background: #eef4fb; }
+#sinav-takip .tablo.dar tbody td { border-bottom: 1px solid var(--cizgi); }
+
+/* Kullanıcı satırı: baş harf rozeti + rol rozeti */
+#sinav-takip .kul-ad { display: flex; align-items: center; gap: 10px; }
+#sinav-takip .kul-rozet { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  background: var(--lacivert); color: #fff; display: inline-flex; align-items: center; justify-content: center;
+  font-size: .76em; font-weight: 700; }
+#sinav-takip .rol-rozet { display: inline-block; padding: 3px 11px; border-radius: 999px; font-size: .82em; font-weight: 600; }
+#sinav-takip .rol-rozet.yonetici { background: #e6eefb; color: #24467e; }
+#sinav-takip .rol-rozet.kullanici { background: #eef1f5; color: #55606f; }
+#sinav-takip .kucuk-dugme { transition: background .12s, border-color .12s; }
+
+/* Kullanıcılar: form ve liste kartlarına denge */
+#sinav-takip .kullanici-duzen .kart { min-height: 100%; }
+
+/* Rol çubuğu başlığı biraz daha yumuşak */
+#sinav-takip .roller-cubugu { background: linear-gradient(0deg, #fbfcfe, #ffffff); }
+
+@media (max-width: 560px) {
+  #sinav-takip .marka-yazi small { display: none; }
+  #sinav-takip .hesap-ad { display: none; }
+  #sinav-takip .marka-yazi strong { max-width: 52vw; }
+}

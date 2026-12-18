@@ -72,8 +72,15 @@
     await oturumAcildi();
   }
 
+  function basHarfler(ad) {
+    var p = String(ad || '').trim().split(/\s+/).filter(Boolean);
+    if (!p.length) return '?';
+    return (p[0][0] + (p.length > 1 ? p[p.length - 1][0] : '')).toLocaleUpperCase('tr');
+  }
+
   async function oturumAcildi() {
     $('#hesap-ad').textContent = durum.kullanici.ad;
+    $('#hesap-rozet').textContent = basHarfler(durum.kullanici.ad);
     document.querySelectorAll('.yonetici-alani').forEach(function (e) {
       e.hidden = durum.kullanici.rol !== 'yonetici';
     });
@@ -327,10 +334,14 @@
       var islem = el('td', {});
       islem.appendChild(el('button', { sinif: 'kucuk-dugme', metin: 'Şifre sıfırla', onclick: function () { sifreSifirla(k); } }));
       if (!benMi) islem.appendChild(el('button', { sinif: 'kucuk-dugme', metin: 'Sil', onclick: function () { kullaniciSil(k); } }));
+      var adHucre = el('td', {}, [el('div', { sinif: 'kul-ad' }, [
+        el('span', { sinif: 'kul-rozet', metin: basHarfler(k.ad) }),
+        el('span', { metin: k.ad }),
+      ])]);
       govde.appendChild(el('tr', {}, [
-        el('td', { metin: k.ad }),
+        adHucre,
         el('td', { metin: k.kullaniciAdi }),
-        el('td', { metin: k.rol === 'yonetici' ? 'Yönetici' : 'Kullanıcı' }),
+        el('td', {}, [el('span', { sinif: 'rol-rozet ' + k.rol, metin: k.rol === 'yonetici' ? 'Yönetici' : 'Kullanıcı' })]),
         islem,
       ]));
     });
