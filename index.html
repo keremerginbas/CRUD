@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kurslar Tabur Komutanlığı Savaş Beden Eğitimi Amirliği Dosya Takip Sistemi</title>
-<link rel="icon" href="img/amblem.svg">
+<link rel="icon" href="img/amblem.png">
 <link rel="stylesheet" href="css/stil.css">
 </head>
 <body>
@@ -12,9 +12,13 @@
 
   <!-- GİRİŞ / KURULUM -->
   <section class="gorunum giris" id="gorunum-giris" hidden>
+    <video class="giris-video" autoplay muted loop playsinline poster="img/giris.jpg">
+      <source src="img/giris.mp4" type="video/mp4">
+    </video>
+    <div class="giris-ortu"></div>
     <div class="giris-pano">
       <div class="giris-sol">
-        <img class="amblem" src="img/amblem.svg" alt="">
+        <img class="amblem" src="img/amblem.png" alt="Türk Hava Kuvvetleri amblemi">
         <p class="birim">Kurslar Tabur Komutanlığı · Savaş Beden Eğitimi Amirliği</p>
         <h1>Dosya Takip Sistemi</h1>
         <p class="giris-aciklama">Sınav ve dosya kayıtlarını tek yerden izleyin. Excel dosyanızı yükleyin, sistem sütunları tanısın, takibi buradan sürdürün.</p>
@@ -41,10 +45,16 @@
   </section>
 
   <!-- UYGULAMA -->
+  <div class="panel-arka" id="panel-arka" hidden aria-hidden="true">
+    <video class="panel-video" id="panel-video" muted loop playsinline poster="img/dashboard.jpg">
+      <source src="img/dashboard.mp4" type="video/mp4">
+    </video>
+    <div class="panel-ortu"></div>
+  </div>
   <div class="kabuk" id="kabuk" hidden>
     <header class="ust">
       <div class="marka">
-        <img class="amblem-kucuk" src="img/amblem.svg" alt="">
+        <img class="amblem-kucuk" src="img/amblem.png" alt="">
         <span class="marka-yazi">
           <strong>Dosya Takip Sistemi</strong>
           <small>Kurslar Tabur Komutanlığı · Savaş Beden Eğitimi Amirliği</small>

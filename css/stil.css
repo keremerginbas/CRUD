@@ -256,3 +256,23 @@
 }
 
 #sinav-takip .tablo-bilgi { margin: 0 0 12px; color: var(--soluk); font-size: .9em; }
+
+/* ---- Video arka planlar ---- */
+#sinav-takip .giris { position: relative; overflow: hidden;
+  background: #16263d url('../img/giris.jpg') center/cover no-repeat; }
+#sinav-takip .giris-video { position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; z-index: 0; }
+#sinav-takip .giris-ortu { position: absolute; inset: 0; z-index: 1;
+  background: linear-gradient(120deg, rgba(9,18,32,.9), rgba(12,26,46,.72) 50%, rgba(9,18,32,.9)); }
+#sinav-takip .giris-pano { position: relative; z-index: 2; }
+#sinav-takip .giris-sol .amblem { filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)); }
+
+#sinav-takip .icerik { position: relative; z-index: 1; }
+#sinav-takip .panel-arka { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background: #f4f6f9 url('../img/dashboard.jpg') center/cover no-repeat; }
+#sinav-takip .panel-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#sinav-takip .panel-ortu { position: absolute; inset: 0; background: rgba(243,246,250,.88); }
+
+@media (prefers-reduced-motion: reduce) {
+  #sinav-takip .giris-video, #sinav-takip .panel-video { display: none; }
+}

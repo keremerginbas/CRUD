@@ -51,9 +51,20 @@
     });
   }
 
+  function panelArka(goster) {
+    var arka = document.getElementById('panel-arka');
+    var vid = document.getElementById('panel-video');
+    if (!arka) return;
+    arka.hidden = !goster;
+    if (!vid) return;
+    if (goster) { var o = vid.play(); if (o && o.catch) o.catch(function () {}); }
+    else { try { vid.pause(); } catch (e) {} }
+  }
+
   function git(ad) {
     if (ad === 'kullanicilar' && (!durum.kullanici || durum.kullanici.rol !== 'yonetici')) ad = 'panel';
     gorunumGoster(ad);
+    panelArka(ad === 'panel');
     if (ad === 'panel') panelCiz();
     if (ad === 'sinavlar') tabloCiz();
     if (ad === 'kullanicilar') kullanicilariCiz();
@@ -67,6 +78,7 @@
       $('#form-giris').hidden = d.kurulumGerekli;
       $('#form-kurulum').hidden = !d.kurulumGerekli;
       gorunumGoster('giris');
+      panelArka(false);
       return;
     }
     await oturumAcildi();
