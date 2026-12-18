@@ -254,3 +254,5 @@
   #sinav-takip .hesap-ad { display: none; }
   #sinav-takip .marka-yazi strong { max-width: 52vw; }
 }
+
+#sinav-takip .tablo-bilgi { margin: 0 0 12px; color: var(--soluk); font-size: .9em; }

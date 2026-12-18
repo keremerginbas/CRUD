@@ -10,9 +10,9 @@ const SIFRE_EN_AZ = 8;
 const SIFRE_EN_COK = 200;
 const DENEME_SINIRI = 5;
 const DENEME_SURESI = 900; // saniye
-const SATIR_SINIRI = 5000;
-const EK_SUTUN_SINIRI = 30;
-const GOVDE_SINIRI = 5000000;
+const SATIR_SINIRI = 50000;
+const EK_SUTUN_SINIRI = 60;
+const GOVDE_SINIRI = 67108864; // 64 MB
 
 ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');

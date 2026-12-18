@@ -173,9 +173,28 @@
       return C.normalize(durum.sutunlar.map(function (a) { return hd(s, a); }).join(' ')).indexOf(arama) !== -1;
     });
 
+    // Çok büyük veride tarayıcıyı kilitlememek için ekranda gösterilen satırı sınırla.
+    var SINIR = 300;
     var govde = $('#tablo-govde');
     govde.textContent = '';
-    gorunen.forEach(function (s) { govde.appendChild(satirCiz(s)); });
+    var parca = document.createDocumentFragment();
+    gorunen.slice(0, SINIR).forEach(function (s) { parca.appendChild(satirCiz(s)); });
+    govde.appendChild(parca);
+
+    var bilgi = $('#tablo-bilgi');
+    if (gorunen.length > SINIR) {
+      bilgi.textContent = (arama ? 'Eşleşen ' : 'Toplam ') + gorunen.length.toLocaleString('tr') +
+        ' kayıttan ilk ' + SINIR + ' tanesi gösteriliyor. Daraltmak için arama kutusunu kullanın.';
+      bilgi.hidden = false;
+    } else if (!arama && durum.satirlar.length) {
+      bilgi.textContent = 'Toplam ' + durum.satirlar.length.toLocaleString('tr') + ' kayıt.';
+      bilgi.hidden = false;
+    } else if (arama) {
+      bilgi.textContent = gorunen.length.toLocaleString('tr') + ' kayıt bulundu.';
+      bilgi.hidden = false;
+    } else {
+      bilgi.hidden = true;
+    }
 
     var bos = !durum.satirlar.length;
     $('#bos-durum').hidden = !bos;
@@ -274,15 +293,15 @@
 
     // Var olan kayıtlarla etiket+tarih üzerinden eşleştir (rol seçiliyse); eşleşen güncellenir.
     var dizin = {};
-    if (roller.etiket) {
-      durum.satirlar.forEach(function (s) {
-        var an = anahtar(s, roller);
-        if (an) dizin[an] = s;
-      });
-    }
+    durum.satirlar.forEach(function (s) {
+      var an = anahtar(s, roller);
+      if (an) dizin[an] = s;
+    });
     var gonderilecek = [], eklenen = 0, guncellenen = 0, gorulen = {};
     cozum.satirlar.forEach(function (y) {
-      var an = roller.etiket ? anahtar(y, roller) : '';
+      // Güvenilir anahtar yalnızca etiket+tarih dolu olduğunda; aksi halde her satır yenidir
+      // (ör. tarih sütunu olmayan isim listesinde aynı isimliler birbirini düşürmesin).
+      var an = anahtar(y, roller);
       if (an && gorulen[an]) return;
       if (an) gorulen[an] = true;
       var eski = an && dizin[an];
@@ -308,9 +327,10 @@
   }
 
   function anahtar(s, roller) {
+    if (!roller.etiket || !roller.tarih) return '';
     var e = C.normalize((s.hucreler && s.hucreler[roller.etiket]) || '');
-    if (!e) return '';
-    var t = roller.tarih ? C.tarihCevir((s.hucreler && s.hucreler[roller.tarih]) || '') : '';
+    var t = C.tarihCevir((s.hucreler && s.hucreler[roller.tarih]) || '');
+    if (!e || !t) return '';
     return e + '|' + t;
   }
 
