@@ -142,3 +142,7 @@ A.otoTkgmHtml=()=>{const d=A.oto.son();if(!d.tkgm||!d.tkgm.available)return '';c
  A.PNL.ai=el=>{eskiAi(el);const p=A.sonParsel&&A.sonParsel();
   if(p&&A.sunucu&&A.analizBaslat&&!(A.sonAnaliz&&A.sonAnaliz.id==p.id)&&!yapildi.has(p.id)){yapildi.add(p.id);setTimeout(()=>{if($('ai_go'))A.analizBaslat()},150)}};
 })();
+// Belediye / kamu sitelerine giden bağlantılar kaynak bilgisi (Referer) göndermez: bazı belediyeler (ör. Bodrum)
+// başka siteden gelen belge bağlantısını ana sayfaya yönlendiriyor.
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;
+ try{if(/\.(bel|gov)\.tr$/i.test(new URL(a.href,location.href).hostname)){a.rel='noopener noreferrer';a.referrerPolicy='no-referrer'}}catch(x){}},true);
