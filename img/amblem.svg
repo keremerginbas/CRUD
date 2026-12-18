@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140" role="img" aria-label="Dosya Takip Sistemi amblemi" fill="none">
+  <defs>
+    <linearGradient id="kalkan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b4a73"/>
+      <stop offset="1" stop-color="#16263d"/>
+    </linearGradient>
+  </defs>
+  <path d="M60 4 108 20v54c0 34-24 50-48 62C36 124 12 108 12 74V20Z" fill="url(#kalkan)" stroke="#9fb3cc" stroke-width="3"/>
+  <g fill="#e8eef6">
+    <path d="M60 44c6 0 11 4 12 10 5-5 12-7 19-6-5 3-8 8-9 14 4-1 8 0 11 2-4 1-7 4-9 7 3 0 6 1 8 3-6 2-13 1-18-2 1 4 1 8-1 12-2-4-2-8-1-12-5 3-12 4-18 2 2-2 5-3 8-3-2-3-5-6-9-7 3-2 7-3 11-2-1-6-4-11-9-14 7-1 14 1 19 6 1-6 6-10 12-10Z"/>
+    <circle cx="60" cy="40" r="5"/>
+  </g>
+  <text x="60" y="118" text-anchor="middle" font-family="Georgia, serif" font-size="13" fill="#cdd9e8" letter-spacing="2">DTS</text>
+</svg>

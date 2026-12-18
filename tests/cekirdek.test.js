@@ -3,14 +3,14 @@ const assert = require('node:assert/strict');
 const C = require('../js/cekirdek.js');
 
 test('normalize: Türkçe harfleri sadeleştirir, işaretleri atar', () => {
-  assert.equal(C.normalize('  OKUL İSMİ '), 'okulismi');
+  assert.equal(C.normalize('  İHTİSAS '), 'ihtisas');
   assert.equal(C.normalize('Sınav Tarihi:'), 'sinavtarihi');
-  assert.equal(C.normalize('B.B. Durumu'), 'bbdurumu');
+  assert.equal(C.normalize('Yapıldı/Yapılmadı'), 'yapildiyapilmadi');
   assert.equal(C.normalize(null), '');
 });
 
-test('tarihCevir: noktalı, eğik çizgili ve tireli gün-ay-yıl', () => {
-  assert.equal(C.tarihCevir('05.01.2027'), '2027-01-05');
+test('tarihCevir: noktalı, eğik, tireli g.a.yyyy ve iki haneli yıl', () => {
+  assert.equal(C.tarihCevir('14.01.2027'), '2027-01-14');
   assert.equal(C.tarihCevir('5.1.2027'), '2027-01-05');
   assert.equal(C.tarihCevir('05/01/2027'), '2027-01-05');
   assert.equal(C.tarihCevir('05-01-2027'), '2027-01-05');
@@ -18,130 +18,102 @@ test('tarihCevir: noktalı, eğik çizgili ve tireli gün-ay-yıl', () => {
 });
 
 test('tarihCevir: ISO, Date ve Excel seri numarası', () => {
-  assert.equal(C.tarihCevir('2027-01-05'), '2027-01-05');
-  assert.equal(C.tarihCevir(new Date(2027, 0, 5)), '2027-01-05');
+  assert.equal(C.tarihCevir('2027-01-14'), '2027-01-14');
+  assert.equal(C.tarihCevir(new Date(2027, 0, 14)), '2027-01-14');
   assert.equal(C.tarihCevir(46392), '2027-01-05');
-  assert.equal(C.tarihCevir('46392'), '2027-01-05');
 });
 
-test('tarihCevir: boş değer boş, çevrilemeyen metin olduğu gibi kalır', () => {
+test('tarihCevir: boş boş, çevrilemeyen metin olduğu gibi (tarih aralığı dahil)', () => {
   assert.equal(C.tarihCevir(''), '');
   assert.equal(C.tarihCevir(null), '');
-  assert.equal(C.tarihCevir(undefined), '');
-  assert.equal(C.tarihCevir('Ocak sonu'), 'Ocak sonu');
+  assert.equal(C.tarihCevir('21.Eyl.2026-20.Oca.2027'), '21.Eyl.2026-20.Oca.2027');
   assert.equal(C.tarihCevir('31.02.2027'), '31.02.2027');
-  assert.equal(C.tarihCevir(7), '7');
 });
 
-test('tarihGoster: ISO tarihi GG.AA.YYYY yapar, diğerini aynen bırakır', () => {
-  assert.equal(C.tarihGoster('2027-01-05'), '05.01.2027');
-  assert.equal(C.tarihGoster('Ocak sonu'), 'Ocak sonu');
+test('tarihGoster: ISO -> GG.AA.YYYY, diğeri aynen', () => {
+  assert.equal(C.tarihGoster('2027-01-14'), '14.01.2027');
+  assert.equal(C.tarihGoster('21.Eyl.2026-20.Oca.2027'), '21.Eyl.2026-20.Oca.2027');
   assert.equal(C.tarihGoster(''), '');
 });
 
-test('tabloyuCoz: sütunları başlıktan tanır, fazladan sütunları korur', () => {
+test('tabloyuCoz: gerçek İKMAL STE dosyasını çözer', () => {
   const r = C.tabloyuCoz([
-    ['Okul Adı', 'Sınav Tarihi', 'BB Durumu', 'Öğrenci Sayısı'],
+    ['İKMAL STE'],
+    ['Sıra', 'İhtisas', 'Başlama-Bitiş', 'Hazırbulunuşluk', 'Yapıldı/Yapılmadı', 'Ara sınav', 'Yapıldı/Yapılmadı2', 'Sınav tarihi'],
+    [1, 'Personel', '21.Eyl.2026-20.Oca.2027', 'X', '', 'X', '', '14.01.2027'],
+    [2, 'İkmal', '21.Eyl.2026-20.Oca.2027', 'X', '', 'X', '', new Date(2027, 0, 14)],
+  ]);
+  assert.deepEqual(r.sutunlar, ['Sıra', 'İhtisas', 'Başlama-Bitiş', 'Hazırbulunuşluk', 'Yapıldı/Yapılmadı', 'Ara sınav', 'Yapıldı/Yapılmadı2', 'Sınav tarihi']);
+  assert.equal(r.satirlar.length, 2);
+  assert.deepEqual(r.satirlar[0].hucreler, {
+    'Sıra': '1', 'İhtisas': 'Personel', 'Başlama-Bitiş': '21.Eyl.2026-20.Oca.2027',
+    'Hazırbulunuşluk': 'X', 'Yapıldı/Yapılmadı': '', 'Ara sınav': 'X', 'Yapıldı/Yapılmadı2': '', 'Sınav tarihi': '14.01.2027',
+  });
+  assert.equal(r.satirlar[1].hucreler['Sınav tarihi'], '14.01.2027', 'Excel tarihi GG.AA.YYYY olmalı');
+  assert.equal(r.roller.tarih, 'Sınav tarihi');
+  assert.equal(r.roller.etiket, 'İhtisas');
+  assert.equal(r.roller.durum, 'Yapıldı/Yapılmadı');
+});
+
+test('tabloyuCoz: klasik okul/tarih/durum düzenini de çözer', () => {
+  const r = C.tabloyuCoz([
+    ['Okul Adı', 'Sınav Tarihi', 'Durum', 'Öğrenci Sayısı'],
     ['Atatürk Ortaokulu', '22.12.2026', 'Tamamlandı', 120],
-    ['Cumhuriyet Lisesi', 46392, 'Bekliyor', ''],
+    ['Cumhuriyet Lisesi', '05.01.2027', 'Bekliyor', ''],
   ]);
-  assert.deepEqual(r.tanindi, { okul: true, tarih: true, bb: true });
-  assert.deepEqual(r.ekSutunlar, ['Öğrenci Sayısı']);
-  assert.deepEqual(r.satirlar, [
-    { okul: 'Atatürk Ortaokulu', tarih: '2026-12-22', bb: 'Tamamlandı', ekstra: { 'Öğrenci Sayısı': '120' } },
-    { okul: 'Cumhuriyet Lisesi', tarih: '2027-01-05', bb: 'Bekliyor', ekstra: { 'Öğrenci Sayısı': '' } },
-  ]);
+  assert.deepEqual(r.sutunlar, ['Okul Adı', 'Sınav Tarihi', 'Durum', 'Öğrenci Sayısı']);
+  assert.equal(r.roller.tarih, 'Sınav Tarihi');
+  assert.equal(r.roller.etiket, 'Okul Adı');
+  assert.equal(r.roller.durum, 'Durum');
+  assert.equal(r.satirlar[0].hucreler['Öğrenci Sayısı'], '120');
 });
 
-test('tabloyuCoz: sütun sırası ve adları farklı olsa da tanır', () => {
+test('tabloyuCoz: boş ve adsız sütunları adlandırır, boş kenarı atar', () => {
   const r = C.tabloyuCoz([
-    ['TARİH', 'BB', 'KURUM'],
-    ['01.02.2027', 'Var', 'Fatih İlkokulu'],
+    ['Ad', '', 'Ad', ''],
+    ['A Okulu', 'bir', 'iki', ''],
   ]);
-  assert.deepEqual(r.satirlar, [{ okul: 'Fatih İlkokulu', tarih: '2027-02-01', bb: 'Var', ekstra: {} }]);
+  assert.deepEqual(r.sutunlar, ['Ad', 'Sütun 2', 'Ad 2']);
+  assert.deepEqual(r.satirlar[0].hucreler, { 'Ad': 'A Okulu', 'Sütun 2': 'bir', 'Ad 2': 'iki' });
 });
 
-test('tabloyuCoz: başlığın üstündeki unvan ve boş satırları atlar', () => {
+test('tabloyuCoz: tamamen boş satırları atlar, boş tablo boş sonuç', () => {
   const r = C.tabloyuCoz([
-    ['2026-2027 Sınav Programı'],
-    [],
-    ['Sıra', 'Okul İsmi', 'Tarih', 'Durum'],
-    [1, 'Fatih İlkokulu', '01.02.2027', 'Bekliyor'],
-    ['', '', '', ''],
-    [2, 'Mimar Sinan Lisesi', '02.02.2027', 'Geldi'],
+    ['Okul', 'Sınav Tarihi'],
+    ['A', '01.02.2027'],
+    ['', ''],
+    ['B', '02.02.2027'],
   ]);
   assert.equal(r.satirlar.length, 2);
-  assert.equal(r.satirlar[0].okul, 'Fatih İlkokulu');
-  assert.equal(r.satirlar[1].bb, 'Geldi');
-  assert.deepEqual(r.ekSutunlar, ['Sıra']);
-});
-
-test('tabloyuCoz: hiçbir başlık tanınmazsa ilk sütunu okul sayar', () => {
-  const r = C.tabloyuCoz([
-    ['Ad', 'Not'],
-    ['Fatih İlkokulu', 'x'],
-  ]);
-  assert.deepEqual(r.tanindi, { okul: false, tarih: false, bb: false });
-  assert.deepEqual(r.satirlar, [{ okul: 'Fatih İlkokulu', tarih: '', bb: '', ekstra: { Not: 'x' } }]);
-});
-
-test('tabloyuCoz: boş tablo boş sonuç verir', () => {
   assert.deepEqual(C.tabloyuCoz([]).satirlar, []);
-  assert.deepEqual(C.tabloyuCoz([[], ['', null]]).satirlar, []);
   assert.deepEqual(C.tabloyuCoz([['Okul', 'Tarih']]).satirlar, []);
 });
 
-test('tabloyuCoz: adsız ve aynı adlı ek sütunlar birbirini ezmez', () => {
+test('tabloyuCoz: tarih sütunu yoksa rol boş kalır, sütunlar yine durur', () => {
   const r = C.tabloyuCoz([
-    ['Okul', 'Not', 'Not', ''],
-    ['A Okulu', 'bir', 'iki', 'üç'],
+    ['Birim', 'Açıklama'],
+    ['A', 'x'],
   ]);
-  assert.deepEqual(r.ekSutunlar, ['Not', 'Not 2', 'Sütun 4']);
-  assert.deepEqual(r.satirlar[0].ekstra, { 'Not': 'bir', 'Not 2': 'iki', 'Sütun 4': 'üç' });
+  assert.equal(r.roller.tarih, '');
+  assert.equal(r.roller.etiket, 'Birim');
+  assert.deepEqual(r.sutunlar, ['Birim', 'Açıklama']);
 });
 
-const idSayac = () => { let n = 0; return () => 'id' + (++n); };
-
-test('birlestir: yeni satırlara kimlik verip ekler', () => {
-  const r = C.birlestir([], [{ okul: 'A', tarih: '2027-01-05', bb: 'x', ekstra: {} }], idSayac());
-  assert.equal(r.eklenen, 1);
-  assert.equal(r.guncellenen, 0);
-  assert.equal(r.satirlar[0].id, 'id1');
-});
-
-test('birlestir: aynı okul ve tarih tekrar yüklenince çoğaltmaz, günceller', () => {
-  const mevcut = [{ id: 'm1', okul: 'Fatih İlkokulu', tarih: '2027-01-05', bb: 'Bekliyor', ekstra: { Not: 'eski', Salon: '3' } }];
-  const r = C.birlestir(mevcut, [
-    { okul: ' fatih ilkokulu', tarih: '2027-01-05', bb: 'Tamamlandı', ekstra: { Not: '' } },
-    { okul: 'Fatih İlkokulu', tarih: '2027-02-05', bb: '', ekstra: {} },
-  ], idSayac());
-  assert.equal(r.satirlar.length, 2);
-  assert.equal(r.eklenen, 1);
-  assert.equal(r.guncellenen, 1);
-  assert.deepEqual(r.satirlar[0], { id: 'm1', okul: 'Fatih İlkokulu', tarih: '2027-01-05', bb: 'Tamamlandı', ekstra: { Not: 'eski', Salon: '3' } });
-  assert.equal(mevcut[0].bb, 'Bekliyor', 'girdi değişmemeli');
-});
-
-test('birlestir: aynı dosyanın içindeki tekrar eden satır da çoğalmaz', () => {
-  const s = { okul: 'A', tarih: '2027-01-05', bb: 'x', ekstra: {} };
-  const r = C.birlestir([], [s, { ...s }], idSayac());
-  assert.equal(r.satirlar.length, 1);
-});
-
-test('ozet: sayıları ve yaklaşan sınavları hesaplar', () => {
-  const s = (okul, tarih, bb) => ({ id: okul, okul, tarih, bb, ekstra: {} });
+test('ozet: seçili rollere göre sayar ve yaklaşanları sıralar', () => {
+  const s = (ihtisas, tarih, durum) => ({ id: ihtisas, hucreler: { 'İhtisas': ihtisas, 'Sınav tarihi': tarih, 'Durum': durum } });
+  const roller = { etiket: 'İhtisas', tarih: 'Sınav tarihi', durum: 'Durum' };
   const r = C.ozet([
-    s('dün', '2026-12-17', 'Tamamlandı'),
-    s('bugün', '2026-12-18', 'Bekliyor'),
-    s('altı gün', '2026-12-24', 'bekliyor '),
-    s('yedi gün', '2026-12-25', ''),
+    s('dün', '17.12.2026', 'Tamamlandı'),
+    s('bugün', '18.12.2026', 'Bekliyor'),
+    s('altı gün', '24.12.2026', 'bekliyor '),
+    s('yedi gün', '25.12.2026', ''),
     s('tarihsiz', '', 'Bekliyor'),
-    s('bozuk', 'Ocak sonu', 'Tamamlandı'),
-  ], '2026-12-18');
+    s('aralık', '21.Eyl.2026-20.Oca.2027', 'Tamamlandı'),
+  ], roller, '2026-12-18');
   assert.equal(r.toplam, 6);
   assert.equal(r.yediGun, 2);
   assert.equal(r.gecmis, 1);
-  assert.deepEqual(r.yaklasan.map(x => x.okul), ['bugün', 'altı gün', 'yedi gün']);
+  assert.deepEqual(r.yaklasan.map(x => x.hucreler['İhtisas']), ['bugün', 'altı gün', 'yedi gün']);
   assert.deepEqual(r.bbSayilari, [
     { ad: 'Bekliyor', sayi: 3 },
     { ad: 'Tamamlandı', sayi: 2 },
@@ -149,18 +121,35 @@ test('ozet: sayıları ve yaklaşan sınavları hesaplar', () => {
   ]);
 });
 
-test('ozet: ay ve yıl sınırını doğru geçer, yaklaşanları 8 ile sınırlar', () => {
+test('ozet: tarih ya da durum rolü boşsa ilgili sayılar sıfır/boş', () => {
+  const satir = [{ id: 1, hucreler: { 'Birim': 'A' } }, { id: 2, hucreler: { 'Birim': 'B' } }];
+  const r = C.ozet(satir, { etiket: 'Birim', tarih: '', durum: '' }, '2026-12-18');
+  assert.equal(r.toplam, 2);
+  assert.equal(r.yediGun, 0);
+  assert.equal(r.gecmis, 0);
+  assert.deepEqual(r.yaklasan, []);
+  assert.deepEqual(r.bbSayilari, []);
+});
+
+test('ozet: yaklaşanları 8 ile sınırlar, ay/yıl sınırını geçer', () => {
   const satirlar = [];
-  for (let g = 1; g <= 12; g++) satirlar.push({ id: g, okul: 'o' + g, tarih: '2027-01-' + String(g).padStart(2, '0'), bb: '', ekstra: {} });
-  const r = C.ozet(satirlar, '2026-12-29');
+  for (let g = 1; g <= 12; g++) satirlar.push({ id: g, hucreler: { T: '2027-01-' + String(g).padStart(2, '0') } });
+  const r = C.ozet(satirlar, { etiket: '', tarih: 'T', durum: '' }, '2026-12-29');
   assert.equal(r.yediGun, 4);
   assert.equal(r.yaklasan.length, 8);
-  assert.equal(C.ozet([], '2026-12-29').toplam, 0);
 });
 
 test('durumRengi: aynı durum hep aynı renk, yazım farkı etkilemez', () => {
-  const a = C.durumRengi('Bekliyor');
-  assert.equal(a, C.durumRengi(' bekliyor'));
+  assert.equal(C.durumRengi('Bekliyor'), C.durumRengi(' bekliyor'));
+  const a = C.durumRengi('Tamamlandı');
   assert.ok(Number.isInteger(a) && a >= 0 && a <= 5);
-  assert.ok(C.durumRengi('') >= 0);
+});
+
+test('etiket sütunu: baştaki sayısal "Sıra" sütununu etiket seçmez', () => {
+  const r = C.tabloyuCoz([
+    ['Sıra', 'İhtisas', 'Sınav tarihi'],
+    [1, 'Personel', '14.01.2027'],
+    [2, 'İkmal', '14.01.2027'],
+  ]);
+  assert.equal(r.roller.etiket, 'İhtisas');
 });

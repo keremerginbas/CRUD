@@ -78,10 +78,7 @@ function vt(): PDO
     )');
     $pdo->exec('CREATE TABLE IF NOT EXISTS sinavlar (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        okul TEXT NOT NULL,
-        tarih TEXT NOT NULL,
-        bb TEXT NOT NULL,
-        ekstra TEXT NOT NULL,
+        hucreler TEXT NOT NULL,
         guncelleyen INTEGER,
         guncellendi TEXT NOT NULL
     )');
@@ -239,49 +236,75 @@ function kullaniciEkle(array $g, string $rol): array
     return sorgu('SELECT * FROM kullanicilar WHERE kullanici_adi = ?', [$kadi])->fetch();
 }
 
-function ekSutunlariOku(): array
+function sutunlariOku(): array
 {
-    $r = sorgu("SELECT deger FROM ayarlar WHERE anahtar = 'ekSutunlar'")->fetch();
+    $r = sorgu("SELECT deger FROM ayarlar WHERE anahtar = 'sutunlar'")->fetch();
     $l = $r ? json_decode($r['deger'], true) : [];
-    return is_array($l) ? $l : [];
+    return is_array($l) ? array_values($l) : [];
+}
+
+function rolleriOku(): array
+{
+    $r = sorgu("SELECT deger FROM ayarlar WHERE anahtar = 'roller'")->fetch();
+    $v = $r ? json_decode($r['deger'], true) : [];
+    $v = is_array($v) ? $v : [];
+    return [
+        'etiket' => is_string($v['etiket'] ?? null) ? $v['etiket'] : '',
+        'tarih' => is_string($v['tarih'] ?? null) ? $v['tarih'] : '',
+        'durum' => is_string($v['durum'] ?? null) ? $v['durum'] : '',
+    ];
 }
 
 function sinavSatiri(array $r): array
 {
-    $ekstra = json_decode($r['ekstra'], true);
-    return [
-        'id' => (int) $r['id'],
-        'okul' => $r['okul'],
-        'tarih' => $r['tarih'],
-        'bb' => $r['bb'],
-        'ekstra' => (object) (is_array($ekstra) ? $ekstra : []),
-    ];
+    $h = json_decode($r['hucreler'], true);
+    return ['id' => (int) $r['id'], 'hucreler' => (object) (is_array($h) ? $h : [])];
 }
 
-function sinavDenetle($s): array
+function hucrelerDenetle($h): array
 {
-    if (!is_array($s)) {
-        hata('Sınav satırı geçersiz.');
+    if (!is_array($h)) {
+        hata('Satır hücreleri geçersiz.');
     }
-    $ekstra = $s['ekstra'] ?? [];
-    if (!is_array($ekstra) || count($ekstra) > EK_SUTUN_SINIRI) {
-        hata('Ek sütunlar geçersiz.');
+    if (count($h) > EK_SUTUN_SINIRI) {
+        hata('Bir satırda en çok ' . EK_SUTUN_SINIRI . ' sütun olabilir.');
     }
     $temiz = [];
-    foreach ($ekstra as $ad => $deger) {
-        $temiz[yazi((string) $ad, 80, 'Sütun adı')] = yazi($deger, 500, 'Hücre');
+    foreach ($h as $ad => $deger) {
+        $ad = yazi((string) $ad, 80, 'Sütun adı');
+        if ($ad !== '') {
+            $temiz[$ad] = yazi($deger, 1000, 'Hücre');
+        }
     }
-    $id = $s['id'] ?? null;
-    if ($id !== null && !is_int($id)) {
-        hata('Sınav numarası geçersiz.');
+    return $temiz;
+}
+
+function sutunlarDenetle($l): array
+{
+    if (!is_array($l)) {
+        hata('Sütun listesi geçersiz.');
     }
-    return [
-        'id' => $id,
-        'okul' => yazi($s['okul'] ?? '', 300, 'Okul ismi'),
-        'tarih' => yazi($s['tarih'] ?? '', 40, 'Sınav tarihi'),
-        'bb' => yazi($s['bb'] ?? '', 100, 'BB durumu'),
-        'ekstra' => $temiz,
-    ];
+    $temiz = [];
+    foreach ($l as $ad) {
+        $ad = yazi($ad, 80, 'Sütun adı');
+        if ($ad !== '' && !in_array($ad, $temiz, true)) {
+            $temiz[] = $ad;
+        }
+    }
+    if (count($temiz) > EK_SUTUN_SINIRI) {
+        hata('En çok ' . EK_SUTUN_SINIRI . ' sütun olabilir.');
+    }
+    return $temiz;
+}
+
+function rolleriDuzelt($r, array $sutunlar): array
+{
+    $r = is_array($r) ? $r : [];
+    $sec = function ($k) use ($r, $sutunlar) {
+        $v = is_string($r[$k] ?? null) ? trim($r[$k]) : '';
+        return ($v !== '' && in_array($v, $sutunlar, true)) ? $v : '';
+    };
+    return ['etiket' => $sec('etiket'), 'tarih' => $sec('tarih'), 'durum' => $sec('durum')];
 }
 
 function denemeAnahtari(string $kadi): string
@@ -375,7 +398,7 @@ function islemYap(string $islem, string $yontem): array
         case 'sinavlar':
             girisGerekli();
             $satirlar = array_map('sinavSatiri', sorgu('SELECT * FROM sinavlar ORDER BY id')->fetchAll());
-            return ['satirlar' => $satirlar, 'ekSutunlar' => ekSutunlariOku()];
+            return ['satirlar' => $satirlar, 'sutunlar' => sutunlariOku(), 'roller' => rolleriOku()];
 
         case 'sinav-kaydet':
             $k = girisGerekli();
@@ -384,40 +407,42 @@ function islemYap(string $islem, string $yontem): array
             if (!is_array($gelen) || count($gelen) > SATIR_SINIRI) {
                 hata('Sınav listesi geçersiz ya da çok uzun (en çok ' . SATIR_SINIRI . ' satır).');
             }
-            $temiz = array_map('sinavDenetle', array_values($gelen));
-            $yeniSutunlar = $g['ekSutunlar'] ?? [];
-            if (!is_array($yeniSutunlar)) {
-                hata('Ek sütunlar geçersiz.');
+            $temiz = [];
+            foreach (array_values($gelen) as $s) {
+                if (!is_array($s)) {
+                    hata('Sınav satırı geçersiz.');
+                }
+                $id = $s['id'] ?? null;
+                if ($id !== null && !is_int($id)) {
+                    hata('Sınav numarası geçersiz.');
+                }
+                $temiz[] = ['id' => $id, 'hucreler' => hucrelerDenetle($s['hucreler'] ?? [])];
             }
             vt()->exec('BEGIN IMMEDIATE');
-            $sutunlar = ekSutunlariOku();
-            foreach ($yeniSutunlar as $ad) {
-                $ad = yazi($ad, 80, 'Sütun adı');
-                if ($ad !== '' && !in_array($ad, $sutunlar, true)) {
+            $sutunlar = sutunlariOku();
+            foreach (sutunlarDenetle($g['sutunlar'] ?? []) as $ad) {
+                if (!in_array($ad, $sutunlar, true)) {
                     $sutunlar[] = $ad;
                 }
             }
             if (count($sutunlar) > EK_SUTUN_SINIRI) {
-                hata('En çok ' . EK_SUTUN_SINIRI . ' ek sütun olabilir.');
+                hata('En çok ' . EK_SUTUN_SINIRI . ' sütun olabilir.');
             }
-            sorgu("INSERT OR REPLACE INTO ayarlar (anahtar, deger) VALUES ('ekSutunlar', ?)", [json_encode($sutunlar, JSON_UNESCAPED_UNICODE)]);
+            sorgu("INSERT OR REPLACE INTO ayarlar (anahtar, deger) VALUES ('sutunlar', ?)", [json_encode($sutunlar, JSON_UNESCAPED_UNICODE)]);
+            if (array_key_exists('roller', $g)) {
+                sorgu("INSERT OR REPLACE INTO ayarlar (anahtar, deger) VALUES ('roller', ?)", [json_encode(rolleriDuzelt($g['roller'], $sutunlar), JSON_UNESCAPED_UNICODE)]);
+            }
             $simdi = gmdate('c');
             $kimlikler = [];
             foreach ($temiz as $s) {
-                $ekstra = json_encode((object) $s['ekstra'], JSON_UNESCAPED_UNICODE);
+                $hucreler = json_encode((object) $s['hucreler'], JSON_UNESCAPED_UNICODE);
                 if ($s['id'] === null) {
-                    sorgu(
-                        'INSERT INTO sinavlar (okul, tarih, bb, ekstra, guncelleyen, guncellendi) VALUES (?, ?, ?, ?, ?, ?)',
-                        [$s['okul'], $s['tarih'], $s['bb'], $ekstra, $k['id'], $simdi]
-                    );
+                    sorgu('INSERT INTO sinavlar (hucreler, guncelleyen, guncellendi) VALUES (?, ?, ?)', [$hucreler, $k['id'], $simdi]);
                     $kimlikler[] = (int) vt()->lastInsertId();
                 } else {
-                    $n = sorgu(
-                        'UPDATE sinavlar SET okul = ?, tarih = ?, bb = ?, ekstra = ?, guncelleyen = ?, guncellendi = ? WHERE id = ?',
-                        [$s['okul'], $s['tarih'], $s['bb'], $ekstra, $k['id'], $simdi, $s['id']]
-                    )->rowCount();
+                    $n = sorgu('UPDATE sinavlar SET hucreler = ?, guncelleyen = ?, guncellendi = ? WHERE id = ?', [$hucreler, $k['id'], $simdi, $s['id']])->rowCount();
                     if ($n === 0) {
-                        hata('Düzenlenen sınav artık yok (başka biri silmiş olabilir). Sayfayı yenileyin.');
+                        hata('Düzenlenen kayıt artık yok (başka biri silmiş olabilir). Sayfayı yenileyin.');
                     }
                     $kimlikler[] = $s['id'];
                 }
@@ -427,7 +452,14 @@ function islemYap(string $islem, string $yontem): array
             foreach ($kimlikler as $id) {
                 $sonuc[] = sinavSatiri(sorgu('SELECT * FROM sinavlar WHERE id = ?', [$id])->fetch());
             }
-            return ['satirlar' => $sonuc, 'ekSutunlar' => $sutunlar];
+            return ['satirlar' => $sonuc, 'sutunlar' => $sutunlar, 'roller' => rolleriOku()];
+
+        case 'roller-kaydet':
+            girisGerekli();
+            $g = govde();
+            $roller = rolleriDuzelt($g['roller'] ?? null, sutunlariOku());
+            sorgu("INSERT OR REPLACE INTO ayarlar (anahtar, deger) VALUES ('roller', ?)", [json_encode($roller, JSON_UNESCAPED_UNICODE)]);
+            return ['roller' => $roller];
 
         case 'sinav-sil':
             girisGerekli();
@@ -442,7 +474,7 @@ function islemYap(string $islem, string $yontem): array
             girisGerekli();
             vt()->exec('BEGIN IMMEDIATE');
             vt()->exec('DELETE FROM sinavlar');
-            vt()->exec("DELETE FROM ayarlar WHERE anahtar = 'ekSutunlar'");
+            vt()->exec("DELETE FROM ayarlar WHERE anahtar IN ('sutunlar', 'roller')");
             vt()->exec('COMMIT');
             return [];
 

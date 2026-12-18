@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dosya Takip Sistemi</title>
+<link rel="icon" href="img/amblem.svg">
+<link rel="stylesheet" href="css/stil.css">
+</head>
+<body>
+<div id="sinav-takip">
+
+  <!-- GİRİŞ / KURULUM -->
+  <section class="gorunum giris" id="gorunum-giris" hidden>
+    <div class="giris-pano">
+      <div class="giris-sol">
+        <img class="amblem" src="img/amblem.svg" alt="">
+        <h1>Dosya Takip Sistemi</h1>
+        <p class="giris-aciklama">Sınav ve dosya kayıtlarını tek yerden izleyin. Excel dosyanızı yükleyin, sistem sütunları tanısın, takibi buradan sürdürün.</p>
+      </div>
+      <div class="giris-sag">
+        <form id="form-giris" class="kart form" hidden>
+          <h2>Giriş yap</h2>
+          <label>Kullanıcı adı
+            <input name="kullaniciAdi" autocomplete="username" required>
+          </label>
+          <label>Şifre
+            <input name="sifre" type="password" autocomplete="current-password" required>
+          </label>
+          <p class="uyari" id="giris-uyari" hidden></p>
+          <button type="submit" class="dugme birincil">Giriş yap</button>
+        </form>
+
+        <form id="form-kurulum" class="kart form" hidden>
+          <h2>İlk yönetici hesabını oluştur</h2>
+          <p class="ipucu">Sistemi ilk kez açıyorsunuz. Yönetici hesabını oluşturun; sonra buradan başka kullanıcılar ekleyebilirsiniz.</p>
+          <label>Ad soyad
+            <input name="ad" autocomplete="name" required>
+          </label>
+          <label>Kullanıcı adı
+            <input name="kullaniciAdi" autocomplete="username" placeholder="ör. mudur" required>
+          </label>
+          <label>Şifre <span class="ince">(en az 8 karakter)</span>
+            <input name="sifre" type="password" autocomplete="new-password" required>
+          </label>
+          <p class="uyari" id="kurulum-uyari" hidden></p>
+          <button type="submit" class="dugme birincil">Hesabı oluştur</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- UYGULAMA KABUĞU -->
+  <div class="kabuk" id="kabuk" hidden>
+    <header class="ust">
+      <div class="marka">
+        <img class="amblem-kucuk" src="img/amblem.svg" alt="">
+        <span>Dosya Takip Sistemi</span>
+      </div>
+      <nav class="menu" id="menu">
+        <button data-git="panel" class="menu-dugme">Ana Sayfa</button>
+        <button data-git="sinavlar" class="menu-dugme">Sınavlar</button>
+        <button data-git="kullanicilar" class="menu-dugme yonetici-alani">Kullanıcılar</button>
+      </nav>
+      <div class="hesap">
+        <span class="hesap-ad" id="hesap-ad"></span>
+        <button class="dugme sade" id="dugme-cikis">Çıkış</button>
+      </div>
+    </header>
+
+    <main class="icerik">
+      <!-- PANEL -->
+      <section class="gorunum" id="gorunum-panel" hidden>
+        <h1 class="sayfa-baslik">Ana Sayfa</h1>
+        <div class="kutular" id="ozet-kutular"></div>
+        <div class="panel-alt">
+          <div class="kart">
+            <h2>Yaklaşan Sınavlar</h2>
+            <div id="yaklasan-liste"></div>
+          </div>
+          <div class="kart">
+            <h2>Durum Dağılımı</h2>
+            <div id="durum-liste"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SINAVLAR -->
+      <section class="gorunum" id="gorunum-sinavlar" hidden>
+        <div class="sayfa-ust">
+          <h1 class="sayfa-baslik">Sınavlar</h1>
+          <div class="arac-cubugu">
+            <label class="dugme birincil dosya-dugme">
+              Excel Yükle
+              <input type="file" id="dosya-girisi" accept=".xlsx,.xls,.csv" hidden>
+            </label>
+            <button class="dugme" id="dugme-satir-ekle">+ Satır Ekle</button>
+            <button class="dugme" id="dugme-indir">Excel İndir</button>
+            <input class="arama" id="arama" type="search" placeholder="Okul, tarih veya durum ara…" aria-label="Ara">
+            <button class="dugme tehlike" id="dugme-temizle">Tümünü Sil</button>
+          </div>
+        </div>
+        <p class="bildirim" id="sinav-bildirim" hidden></p>
+        <div class="tablo-sar">
+          <table class="tablo" id="tablo">
+            <thead><tr id="tablo-baslik"></tr></thead>
+            <tbody id="tablo-govde"></tbody>
+          </table>
+          <div class="bos-durum" id="bos-durum" hidden>
+            <p>Henüz kayıt yok.</p>
+            <p class="ince">Yukarıdan bir Excel dosyası yükleyin ya da elle satır ekleyin.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- KULLANICILAR -->
+      <section class="gorunum" id="gorunum-kullanicilar" hidden>
+        <h1 class="sayfa-baslik">Kullanıcılar</h1>
+        <div class="kullanici-duzen">
+          <div class="kart">
+            <h2>Kayıtlı kullanıcılar</h2>
+            <table class="tablo dar">
+              <thead><tr><th>Ad</th><th>Kullanıcı adı</th><th>Rol</th><th></th></tr></thead>
+              <tbody id="kullanici-govde"></tbody>
+            </table>
+          </div>
+          <form class="kart form" id="form-kullanici-ekle">
+            <h2>Yeni kullanıcı</h2>
+            <label>Ad soyad <input name="ad" required></label>
+            <label>Kullanıcı adı <input name="kullaniciAdi" required></label>
+            <label>Şifre <span class="ince">(en az 8 karakter)</span><input name="sifre" type="password" autocomplete="new-password" required></label>
+            <label>Rol
+              <select name="rol">
+                <option value="kullanici">Kullanıcı (sınavları görür ve düzenler)</option>
+                <option value="yonetici">Yönetici (kullanıcıları da yönetir)</option>
+              </select>
+            </label>
+            <p class="uyari" id="kullanici-uyari" hidden></p>
+            <button type="submit" class="dugme birincil">Kullanıcı ekle</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="yukleniyor" id="yukleniyor" hidden><div class="donen"></div></div>
+</div>
+<script src="js/vendor/xlsx.full.min.js"></script>
+<script src="js/cekirdek.js"></script>
+<script src="js/api.js"></script>
+<script src="js/uygulama.js"></script>
+</body>
+</html>
