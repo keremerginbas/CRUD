@@ -315,10 +315,12 @@ function denemeAnahtari(string $kadi): string
 function islemYap(string $islem, string $yontem): array
 {
     $okuma = ['durum', 'sinavlar', 'kullanicilar'];
+    // Yalnızca GET (okuma) ve POST (yazma) kabul edilir; başka yöntem CSRF'i atlayamasın.
+    if (!in_array($yontem, ['GET', 'POST'], true)) {
+        hata('Böyle bir işlem yok.', 404);
+    }
     if (in_array($islem, $okuma, true) !== ($yontem === 'GET')) {
-        if (!in_array($yontem, ['GET', 'POST'], true) || in_array($islem, $okuma, true) || $yontem === 'GET') {
-            hata('Böyle bir işlem yok.', 404);
-        }
+        hata('Böyle bir işlem yok.', 404);
     }
     if ($yontem === 'POST') {
         $gelen = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? '');
@@ -471,7 +473,7 @@ function islemYap(string $islem, string $yontem): array
             return [];
 
         case 'sinav-temizle':
-            girisGerekli();
+            yoneticiGerekli();
             vt()->exec('BEGIN IMMEDIATE');
             vt()->exec('DELETE FROM sinavlar');
             vt()->exec("DELETE FROM ayarlar WHERE anahtar IN ('sutunlar', 'roller')");

@@ -174,6 +174,7 @@ test('normal kullanıcı sınavları düzenler ama kullanıcıları yönetemez',
   assert.equal((await ogretmen.post('kullanici-ekle', { kullaniciAdi: 'hile', ad: 'x', sifre: 'uzunbirsifre', rol: 'yonetici' })).kod, 403);
   assert.equal((await ogretmen.post('kullanici-sil', { id: 1 })).kod, 403);
   assert.equal((await ogretmen.post('kullanici-sifre', { id: 1, sifre: 'ele-gecirildi' })).kod, 403);
+  assert.equal((await ogretmen.post('sinav-temizle')).kod, 403, 'toplu silme yalnız yönetici');
 });
 
 test('kullanıcı kendi şifresini eski şifresiyle değiştirir', async () => {
@@ -202,6 +203,15 @@ test('bilinmeyen işlem 404, bozuk JSON 400', async () => {
   assert.equal((await yonetici.get('yok-boyle')).kod, 404);
   const y = await fetch(ADRES + '?islem=sinav-kaydet', { method: 'POST', headers: { Cookie: yonetici.cerez, 'X-CSRF-Token': yonetici.csrf }, body: '{bozuk' });
   assert.equal(y.status, 400);
+});
+
+test('GET/POST dışı yöntemle yazma işlemine CSRF atlatarak ulaşılamaz', async () => {
+  await yonetici.post('sinav-kaydet', { satirlar: [{ hucreler: { a: 'b' } }], sutunlar: ['a'] });
+  const once = (await yonetici.get('sinavlar')).satirlar.length;
+  assert.ok(once >= 1);
+  const y = await fetch(ADRES + '?islem=sinav-temizle', { method: 'DELETE', headers: { Cookie: yonetici.cerez } });
+  assert.equal(y.status, 404);
+  assert.equal((await yonetici.get('sinavlar')).satirlar.length, once, 'veri silinmemeli');
 });
 
 test('veritabanı tahmin edilemez adla ve korumalı klasörde durur', () => {
