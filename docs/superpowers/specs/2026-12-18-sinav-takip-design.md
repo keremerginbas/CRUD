@@ -24,7 +24,10 @@ diğer sütunlar) tek yerden takip etmek. Herkesin ilk bakışta anlayacağı ka
 3. Sunucu + veritabanı — ortak veri sağlar ama giriş sistemi gerektirir; basitlik hedefine ters, sonraya bırakıldı.
 
 ## Tasarım
-- Sayfalar: `index.html` (giriş), `panel.html` (ana sayfa), `sinavlar.html` (tablo).
+- Tek sayfa: `index.html` içinde üç görünüm (#giris, #panel, #sinavlar), hash ile geçiş.
+- Gömme: kullanıcı dosyaları hazır bir domaindeki sayfanın içine koyacak. Bu yüzden tüm yollar göreli,
+  dış istek yok, tüm stiller `#sinav-takip` kökü altında; ayrıca `npm run build` her şeyi tek dosyada
+  (`dist/sinav-takip.html`) toplar.
 - Excel okuma/yazma: SheetJS, depoya kopyalanmış tek dosya (internet gerektirmez).
 - Sütun tanıma: başlık metni normalize edilip eş anlamlılarla eşleştirilir
   (okul/kurum → Okul İsmi; tarih → Sınav Tarihi; "bb" → BB Durumu). Tanınmayan
