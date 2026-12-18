@@ -1,0 +1,166 @@
+{
+ "guncelleme": "2026-12-18",
+ "aciklama": "Türkiye geneli taramada bulunup doğrulanan belediye e-İmar (KEOS.EIMAR) ve KEOS (Netcad NetGIS) adresleri. Yeniden üretmek için: node scripts/keos-tara.mjs",
+ "belediyeler": [
+  {
+   "il": "Amasya",
+   "ilce": "Merzifon",
+   "eimar": "https://keos.merzifon.bel.tr/imardurumu"
+  },
+  {
+   "il": "Amasya",
+   "ilce": "Suluova",
+   "keos": "http://keos.suluova.bel.tr"
+  },
+  {
+   "il": "Ankara",
+   "ilce": "Akyurt",
+   "eimar": "http://keos.akyurt.bel.tr/imardurumu"
+  },
+  {
+   "il": "Ankara",
+   "ilce": "Etimesgut",
+   "keos": "https://keos.etimesgut.bel.tr"
+  },
+  {
+   "il": "Ankara",
+   "ilce": "Polatlı",
+   "keos": "https://keos.polatli.bel.tr",
+   "eimar": "https://keos.polatli.bel.tr/imardurumu"
+  },
+  {
+   "il": "Antalya",
+   "ilce": "Alanya",
+   "keos": "https://keos.alanya.bel.tr"
+  },
+  {
+   "il": "Antalya",
+   "ilce": "Kaş",
+   "keos": "http://keos.kas.bel.tr",
+   "eimar": "http://keos.kas.bel.tr/imardurumu"
+  },
+  {
+   "il": "Gaziantep",
+   "ilce": "Şehitkamil",
+   "eimar": "https://keos.sehitkamil.bel.tr/imardurumu"
+  },
+  {
+   "il": "Giresun",
+   "ilce": "Merkez",
+   "keos": "https://keos.giresun.bel.tr",
+   "eimar": "https://keos.giresun.bel.tr/imardurumu"
+  },
+  {
+   "il": "İstanbul",
+   "ilce": "Bakırköy",
+   "eimar": "https://keos.bakirkoy.bel.tr/imardurumu"
+  },
+  {
+   "il": "İstanbul",
+   "ilce": "Bayrampaşa",
+   "keos": "https://keos.bayrampasa.bel.tr",
+   "eimar": "https://keos.bayrampasa.bel.tr/imardurumu"
+  },
+  {
+   "il": "İstanbul",
+   "ilce": "Çekmeköy",
+   "eimar": "https://webgis.cekmekoy.bel.tr/imardurumu"
+  },
+  {
+   "il": "İzmir",
+   "ilce": "Balçova",
+   "keos": "https://cbs.balcova.bel.tr"
+  },
+  {
+   "il": "İzmir",
+   "ilce": "Seferihisar",
+   "keos": "http://keos.seferihisar.bel.tr",
+   "eimar": "http://keos.seferihisar.bel.tr/imardurumu"
+  },
+  {
+   "il": "Kahramanmaraş",
+   "ilce": "*",
+   "eimar": "https://keos.kahramanmaras.bel.tr/imardurumu"
+  },
+  {
+   "il": "Kahramanmaraş",
+   "ilce": "Göksun",
+   "keos": "http://cbs.goksun.bel.tr"
+  },
+  {
+   "il": "Kahramanmaraş",
+   "ilce": "Pazarcık",
+   "eimar": "https://keos.pazarcik.bel.tr/imardurumu"
+  },
+  {
+   "il": "Kars",
+   "ilce": "Merkez",
+   "eimar": "https://cbs.kars.bel.tr/imardurumu"
+  },
+  {
+   "il": "Kocaeli",
+   "ilce": "Darıca",
+   "keos": "https://keos.darica.bel.tr"
+  },
+  {
+   "il": "Konya",
+   "ilce": "Karatay",
+   "keos": "http://keos.karatay.bel.tr"
+  },
+  {
+   "il": "Kütahya",
+   "ilce": "Tavşanlı",
+   "keos": "https://keos.tavsanli.bel.tr"
+  },
+  {
+   "il": "Malatya",
+   "ilce": "Battalgazi",
+   "keos": "https://keos.battalgazi.bel.tr",
+   "eimar": "https://keos.battalgazi.bel.tr/imardurumu"
+  },
+  {
+   "il": "Manisa",
+   "ilce": "Salihli",
+   "eimar": "https://keos.salihli.bel.tr/imardurumu"
+  },
+  {
+   "il": "Mersin",
+   "ilce": "Mezitli",
+   "keos": "https://keos.mezitli.bel.tr",
+   "eimar": "https://keos.mezitli.bel.tr/imardurumu"
+  },
+  {
+   "il": "Muğla",
+   "ilce": "Bodrum",
+   "keos": "https://keos.bodrum.bel.tr",
+   "eimar": "https://keos.bodrum.bel.tr/imardurumu"
+  },
+  {
+   "il": "Muğla",
+   "ilce": "Seydikemer",
+   "eimar": "https://keos.seydikemer.bel.tr/imardurumu"
+  },
+  {
+   "il": "Nevşehir",
+   "ilce": "Merkez",
+   "keos": "https://keos.nevsehir.bel.tr",
+   "eimar": "https://keos.nevsehir.bel.tr/imardurumu"
+  },
+  {
+   "il": "Şanlıurfa",
+   "ilce": "Eyyübiye",
+   "eimar": "https://keos.eyyubiye.bel.tr/imardurumu"
+  },
+  {
+   "il": "Tekirdağ",
+   "ilce": "Hayrabolu",
+   "keos": "https://keos.hayrabolu.bel.tr",
+   "eimar": "https://keos.hayrabolu.bel.tr/imardurumu"
+  },
+  {
+   "il": "Zonguldak",
+   "ilce": "Çaycuma",
+   "eimar": "https://keos.caycuma.bel.tr/imardurumu"
+  }
+ ]
+}

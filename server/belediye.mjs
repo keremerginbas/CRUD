@@ -3,6 +3,7 @@
 // tablolar keşfedilir, parsel TKGM mahalle kimliği + ada + parsel ile bulunur, imar planı katmanları
 // parsel geometrisiyle kesiştirilir. İstekler parsel başına ve önbellekli yapılır; toplu indirme yapılmaz.
 import {placeKey} from './market.mjs';
+import {readFileSync} from 'node:fs';
 
 const UA='Mozilla/5.0 (compatible; XRE-Parsel-Sorgu/1.0; parsel imar sorgusu)';
 const T_ISTEK=25000;
@@ -93,16 +94,29 @@ const fonk=s=>String(s||'').replace(/^PL_/i,'').replace(/_/g,' ').toLocaleLowerC
 // ---------- KEOS e-İmar modülü (/imardurumu): belediyenin imar durumu raporu ----------
 // service/imarsvc.aspx?type=adaparsel → parsel kimliği; imar.aspx?parselid= → rapor (TAKS, KAKS, kat, nizam, çekmeler, plan).
 export const EIMAR_BILINEN={'ankara|akyurt':'http://keos.akyurt.bel.tr/imardurumu'};
+// Türkiye geneli doğrulanmış liste (scripts/keos-tara.mjs ile üretilir): ilçe → KEOS kökü / e-İmar kökü.
+// Listede olmayan belediyeler için adres tahmini yapılmaz (BELEDIYE_PROBE=true ile açılabilir): yavaşlık ve yanlış eşleşme olmasın.
+export const LISTE=(()=>{try{return JSON.parse(readFileSync(new URL('./keos-liste.json',import.meta.url),'utf8'))}catch{return {belediyeler:[]}}})();
+const LK=new Map(),LE=new Map();
+for(const b of LISTE.belediyeler||[]){const k=asc(b.il)+'|'+(b.ilce==='*'?'*':asc(b.ilce));if(b.keos&&!LK.has(k))LK.set(k,b.keos);if(b.eimar&&!LE.has(k))LE.set(k,b.eimar)}
+for(const [k,v] of Object.entries(KEOS_BILINEN))if(!LK.has(k))LK.set(k,v);
+for(const [k,v] of Object.entries(EIMAR_BILINEN))if(!LE.has(k))LE.set(k,v);
+const TAHMIN=process.env.BELEDIYE_PROBE==='true';
+// ilçenin kendi kaydı yoksa büyükşehir/il belediyesinin sistemi (il|*) denenir; mahalle adı eşleşmezse sonuç verilmez
+const ilYedek=(M,ik)=>M.has(ik)?M.get(ik):M.get(ik.split('|')[0]+'|*')||null;
 const eimarYok=new Map(),eimarKok=new Map();
+// Yeni e-İmar sürümleri her istekte aynı değerli svc_nonce çerezi + X-Service-Nonce başlığı ister (sayfanın kendi betiği de böyle yapar).
+const NONCE='xre'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
 async function metin(url,timeout=15000){
- const r=await al(url,{timeout});if(!r.ok)throw Error('e-İmar '+r.status);
+ const r=await al(url,{timeout,headers:{Cookie:'svc_nonce='+NONCE,'X-Service-Nonce':NONCE,'X-Requested-With':'XMLHttpRequest'}});if(!r.ok)throw Error('e-İmar '+r.status);
  const ct=(r.headers.get('content-type')||'').toLowerCase(),buf=Buffer.from(await r.arrayBuffer());
  const cs=/charset=(utf-?8)/.test(ct)?'utf-8':/charset=(iso-8859-9|windows-1254)/.test(ct)?'windows-1254':null;
  if(cs)return new TextDecoder(cs).decode(buf);
  const u=new TextDecoder('utf-8',{fatal:false}).decode(buf);return u.includes('�')?new TextDecoder('windows-1254').decode(buf):u;
 }
 async function eimarBul(ik,d){
- if(EIMAR_BILINEN[ik])return EIMAR_BILINEN[ik];
+ if(ilYedek(LE,ik))return ilYedek(LE,ik);
+ if(!TAHMIN)return null;
  if(eimarKok.has(ik))return eimarKok.get(ik);
  if(eimarYok.get(ik)>Date.now())return null;
  const aday=[`https://keos.${d}.bel.tr/imardurumu`,`http://keos.${d}.bel.tr/imardurumu`,`https://eimar.${d}.bel.tr/imardurumu`,`http://eimar.${d}.bel.tr/imardurumu`,`https://webgis.${d}.bel.tr/imardurumu`,`https://kbs.${d}.bel.tr/imardurumu`,`https://www.${d}.bel.tr/imardurumu`];
@@ -156,8 +170,9 @@ export async function belediyeImar({province,district,mahalleId,mahalle,ada,pars
  return k;
 }
 async function belediyeKeos({province,district,mahalleId,mahalle,ada,parsel,ik,key}){
- const d=asc(district),kokler=KEOS_BILINEN[ik]?[KEOS_BILINEN[ik]]:[`https://keos.${d}.bel.tr`,`http://keos.${d}.bel.tr`,`https://webgis.${d}.bel.tr`,`https://kbs.${d}.bel.tr`];
- if(!KEOS_BILINEN[ik]&&yokCache.get(ik)>Date.now())return {available:false,reason:'Bu belediyenin açık KEOS servisi bulunamadı.'};
+ const d=asc(district),kokler=ilYedek(LK,ik)?[ilYedek(LK,ik)]:TAHMIN?[`https://keos.${d}.bel.tr`,`http://keos.${d}.bel.tr`,`https://webgis.${d}.bel.tr`,`https://kbs.${d}.bel.tr`]:[];
+ if(!kokler.length)return {available:false,reason:'Bu belediyenin herkese açık e-İmar / KEOS servisi yok ya da henüz listede değil.'};
+ if(!ilYedek(LK,ik)&&yokCache.get(ik)>Date.now())return {available:false,reason:'Bu belediyenin açık KEOS servisi bulunamadı.'};
  let S=null,hata='';
  for(const k of kokler){try{S=await site(k);if(S.ok)break}catch(e){hata=e.message;S=null}}
  if(!S?.ok){yokCache.set(ik,Date.now()+24*3600e3);return {available:false,reason:'Bu belediyenin açık KEOS servisi bulunamadı'+(hata?' ('+hata+')':'')+'.'}}
@@ -196,6 +211,12 @@ async function belediyeKeos({province,district,mahalleId,mahalle,ada,parsel,ik,k
  return out;
 }
 export function installBelediye(app){
+ // Desteklenen belediyeler (arama listesi için)
+ app.get('/api/belediye/liste',(_req,res)=>{
+  const m=new Map();
+  for(const b of LISTE.belediyeler||[]){const k=asc(b.il)+'|'+(b.ilce==='*'?'*':asc(b.ilce));const x=m.get(k)||{il:b.il,ilce:b.ilce,keos:null,eimar:null};x.keos=x.keos||b.keos||null;x.eimar=x.eimar||b.eimar||null;m.set(k,x)}
+  res.set('Cache-Control','private, max-age=3600').json({guncelleme:LISTE.guncelleme||null,belediyeler:[...m.values()].sort((a,b)=>a.il.localeCompare(b.il,'tr')||a.ilce.localeCompare(b.ilce,'tr'))});
+ });
  app.post('/api/belediye/imar',async(req,res)=>{
   const b=req.body||{},s=(v,n=100)=>String(v??'').slice(0,n);
   const q={province:s(b.province),district:s(b.district),mahalle:s(b.neighborhood,150),mahalleId:/^\d{1,9}$/.test(String(b.mahalleId||''))?String(b.mahalleId):'',ada:s(b.block,20).replace(/\D/g,''),parsel:s(b.parcel,20).replace(/\D/g,'')};
@@ -203,3 +224,5 @@ export function installBelediye(app){
   try{res.json(await belediyeImar(q))}catch(e){console.error('[KEOS]',e.message);res.json({available:false,reason:'Belediye servisine ulaşılamadı ('+e.message+').'})}
  });
 }
+export const keosSiteDogrula=kok=>site(kok);
+export const eimarMahalleDogrula=kok=>metin(kok+'/service/imarsvc.aspx?type=tapuMahalle',20000);

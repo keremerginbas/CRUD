@@ -95,7 +95,12 @@ export function marketAnalysis(rows,parcel,category='arsa',centers=null){
  let pool=inNeighborhood.length>=MIN_SAMPLE?inNeighborhood:usable,scope=inNeighborhood.length>=MIN_SAMPLE?'neighborhood':'district',radiusKm=null;
  const here=Number(parcel?.lat)&&Number(parcel?.lng)?[Number(parcel.lat),Number(parcel.lng)]:centers?.[neighborhoodKey]||null;
  if(scope==='district'&&here&&centers&&Object.keys(centers).length){
-  const dist=r=>r.neighborhood_key===neighborhoodKey?0:centers[r.neighborhood_key]?km(here,centers[r.neighborhood_key]):Infinity;
+  // ilan mahallesi TKGM adıyla birebir tutmayabilir ("Bahçelievler" ↔ "Yukarı Bahçelievler"): parça eşleşmesi, en yakın aday
+  const ck=Object.keys(centers),memo=new Map();
+  const merkez=k=>{if(centers[k])return centers[k];if(memo.has(k))return memo.get(k);
+   const ad=k&&k.length>=4?ck.filter(c=>c.split(' ').includes(k)||k.split(' ').includes(c)||c.includes(k)):[];
+   const c=ad.length?ad.map(a=>centers[a]).sort((a,b)=>km(here,a)-km(here,b))[0]:null;memo.set(k,c);return c};
+  const dist=r=>r.neighborhood_key===neighborhoodKey?0:(c=>c?km(here,c):Infinity)(merkez(r.neighborhood_key));
   let found=null;
   for(const R of RINGS_KM){const ring=usable.filter(r=>dist(r)<=R);if(ring.length>=MIN_SAMPLE){found=ring;radiusKm=R;break}}
   if(!found){const n=usable.filter(r=>dist(r)<=RINGS_KM.at(-1)).length;
