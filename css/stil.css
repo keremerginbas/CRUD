@@ -181,3 +181,22 @@
   #sinav-takip .arama { max-width: none; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { #sinav-takip * { animation: none !important; transition: none !important; } }
+
+/* Yeni başlık ve rol çubuğu */
+#sinav-takip .giris-sol .birim { color: #9fb6d2; font-size: .9em; margin: 0 0 6px; letter-spacing: .02em; }
+#sinav-takip .marka-yazi { display: flex; flex-direction: column; line-height: 1.15; }
+#sinav-takip .marka-yazi strong { font-weight: 600; }
+#sinav-takip .marka-yazi small { color: #a9bcd6; font-size: .72em; }
+#sinav-takip .roller-cubugu { display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: var(--kart); border: 1px solid var(--cizgi); border-radius: var(--yuvarlak);
+  padding: 12px 16px; margin-bottom: 16px; box-shadow: var(--golge); }
+#sinav-takip .roller-baslik { font-weight: 600; }
+#sinav-takip .roller-cubugu label { flex-direction: row; align-items: center; gap: 6px; font-size: .9em; }
+#sinav-takip .roller-cubugu select { width: auto; min-width: 130px; padding: 6px 10px; }
+#sinav-takip .roller-ipucu { color: var(--soluk); font-size: .85em; margin-left: auto; }
+@media (max-width: 560px) {
+  #sinav-takip .roller-cubugu { gap: 10px; }
+  #sinav-takip .roller-cubugu label { width: 100%; justify-content: space-between; }
+  #sinav-takip .roller-cubugu select { flex: 1; }
+  #sinav-takip .roller-ipucu { margin-left: 0; }
+}

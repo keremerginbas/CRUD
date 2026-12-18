@@ -36,7 +36,13 @@ window.SinavApi = (function () {
     cikis: function () { return post('cikis'); },
     sifreDegistir: function (g) { return post('sifre-degistir', g); },
     sinavlar: function () { return get('sinavlar'); },
-    sinavKaydet: function (satirlar, ekSutunlar) { return post('sinav-kaydet', { satirlar: satirlar, ekSutunlar: ekSutunlar }); },
+    sinavKaydet: function (satirlar, sutunlar, roller) {
+      var g = { satirlar: satirlar };
+      if (sutunlar) g.sutunlar = sutunlar;
+      if (roller) g.roller = roller;
+      return post('sinav-kaydet', g);
+    },
+    rollerKaydet: function (roller) { return post('roller-kaydet', { roller: roller }); },
     sinavSil: function (id) { return post('sinav-sil', { id: id }); },
     sinavTemizle: function () { return post('sinav-temizle'); },
     kullanicilar: function () { return get('kullanicilar'); },

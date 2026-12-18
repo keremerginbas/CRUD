@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dosya Takip Sistemi</title>
+<title>Kurslar Tabur Komutanlığı Savaş Beden Eğitimi Amirliği Dosya Takip Sistemi</title>
 <link rel="icon" href="img/amblem.svg">
 <link rel="stylesheet" href="css/stil.css">
 </head>
@@ -15,34 +15,24 @@
     <div class="giris-pano">
       <div class="giris-sol">
         <img class="amblem" src="img/amblem.svg" alt="">
+        <p class="birim">Kurslar Tabur Komutanlığı · Savaş Beden Eğitimi Amirliği</p>
         <h1>Dosya Takip Sistemi</h1>
         <p class="giris-aciklama">Sınav ve dosya kayıtlarını tek yerden izleyin. Excel dosyanızı yükleyin, sistem sütunları tanısın, takibi buradan sürdürün.</p>
       </div>
       <div class="giris-sag">
         <form id="form-giris" class="kart form" hidden>
           <h2>Giriş yap</h2>
-          <label>Kullanıcı adı
-            <input name="kullaniciAdi" autocomplete="username" required>
-          </label>
-          <label>Şifre
-            <input name="sifre" type="password" autocomplete="current-password" required>
-          </label>
+          <label>Kullanıcı adı <input name="kullaniciAdi" autocomplete="username" required></label>
+          <label>Şifre <input name="sifre" type="password" autocomplete="current-password" required></label>
           <p class="uyari" id="giris-uyari" hidden></p>
           <button type="submit" class="dugme birincil">Giriş yap</button>
         </form>
-
         <form id="form-kurulum" class="kart form" hidden>
           <h2>İlk yönetici hesabını oluştur</h2>
           <p class="ipucu">Sistemi ilk kez açıyorsunuz. Yönetici hesabını oluşturun; sonra buradan başka kullanıcılar ekleyebilirsiniz.</p>
-          <label>Ad soyad
-            <input name="ad" autocomplete="name" required>
-          </label>
-          <label>Kullanıcı adı
-            <input name="kullaniciAdi" autocomplete="username" placeholder="ör. mudur" required>
-          </label>
-          <label>Şifre <span class="ince">(en az 8 karakter)</span>
-            <input name="sifre" type="password" autocomplete="new-password" required>
-          </label>
+          <label>Ad soyad <input name="ad" autocomplete="name" required></label>
+          <label>Kullanıcı adı <span class="ince">(ör. mudur)</span><input name="kullaniciAdi" autocomplete="username" required></label>
+          <label>Şifre <span class="ince">(en az 8 karakter)</span><input name="sifre" type="password" autocomplete="new-password" required></label>
           <p class="uyari" id="kurulum-uyari" hidden></p>
           <button type="submit" class="dugme birincil">Hesabı oluştur</button>
         </form>
@@ -50,12 +40,15 @@
     </div>
   </section>
 
-  <!-- UYGULAMA KABUĞU -->
+  <!-- UYGULAMA -->
   <div class="kabuk" id="kabuk" hidden>
     <header class="ust">
       <div class="marka">
         <img class="amblem-kucuk" src="img/amblem.svg" alt="">
-        <span>Dosya Takip Sistemi</span>
+        <span class="marka-yazi">
+          <strong>Dosya Takip Sistemi</strong>
+          <small>Kurslar Tabur Komutanlığı · Savaş Beden Eğitimi Amirliği</small>
+        </span>
       </div>
       <nav class="menu" id="menu">
         <button data-git="panel" class="menu-dugme">Ana Sayfa</button>
@@ -90,15 +83,21 @@
         <div class="sayfa-ust">
           <h1 class="sayfa-baslik">Sınavlar</h1>
           <div class="arac-cubugu">
-            <label class="dugme birincil dosya-dugme">
-              Excel Yükle
+            <label class="dugme birincil dosya-dugme">Excel Yükle
               <input type="file" id="dosya-girisi" accept=".xlsx,.xls,.csv" hidden>
             </label>
             <button class="dugme" id="dugme-satir-ekle">+ Satır Ekle</button>
             <button class="dugme" id="dugme-indir">Excel İndir</button>
-            <input class="arama" id="arama" type="search" placeholder="Okul, tarih veya durum ara…" aria-label="Ara">
+            <input class="arama" id="arama" type="search" placeholder="Ara…" aria-label="Ara">
             <button class="dugme tehlike" id="dugme-temizle">Tümünü Sil</button>
           </div>
+        </div>
+        <div class="roller-cubugu" id="roller-cubugu" hidden>
+          <span class="roller-baslik">Panel sütunları:</span>
+          <label>Etiket <select id="rol-etiket"></select></label>
+          <label>Tarih <select id="rol-tarih"></select></label>
+          <label>Durum <select id="rol-durum"></select></label>
+          <span class="roller-ipucu">Panel sayıları bu sütunlara göre hesaplanır.</span>
         </div>
         <p class="bildirim" id="sinav-bildirim" hidden></p>
         <div class="tablo-sar">

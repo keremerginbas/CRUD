@@ -1,9 +1,9 @@
-/* Dosya Takip Sistemi — arayüz akışı. */
+/* Dosya Takip Sistemi — arayüz akışı (esnek sütun modeli). */
 (function () {
   'use strict';
   var C = window.SinavCekirdek, Api = window.SinavApi;
   var $ = function (s) { return document.querySelector(s); };
-  var durum = { kullanici: null, satirlar: [], ekSutunlar: [] };
+  var durum = { kullanici: null, satirlar: [], sutunlar: [], roller: { etiket: '', tarih: '', durum: '' } };
 
   function el(etiket, ozel, cocuklar) {
     var d = document.createElement(etiket);
@@ -39,11 +39,10 @@
     bildir._z = setTimeout(function () { b.hidden = true; }, 6000);
   }
 
-  /* ---- Görünüm değiştirme ---- */
+  /* ---- Görünümler ---- */
   function gorunumGoster(ad) {
-    ['giris', 'panel', 'sinavlar', 'kullanicilar'].forEach(function (g) {
-      var e = document.getElementById('gorunum-' + g);
-      if (e) e.hidden = g !== ad;
+    ['panel', 'sinavlar', 'kullanicilar'].forEach(function (g) {
+      document.getElementById('gorunum-' + g).hidden = g !== ad;
     });
     $('#kabuk').hidden = ad === 'giris';
     $('#gorunum-giris').hidden = ad !== 'giris';
@@ -78,15 +77,22 @@
     document.querySelectorAll('.yonetici-alani').forEach(function (e) {
       e.hidden = durum.kullanici.rol !== 'yonetici';
     });
-    var v = await korumali(function () { return Api.sinavlar(); });
-    durum.satirlar = v.satirlar;
-    durum.ekSutunlar = v.ekSutunlar;
+    await sinavlariGetir();
     git('panel');
   }
 
+  async function sinavlariGetir() {
+    var v = await korumali(function () { return Api.sinavlar(); });
+    durum.satirlar = v.satirlar || [];
+    durum.sutunlar = v.sutunlar || [];
+    durum.roller = v.roller || { etiket: '', tarih: '', durum: '' };
+  }
+
   /* ---- Panel ---- */
+  function hd(s, sutun) { return (s.hucreler && s.hucreler[sutun]) || ''; }
+
   function panelCiz() {
-    var o = C.ozet(durum.satirlar, C.bugun());
+    var o = C.ozet(durum.satirlar, durum.roller, C.bugun());
     var kutular = $('#ozet-kutular');
     kutular.textContent = '';
     [
@@ -102,50 +108,62 @@
 
     var yl = $('#yaklasan-liste');
     yl.textContent = '';
-    if (!o.yaklasan.length) yl.appendChild(el('p', { sinif: 'liste-bos', metin: 'Yaklaşan sınav yok.' }));
+    if (!durum.roller.tarih) yl.appendChild(el('p', { sinif: 'liste-bos', metin: 'Tarih sütunu seçilmedi. Sınavlar sayfasından seçin.' }));
+    else if (!o.yaklasan.length) yl.appendChild(el('p', { sinif: 'liste-bos', metin: 'Yaklaşan sınav yok.' }));
     o.yaklasan.forEach(function (s) {
+      var ad = durum.roller.etiket ? hd(s, durum.roller.etiket) : '';
       yl.appendChild(el('div', { sinif: 'satir-oge' }, [
-        el('span', { sinif: 'satir-ad', metin: s.okul || '(okul belirtilmemiş)' }),
-        el('span', { sinif: 'satir-tarih', metin: C.tarihGoster(s.tarih) }),
+        el('span', { sinif: 'satir-ad', metin: ad || '(etiketsiz)' }),
+        el('span', { sinif: 'satir-tarih', metin: C.tarihGoster(C.tarihCevir(hd(s, durum.roller.tarih))) }),
       ]));
     });
 
     var dl = $('#durum-liste');
     dl.textContent = '';
-    if (!o.bbSayilari.length) dl.appendChild(el('p', { sinif: 'liste-bos', metin: 'Henüz kayıt yok.' }));
+    if (!durum.roller.durum) dl.appendChild(el('p', { sinif: 'liste-bos', metin: 'Durum sütunu seçilmedi. Sınavlar sayfasından seçin.' }));
+    else if (!o.bbSayilari.length) dl.appendChild(el('p', { sinif: 'liste-bos', metin: 'Henüz kayıt yok.' }));
     o.bbSayilari.forEach(function (g) {
       dl.appendChild(el('div', { sinif: 'satir-oge' }, [
-        rozet(g.ad),
+        el('span', { sinif: 'rozet r' + C.durumRengi(g.ad), metin: g.ad }),
         el('span', { sinif: 'satir-tarih', metin: g.sayi + ' sınav' }),
       ]));
     });
   }
 
-  function rozet(ad) {
-    return el('span', { sinif: 'rozet r' + C.durumRengi(ad), metin: ad || C.BELIRTILMEMIS });
+  /* ---- Rol çubuğu ---- */
+  function rollerCubuguCiz() {
+    $('#roller-cubugu').hidden = !durum.sutunlar.length;
+    [['#rol-etiket', 'etiket'], ['#rol-tarih', 'tarih'], ['#rol-durum', 'durum']].forEach(function (p) {
+      var sec = $(p[0]);
+      sec.textContent = '';
+      sec.appendChild(el('option', { value: '', metin: '(yok)' }));
+      durum.sutunlar.forEach(function (ad) {
+        sec.appendChild(el('option', { value: ad, metin: ad }));
+      });
+      sec.value = durum.roller[p[1]] || '';
+      sec.onchange = function () { rolDegisti(); };
+    });
   }
 
-  /* ---- Sınav tablosu ---- */
-  function sutunlar() { return ['okul', 'tarih', 'bb'].concat(durum.ekSutunlar); }
-  function sutunBaslik(a) { return a === 'okul' ? 'Okul İsmi' : a === 'tarih' ? 'Sınav Tarihi' : a === 'bb' ? 'BB Durumu' : a; }
-
-  function satirDeger(s, a) {
-    if (a === 'okul') return s.okul;
-    if (a === 'tarih') return C.tarihGoster(s.tarih);
-    if (a === 'bb') return s.bb;
-    return (s.ekstra && s.ekstra[a]) || '';
+  async function rolDegisti() {
+    var yeni = { etiket: $('#rol-etiket').value, tarih: $('#rol-tarih').value, durum: $('#rol-durum').value };
+    durum.roller = yeni;
+    try { await korumali(function () { return Api.rollerKaydet(yeni); }); }
+    catch (e) {}
   }
 
+  /* ---- Tablo ---- */
   function tabloCiz() {
+    rollerCubuguCiz();
     var bas = $('#tablo-baslik');
     bas.textContent = '';
-    sutunlar().forEach(function (a) { bas.appendChild(el('th', { metin: sutunBaslik(a) })); });
-    bas.appendChild(el('th', {}));
+    durum.sutunlar.forEach(function (a) { bas.appendChild(el('th', { metin: a })); });
+    if (durum.sutunlar.length) bas.appendChild(el('th', {}));
 
     var arama = C.normalize($('#arama').value);
     var gorunen = durum.satirlar.filter(function (s) {
       if (!arama) return true;
-      return C.normalize(sutunlar().map(function (a) { return satirDeger(s, a); }).join(' ')).indexOf(arama) !== -1;
+      return C.normalize(durum.sutunlar.map(function (a) { return hd(s, a); }).join(' ')).indexOf(arama) !== -1;
     });
 
     var govde = $('#tablo-govde');
@@ -159,10 +177,9 @@
 
   function satirCiz(s) {
     var tr = el('tr', {});
-    sutunlar().forEach(function (a) {
+    durum.sutunlar.forEach(function (a) {
       var girdi = el('input', {
-        sinif: 'hucre', deger: satirDeger(s, a),
-        'aria-label': sutunBaslik(a),
+        sinif: 'hucre', deger: hd(s, a), 'aria-label': a,
         onchange: function () { hucreDegisti(s, a, girdi); },
       });
       tr.appendChild(el('td', {}, [girdi]));
@@ -173,50 +190,51 @@
     return tr;
   }
 
-  async function hucreDegisti(s, alan, girdi) {
-    if (alan === 'okul') s.okul = girdi.value.trim();
-    else if (alan === 'tarih') { s.tarih = C.tarihCevir(girdi.value); girdi.value = C.tarihGoster(s.tarih); }
-    else if (alan === 'bb') s.bb = girdi.value.trim();
-    else { s.ekstra = s.ekstra || {}; s.ekstra[alan] = girdi.value.trim(); }
+  async function hucreDegisti(s, sutun, girdi) {
+    s.hucreler = s.hucreler || {};
+    s.hucreler[sutun] = girdi.value.trim();
     try {
-      var v = await korumali(function () { return Api.sinavKaydet([disSatir(s)], durum.ekSutunlar); });
-      birlestirYanit(v);
-    } catch (e) { /* bildir zaten gösterdi */ }
+      var v = await korumali(function () { return Api.sinavKaydet([{ id: s.id, hucreler: s.hucreler }]); });
+      isleYanit(v);
+    } catch (e) {}
   }
 
-  function disSatir(s) {
-    return { id: s.id, okul: s.okul || '', tarih: s.tarih || '', bb: s.bb || '', ekstra: s.ekstra || {} };
-  }
-
-  // Sunucudan dönen kayıtlı satırları yerel listeye işler.
-  function birlestirYanit(v) {
-    if (v.ekSutunlar) durum.ekSutunlar = v.ekSutunlar;
+  function isleYanit(v) {
+    if (v.sutunlar) durum.sutunlar = v.sutunlar;
+    if (v.roller) durum.roller = v.roller;
     (v.satirlar || []).forEach(function (yeni) {
       var mevcut = durum.satirlar.filter(function (x) { return x.id === yeni.id; })[0];
-      if (mevcut) { mevcut.okul = yeni.okul; mevcut.tarih = yeni.tarih; mevcut.bb = yeni.bb; mevcut.ekstra = yeni.ekstra; }
+      if (mevcut) mevcut.hucreler = yeni.hucreler;
       else durum.satirlar.push(yeni);
     });
   }
 
   async function satirEkle() {
-    var v = await korumali(function () { return Api.sinavKaydet([{ okul: '', tarih: '', bb: '', ekstra: {} }], durum.ekSutunlar); });
-    birlestirYanit(v);
+    if (!durum.sutunlar.length) {
+      // Boş sistemde elle başlamak için makul varsayılan sütunlar.
+      durum.sutunlar = ['Ad', 'Sınav Tarihi', 'Durum'];
+      durum.roller = { etiket: 'Ad', tarih: 'Sınav Tarihi', durum: 'Durum' };
+    }
+    var hucreler = {};
+    durum.sutunlar.forEach(function (a) { hucreler[a] = ''; });
+    var v = await korumali(function () { return Api.sinavKaydet([{ hucreler: hucreler }], durum.sutunlar, durum.roller); });
+    isleYanit(v);
     tabloCiz();
-    var sonGirdi = $('#tablo-govde').querySelector('tr:last-child input');
-    if (sonGirdi) sonGirdi.focus();
+    var son = $('#tablo-govde').querySelector('tr:last-child input');
+    if (son) son.focus();
   }
 
   async function satirSil(s) {
-    if (!confirm('Bu sınav kaydı silinecek. Emin misiniz?')) return;
+    if (!confirm('Bu kayıt silinecek. Emin misiniz?')) return;
     await korumali(function () { return Api.sinavSil(s.id); });
     durum.satirlar = durum.satirlar.filter(function (x) { return x.id !== s.id; });
     tabloCiz();
   }
 
   async function tumunuSil() {
-    if (!confirm('Tüm sınav kayıtları silinecek. Bu işlem geri alınamaz. Emin misiniz?')) return;
+    if (!confirm('Tüm kayıtlar ve sütunlar silinecek. Bu işlem geri alınamaz. Emin misiniz?')) return;
     await korumali(function () { return Api.sinavTemizle(); });
-    durum.satirlar = []; durum.ekSutunlar = [];
+    durum.satirlar = []; durum.sutunlar = []; durum.roller = { etiket: '', tarih: '', durum: '' };
     tabloCiz();
     bildir('Tüm kayıtlar silindi.');
   }
@@ -234,62 +252,69 @@
 
   async function exceliIsle(arabellek) {
     var kitap;
-    try {
-      kitap = XLSX.read(new Uint8Array(arabellek), { type: 'array', cellDates: true });
-    } catch (e) { throw new Error('Bu dosya bir Excel/CSV dosyası gibi görünmüyor.'); }
+    try { kitap = XLSX.read(new Uint8Array(arabellek), { type: 'array', cellDates: true }); }
+    catch (e) { throw new Error('Bu dosya bir Excel/CSV dosyası gibi görünmüyor.'); }
     var sayfa = kitap.Sheets[kitap.SheetNames[0]];
     if (!sayfa) throw new Error('Dosyada okunacak sayfa bulunamadı.');
     var matris = XLSX.utils.sheet_to_json(sayfa, { header: 1, raw: true, defval: '' });
     var cozum = C.tabloyuCoz(matris);
-    if (!cozum.satirlar.length) throw new Error('Dosyada veri satırı bulunamadı. Başlık satırını ve okul sütununu kontrol edin.');
+    if (!cozum.satirlar.length) throw new Error('Dosyada veri satırı bulunamadı. Başlık satırını kontrol edin.');
 
-    // Mevcut kayıtlarla okul+tarih üzerinden eşleştir: eşleşen güncellenir, kalanı eklenir.
+    // Sütunları birleştir; roller yoksa dosyadan algılananı kullan.
+    var sutunlar = durum.sutunlar.slice();
+    cozum.sutunlar.forEach(function (a) { if (sutunlar.indexOf(a) === -1) sutunlar.push(a); });
+    var roller = (durum.roller.etiket || durum.roller.tarih || durum.roller.durum) ? durum.roller : cozum.roller;
+
+    // Var olan kayıtlarla etiket+tarih üzerinden eşleştir (rol seçiliyse); eşleşen güncellenir.
     var dizin = {};
-    durum.satirlar.forEach(function (s) {
-      var an = C.normalize(s.okul); if (an) dizin[an + '|' + s.tarih] = s;
-    });
+    if (roller.etiket) {
+      durum.satirlar.forEach(function (s) {
+        var an = anahtar(s, roller);
+        if (an) dizin[an] = s;
+      });
+    }
     var gonderilecek = [], eklenen = 0, guncellenen = 0, gorulen = {};
     cozum.satirlar.forEach(function (y) {
-      var an = C.normalize(y.okul);
-      var anahtar = an ? an + '|' + y.tarih : '';
-      if (anahtar && gorulen[anahtar]) return; // aynı dosyadaki tekrarları atla
-      if (anahtar) gorulen[anahtar] = true;
-      var eski = anahtar && dizin[anahtar];
+      var an = roller.etiket ? anahtar(y, roller) : '';
+      if (an && gorulen[an]) return;
+      if (an) gorulen[an] = true;
+      var eski = an && dizin[an];
       if (eski) {
-        var ekstra = {}; Object.keys(eski.ekstra || {}).forEach(function (k) { ekstra[k] = eski.ekstra[k]; });
-        Object.keys(y.ekstra).forEach(function (k) { if (y.ekstra[k]) ekstra[k] = y.ekstra[k]; });
-        gonderilecek.push({ id: eski.id, okul: eski.okul, tarih: eski.tarih, bb: y.bb || eski.bb, ekstra: ekstra });
+        var h = {};
+        Object.keys(eski.hucreler || {}).forEach(function (k) { h[k] = eski.hucreler[k]; });
+        Object.keys(y.hucreler).forEach(function (k) { if (y.hucreler[k]) h[k] = y.hucreler[k]; });
+        gonderilecek.push({ id: eski.id, hucreler: h });
         guncellenen++;
       } else {
-        gonderilecek.push({ okul: y.okul, tarih: y.tarih, bb: y.bb, ekstra: y.ekstra });
+        gonderilecek.push({ hucreler: y.hucreler });
         eklenen++;
       }
     });
 
-    var tumSutunlar = durum.ekSutunlar.slice();
-    cozum.ekSutunlar.forEach(function (a) { if (tumSutunlar.indexOf(a) === -1) tumSutunlar.push(a); });
-
-    var v = await Api.sinavKaydet(gonderilecek, tumSutunlar);
-    birlestirYanit(v);
-    // Güncellenen kayıtların en güncel hali için listeyi tazele.
-    var tam = await Api.sinavlar();
-    durum.satirlar = tam.satirlar; durum.ekSutunlar = tam.ekSutunlar;
+    await Api.sinavKaydet(gonderilecek, sutunlar, roller);
+    await sinavlariGetir();
     tabloCiz();
     var parcalar = [];
-    if (eklenen) parcalar.push(eklenen + ' sınav eklendi');
-    if (guncellenen) parcalar.push(guncellenen + ' sınav güncellendi');
-    bildir(parcalar.join(', ') + '.');
+    if (eklenen) parcalar.push(eklenen + ' kayıt eklendi');
+    if (guncellenen) parcalar.push(guncellenen + ' kayıt güncellendi');
+    bildir((parcalar.join(', ') || 'Dosya alındı') + '.');
+  }
+
+  function anahtar(s, roller) {
+    var e = C.normalize((s.hucreler && s.hucreler[roller.etiket]) || '');
+    if (!e) return '';
+    var t = roller.tarih ? C.tarihCevir((s.hucreler && s.hucreler[roller.tarih]) || '') : '';
+    return e + '|' + t;
   }
 
   function exceleIndir() {
-    var basliklar = sutunlar().map(sutunBaslik);
-    var veri = [basliklar].concat(durum.satirlar.map(function (s) {
-      return sutunlar().map(function (a) { return satirDeger(s, a); });
+    var veri = [durum.sutunlar.slice()].concat(durum.satirlar.map(function (s) {
+      return durum.sutunlar.map(function (a) { return hd(s, a); });
     }));
     var sayfa = XLSX.utils.aoa_to_sheet(veri);
     var kitap = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(kitap, sayfa, 'Sınavlar');
-    XLSX.writeFile(kitap, 'sinavlar.xlsx');
+    XLSX.writeFile(kitap, 'dosya-takip.xlsx');
   }
 
   /* ---- Kullanıcılar ---- */
@@ -314,8 +339,7 @@
   async function sifreSifirla(k) {
     var yeni = prompt('"' + k.ad + '" için yeni şifre (en az 8 karakter):');
     if (yeni === null) return;
-    try { await korumali(function () { return Api.kullaniciSifre(k.id, yeni); }); bildir(k.ad + ' için şifre güncellendi.'); }
-    catch (e) {}
+    try { await korumali(function () { return Api.kullaniciSifre(k.id, yeni); }); bildir(k.ad + ' için şifre güncellendi.'); } catch (e) {}
   }
 
   async function kullaniciSil(k) {
@@ -325,9 +349,7 @@
   }
 
   /* ---- Olaylar ---- */
-  function formVeri(form) {
-    var o = {}; new FormData(form).forEach(function (v, k) { o[k] = v; }); return o;
-  }
+  function formVeri(form) { var o = {}; new FormData(form).forEach(function (v, k) { o[k] = v; }); return o; }
 
   function olaylariBagla() {
     $('#form-kurulum').addEventListener('submit', function (e) {
