@@ -141,7 +141,7 @@ A.PNL.deger=el=>{
   if(k=='insaat'||k=='bodrum'){a[k]=v;a.insaatPid=p.id}else if(k=='satisM2'){a.satisM2=v}else{a[k]=v;if(k=='birim')a.birimDegisti=true}
   ayarYaz(a);const y=el.scrollTop;A.PNL.deger(el);el.scrollTop=y});
  $('dg_sifir').onclick=()=>{localStorage.removeItem('ta_deger_ayar');A.PNL.deger(el)};
- $('dg_rapor').onclick=()=>A.rapor(p);
+ $('dg_rapor').onclick=e=>(A.raporPdf||A.rapor)(p,e.currentTarget);
  $('dg_ai').onclick=()=>{A.yatirimAnalizi=true;A.panel('ai');setTimeout(()=>A.analizBaslat&&A.analizBaslat(),100)};
 };
 A.parselDinle&&A.parselDinle(p=>{if(!p||p.id!=st.pid){st.katman.clearLayers()}});

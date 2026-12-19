@@ -64,9 +64,10 @@ function goster(d){
  const kb=m&&m.konutBaglam;if(kb&&(kb.comparables||[]).length)h+='<h3>Yakındaki konut ilanları <small class=not>(bağlam; arsa değeri değildir)</small></h3><div class=not>'+kb.stats.n+' ilan · '+(kb.scope=='neighborhood'?'aynı mahalle':kb.scope=='near'?kb.radiusKm+' km içi':'ilçe')+' · m² medyan <b>'+Math.round(kb.stats.median).toLocaleString('tr')+' TL</b> ('+Math.round(kb.stats.p25).toLocaleString('tr')+' – '+Math.round(kb.stats.p75).toLocaleString('tr')+')</div><ul class=liste>'+kb.comparables.slice(0,8).map((c,i)=>'<li style="cursor:default"><div style="flex:1"><b>[K'+(i+1)+'] '+esc(c.title||'İlan')+'</b><small>'+esc(c.neighborhood||'')+(c.area?' · '+Math.round(c.area).toLocaleString('tr')+' m²':'')+' · '+Math.round(c.pricePerM2).toLocaleString('tr')+' TL/m²</small></div><span>'+(c.url?'<a target=_blank rel=noopener href="'+esc(c.url)+'">'+Math.round(c.price).toLocaleString('tr')+' TL</a>':Math.round(c.price).toLocaleString('tr')+' TL')+'</span></li>').join('')+'</ul>';
  if((d.citations||[]).length)h+='<h3>Kaynaklar</h3><ul class=liste>'+d.citations.slice(0,8).map(c=>'<li style="cursor:default"><a target=_blank rel=noopener href="'+esc(c.url||c)+'">'+esc(c.title||c.url||c)+'</a></li>').join('')+'</ul>';
  if((d.sources||[]).length)h+='<h3>Resmî kaynaklar</h3><ul class=liste>'+d.sources.slice(0,8).map(c=>'<li style="cursor:default"><div><b>'+esc(c.title)+'</b><small>'+esc(c.detail||'')+'</small></div></li>').join('')+'</ul>';
- h='<div class=ai-arac><button class="dgm kucuk" id=ai_pdf>📄 PDF rapor</button></div>'+h;
+ h='<div class=ai-arac><button class="dgm kucuk" id=ai_pdf>📄 PDF indir</button> <button class="dgm kucuk ikinci" id=ai_onizle>Önizle</button></div>'+h;
  o.innerHTML=h;
- const pb=$('ai_pdf');if(pb)pb.onclick=()=>{const p=A.sonParsel&&A.sonParsel();if(p&&A.rapor)A.rapor(p);else alert('PDF rapor için önce bir parsel seçin.')};
+ const po=$('ai_onizle');if(po)po.onclick=()=>{const p=A.sonParsel&&A.sonParsel();if(p&&A.rapor)A.rapor(p)};
+ const pb=$('ai_pdf');if(pb)pb.onclick=()=>{const p=A.sonParsel&&A.sonParsel();if(p&&A.raporPdf)A.raporPdf(p,pb);else alert('PDF rapor için önce bir parsel seçin.')};
  if(d.cevre&&A.cevreSunucudan)A.cevreSunucudan(d.cevre);
 }
 A.analizBaslat=async()=>{

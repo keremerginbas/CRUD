@@ -141,7 +141,7 @@ A.parselGoster=(f,odak)=>{
  A.yapiOzet&&A.yapiOzet(son);
  A.parselDegisti&&A.parselDegisti(son);
  $('k_ai').onclick=()=>{A.panel('ai');A.analizBaslat&&A.analizBaslat()};
- $('k_rapor').onclick=()=>A.rapor(son);
+ $('k_rapor').onclick=e=>(A.raporPdf||A.rapor)(son,e.currentTarget);
  $('k_koord').onclick=()=>A.koordAc&&A.koordAc(son);
  $('k_gj').onclick=()=>indir(son.baslik.replace(/[^\w\-]+/g,'_')+'.geojson','application/geo+json',JSON.stringify(Object.assign({},f,{properties:Object.assign({},q,{hesaplananAlan:Math.round(AA*10)/10})}),null,1));
  $('k_kml').onclick=()=>indir(son.baslik.replace(/[^\w\-]+/g,'_')+'.kml','application/vnd.google-earth.kml+xml',kml(son));
@@ -249,9 +249,7 @@ function raporEmsal(d){if(!d||!d.market)return '';const m=d.market,sat=c=>'<tr><
  if(m.konutBaglam&&(m.konutBaglam.comparables||[]).length)h+=tab('Yakındaki konut ilanları (bağlam, arsa değeri değildir)',m.konutBaglam.comparables);return h}
 // Rapor: A4, tarayıcı başlık/altlığı yok (sayfa kenarı 0; her sayfada kendi başlık ve altlığımız).
 // Pencere hemen açılır (açılır pencere engeline takılmasın), deprem verisi gelince rapor yazılır.
-A.rapor=async p=>{
- const w=window.open('','_blank');if(!w){alert('Açılır pencere engellendi, izin verin.');return}
- try{w.document.write('<!DOCTYPE html><meta charset=utf-8><title>Rapor hazırlanıyor</title><body style="font:15px system-ui;padding:40px;color:#0f3b3a">XRE raporu hazırlanıyor…</body>')}catch(e){}
+A.raporHtml=async p=>{
  const APP=new URL('./',location.href).href,O=new URL(AYAR.THA,location.href).href,nt=A.not.al(p.id),q=p.q,bugun=new Date().toLocaleDateString('tr');
  const esri=(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
  const topo=(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/'+z+'/'+y+'/'+x;
@@ -367,10 +365,29 @@ A.rapor=async p=>{
   '<div class=u>Kaynaklar: TKGM parsel verisi, belediye e-İmar / KEOS, Esri World Imagery ve Wayback, Copernicus DEM, OpenStreetMap, GEM Küresel Aktif Faylar, EMSC/AFAD deprem kataloğu, XRE ilan arşivi. Bu rapor bilgilendirme amaçlıdır; resmî tapu, imar durum belgesi ve ekspertiz raporu yerine geçmez.</div>';
  const html='<!DOCTYPE html><html lang=tr><head><meta charset=utf-8><meta name=referrer content=no-referrer><title>XRE Parsel raporu · '+baslik+'</title><style>'+css+'</style></head><body><div class=no><button onclick=print()>Yazdır / PDF kaydet</button></div>'+
   '<table class=sayfa><thead><tr><td>'+ust+'</td></tr></thead><tfoot><tr><td>'+alt+'</td></tr></tfoot><tbody><tr><td>'+govde+'</td></tr></tbody></table></body></html>';
- // h2'leri section içine almış alt üreticiler (oto/değer/çevre) kendi h2'lerini kullanır; stiller ortak
- const u=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+ return html;
+};
+// Önizleme penceresi (tarayıcıdan yazdır)
+A.rapor=async p=>{
+ const w=window.open('','_blank');if(!w){alert('Açılır pencere engellendi, izin verin.');return}
+ try{w.document.write('<!DOCTYPE html><meta charset=utf-8><title>Rapor hazırlanıyor</title><body style="font:15px system-ui;padding:40px;color:#0f3b3a">XRE raporu hazırlanıyor…</body>')}catch(e){}
+ const html=await A.raporHtml(p),u=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
  try{w.location.replace(u)}catch(e){w.location=u}
  setTimeout(()=>URL.revokeObjectURL(u),120000);
+};
+// PDF: sunucuda Chromium ile basılır ve doğrudan iner; sunucuda PDF motoru yoksa önizleme açılır
+A.raporPdf=async(p,dugme)=>{
+ const eski=dugme&&dugme.textContent;const yaz=t=>{if(dugme)dugme.textContent=t};
+ if(!A.sunucu)return A.rapor(p);
+ yaz('PDF hazırlanıyor…');if(dugme)dugme.disabled=true;
+ try{
+  const html=await A.raporHtml(p),q=p.q||{};
+  const ad=('XRE_Parsel_Raporu_'+[q.ilceAd,q.mahalleAd,(q.adaNo||'')+'-'+(q.parselNo||'')].filter(Boolean).join('_')).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/İ/g,'I');
+  const r=await fetch('api/rapor/pdf',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({html,ad,kok:new URL('./',location.href).href})});
+  if(!r.ok){const e=await r.json().catch(()=>({}));if(r.status===503){A.rapor(p);return}throw Error(e.error||('PDF '+r.status))}
+  const b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=ad+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ }catch(e){alert('PDF hazırlanamadı: '+e.message+'\nÖnizleme açılıyor; oradan yazdırabilirsiniz.');A.rapor(p)}
+ finally{yaz(eski);if(dugme)dugme.disabled=false}
 };
 })();
 

@@ -17,6 +17,7 @@ import {cevreOzet} from './cevre.mjs';
 import {installVeri} from './veri.mjs';
 import {installThaKatman} from './tha-kaynak.mjs';
 import {installDeprem,depremOzet} from './deprem.mjs';
+import {installPdf} from './pdf.mjs';
 import {validateClientParcel} from './parcel-validate.mjs';
 const app=express();
 const host=process.env.HOST||'127.0.0.1';
@@ -38,7 +39,7 @@ app.disable('x-powered-by');app.use(cors({origin:process.env.CORS_ORIGIN||false}
 app.use((_req,res,next)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','SAMEORIGIN');next()});
 // Emsal/yoğunluk içe aktarma parçalı büyük gövde alır; diğer tüm istekler 100 KB ile sınırlı.
 const smallJson=express.json({limit:'100kb'}),importJson=express.json({limit:'8mb'});
-const LARGE_BODY=new Set(['/api/imar/read','/api/comparables/import','/api/density/import','/api/ingest/listings','/api/parcels/store']);
+const LARGE_BODY=new Set(['/api/imar/read','/api/comparables/import','/api/density/import','/api/ingest/listings','/api/parcels/store','/api/rapor/pdf']);
 app.use((req,res,next)=>(LARGE_BODY.has(req.path)?importJson:smallJson)(req,res,next));
 // Eklenti aktarımı kendi anahtarıyla doğrulanır; oturum katmanından önce kaydedilir.
 installIngest(app,{token:process.env.XRE_INGEST_TOKEN||'',save:records=>saveListings(records)});
@@ -51,6 +52,8 @@ installBelediye(app);
 installThaKatman(app);
 // Parsel çevresindeki geçmiş depremler (AFAD, yoksa EMSC).
 installDeprem(app);
+// Raporu sunucuda Chromium ile PDF'e basar.
+installPdf(app,{basePath});
 // ---- XRE studio sürümleri (V8–V17) ----
 // XRE16
 import {register16} from './xre16.mjs';
