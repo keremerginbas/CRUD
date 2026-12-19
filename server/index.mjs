@@ -257,6 +257,24 @@ app.get('/api/regions/neighborhoods/:districtId',async(req,res)=>{
  if(!validId(req.params.districtId))return res.status(400).json({error:'Geçersiz ilçe kimliği.'});
  sendRegionItems(res,await regionList('neighborhood',Number(req.params.districtId)));
 });
+// Rapor konum haritaları: il / ilçe / mahalle sınırları adla bulunur, sadeleştirilmiş döner.
+function sadeGeo(g,maks=500){
+ const sade=r=>{const adim=Math.max(1,Math.ceil(r.length/maks));const o=r.filter((_,i)=>i%adim===0).map(([x,y])=>[Math.round(x*1e5)/1e5,Math.round(y*1e5)/1e5]);if(o.length&&(o[0][0]!==o.at(-1)[0]||o[0][1]!==o.at(-1)[1]))o.push(o[0]);return o};
+ if(!g)return null;if(g.type==='Polygon')return {type:'Polygon',coordinates:g.coordinates.slice(0,1).map(sade)};
+ if(g.type==='MultiPolygon')return {type:'MultiPolygon',coordinates:g.coordinates.map(p=>p.slice(0,1).map(r=>sade(r,Math.max(60,Math.round(maks/Math.min(g.coordinates.length,8))))))};return null;
+}
+app.get('/api/regions/konum',async(req,res)=>{
+ const ad=k=>String(req.query[k]||'').slice(0,150),out={};
+ try{
+  const pr=await regionList('province');const il=pr.ok&&(pr.items||[]).find(x=>placeKey(x.name)===placeKey(ad('province')));
+  if(il){out.il={ad:il.name,geometry:sadeGeo(il.geometry)};
+   const dr=await regionList('district',Number(il.id));const ilce=dr.ok&&(dr.items||[]).find(x=>placeKey(x.name)===placeKey(ad('district')));
+   if(ilce){out.ilce={ad:ilce.name,geometry:sadeGeo(ilce.geometry)};
+    const nr=await regionList('neighborhood',Number(ilce.id));const mah=nr.ok&&(nr.items||[]).find(x=>placeKey(x.name)===placeKey(ad('neighborhood')));
+    if(mah)out.mahalle={ad:mah.name,geometry:sadeGeo(mah.geometry)}}}
+  res.set('Cache-Control','private, max-age=86400').json(out);
+ }catch(e){res.status(502).json({error:e.message})}
+});
 // level=province icin parentId 0 gonderilir.
 app.get('/api/regions/boundary/:level/:parentId/:id',async(req,res)=>{
  const {level,parentId,id}=req.params;
