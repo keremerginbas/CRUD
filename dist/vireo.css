@@ -225,3 +225,22 @@ body.pano-acik #ray button[data-t].on{background:none;color:inherit}body.pano-ac
 @media(max-width:820px){.pn-kpi{padding:12px;gap:10px}.pn-ik{width:38px;height:38px;font-size:18px;border-radius:12px}.pn-kd{font-size:20px}.pn-ara input{font-size:14px;min-width:0}}
 
 #gform .gtanitim{display:block;margin-top:14px;text-align:center;font-size:12.5px;color:var(--x-zeytin);font-weight:600;text-decoration:none}#gform .gtanitim:hover{text-decoration:underline}
+
+/* giriş ekranı: 3B dünya üzerinde cam kart (tanıtım sayfasıyla aynı dil) */
+#giris{background:#04060f;color:#f3f6ff;font-family:var(--yazi)}
+#gcanvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#giris::after{content:"";position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 0%,rgba(4,6,15,.75),transparent 70%);pointer-events:none}
+#giris .gust{position:absolute;top:22px;left:24px;z-index:2;display:flex;align-items:center;gap:10px;font-size:11.5px;font-weight:600;letter-spacing:.16em;color:#9aa6c4}
+#giris .gust img{height:26px;width:auto}
+#gform{position:relative;z-index:2;transform:translateY(-8vh);width:min(92vw,380px);padding:34px 32px 26px;border-radius:26px;background:rgba(16,24,48,.62);border:1px solid rgba(150,175,230,.22);box-shadow:0 30px 80px -30px rgba(0,0,0,.75);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:#f3f6ff}
+#gform .glogo{width:64px;max-width:none;margin:0 auto 16px}
+#gform h2{font:800 24px var(--yazi);letter-spacing:-.02em;text-align:center;margin:0 0 6px;color:#f3f6ff}
+#gform p{text-align:center;color:#9aa6c4;margin:0 0 14px;font-size:14px}
+#gform input{background:rgba(255,255,255,.06);border:1px solid rgba(150,175,230,.22);color:#f3f6ff;border-radius:999px;padding:12px 18px}
+#gform input::placeholder{color:#6b7796}
+#gform input:focus{border-color:#e9c66a;box-shadow:0 0 0 3px rgba(233,198,106,.2)}
+#gform button{border-radius:999px;padding:12px;font-weight:700;color:#231a02;background:linear-gradient(180deg,#e9c66a,#c9971a);box-shadow:0 10px 30px -8px rgba(233,198,106,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+#gform button:hover{filter:brightness(1.05)}
+#gform #ghata{color:#ff9b8a;text-align:center;font-size:13px;margin-top:8px}
+#gform .gtanitim{color:#e9c66a}
+#giris.g3b-yok{background:radial-gradient(120% 80% at 50% 120%,#1a2a5a 0%,#04060f 60%)}

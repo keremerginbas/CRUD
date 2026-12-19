@@ -2,7 +2,8 @@
 <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>XRE Parsel Sorgu · X Real Estate</title>
 <link rel="icon" type="image/png" href="img/favicon-64.png"><link rel="apple-touch-icon" href="img/xre-ikon-180.png">
-<link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="stil.css?v=17"><link rel="stylesheet" href="vireo.css?v=5">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.143.0/build/three.module.js","three/examples/jsm/":"https://unpkg.com/three@0.143.0/examples/jsm/"}}</script>
+<link rel="stylesheet" href="lib/leaflet.css"><link rel="stylesheet" href="stil.css?v=17"><link rel="stylesheet" href="vireo.css?v=6">
 </head><body>
 <div id="app">
  <nav id="ray">
@@ -68,7 +69,7 @@
   </section>
  </main>
 </div>
-<div id="giris"><form id="gform"><img class="glogo" src="img/xre-logo-120.png" alt="XRE X Real Estate · Parsel Sorgu"><h2>Giriş</h2><p>Bu uygulama şifreyle korunuyor.</p><input id="gsifre" type="password" placeholder="Şifre" autocomplete="current-password"><button>Giriş yap</button><div id="ghata"></div><a class="gtanitim" href="tanitim.html">Parsel Sorgu nedir? Tanıtım sayfası →</a></form></div>
+<div id="giris"><canvas id="gcanvas" aria-hidden="true"></canvas><div class="gust"><img src="img/xre-mark-acik-96.png" alt="XRE"><span>PARSEL SORGU</span></div><form id="gform"><img class="glogo" src="img/xre-mark-acik-96.png" alt="XRE"><h2>Parsel Sorgu'ya giriş</h2><p>Devam etmek için şifrenizi girin.</p><input id="gsifre" type="password" placeholder="Şifre" autocomplete="current-password"><button>Giriş yap</button><div id="ghata"></div><a class="gtanitim" href="tanitim.html">Parsel Sorgu nedir? Tanıtım sayfası →</a></form></div>
 <script src="lib/leaflet.js"></script>
 <script src="lib/turf.min.js"></script>
 <script src="lib/suncalc.js"></script>
@@ -93,4 +94,13 @@
 <script src="belediyeler.js?v=1"></script>
 <script src="deprem.js?v=1"></script>
 <script src="kabuk.js?v=1"></script>
+<script type="module">
+const g=document.getElementById('giris'),cv=document.getElementById('gcanvas');let sahne=null,yukleniyor=false;
+const gorunur=()=>getComputedStyle(g).display!=='none';
+async function kontrol(){
+ if(gorunur()&&!sahne&&!yukleniyor){yukleniyor=true;try{const m=await import('./gezegen.js?v=1');if(gorunur())sahne=m.gezegenBaslat(cv,{kaydirma:false,p:0});}catch(e){g.classList.add('g3b-yok')}yukleniyor=false}
+ else if(!gorunur()&&sahne){sahne.durdur();sahne=null}
+}
+new MutationObserver(kontrol).observe(g,{attributes:true,attributeFilter:['style','class']});kontrol();
+</script>
 </body></html>
