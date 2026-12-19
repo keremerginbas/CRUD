@@ -43,6 +43,7 @@ async function bas(html,uygKok){
     if(yol!=null){
      if(yol.startsWith('api/tha-katman/')){const s=await thaDosya(decodeURIComponent(yol.slice(15)));return s.durum===200?istek.respond({status:200,contentType:s.tur,body:s.govde}):istek.respond({status:404,body:''})}
      if(/^lib\/fonts\/[\w.-]+\.woff2$/.test(yol)){const f=path.join(DIST,yol);return fs.existsSync(f)?istek.respond({status:200,contentType:'font/woff2',headers:{'Access-Control-Allow-Origin':'*'},body:fs.readFileSync(f)}):istek.respond({status:404,body:''})}
+     if(/^img\/[\w.-]+\.(png|jpg)$/.test(yol)){const f=path.join(DIST,yol);return fs.existsSync(f)?istek.respond({status:200,contentType:yol.endsWith('.png')?'image/png':'image/jpeg',body:fs.readFileSync(f)}):istek.respond({status:404,body:''})}
      return istek.respond({status:404,body:''});
     }
     if(u.protocol==='https:'&&IZINLI.has(u.hostname))return istek.continue();
