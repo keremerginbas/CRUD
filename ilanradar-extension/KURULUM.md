@@ -1,4 +1,4 @@
-# İlanRadar 2.0 — Konkordato İlan Toplayıcı
+# İlanRadar 2.1 — Konkordato İlan Toplayıcı
 
 Chrome/Edge eklentisi. Şu iki kaynaktaki konkordato ilanlarının **içine girer** ve her ilandan şunları çeker:
 
@@ -12,9 +12,37 @@ Chrome/Edge eklentisi. Şu iki kaynaktaki konkordato ilanlarının **içine gire
 Ek olarak: vergi no, esas no, mahkeme, karar türü, e-posta, ilan bağlantısı ve ilan metni.
 
 > **Telefonlar hakkında önemli not:** Konkordato ilanlarındaki telefonların büyük kısmı firmanın değil,
-> mahkemenin atadığı **konkordato komiserlerinin** (mali müşavir, hukukçu vb.) numaralarıdır. Eklenti her
-> telefonun yanına kime ait olduğunu yazar (`Komiser`, `Avukat`, `Firma`, `İlan metni`) ve Excel'deki
-> **Telefonlar** sayfasında her numarayı açıklamasıyla ayrı satırda verir. İlanda telefon yoksa telefon tahmin edilmez.
+> mahkemenin atadığı **konkordato komiserlerinin** numaralarıdır. Bu yüzden eklenti, firmanın kendi telefonunu
+> ayrıca **internette araştırır** (aşağıya bakın). İlandaki numaralar ile web'de bulunan firma numaraları ayrı tutulur.
+
+## Firma telefonu araştırması (internet)
+
+İlanlar çekildikten sonra her firma için (şahıs konkordatoları hariç):
+
+1. Google'da (isteğe bağlı Bing'de) `"<firma markası>" <il> telefon` aranır; sonuç yoksa unvanın devamıyla ikinci arama yapılır.
+2. Okunan kaynaklar: Google/Bing **işletme kartı** (sağ panel), **arama özetleri**, ilk birkaç sonuç sayfası
+   (firmanın **kendi sitesi** ve oradaki **İletişim** sayfası, firma rehberleri). Facebook/Instagram/LinkedIn,
+   ilan siteleri ve PDF'ler atlanır.
+3. Yalnız **firma adının hemen yanında** geçen numaralar alınır. Rehber sayfalarında başka firmanın satırındaki
+   numara, haberlerdeki komiser/avukat/mahkeme numaraları ve ilanda zaten geçen numaralar elenir.
+4. Her numara **güven** derecesi ve **kaynak bağlantısıyla** kaydedilir:
+   - **Yüksek**: işletme kartı, firmanın kendi sitesi, ya da iki farklı sitede aynı numara.
+   - **Orta**: tek bir rehber sayfası veya arama özetinde firma adının yanında.
+   Satır ayrıntısında her numaranın hangi sayfada, hangi cümlede bulunduğu görünür. Arama sonucu
+   doğrulanmış bilgi değildir; kaynağı açıp kontrol edin.
+
+Ayarlar ("Veri çek" bölümünde): **Firma telefonlarını internette araştır** (açık/kapalı), arama motoru,
+firma başına okunacak sayfa sayısı (varsayılan 4), aramalar arası bekleme (varsayılan 6 sn).
+Daha önce kaydettiğiniz kayıtlar için **Kayıtlar → Telefon araştır** düğmesi, listelenen ve henüz
+araştırılmamış firmaları arar; tek bir kayıt için satır ayrıntısında **Yeniden araştır** düğmesi vardır.
+
+- İlk araştırmada Chrome "tüm sitelerdeki verilerinizi okuma" izni ister: sonuç sayfalarını (firma siteleri,
+  rehberler) okumak için gereklidir. İzin vermezseniz yalnız işletme kartı ve arama özetleri kullanılır.
+- Google çok sayıda aramada **"robot değilim" doğrulaması** isteyebilir. Eklenti arama sekmesini öne getirir;
+  doğrulamayı yaptığınızda araştırma kendiliğinden sürer. 5 dakika içinde yapılmazsa Bing'e geçer.
+- Aynı firma (aynı il) bir kez aranır; sonucu diğer ilanlarına da yazılır.
+- Bekleme süresini çok düşürmeyin; Google'ın doğrulama istemesi sıklaşır. Yüzlerce firma için taramayı
+  parça parça (tarih aralığıyla) yapmak daha sağlıklıdır.
 
 ## Kurulum
 
@@ -46,10 +74,11 @@ Eski 1.0 sürümünü yüklediyseniz önce onu kaldırın (bu sürüm ayrı bir 
 ## Kayıtlar ve Excel
 
 - Tablo: tarih, firma adı, il/ilçe, telefonlar, kaynak bağlantısı. Satıra tıklayınca tüm alanlar ve ilan metni açılır.
-- Süzgeçler: arama (firma, telefon, il, esas no), kaynak, il, tarih, **Yalnız firmalar** (şahıs konkordatolarını gizler), **Yalnız telefonu olanlar**.
+- Telefonlar sütunu: **☎ sarı** = web'de bulunan firma telefonu (düz çerçeve yüksek, kesik çerçeve orta güven); gri/mavi = ilandaki numaralar (çoğunlukla komiser). Altında araştırma durumu yazar.
+- Süzgeçler: arama (firma, telefon, il, esas no), kaynak, il, tarih, **Yalnız firmalar** (şahıs konkordatolarını gizler), telefon durumu (firma telefonu bulunanlar / bulunamayanlar / henüz araştırılmamışlar…).
 - **Excel indir** ekrandaki süzgeçlere uyan kayıtları indirir:
-  - **İlanlar** sayfası: Kaynak, İlan Tarihi, Firma Adı, Tür, Diğer Firmalar, İl, İlçe, Telefon 1-3, Tüm Telefonlar, Telefon Kime Ait, E-posta, Vergi No, Esas No, Mahkeme, Karar, Ticaret Sicil, İlan No, Bağlantı.
-  - **Telefonlar** sayfası: her telefon bir satır — numara, kime ait, açıklama, firma, il, ilçe, tarih, bağlantı.
+  - **İlanlar** sayfası: Kaynak, İlan Tarihi, Firma Adı, Tür, Diğer Firmalar, İl, İlçe, **Firma Telefonu (web)**, Firma Telefonu 2 (web), Web Telefon Güveni, Web Kaynağı, Web Araştırma Durumu, ilandaki Telefon 1-3 ve kime ait oldukları, E-posta, Vergi No, Esas No, Mahkeme, Karar, Ticaret Sicil, İlan No, Bağlantı.
+  - **Telefonlar** sayfası: her telefon bir satır — numara, kime ait (Firma (web, güven) / Komiser / Avukat…), açıklama/kanıt, firma, il, ilçe, tarih, kaynak sayfa, ilan bağlantısı.
 - **CSV indir**: Türkçe Excel ile uyumlu (`;` ayraçlı, UTF-8).
 - Veriler yalnız bu tarayıcı profilinde saklanır; **Tümünü sil** hepsini siler.
 
@@ -63,6 +92,8 @@ Eski 1.0 sürümünü yüklediyseniz önce onu kaldırın (bu sürüm ayrı bir 
 - **konkordatotakip.com** bir WordPress sitesidir; yazılar `/wp-json/wp/v2/posts` servisinden alınır
   (sayfadaki reklam/vinyet katmanlarından etkilenmez). İlan olmayan blog yazıları atlanır.
 - Firma adı, telefon, il/ilçe ayrıştırması `lib/parse.js` içindedir ve gerçek ilan örnekleriyle test edilir.
+- Web araştırmasının eşleştirme kuralları `lib/research.js` içindedir; arama sonuç sayfası arka plan sekmesinde,
+  sonuç sayfaları ise sayfa çalıştırılmadan (yalnız HTML metni) okunur.
 - İstekler arasında varsayılan 800 ms beklenir; siteleri yormamak için 300 ms'nin altına inmez.
 
 ## Bilinen sınırlar
@@ -72,6 +103,8 @@ Eski 1.0 sürümünü yüklediyseniz önce onu kaldırın (bu sürüm ayrı bir 
 - ilan.gov.tr'de il/ilçe, ilanın yayımlandığı yerdir (çoğunlukla mahkemenin yeri; büyük şehirlerde "Merkez").
   Firmanın sicil yeri ayrıca "Ticaret Sicil" sütunundadır.
 - Siteler servislerini değiştirirse eklentinin güncellenmesi gerekir; hata günlükte görünür.
+- Her firmanın internette telefonu bulunmayabilir; bulunamazsa numara tahmin edilmez ("web: bulunamadı").
+  Google/Bing sayfa yapısını değiştirirse işletme kartı okunamayabilir; bu durumda özetler ve sayfalar kullanılmaya devam eder.
 
 ## Geliştirici testleri
 

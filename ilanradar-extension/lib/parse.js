@@ -185,7 +185,7 @@
       const digits = area + p1 + p2 + p3;
       if (/^(\d)\1+$/.test(digits.slice(3))) continue;
       const phone = formatPhone(digits);
-      if (out.has(phone)) continue;
+      if (out.has(phone)) { const prev = out.get(phone); if (prev.indexes) prev.indexes.push(m.index); continue; }
       // Bağlam: aynı satırda numaradan önceki son öğe.
       const lineStart = src.lastIndexOf('\n', m.index) + 1;
       let ctx = src.slice(Math.max(lineStart, m.index - 160), m.index);
@@ -196,6 +196,7 @@
       let role = opts.role || phoneRole(fold(ctx));
       if (role === 'İlan metni') role = phoneRole(folded.slice(Math.max(0, m.index - 400), m.index));
       out.set(phone, {phone, raw: clean(raw), context: ctx.slice(-120), role});
+      if (opts.withIndex) Object.defineProperty(out.get(phone), 'indexes', {value: [m.index], enumerable: false});
     }
     return [...out.values()];
   }
@@ -329,7 +330,13 @@
       if (!prev) { byKey.set(key, name); order.push(key); }
       else if (scoreName(name) > scoreName(prev)) byKey.set(key, name);
     }
-    return order.map(k => byKey.get(k));
+    const list = order.map(k => byKey.get(k));
+    // "NAKLİYE LOJİSTİK … ŞİRKETİ" gibi, başka bir unvanın sonundan kopmuş parçaları at.
+    const wordsOf = n => fold(n).replace(/[^A-Z0-9]+/g, ' ').trim();
+    return list.filter(n => {
+      const w = wordsOf(n);
+      return !list.some(o => o !== n && wordsOf(o).length > w.length && wordsOf(o).endsWith(' ' + w));
+    });
   }
 
   /** Şirket bulunamadığında konkordato talep eden gerçek kişileri bulmaya çalışır. */

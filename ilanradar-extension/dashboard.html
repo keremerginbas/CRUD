@@ -33,6 +33,17 @@
         <label class="field"><span>İstekler arası bekleme (ms)</span><input type="number" id="delay" min="300" step="100" value="800"></label>
       </div>
       <label class="check"><input type="checkbox" id="skipExisting" checked> Daha önce kaydedilen ilanları yeniden indirme</label>
+      <fieldset class="research">
+        <legend><label class="check"><input type="checkbox" id="research" checked> <b>Firma telefonlarını internette araştır</b></label></legend>
+        <p class="hint">İlanlar çekildikten sonra her firma için Google'da (gerekirse Bing'de) “firma adı + il + telefon” aranır; işletme kartı,
+          arama özetleri, firmanın kendi sitesi ve rehber sayfaları okunur. Yalnız firma adının yanında geçen numaralar kaynağıyla kaydedilir.</p>
+        <div class="grid">
+          <label class="field"><span>Arama motoru</span>
+            <select id="engine"><option value="google">Google (önerilen)</option><option value="bing">Bing</option></select></label>
+          <label class="field"><span>Firma başına okunacak sayfa</span><input type="number" id="maxPages" min="0" max="10" value="4"></label>
+          <label class="field"><span>Aramalar arası bekleme (sn)</span><input type="number" id="researchDelay" min="3" max="60" value="6"></label>
+        </div>
+      </fieldset>
       <div class="actions">
         <button id="startBtn" class="primary" type="button">Taramayı başlat</button>
         <button id="resumeBtn" type="button" hidden>Kaldığı yerden devam et</button>
@@ -44,13 +55,14 @@
         <summary>İşlem günlüğü</summary>
         <ol id="log" class="log"></ol>
       </details>
-      <p class="hint">Tarama bu sekmede çalışır; bitene kadar sekmeyi kapatmayın. ilan.gov.tr için arka planda bir site sekmesi açılıp kapanır.</p>
+      <p class="hint">Tarama bu sekmede çalışır; bitene kadar sekmeyi kapatmayın. ilan.gov.tr ve arama motoru için arka planda bir sekme açılıp kapanır. Google “robot değilim” doğrulaması isterse sekme öne gelir; doğrulamayı yapınca araştırma devam eder.</p>
     </section>
 
     <section class="card" aria-labelledby="recTitle">
       <div class="rec-head">
         <h2 id="recTitle">Kayıtlar</h2>
         <div class="actions">
+          <button id="researchBtn" type="button" title="Listelenen ve henüz araştırılmamış firmaların telefonlarını internette arar">Telefon araştır</button>
           <button id="xlsxBtn" class="primary" type="button">Excel indir</button>
           <button id="csvBtn" type="button">CSV indir</button>
           <button id="clearBtn" class="danger" type="button">Tümünü sil</button>
@@ -66,7 +78,13 @@
         <select id="fProvince" aria-label="İl"><option value="">Tüm iller</option></select>
         <input type="date" id="fFrom" aria-label="Bu tarihten itibaren">
         <label class="check"><input type="checkbox" id="fCompany" checked> Yalnız firmalar</label>
-        <label class="check"><input type="checkbox" id="fPhone"> Yalnız telefonu olanlar</label>
+        <select id="fPhone" aria-label="Telefon durumu">
+          <option value="">Tüm kayıtlar</option>
+          <option value="web">Firma telefonu bulunanlar (web)</option>
+          <option value="any">Herhangi bir telefonu olanlar</option>
+          <option value="noweb">Firma telefonu bulunamayanlar</option>
+          <option value="todo">Henüz araştırılmamışlar</option>
+        </select>
       </div>
       <p class="count" id="count"></p>
       <div class="table-wrap">
@@ -89,6 +107,7 @@
 
   <script src="lib/parse.js"></script>
   <script src="lib/db.js"></script>
+  <script src="lib/research.js"></script>
   <script src="lib/sources.js"></script>
   <script src="vendor/xlsx.full.min.js"></script>
   <script src="lib/export.js"></script>

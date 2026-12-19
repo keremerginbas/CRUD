@@ -35,7 +35,7 @@
   function setStatus(text) { $('status').textContent = text || ''; }
 
   function setRunning(running) {
-    $('startBtn').disabled = running; $('resumeBtn').disabled = running; $('stopBtn').disabled = !running;
+    $('startBtn').disabled = running; $('resumeBtn').disabled = running; $('stopBtn').disabled = !running; $('researchBtn').disabled = running;
     $('urls').disabled = running;
   }
 
@@ -49,6 +49,10 @@
     $('limit').value = s.limit ?? 200;
     $('delay').value = s.delay ?? 800;
     $('skipExisting').checked = s.skipExisting ?? true;
+    $('research').checked = s.research ?? true;
+    $('engine').value = s.engine || 'google';
+    $('maxPages').value = s.maxPages ?? 4;
+    $('researchDelay').value = s.researchDelay ?? 6;
   }
   function readOptions() {
     const limit = Math.max(0, parseInt($('limit').value, 10) || 0);
@@ -56,12 +60,27 @@
     const fromDate = $('fromDate').value || '';
     const toDate = $('toDate').value || '';
     if (fromDate && toDate && fromDate > toDate) throw new Error('Başlangıç tarihi bitiş tarihinden sonra olamaz.');
-    return {limit, delayMs, fromDate, toDate, skipExisting: $('skipExisting').checked};
+    return {limit, delayMs, fromDate, toDate, skipExisting: $('skipExisting').checked, ...researchOptions()};
+  }
+  function researchOptions() {
+    return {
+      research: $('research').checked,
+      engine: $('engine').value,
+      maxPages: Math.min(10, Math.max(0, parseInt($('maxPages').value, 10) || 0)),
+      researchDelayMs: Math.max(3000, (parseFloat($('researchDelay').value) || 6) * 1000),
+      maxCompaniesPerNotice: 2,
+    };
+  }
+  /** Web sitelerini okuma izni: tıklama anında istenmeli. */
+  async function askSitePermission() {
+    try { return await chrome.permissions.request({origins: ['https://*/*', 'http://*/*']}); }
+    catch (_) { return false; }
   }
   async function saveSettings() {
     await chrome.storage.local.set({[SETTINGS_KEY]: {
       urls: $('urls').value, fromDate: $('fromDate').value, toDate: $('toDate').value,
       limit: $('limit').value, delay: $('delay').value, skipExisting: $('skipExisting').checked,
+      research: $('research').checked, engine: $('engine').value, maxPages: $('maxPages').value, researchDelay: $('researchDelay').value,
     }});
   }
 
@@ -74,10 +93,16 @@
       const s = t.state;
       const div = document.createElement('div');
       div.className = 't' + (s.error ? ' err' : s.done ? ' done' : '');
-      const site = t.site === 'ilangov' ? 'ilan.gov.tr' : 'konkordatotakip.com';
-      const parts = [`${s.saved} yeni kayıt`];
-      if (s.skipped) parts.push(`${s.skipped} önceden kayıtlı`);
-      if (s.total != null) parts.push(`kaynakta ${s.total}`);
+      const site = t.site === 'ilangov' ? 'ilan.gov.tr' : t.site === 'kt' ? 'konkordatotakip.com' : 'Telefon araştırması';
+      const parts = [];
+      if (t.site === 'research') {
+        parts.push(`${s.cursor || 0}/${s.total ?? '?'} kayıt`, `${s.saved} kayıtta firma telefonu bulundu`);
+        if (s.skipped) parts.push(`${s.skipped} kayıtta bulunamadı`);
+      } else {
+        parts.push(`${s.saved} yeni kayıt`);
+        if (s.skipped) parts.push(`${s.skipped} önceden kayıtlı`);
+        if (s.total != null) parts.push(`kaynakta ${s.total}`);
+      }
       if (s.ignored) parts.push(`${s.ignored} ilan dışı yazı atlandı`);
       if (s.errors) parts.push(`${s.errors} hata`);
       parts.push(s.error ? `hata: ${s.error}` : s.done ? 'bitti' : job.status === 'running' ? 'çalışıyor…' : 'bekliyor');
@@ -86,9 +111,10 @@
     }
   }
 
-  async function startJob(resume) {
+  async function startJob(resume, prepared) {
     try {
-      if (!resume) {
+      if (prepared) job = prepared;
+      else if (!resume) {
         const urls = $('urls').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
         if (!urls.length) throw new Error('En az bir bağlantı girin.');
         const opts = readOptions();
@@ -101,13 +127,16 @@
       log(resume ? 'Tarama kaldığı yerden sürdürülüyor.' : 'Tarama başladı.');
       runner = S.createRunner(job, {
         log,
+        status: setStatus,
         onRecord: rec => { upsertLocal(rec); scheduleRender(); },
         onProgress: () => renderProgress(),
       });
       await runner.run();
-      const saved = job.targets.reduce((a, t) => a + t.state.saved, 0);
-      setStatus(job.status === 'done' ? `Tamamlandı: ${saved} yeni kayıt.` : `Durduruldu: ${saved} yeni kayıt.`);
-      if (job.status === 'done') log(`Tarama tamamlandı. Toplam ${saved} yeni kayıt.`, 'ok');
+      const saved = job.targets.filter(t => t.site !== 'research').reduce((a, t) => a + t.state.saved, 0);
+      const rs = job.targets.find(t => t.site === 'research');
+      const rsText = rs ? ` Firma telefonu bulunan: ${rs.state.saved}.` : '';
+      setStatus((job.status === 'done' ? `Tamamlandı: ${saved} yeni kayıt.` : `Durduruldu: ${saved} yeni kayıt.`) + rsText);
+      if (job.status === 'done') log(`Tarama tamamlandı. Toplam ${saved} yeni kayıt.${rsText}`, 'ok');
     } catch (e) {
       log(e.message || String(e), 'error');
       setStatus(e.message || 'Hata');
@@ -148,16 +177,20 @@
   function applyFilters(resetPaging) {
     const q = P.fold($('q').value.trim());
     const src = $('fSource').value, prov = $('fProvince').value, from = $('fFrom').value;
-    const onlyCompany = $('fCompany').checked, onlyPhone = $('fPhone').checked;
+    const onlyCompany = $('fCompany').checked, phoneMode = $('fPhone').value;
     filtered = records.filter(r => {
       if (src && r.source !== src) return false;
       if (prov && r.province !== prov) return false;
       if (from && (r.date || '') < from) return false;
       if (onlyCompany && r.kind !== 'Firma') return false;
-      if (onlyPhone && !(r.phones && r.phones.length)) return false;
+      const web = (r.webPhones || []).length > 0;
+      if (phoneMode === 'web' && !web) return false;
+      if (phoneMode === 'any' && !web && !(r.phones && r.phones.length)) return false;
+      if (phoneMode === 'noweb' && (web || !r.research)) return false;
+      if (phoneMode === 'todo' && (r.research || r.kind !== 'Firma')) return false;
       if (q) {
         const hay = P.fold([r.company, ...(r.companies || []), r.province, r.district, r.caseNo, r.authority,
-          ...(r.phones || []).map(p => p.phone + ' ' + p.phone.replace(/\s/g, '') + ' ' + p.context), ...(r.taxIds || [])].join(' '));
+          ...[...(r.phones || []), ...(r.webPhones || [])].map(p => p.phone + ' ' + p.phone.replace(/\s/g, '') + ' ' + (p.context || '')), ...(r.taxIds || [])].join(' '));
         if (!q.split(/\s+/).every(w => hay.includes(w))) return false;
       }
       return true;
@@ -171,12 +204,17 @@
   function renderTotals() {
     const ig = records.filter(r => r.source === 'ilan.gov.tr').length;
     const kt = records.length - ig;
-    const withPhone = records.filter(r => r.phones && r.phones.length).length;
-    $('totals').innerHTML = `<span>Toplam: <b>${records.length}</b></span><span>ilan.gov.tr: ${ig}</span><span>konkordatotakip: ${kt}</span><span>Telefonlu: ${withPhone}</span>`;
+    const withWeb = records.filter(r => (r.webPhones || []).length).length;
+    const researched = records.filter(r => r.research).length;
+    $('totals').innerHTML = `<span>Toplam: <b>${records.length}</b></span><span>ilan.gov.tr: ${ig}</span><span>konkordatotakip: ${kt}</span><span>Firma telefonu bulunan: <b>${withWeb}</b> / ${researched} araştırıldı</span>`;
   }
 
+  const RS_TEXT = {not_found: 'web: bulunamadı', error: 'web: hata', skipped: 'web: ayırt edici ad yok'};
   function phoneChips(r) {
-    return (r.phones || []).map(p => `<span class="phone ${esc(p.role)}" title="${esc(p.role + (p.context ? ': ' + p.context : ''))}">${esc(p.phone)}</span>`).join(' ') || '<span class="more">—</span>';
+    const web = (r.webPhones || []).map(p => `<span class="phone Web ${esc(p.score)}" title="${esc(`Firma telefonu (web, güven: ${p.score}) — ${p.company || ''}\nKaynak: ${(p.sources || []).map(x => x.url).join('\n')}`)}">☎ ${esc(p.phone)}</span>`);
+    const own = (r.phones || []).map(p => `<span class="phone ${esc(p.role)}" title="${esc('İlandaki numara — ' + p.role + (p.context ? ': ' + p.context : ''))}">${esc(p.phone)}</span>`);
+    const status = r.research ? RS_TEXT[r.research.status] : r.kind === 'Firma' ? 'web: araştırılmadı' : '';
+    return [...web, ...own].join(' ') + (status ? `<span class="rs">${esc(status)}</span>` : '') || '<span class="more">—</span>';
   }
 
   function renderTable() {
@@ -204,11 +242,15 @@
   function detailHtml(r) {
     const row = (k, v) => v ? `<dt>${esc(k)}</dt><dd>${v}</dd>` : '';
     const phones = (r.phones || []).map(p => `<div><span class="phone ${esc(p.role)}">${esc(p.phone)}</span> <b>${esc(p.role)}</b>${p.context ? ' — ' + esc(p.context) : ''}</div>`).join('');
+    const web = (r.webPhones || []).map(p => `<div><span class="phone Web ${esc(p.score)}">☎ ${esc(p.phone)}</span> <b>güven: ${esc(p.score)}</b> — ${esc(p.company || '')}
+      ${(p.sources || []).map(x => `<div class="web-src">${esc(x.kind || '')}: ${safeUrl(x.url) ? `<a href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">${esc(x.title || x.url)}</a>` : esc(x.title)}${x.evidence ? ` <q>${esc(x.evidence)}</q>` : ''}</div>`).join('')}</div>`).join('');
+    const rsLine = r.research ? `${RS_TEXT[r.research.status] || 'web: bulundu'} (${new Date(r.research.at).toLocaleString('tr-TR')})` : 'Henüz araştırılmadı';
     return `<dl class="detail-grid">
       ${row('Firmalar / kişiler', esc((r.companies || []).join(' | ')))}
       ${row('İl / İlçe', esc([r.province, r.district].filter(Boolean).join(' / ')))}
       ${row('İlan tarihi', esc(P.displayDate(r.date)))}
-      ${row('Telefonlar', phones || '—')}
+      ${row('Firma telefonu (web)', (web || esc(rsLine)) + `<div><button type="button" class="small" data-research="${esc(r.key)}">${r.research ? 'Yeniden araştır' : 'Şimdi araştır'}</button></div>`)}
+      ${row('İlandaki telefonlar', phones || '—')}
       ${row('E-posta', esc((r.emails || []).join(', ')))}
       ${row('Vergi no', esc((r.taxIds || []).join(', ')))}
       ${row('Esas no', esc(r.caseNo))}
@@ -240,13 +282,31 @@
   }
 
   /* ---------------- olaylar ---------------- */
-  $('startBtn').addEventListener('click', () => startJob(false));
+  $('startBtn').addEventListener('click', async () => {
+    if ($('research').checked) await askSitePermission();
+    startJob(false);
+  });
+  $('researchBtn').addEventListener('click', async () => {
+    if (runner) { setStatus('Önce çalışan taramayı durdurun.'); return; }
+    const keys = filtered.filter(r => r.kind === 'Firma' && !r.research).map(r => r.key);
+    if (!keys.length) { setStatus('Listede araştırılmamış firma kaydı yok. (Süzgeçleri kontrol edin.)'); return; }
+    await askSitePermission();
+    await saveSettings();
+    startJob(false, S.newResearchJob(keys, {...researchOptions(), skipExisting: false}));
+  });
   $('resumeBtn').addEventListener('click', () => startJob(true));
   $('stopBtn').addEventListener('click', () => { if (runner) { runner.stop(); setStatus('Durduruluyor…'); } });
   ['q', 'fSource', 'fProvince', 'fFrom', 'fCompany', 'fPhone'].forEach(id => $(id).addEventListener(id === 'q' ? 'input' : 'change', () => applyFilters(true)));
   $('moreBtn').addEventListener('click', () => { shown += PAGE; renderTable(); });
-  $('rows').addEventListener('click', e => {
+  $('rows').addEventListener('click', async e => {
     if (e.target.closest('a')) return;
+    const rb = e.target.closest('button[data-research]');
+    if (rb) {
+      if (runner) { setStatus('Önce çalışan taramayı durdurun.'); return; }
+      await askSitePermission();
+      startJob(false, S.newResearchJob([rb.dataset.research], {...researchOptions(), skipExisting: false}, true));
+      return;
+    }
     const tr = e.target.closest('tr.main'); if (tr) toggleDetail(tr);
   });
   $('rows').addEventListener('keydown', e => {
