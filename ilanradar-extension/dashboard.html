@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>İlanRadar — Konkordato İlan Toplayıcı</title>
+  <link rel="icon" href="icons/icon32.png">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="" width="32" height="32">
+      <div>
+        <h1>İlanRadar</h1>
+        <p>ilan.gov.tr ve konkordatotakip.com konkordato ilanlarından firma, il/ilçe, tarih ve telefon toplar.</p>
+      </div>
+    </div>
+    <div class="totals" id="totals" aria-live="polite"></div>
+  </header>
+
+  <main>
+    <section class="card" id="scanCard" aria-labelledby="scanTitle">
+      <h2 id="scanTitle">Veri çek</h2>
+      <label class="field">
+        <span>Bağlantılar <small>(her satıra bir tane: kategori/arama sayfası, ana sayfa veya tek ilan)</small></span>
+        <textarea id="urls" rows="3" spellcheck="false"></textarea>
+      </label>
+      <div class="grid">
+        <label class="field"><span>Başlangıç tarihi</span><input type="date" id="fromDate"></label>
+        <label class="field"><span>Bitiş tarihi <small>(boş = bugün)</small></span><input type="date" id="toDate"></label>
+        <label class="field"><span>Kaynak başına en fazla ilan <small>(0 = sınırsız)</small></span><input type="number" id="limit" min="0" step="10" value="200"></label>
+        <label class="field"><span>İstekler arası bekleme (ms)</span><input type="number" id="delay" min="300" step="100" value="800"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="skipExisting" checked> Daha önce kaydedilen ilanları yeniden indirme</label>
+      <div class="actions">
+        <button id="startBtn" class="primary" type="button">Taramayı başlat</button>
+        <button id="resumeBtn" type="button" hidden>Kaldığı yerden devam et</button>
+        <button id="stopBtn" type="button" disabled>Durdur</button>
+        <span id="status" class="status" role="status"></span>
+      </div>
+      <div class="progress" id="progress"></div>
+      <details class="log-wrap">
+        <summary>İşlem günlüğü</summary>
+        <ol id="log" class="log"></ol>
+      </details>
+      <p class="hint">Tarama bu sekmede çalışır; bitene kadar sekmeyi kapatmayın. ilan.gov.tr için arka planda bir site sekmesi açılıp kapanır.</p>
+    </section>
+
+    <section class="card" aria-labelledby="recTitle">
+      <div class="rec-head">
+        <h2 id="recTitle">Kayıtlar</h2>
+        <div class="actions">
+          <button id="xlsxBtn" class="primary" type="button">Excel indir</button>
+          <button id="csvBtn" type="button">CSV indir</button>
+          <button id="clearBtn" class="danger" type="button">Tümünü sil</button>
+        </div>
+      </div>
+      <div class="filters">
+        <input type="search" id="q" placeholder="Firma, telefon, il, esas no ara…" aria-label="Ara">
+        <select id="fSource" aria-label="Kaynak">
+          <option value="">Tüm kaynaklar</option>
+          <option value="ilan.gov.tr">ilan.gov.tr</option>
+          <option value="konkordatotakip.com">konkordatotakip.com</option>
+        </select>
+        <select id="fProvince" aria-label="İl"><option value="">Tüm iller</option></select>
+        <input type="date" id="fFrom" aria-label="Bu tarihten itibaren">
+        <label class="check"><input type="checkbox" id="fCompany" checked> Yalnız firmalar</label>
+        <label class="check"><input type="checkbox" id="fPhone"> Yalnız telefonu olanlar</label>
+      </div>
+      <p class="count" id="count"></p>
+      <div class="table-wrap">
+        <table id="table">
+          <thead>
+            <tr>
+              <th scope="col">Tarih</th>
+              <th scope="col">Firma adı</th>
+              <th scope="col">İl / İlçe</th>
+              <th scope="col">Telefonlar</th>
+              <th scope="col">Kaynak</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <button id="moreBtn" type="button" hidden>Daha fazla göster</button>
+    </section>
+  </main>
+
+  <script src="lib/parse.js"></script>
+  <script src="lib/db.js"></script>
+  <script src="lib/sources.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="lib/export.js"></script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

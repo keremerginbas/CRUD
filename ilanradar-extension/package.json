@@ -1,0 +1,7 @@
+{
+  "name": "ilanradar-extension",
+  "version": "2.0.0",
+  "private": true,
+  "description": "İlanRadar eklentisinin geliştirici testleri (eklentiyi kullanmak için gerekmez)",
+  "scripts": {"test": "node --test tests/*.test.cjs"}
+}

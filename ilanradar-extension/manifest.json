@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "İlanRadar — Konkordato İlan Toplayıcı",
+  "version": "2.0.0",
+  "description": "ilan.gov.tr ve konkordatotakip.com konkordato ilanlarından firma adı, il/ilçe, ilan tarihi ve telefonları toplar; Excel'e aktarır.",
+  "minimum_chrome_version": "111",
+  "permissions": ["storage", "unlimitedStorage", "tabs", "scripting"],
+  "host_permissions": [
+    "https://www.ilan.gov.tr/*",
+    "https://ilan.gov.tr/*",
+    "https://www.konkordatotakip.com/*",
+    "https://konkordatotakip.com/*"
+  ],
+  "action": {"default_title": "İlanRadar", "default_popup": "popup.html"},
+  "options_page": "dashboard.html",
+  "icons": {"16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png"},
+  "content_scripts": [{
+    "matches": ["https://www.ilan.gov.tr/*", "https://ilan.gov.tr/*"],
+    "js": ["hook.js"],
+    "run_at": "document_start",
+    "world": "MAIN",
+    "all_frames": false
+  }],
+  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'"}
+}
