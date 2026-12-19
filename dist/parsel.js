@@ -266,11 +266,13 @@ A.raporHtml=async p=>{
  const dg=A.deger&&A.deger.son?A.deger.son():null,h=dg&&dg.hesap;
  const an=A.sonAnaliz&&A.sonAnaliz.id==p.id?A.sonAnaliz:null,kar=an&&A.analizKarar?A.analizKarar(an.metin):null;
  // deprem / fay
- let fay=null,dep=null;try{[fay,dep]=await Promise.all([A.fayMesafe?A.fayMesafe(p).catch(()=>null):null,A.depremGetir?A.depremGetir(p):null])}catch(e){}
+ // ek veriler en fazla 12 sn beklenir; gelmezse rapor onlarsız hazırlanır (pencere takılı kalmasın)
+ const sure=(pr,ms)=>Promise.race([Promise.resolve(pr).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),ms))]);
+ let fay=null,dep=null;try{[fay,dep]=await Promise.all([A.fayMesafe?sure(A.fayMesafe(p),8000):null,A.depremGetir?sure(A.depremGetir(p),12000):null])}catch(e){}
  const sy=(n,d)=>n==null||!isFinite(n)?'—':Number(n).toLocaleString('tr',{maximumFractionDigits:d||0});
  const dz=A.depremDuzey?A.depremDuzey(fay,dep):null;
  // il / ilçe / mahalle sınırları (konum haritaları)
- let konum={};try{const r=await fetch('api/regions/konum?'+new URLSearchParams({province:q.ilAd||'',district:q.ilceAd||'',neighborhood:q.mahalleAd||''}),{credentials:'same-origin'});if(r.ok)konum=await r.json()}catch(e){}
+ let konum={};try{const r=await fetch('api/regions/konum?'+new URLSearchParams({province:q.ilAd||'',district:q.ilceAd||'',neighborhood:q.mahalleAd||''}),{credentials:'same-origin',signal:AbortSignal.timeout?AbortSignal.timeout(12000):undefined});if(r.ok)konum=await r.json()}catch(e){}
  const halkalarG=g=>!g?[]:g.type==='Polygon'?[g.coordinates[0]]:g.type==='MultiPolygon'?g.coordinates.map(x=>x[0]):[];
  const konumHarita=(bolge,bas,u,maxZ)=>{const H=halkalarG(bolge&&bolge.geometry);if(!H.length)return '';const B=215;
   let a=180,b=90,c=-180,d=-90;H.forEach(r=>r.forEach(([x,y])=>{a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);d=Math.max(d,y)}));
@@ -371,8 +373,12 @@ A.raporHtml=async p=>{
 A.rapor=async p=>{
  const w=window.open('','_blank');if(!w){alert('Açılır pencere engellendi, izin verin.');return}
  try{w.document.write('<!DOCTYPE html><meta charset=utf-8><title>Rapor hazırlanıyor</title><body style="font:15px system-ui;padding:40px;color:#0f3b3a">XRE raporu hazırlanıyor…</body>')}catch(e){}
- const html=await A.raporHtml(p),u=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
- try{w.location.replace(u)}catch(e){w.location=u}
+ let html;
+ try{html=await A.raporHtml(p)}catch(e){try{w.document.body.innerHTML='<b>Rapor hazırlanamadı.</b><br>'+String(e&&e.message||e).replace(/</g,'&lt;')+'<br><br>Sayfayı yenileyip tekrar deneyin; sürerse bu mesajın ekran görüntüsünü gönderin.'}catch(x){}return}
+ const u=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));
+ try{w.location.replace(u)}catch(e){try{w.location=u}catch(x){}}
+ // bazı tarayıcılar (Edge) blob adresine geçişi engelleyebilir: 3 sn sonra hâlâ boşsa içerik doğrudan yazılır
+ setTimeout(()=>{try{if(w.location.href==='about:blank'){w.document.open();w.document.write(html);w.document.close()}}catch(e){}},3000);
  setTimeout(()=>URL.revokeObjectURL(u),120000);
 };
 // PDF: sunucuda Chromium ile basılır ve doğrudan iner; sunucuda PDF motoru yoksa önizleme açılır
