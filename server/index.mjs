@@ -490,6 +490,7 @@ app.post('/api/auto/tkgm-satis',async(req,res)=>{
  res.json({available:out.length>0,years:out.sort((a,b)=>a.year-b.year),source:'TKGM Parsel Sorgu > Analiz > Alım Satım Yoğunluğu',notes:notlar.slice(0,4)});
 });
 // Değerleme paneli: arsa / konut / iş yeri ayrı emsal analizleri, mahalle haritası ve aylık fiyat serisi.
+const parselGeoOnb=new Map();
 app.post('/api/market/report',async(req,res)=>{
  if(!await requireDb(res))return;
  const b=req.body||{},ctx={province:String(b.province||'').slice(0,100),district:String(b.district||'').slice(0,100),neighborhood:String(b.neighborhood||'').slice(0,150),
@@ -507,8 +508,12 @@ app.post('/api/market/report',async(req,res)=>{
   try{
    const withRef=rows.filter(r=>/^\s*\d+\s*[-/]\s*\d+\s*$/.test(r.ada_parsel||'')&&r.price>0&&r.area>0&&['arsa','konut','isyeri'].includes(r.category));
    if(withRef.length){
-    const [parcels]=await pool.execute('SELECT neighborhood,block_no,parcel_no,geometry FROM parcels WHERE province=? AND district=? AND geometry IS NOT NULL LIMIT 20000',[ctx.province,ctx.district]);
-    const geo=new Map();for(const p of parcels){const k=placeKey(p.neighborhood)+'|'+Number(p.block_no)+'/'+Number(p.parcel_no);if(!geo.has(k))geo.set(k,p.geometry)}
+    // ilçenin arşivlenmiş parsel geometrileri 10 dk önbellekte (her raporda binlerce satır yeniden okunmasın)
+    const gk=placeKey(ctx.province)+'|'+placeKey(ctx.district);let gc=parselGeoOnb.get(gk);
+    if(!gc||Date.now()-gc.t>600e3){const [parcels]=await pool.execute('SELECT neighborhood,block_no,parcel_no,geometry FROM parcels WHERE province=? AND district=? AND geometry IS NOT NULL LIMIT 20000',[ctx.province,ctx.district]);
+     const m=new Map();for(const p of parcels){const k=placeKey(p.neighborhood)+'|'+Number(p.block_no)+'/'+Number(p.parcel_no);if(!m.has(k))m.set(k,p.geometry)}
+     gc={t:Date.now(),geo:m};if(parselGeoOnb.size>50)parselGeoOnb.clear();parselGeoOnb.set(gk,gc)}
+    const geo=gc.geo;
     for(const r of withRef){const m=r.ada_parsel.match(/(\d+)\s*[-/]\s*(\d+)/),g=geo.get(r.neighborhood_key+'|'+Number(m[1])+'/'+Number(m[2]));if(!g)continue;
      let gj;try{gj=typeof g==='string'?JSON.parse(g):g;gj=gj.geometry||gj}catch{continue}const c=ringMean(gj);if(!c)continue;
      points.push({lat:c[0],lng:c[1],category:r.category,price:r.price,area:r.area,pricePerM2:r.price/r.area,url:r.url,title:r.title,status:r.listing_status,ref:m[1]+'/'+m[2]})}

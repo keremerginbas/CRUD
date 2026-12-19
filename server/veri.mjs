@@ -6,7 +6,7 @@ import {placeKey,parseNumber} from './market.mjs';
 
 const VARSAYILAN='/home/xresoftware/web/veri.xresoftware.com.tr/private/veri.db';
 const ALANLAR='kaynak,ilan_no,kategori,tur,baslik,fiyat,para_birimi,m2,il,ilce,mahalle,url,ozellikler,yayin_durumu,ilk_gorulme,son_gorulme,ilan_tarihi,islem';
-const PARCA=2000;
+const PARCA=500;
 const txt=(v,n=500)=>v==null?'':String(v).trim().slice(0,n);
 const kucuk=s=>txt(s,400).toLocaleLowerCase('tr-TR');
 
@@ -58,6 +58,7 @@ export function installVeri(app,{pool,databaseMode,columns}){
  const sql=`INSERT INTO comparables(${columns.join(',')}) VALUES(${columns.map(()=>'?').join(',')}) `+
   (databaseMode==='sqlite'?`ON CONFLICT(source,listing_id) DO UPDATE SET ${guncelle}`:`ON DUPLICATE KEY UPDATE ${guncelle}`);
 
+ const izler=new Map(); // ilan → son yazılan kayıt özeti
  async function senkron(){
   if(durum.calisiyor)return durum;
   if(process.env.VERI_SYNC==='false'||!fs.existsSync(yol)){durum.etkin=false;durum.hata=fs.existsSync(yol)?'kapalı (VERI_SYNC=false)':'veri.db bulunamadı';return durum}
@@ -70,13 +71,16 @@ export function installVeri(app,{pool,databaseMode,columns}){
    for(;;){
     const satirlar=st.all(son);if(!satirlar.length)break;
     son=satirlar.at(-1)._r;okunan+=satirlar.length;
-    const kayitlar=satirlar.map(donustur).filter(Boolean);atlanan+=satirlar.length-kayitlar.length;
+    const hepsi=satirlar.map(donustur).filter(Boolean);atlanan+=satirlar.length-hepsi.length;
+    // yalnız değişen ilanlar yazılır: her ilanın son yazılan hali bellekte özetlenir (ilk turda hepsi yazılır)
+    const oz=k=>k.slice(2).join('\u0001'),kayitlar=hepsi.filter(k=>izler.get(k[0]+'|'+k[1])!==oz(k));
     // Parça tek işlemde yazılır (SQLite'ta her satır ayrı fsync olmasın); arada olay döngüsü serbest bırakılır.
     if(databaseMode==='sqlite')await pool.execute('BEGIN');
-    try{for(const k of kayitlar)await pool.execute(sql,k);if(databaseMode==='sqlite')await pool.execute('COMMIT')}
+    try{for(const k of kayitlar)await pool.execute(sql,k);if(databaseMode==='sqlite')await pool.execute('COMMIT');for(const k of kayitlar)izler.set(k[0]+'|'+k[1],oz(k))}
     catch(e){if(databaseMode==='sqlite')try{await pool.execute('ROLLBACK')}catch{}throw e}
     aktarilan+=kayitlar.length;durum.okunan=okunan;
-    await new Promise(r=>setTimeout(r,20));
+    // sunucu diğer isteklere cevap verebilsin: parçalar arasında kısa mola
+    await new Promise(r=>setTimeout(r,kayitlar.length?40:5));
    }
    Object.assign(durum,{son:new Date().toISOString(),okunan,aktarilan,atlanan});
   }catch(e){durum.hata=e.message;console.error('[VERI SYNC]',e.message)}
@@ -85,7 +89,7 @@ export function installVeri(app,{pool,databaseMode,columns}){
  }
 
  const dk=Math.max(15,Number(process.env.VERI_SYNC_MINUTES)||180);
- setTimeout(senkron,30_000).unref?.();
+ setTimeout(senkron,120_000).unref?.();
  setInterval(senkron,dk*60_000).unref?.();
 
  // Panel/teşhis: yalnızca sayılar ve alan değerlerinin dağılımı (kişisel veri yok).
