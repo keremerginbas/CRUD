@@ -58,6 +58,36 @@ async function bas(html,uygKok){
  }finally{try{await sayfa.close()}catch{}zamanla()}
 }
 
+// Rapordaki tüm görsel ve yazı tipi adresleri sunucuda indirilip data: olarak gömülür; Chromium ağa hiç çıkmaz
+// (sunucu ağı/vekil ayarı ya da Chrome sürümü yüzünden görsel kırılmaz). İzin dışı adresler boş kalır.
+const gomOnb=new Map();
+async function gomulu(u,kok){
+ if(gomOnb.has(u))return gomOnb.get(u);
+ let sonuc=null;
+ try{
+  const x=new URL(u);
+  if(kok&&u.startsWith(kok)){
+   const yol=decodeURIComponent(x.pathname.slice(new URL(kok).pathname.length));
+   if(yol.startsWith('api/tha-katman/')){const r=await thaDosya(yol.slice(15));if(r.durum===200)sonuc={tur:r.tur,govde:r.govde}}
+   else if(/^(img\/[\w.-]+\.(png|jpg)|lib\/fonts\/[\w.-]+\.woff2)$/.test(yol)){const f=path.join(DIST,yol);if(fs.existsSync(f))sonuc={tur:TUR[path.extname(f)]||'application/octet-stream',govde:fs.readFileSync(f)}}
+  }else if(x.protocol==='https:'&&IZINLI.has(x.hostname)){
+   const r=await fetch(u,{signal:AbortSignal.timeout(15000),headers:{'User-Agent':'XRE-Parsel-Sorgu/1.0 (rapor)'}});
+   if(r.ok){const b=Buffer.from(await r.arrayBuffer());if(b.length<4e6)sonuc={tur:(r.headers.get('content-type')||'image/jpeg').split(';')[0],govde:b}}
+  }
+ }catch{}
+ const d=sonuc?'data:'+sonuc.tur+';base64,'+sonuc.govde.toString('base64'):null;
+ if(gomOnb.size>3000)gomOnb.clear();gomOnb.set(u,d);return d;
+}
+async function gom(html,kok){
+ const adr=[...new Set([...html.matchAll(/(?:src=["']|url\(["']?)(https?:\/\/[^"')\s]+)/g)].map(m=>m[1].replace(/&amp;/g,'&')))];
+ let i=0,tamam=0,hata=0;const harita=new Map();
+ await Promise.all(Array.from({length:8},async()=>{while(i<adr.length){const u=adr[i++];const d=await gomulu(u,kok);harita.set(u,d);d?tamam++:hata++}}));
+ const bos='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+ const out=html.replace(/(src=["']|url\(["']?)(https?:\/\/[^"')\s]+)/g,(m,on,u)=>on+(harita.get(u.replace(/&amp;/g,'&'))||(on.startsWith('url')?'about:blank':bos)));
+ if(hata)console.error('[PDF] görsel gömme:',tamam,'tamam,',hata,'alınamadı');
+ return out;
+}
+
 export function installPdf(app,{basePath}){
  app.post('/api/rapor/pdf',async(req,res)=>{
   const html=String(req.body?.html||''),ad=String(req.body?.ad||'XRE_Parsel_Raporu').replace(/[^\w.-]+/g,'_').slice(0,80);
@@ -66,7 +96,7 @@ export function installPdf(app,{basePath}){
   const h=html.replace('</head>','<style>table.sayfa>tfoot{display:none}.no{display:none}html,body{background:#fff}table.sayfa{box-shadow:none;margin:0 auto}</style></head>');
   // rapordaki uygulama adresi (yazı tipi, karolar): istemcinin gördüğü kök; ağdan değil diskten verilir
   let kok=null;try{const k=new URL(String(req.body?.kok||''));if(/^https?:$/.test(k.protocol))kok=k.origin+k.pathname.replace(/[^/]*$/,'')}catch{}
-  const is=kuyruk.then(()=>bas(h,kok));kuyruk=is.catch(()=>{});
+  const is=kuyruk.then(async()=>bas(await gom(h,kok),kok));kuyruk=is.catch(()=>{});
   try{const pdf=await is;res.set({'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+ad+'.pdf"','Cache-Control':'no-store'}).send(Buffer.from(pdf))}
   catch(e){console.error('[PDF]',e.message);res.status(e.kod||500).json({error:e.message})}
  });
