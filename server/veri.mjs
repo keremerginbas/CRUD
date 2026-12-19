@@ -97,6 +97,7 @@ export function installVeri(app,{pool,databaseMode,columns}){
   const out={...durum,aralik_dk:dk};
   try{const [[t]]=await pool.query("SELECT COUNT(*) AS n,SUM(CASE WHEN listing_status<>'removed' THEN 1 ELSE 0 END) AS aktif FROM comparables");out.emsalTablosu=t}catch{}
   try{const [k]=await pool.query("SELECT category,COUNT(*) AS n FROM comparables GROUP BY category ORDER BY n DESC");out.kategoriler=k}catch{}
+  try{const [i]=await pool.query("SELECT city,district,COUNT(*) AS n FROM comparables WHERE listing_status<>'removed' GROUP BY city_key,district_key ORDER BY n DESC LIMIT 8");out.ilceler=i}catch{}
   res.json(out);
  });
  app.get('/api/veri/alanlar',(_req,res)=>{

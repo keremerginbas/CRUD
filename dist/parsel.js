@@ -385,6 +385,7 @@ A.raporPdf=async(p,dugme)=>{
   const ad=('XRE_Parsel_Raporu_'+[q.ilceAd,q.mahalleAd,(q.adaNo||'')+'-'+(q.parselNo||'')].filter(Boolean).join('_')).normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/İ/g,'I');
   const r=await fetch('api/rapor/pdf',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({html,ad,kok:new URL('./',location.href).href})});
   if(!r.ok){const e=await r.json().catch(()=>({}));if(r.status===503){A.rapor(p);return}throw Error(e.error||('PDF '+r.status))}
+  try{localStorage.setItem('xre_rapor_say',String((+localStorage.getItem('xre_rapor_say')||0)+1))}catch(x){}
   const b=await r.blob(),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=ad+'.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
  }catch(e){alert('PDF hazırlanamadı: '+e.message+'\nÖnizleme açılıyor; oradan yazdırabilirsiniz.');A.rapor(p)}
  finally{yaz(eski);if(dugme)dugme.disabled=false}
