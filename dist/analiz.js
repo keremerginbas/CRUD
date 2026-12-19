@@ -36,17 +36,33 @@ function satir(t){
  const g=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(https?:\/\/[^\s)]+)/g,'<a target=_blank rel=noopener href="$1">bağlantı</a>');
  return k?'<div class=as-s><span>'+g(k[1].replace(/^Etiket$/i,''))+'</span><span>'+g(k[2])+'</span></div>':'<div class=as-s tek><span>'+g(t)+'</span></div>';
 }
-A.analizHtml=metin=>{
- const bolum=[];let cur=null;
+// İlk satırlardaki karar bloğu: KARAR / PUAN / RİSK / GEREKÇE
+A.analizKarar=metin=>{const k={};String(metin||'').split(/\r?\n/).slice(0,14).forEach(l=>{const m=l.replace(/[*_`]/g,'').match(/^\s*(?:[-•]\s*)?(KARAR|PUAN|R[İI]SK|GEREK[ÇC]E)\s*:\s*(.+?)\s*$/i);if(m)k[m[1].toLocaleUpperCase('tr-TR').replace('RISK','RİSK').replace('GEREKCE','GEREKÇE')]=m[2]});
+ if(!k.KARAR)return null;const puan=Math.max(0,Math.min(100,parseInt(k.PUAN)||0));
+ const kr=k.KARAR,renk=/alınmamalı|alınmaz|alma\b/i.test(kr)?'#c0392b':/dikkat/i.test(kr)?'#d68910':/yetersiz/i.test(kr)?'#6b7774':'#1e8449';
+ const rr=/yüksek/i.test(k['RİSK']||'')?'#c0392b':/orta/i.test(k['RİSK']||'')?'#d68910':'#1e8449';
+ return {karar:kr,puan,risk:k['RİSK']||'',gerekce:k['GEREKÇE']||'',renk,riskRenk:rr}};
+A.kararHtml=k=>!k?'':'<div class=karar style="--kr:'+k.renk+'"><div class=kr-puan><svg viewBox="0 0 36 36"><circle cx=18 cy=18 r=15.9 fill=none stroke="#e4ebe9" stroke-width=3.2></circle><circle cx=18 cy=18 r=15.9 fill=none stroke="'+k.renk+'" stroke-width=3.2 stroke-linecap=round stroke-dasharray="'+k.puan+' 100" transform="rotate(-90 18 18)"></circle></svg><b>'+k.puan+'</b><small>/100</small></div>'+
+ '<div class=kr-ic><div class=kr-etiket>Yapay zekâ kararı</div><div class=kr-karar>'+esc(k.karar)+'</div>'+(k.risk?'<span class=kr-risk style="background:'+k.riskRenk+'">Risk: '+esc(k.risk)+'</span>':'')+(k.gerekce?'<div class=kr-gerekce>'+esc(k.gerekce)+'</div>':'')+'</div></div>';
+const SWOT=[['Güçlü Yönler','💪','#1e8449'],['Zayıf Yönler','⚠️','#c0392b'],['Fırsatlar','🚀','#1f6fb2'],['Tehditler','🛑','#8e44ad']];
+A.analizHtml=(metin,secenek)=>{
+ const bolum=[];let cur=null;const kar=A.analizKarar(metin);
  String(metin||'').split(/\r?\n/).forEach(l=>{
+  if(/^\s*(?:[-•]\s*)?\**\s*(KARAR|PUAN|R[İI]SK|GEREK[ÇC]E)\s*\**\s*:/i.test(l)&&!cur)return; // karar bloğu ayrıca gösterilir
   // başlık: ##..###### ya da tek başına kalın satır (**Başlık**); madde içindeki kalın yazı başlık sayılmaz
   const h=l.match(/^\s*#{1,6}\s*(.+?)\s*$/)||l.match(/^\s*\*\*([^*:]{3,60})\*\*\s*:?\s*$/);
-  if(h){cur={bas:h[1].replace(/[*#]/g,'').trim(),satir:[]};bolum.push(cur);return}
+  if(h){cur={bas:h[1].replace(/[*#]/g,'').replace(/^[^A-Za-zÇĞİÖŞÜçğıöşü]+/,'').trim(),satir:[]};bolum.push(cur);return}
   if(!l.trim()||/^\s*([-*_•—]\s*){1,}$/.test(l))return;if(!cur){cur={bas:'Özet',satir:[]};bolum.push(cur)}cur.satir.push(l);
  });
  for(let i=bolum.length-1;i>=0;i--)if(!bolum[i].satir.length)bolum.splice(i,1); // boş başlıklar gösterilmez
- if(!bolum.length)return '<div style="white-space:pre-wrap">'+esc(metin)+'</div>';
- return '<h3>Yapay zekâ değerlendirmesi</h3><div class=as-liste>'+bolum.map((b,i)=>'<details class=as'+(i<3||/Yatırım|Risk/.test(b.bas)?' open':'')+'><summary>'+(IKON[b.bas]||(Object.entries(IKON).find(([k])=>b.bas.startsWith(k.split(' (')[0]))||[])[1]||'•')+' '+esc(b.bas)+'</summary><div class=as-ic>'+b.satir.map(satir).join('')+'</div></details>').join('')+'</div>';
+ if(!bolum.length&&!kar)return '<div style="white-space:pre-wrap">'+esc(metin)+'</div>';
+ const sw=SWOT.map(([ad,ik,r])=>{const b=bolum.find(x=>x.bas.toLocaleLowerCase('tr-TR').startsWith(ad.split(' ')[0].toLocaleLowerCase('tr-TR')));return b?{ad,ik,r,b}:null}).filter(Boolean);
+ const swotHtml=sw.length?'<div class=swot>'+sw.map(x=>'<div class=sw style="--sw:'+x.r+'"><div class=sw-b>'+x.ik+' '+x.ad+'</div><ul>'+x.b.satir.map(t=>'<li>'+esc(t.replace(/^\s*[-*•]\s*/,'')).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')+'</li>').join('')+'</ul></div>').join('')+'</div>':'';
+ const kalan=bolum.filter(b=>!sw.some(x=>x.b===b));
+ const ac=b=>secenek&&secenek.acik?' open':'';
+ let ozetSonra=false;
+ return (secenek&&secenek.baslikYok?'':'<h3>Yapay zekâ değerlendirmesi</h3>')+A.kararHtml(kar)+'<div class=as-liste>'+kalan.map((b,i)=>{const h='<details class=as'+(i<3||/Yatırım|Risk/.test(b.bas)?' open':ac(b))+'><summary>'+(IKON[b.bas]||(Object.entries(IKON).find(([k])=>b.bas.startsWith(k.split(' (')[0]))||[])[1]||'•')+' '+esc(b.bas)+'</summary><div class=as-ic>'+b.satir.map(satir).join('')+'</div></details>';
+  if(!ozetSonra&&/^Özet/.test(b.bas)){ozetSonra=true;return h+swotHtml}return h}).join('')+(ozetSonra?'':swotHtml)+'</div>';
 };
 // ---------- geniş görünüm: paneli genişlet / okuma penceresi ----------
 A.analizGenis=()=>{

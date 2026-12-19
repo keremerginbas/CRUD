@@ -16,6 +16,7 @@ import {installBelediye} from './belediye.mjs';
 import {cevreOzet} from './cevre.mjs';
 import {installVeri} from './veri.mjs';
 import {installThaKatman} from './tha-kaynak.mjs';
+import {installDeprem,depremOzet} from './deprem.mjs';
 import {validateClientParcel} from './parcel-validate.mjs';
 const app=express();
 const host=process.env.HOST||'127.0.0.1';
@@ -48,6 +49,8 @@ installScans(app);
 installBelediye(app);
 // THA / parsel karoları ve veri dosyaları (vakıfbarter, sunucu tarafında kimlikli).
 installThaKatman(app);
+// Parsel çevresindeki geçmiş depremler (AFAD, yoksa EMSC).
+installDeprem(app);
 // ---- XRE studio sürümleri (V8–V17) ----
 // XRE16
 import {register16} from './xre16.mjs';
@@ -548,12 +551,19 @@ KESİN KURALLAR:
 12. "xreHesaplari.cevre" çevre verisidir (en yakın okul, hastane, durak, market, raylı sistem mesafeleri ve yakın kısıtlar). Doluysa "Çevre ve Ulaşım" bölümünde mesafeleri metre/km olarak yaz ve ulaşım/sosyal donatı açısından yorumla; "çevre bilgisi yok" deme. Yalnızca cevre alanı yoksa ve "cevreNotu" varsa bunu kısaca belirt.
 13. Hiçbir başlığı boş bırakma. "Resmî Kaynak Bulguları" bölümünde web araştırmasında bulduğun bilgileri yaz; bulamadıysan officialSourcesToCheck listesinden bu parsel için hangi kurumdan neyin kontrol edileceğini madde madde yaz. "xreHesaplari.degerleme.proje" doluysa maliyet ve kârlılığı "hesaplanmamış" deme, sayıları kullan.
 14. Metni bir soru ya da "başka yardım ister misiniz" gibi kapanış cümlesiyle bitirme; son bölüm Önerilen Adımlar olsun.
-BAŞLIKLAR (### ile, bu sırayla): Özet, Parsel Verisi, Alım Satım Hareketliliği (TKGM), Emsal Piyasa Analizi, Değer Aralığı (İlan Fiyatlarına Göre), Yatırım Değerlendirmesi, Çevre ve Ulaşım, Resmî Kaynak Bulguları, Riskler ve Eksik Bilgiler, Önerilen Adımlar.
+İLK DÖRT SATIR (başlıksız, tam bu biçimde; karar verileri tartarak ver, verisi zayıfsa "Dikkatli alınabilir" ya da "Veri yetersiz" de):
+KARAR: Alınabilir | Dikkatli alınabilir | Alınmamalı | Veri yetersiz
+PUAN: 0-100 arası tek sayı (yatırım uygunluğu)
+RİSK: Düşük | Orta | Yüksek
+GEREKÇE: tek cümle
+BAŞLIKLAR (### ile, bu sırayla): Özet, Güçlü Yönler, Zayıf Yönler, Fırsatlar, Tehditler, Parsel Verisi, Alım Satım Hareketliliği (TKGM), Emsal Piyasa Analizi, Değer Aralığı (İlan Fiyatlarına Göre), Yatırım Değerlendirmesi, Çevre ve Ulaşım, Resmî Kaynak Bulguları, Riskler ve Eksik Bilgiler, Önerilen Adımlar.
 Maddeleri "- Etiket: değer" biçiminde kısa yaz.
 15. imarBeyani.katEsasli=true ise planda emsal (KAKS) yazmıyor, yapılaşma kat adedi esaslıdır; emsal değeri UYDURMA, "belgede emsal yok, kat adedi ve çekme mesafeleri belirler" de. TAKS belgede yoksa 0,40'ın varsayım olduğunu belirt.
 16. market.scope 'parsele X km içindeki mahalleler' ise emsallerin yakın mahallelerden geldiğini yaz. market.available=false ise değer aralığı verme; konut emsallerinden arsa değeri türetme.
 17. "yakinKonutIlanlari" doluysa (arsa emsali yokken) yakındaki KONUT ilanlarının m² fiyatlarını (medyan, aralık, ilan sayısı, kapsam) 'bölge konut piyasası' olarak ver ve [K1], [K2] diye atıf yap; bunun arsa değeri olmadığını, arsa değerinin kat karşılığı/maliyet hesabıyla (xreHesaplari) ya da belge ve ekspertizle bulunacağını yaz.
 18. Her bölümü doldur; veri yoksa bölümü tamamen atla, boş başlık yazma. Bölümler arasına '---' koyma.
+19. "deprem" doluysa (en yakın diri fay km, fay tipi, 1990'dan beri çevredeki M4+/M5+/M6+ depremler) bunu Riskler ve Tehditler'de sayılarıyla kullan; diri faya 2 km'den yakınlık yapı izni/zemin etüdü açısından ciddi risktir. Bina güvenliği için zemin etüdü ve AFAD Türkiye Deprem Tehlike Haritası (tdth.afad.gov.tr) kontrolünü öner.
+20. Güçlü Yönler, Zayıf Yönler, Fırsatlar, Tehditler bölümleri 2-4 kısa madde olsun ve yalnız verilerdeki bilgilere dayansın.
 `;
 
 async function openaiResponse(body){
@@ -594,7 +604,7 @@ app.post('/api/analysis',async(req,res)=>{
  if(!validLatLng(lat,lng))return res.status(400).json({error:'Türkiye içinde geçerli koordinat gerekli.'});
  const bakis=['Yatırımcı','Müteahhit','Arsa sahibi','Danışman'].includes(perspective)?perspective:'Yatırımcı';
  // tarayıcı hesapları (değerleme, çevre, imar, TKGM); çok büyükse atılmaz, kırpılır
- let ek=null;try{const t=JSON.stringify(extra??null);ek=JSON.parse(t);if(t.length>40000&&ek&&typeof ek==='object')ek={belediyeImar:ek.belediyeImar,imarBeyani:ek.imarBeyani,tkgmSatis:ek.tkgmSatis,degerleme:ek.degerleme?{parselDegeri_TL:ek.degerleme.parselDegeri_TL,proje:ek.degerleme.proje}:null}}catch{ek=null}
+ let ek=null;try{const t=JSON.stringify(extra??null);ek=JSON.parse(t);if(t.length>40000&&ek&&typeof ek==='object')ek={deprem:ek.deprem,belediyeImar:ek.belediyeImar,imarBeyani:ek.imarBeyani,tkgmSatis:ek.tkgmSatis,degerleme:ek.degerleme?{parselDegeri_TL:ek.degerleme.parselDegeri_TL,proje:ek.degerleme.proje}:null}}catch{ek=null}
  if(!process.env.OPENAI_API_KEY)return res.status(503).json({error:'OPENAI_API_KEY sunucuda tanımlı değil.'});
  if(!takeAiQuota())return res.status(429).json({error:`Günlük AI analiz sınırına (${aiDailyLimit}) ulaşıldı. .env içinde AI_DAILY_LIMIT ile değiştirilebilir.`});
  const ctx=typeof context==='object'&&context!==null?context:{};
@@ -608,7 +618,7 @@ app.post('/api/analysis',async(req,res)=>{
  if(!ek||typeof ek!=='object')ek={};
  const cevreDolu=c=>c&&Object.values(c.mesafeler_m||{}).some(v=>v!=null);
  if(!cevreDolu(ek.cevre)){const eski=ek.cevre;ek.cevre=null;try{const c=await Promise.race([cevreOzet(lat,lng,OVERPASS_LIST,15000),new Promise(r=>setTimeout(()=>r(null),45000))]);if(c?.available)ek.cevre=c;else{ek.cevre=eski||null;ek.cevreNotu=c?.reason||'çevre verisi zaman aşımı'}}catch(e){ek.cevre=eski||null;ek.cevreNotu=e.message}}
- const kullanilan={imar:!!(ek.belediyeImar||ek.imarBeyani),cevre:!!ek.cevre,degerleme:!!ek.degerleme,tkgm:!!(ek.tkgmSatis||density?.available),emsal:!!market?.available};
+ const kullanilan={imar:!!(ek.belediyeImar||ek.imarBeyani),cevre:!!ek.cevre,deprem:!!ek.deprem,degerleme:!!ek.degerleme,tkgm:!!(ek.tkgmSatis||density?.available),emsal:!!market?.available};
  const sources=officialSources(parcel);
  const webSearch=process.env.AI_WEB_SEARCH!=='false';
  const body={model:process.env.OPENAI_MODEL||'gpt-4.1-mini',instructions:ANALYSIS_INSTRUCTIONS,max_output_tokens:2400,
