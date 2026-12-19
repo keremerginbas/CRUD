@@ -14,3 +14,94 @@
 .wa-templates button.active { border-color: var(--xre-accent); background: var(--xre-accent-soft); }
 .wa-templates p { font-size: 12.5px; color: var(--xre-text-soft); margin-top: 4px; white-space: pre-wrap; }
 .wa-inbox .composer-line select { max-width: 260px; }
+
+/* ==========================================================================
+   Sohbet ekranı (Aralık 2026): gün ayraçları, gruplanmış balonlar, satır içi
+   saat ve durum tiki, sıkı sohbet listesi. Yalnız tema değişkenleri kullanılır;
+   beş temada da aynı okunur. comms.css kurallarını geçmek için seçiciler
+   `.inbox-panel.wa-inbox` ile başlar.
+   ========================================================================== */
+
+/* Gelen kutusu açıkken sayfa başlığı küçülür: yer yazışmaya kalır. */
+@media (min-width: 761px) {
+  html .app-shell .page-content:has(> .inbox-panel.wa-inbox) > .page-heading {
+    margin-bottom: 10px;
+    & .eyebrow, & p { display: none; }
+    & h1 { font-size: 20px; line-height: 1.3; }
+  }
+  html .app-shell .page-content:has(> .inbox-panel.wa-inbox) > .page-tabs { margin-bottom: 12px; }
+}
+
+html .app-shell .inbox-panel.wa-inbox {
+  /* ---- Sohbet listesi ---- */
+  & .wa-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 10px; }
+  & .wa-filters::-webkit-scrollbar { display: none; }
+  & .wa-filters button { flex: 0 0 auto; white-space: nowrap; }
+
+  & .conversation { align-items: center; padding-block: 11px; }
+  & .conversation > div { min-width: 0; flex: 1; }
+  & .conversation > div > div { display: flex; align-items: baseline; gap: 6px; }
+  & .conversation strong { flex: 0 1 auto; }
+  & .conversation time { margin-left: auto; }
+  & .conversation.waiting time { color: var(--ds-accent-text, var(--xre-accent)); font-weight: 600; }
+  & .conversation.waiting strong { font-weight: 700; }
+  & .wa-tag { flex: 0 0 auto; font-style: normal; font-size: 10.5px; line-height: 16px; padding: 0 6px; border-radius: 999px; border: 1px solid var(--xre-border); color: var(--xre-text-soft); }
+  & .conversation p { display: flex; align-items: center; gap: 8px; margin-top: 2px; white-space: normal; overflow: visible; }
+  & .wa-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .conversation.waiting .wa-preview { color: var(--xre-text); }
+  & .wa-preview svg { display: inline; margin-right: 2px; vertical-align: -2px; color: var(--xre-text-faint); }
+  & .wa-pending { flex: 0 0 auto; min-width: 19px; height: 19px; padding: 0 6px; border-radius: 999px; display: grid; place-items: center; background: var(--xre-accent); color: var(--ds-on-accent, #06222b); font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+
+  /* ---- Yazışma ---- */
+  & .chat-messages { gap: 0; padding: 14px clamp(14px, 4%, 44px) 18px; }
+  & .wa-row { display: flex; flex-direction: column; margin-top: 10px; }
+  & .wa-row:first-child { margin-top: 0; }
+  /* aynı kişinin art arda mesajları tek blok gibi durur */
+  & .wa-row.inbound + .wa-row.inbound:not(:has(> .wa-day)),
+  & .wa-row.outbound + .wa-row.outbound:not(:has(> .wa-day)) { margin-top: 3px; }
+
+  & .wa-day { align-self: center; margin: 8px 0 12px; }
+  & .wa-row:first-child .wa-day { margin-top: 0; }
+  & .wa-day span { display: block; padding: 3px 12px; border-radius: 999px; background: var(--xre-surface); border: 1px solid var(--xre-border); color: var(--xre-text-soft); font-size: 11.5px; font-weight: 600; line-height: 18px; box-shadow: var(--ds-shadow-sm); }
+
+  & .message-bubble { max-width: min(68%, 560px); margin-top: 0; padding: 7px 11px 6px; border-radius: 16px; border-top-left-radius: 16px; box-shadow: none; line-height: 1.45; }
+  & .message-bubble.inbound { align-self: flex-start; border-bottom-left-radius: 5px; }
+  & .message-bubble.outbound { align-self: flex-end; border-radius: 16px; border-bottom-right-radius: 5px; border-color: transparent; background: color-mix(in srgb, var(--xre-accent) 22%, var(--xre-surface)); }
+  /* grubun ortasındaki balonlarda kuyruk köşesi yok */
+  & .wa-row.inbound:has(+ .wa-row.inbound:not(:has(> .wa-day))) .message-bubble { border-bottom-left-radius: 16px; }
+  & .wa-row.outbound:has(+ .wa-row.outbound:not(:has(> .wa-day))) .message-bubble { border-bottom-right-radius: 16px; }
+  & .message-bubble.inbound + .message-bubble.outbound, & .message-bubble.outbound + .message-bubble.inbound { margin-top: 0; }
+
+  /* saat ve tik son satırın sağına yaslanır; kısa mesajda aynı satırda kalır */
+  & .message-bubble > span { float: right; display: inline-flex; align-items: center; gap: 3px; margin: 5px 0 -1px 12px; font-size: 11px; line-height: 15px; color: var(--xre-text-faint); }
+  & .message-bubble::after { content: ""; display: block; clear: both; }
+  & .message-bubble.outbound > span { color: color-mix(in srgb, var(--xre-text) 62%, transparent); }
+  & .message-bubble.outbound > span svg { color: color-mix(in srgb, var(--xre-text) 55%, transparent); }
+  & .message-bubble.outbound.read > span svg { color: var(--ds-accent-text, var(--xre-accent)); }
+  & .message-bubble.failed { border-color: color-mix(in srgb, var(--ds-danger, #e5484d) 60%, transparent); background: color-mix(in srgb, var(--ds-danger, #e5484d) 12%, var(--xre-surface)); }
+  & .message-bubble.failed > span, & .message-bubble.failed > span svg { color: var(--ds-danger-text, var(--ds-danger, #e5484d)); }
+
+  & .message-bubble a:not(.message-media, .message-file) { color: var(--ds-accent-text, var(--xre-accent)); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+  & .message-bubble a:not(.message-media, .message-file):hover { text-decoration-thickness: 2px; }
+  & .wa-template-tag { display: block; margin-bottom: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0; }
+  & .message-media { display: block; max-width: min(300px, 100%); margin: -2px -5px 6px; border-radius: 11px; overflow: hidden; }
+  & .message-media img { display: block; width: 100%; max-height: 320px; object-fit: cover; }
+  & .message-file { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 4px; padding: 6px 10px; border-radius: 10px; background: color-mix(in srgb, var(--xre-text) 8%, transparent); color: var(--xre-text); font-weight: 500; }
+
+  /* ---- Yazma alanı ---- */
+  & .composer-input { align-items: flex-end; border-radius: 14px; transition: border-color var(--ds-duration-fast, 0.12s) var(--ds-ease, ease); }
+  & .composer-input:focus-within { border-color: var(--xre-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--xre-accent) 18%, transparent); }
+  & .composer-input textarea { min-height: 24px; max-height: 140px; field-sizing: content; }
+  & .composer-input .btn.primary { border-radius: 50%; width: 38px; height: 38px; padding: 0; display: grid; place-items: center; flex: 0 0 auto; }
+  & .composer-input .btn.primary:disabled { background: transparent; border-color: var(--xre-border); color: var(--xre-text-faint); }
+  & .composer-note { opacity: 0.8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html .app-shell .inbox-panel.wa-inbox .composer-input { transition: none; }
+}
+@media (max-width: 760px) {
+  html .app-shell .inbox-panel.wa-inbox {
+    & .message-bubble { max-width: 86%; }
+    & .chat-messages { padding-inline: 12px; }
+  }
+}

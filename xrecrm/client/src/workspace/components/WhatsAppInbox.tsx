@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowUpRight,
+  Check,
   CheckCheck,
   FileText,
   MessageCirclePlus,
@@ -76,6 +77,34 @@ const time = (iso: string) => {
     ? d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })
     : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "short" });
 };
+
+const dayKey = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" });
+/** Gün ayracı: Bugün, Dün ya da "18 Aralık" (başka yılsa yıl da yazılır). */
+export function dayLabel(iso: string, now = Date.now()): string {
+  const key = dayKey(iso);
+  if (key === dayKey(new Date(now).toISOString())) return "Bugün";
+  if (key === dayKey(new Date(now - DAY).toISOString())) return "Dün";
+  const sameYear = key.slice(0, 4) === dayKey(new Date(now).toISOString()).slice(0, 4);
+  return new Date(iso).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) });
+}
+/** Mesaj içindeki http(s) adreslerini tıklanır bağlantıya çevirir; başka hiçbir şeyi yorumlamaz. */
+function linkify(text: string) {
+  return text.split(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]}'"])/g).map((part, i) =>
+    i % 2 ? (
+      <a key={i} href={part} target="_blank" rel="noreferrer noopener">
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+/** Giden mesajın durum simgesi: gönderildi tek tik, iletildi çift tik, okundu renkli çift tik. */
+function StatusTick({ status }: { status: string }) {
+  if (status === "failed") return <AlertCircle size={13} aria-label="Gönderilemedi" />;
+  if (status === "read" || status === "delivered") return <CheckCheck size={14} aria-label={status === "read" ? "Okundu" : "İletildi"} />;
+  return <Check size={14} aria-label="Gönderildi" />;
+}
 
 export default function WhatsAppInbox({
   initialLead,
@@ -356,24 +385,33 @@ export default function WhatsAppInbox({
           ))}
         </div>
         <div className="conversations">
-          {visible.map((c) => (
-            <button key={c.key} className={`conversation ${conv?.key === c.key ? "selected" : ""}`} onClick={() => setSelected(c.key)}>
-              <Avatar name={c.name} size={40} />
-              <div>
+          {visible.map((c) => {
+            // Yanıtlanmamış gelen mesaj sayısı: son giden mesajdan sonra gelenler.
+            let pending = 0;
+            for (let k = c.messages.length - 1; k >= 0 && c.messages[k].direction === "inbound"; k--) pending += 1;
+            return (
+              <button key={c.key} className={`conversation ${conv?.key === c.key ? "selected" : ""} ${c.waiting ? "waiting" : ""}`} onClick={() => setSelected(c.key)}>
+                <Avatar name={c.name} size={40} />
                 <div>
-                  <strong>{c.name}</strong>
-                  <time>{c.last ? time(c.last.createdAt) : ""}</time>
+                  <div>
+                    <strong>{c.name}</strong>
+                    {!c.lead && <em className="wa-tag">Kayıtsız</em>}
+                    <time>{c.last ? time(c.last.createdAt) : ""}</time>
+                  </div>
+                  <p>
+                    <span className="wa-preview">
+                      {c.last?.direction === "outbound" && <StatusTick status={c.last.status} />} {c.last?.text || "Henüz mesaj yok"}
+                    </span>
+                    {pending > 0 && (
+                      <b className="wa-pending" title="Yanıt bekleyen mesaj" aria-label={`${pending} mesaj yanıt bekliyor`}>
+                        {pending > 99 ? "99+" : pending}
+                      </b>
+                    )}
+                  </p>
                 </div>
-                <p>
-                  {c.last?.direction === "outbound" && <CheckCheck size={12} />} {c.last?.text || "Henüz mesaj yok"}
-                </p>
-                <span>
-                  {c.lead ? <Badge tone="blue">Müşteri</Badge> : <Badge tone="gray">Kayıtsız</Badge>}
-                  {c.waiting && <Badge tone="amber">Yanıt bekliyor</Badge>}
-                </span>
-              </div>
-            </button>
-          ))}
+              </button>
+            );
+          })}
           {!visible.length && <Empty title="Sohbet yok" description="Yeni sohbet başlatın veya gelen mesajları bekleyin." />}
         </div>
       </aside>
@@ -409,17 +447,29 @@ export default function WhatsAppInbox({
               )}
             </header>
             <div className="chat-messages">
-              {conv.messages.map((m) => (
-                <div className={`message-bubble ${m.direction}`} key={m.id}>
-                  {m.mediaId && <MediaPreview m={m} />}
-                  {m.templateName && <small className="wa-template-tag">Şablon · {m.templateName}</small>}
-                  {m.mediaId && /^\[.+\]$/.test(m.text) ? null : m.text}
-                  <span>
-                    {new Date(m.createdAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
-                    {m.direction === "outbound" && <CheckCheck size={13} />}
-                  </span>
-                </div>
-              ))}
+              {conv.messages.map((m, index) => {
+                const newDay = index === 0 || dayKey(conv.messages[index - 1].createdAt) !== dayKey(m.createdAt);
+                const body = m.mediaId && /^\[.+\]$/.test(m.text) ? "" : m.text;
+                return (
+                  <div className={`wa-row ${m.direction}`} key={m.id}>
+                    {newDay && (
+                      <div className="wa-day" role="separator">
+                        <span>{dayLabel(m.createdAt)}</span>
+                      </div>
+                    )}
+                    <div className={`message-bubble ${m.direction} ${m.status === "failed" ? "failed" : ""} ${m.status === "read" ? "read" : ""}`}>
+                      {m.mediaId && <MediaPreview m={m} />}
+                      {m.templateName && <small className="wa-template-tag">Şablon · {m.templateName}</small>}
+                      {body && linkify(body)}
+                      <span>
+                        {m.status === "failed" && "Gönderilemedi · "}
+                        {new Date(m.createdAt).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}
+                        {m.direction === "outbound" && <StatusTick status={m.status} />}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
               {!conv.messages.length && <Empty title="İlk mesajı siz yazın" description="QR ile bağlı hattan şablon gerekmeden yazabilirsiniz." />}
               <div ref={bottom} />
             </div>
