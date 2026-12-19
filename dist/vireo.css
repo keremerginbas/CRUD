@@ -1,0 +1,80 @@
+/* XRE · Vireo tabanlı arayüz teması (adım 1: çerçeve).
+   Vireo "Aurora" tasarım dilinden: açık zemin, cam yüzeyler, yüksek köşe yarıçapı, yumuşak gölgeler.
+   Renkler XRE logosundan: zeytin yeşili + altın. Mevcut stil.css üzerine yazılır; işlevlere dokunmaz. */
+:root{
+ --x-zeytin:#5f633a;--x-zeytin-koyu:#474b29;--x-zeytin-acik:#8a8f55;--x-yikama:#f0f1e4;--x-altin:#c9971a;--x-altin-acik:#e7c35a;
+ --x-zemin:#f6f7f3;--x-yuzey:#ffffff;--x-yuzey-cam:rgba(255,255,255,.86);--x-ince:#e6e8e0;--x-ince2:#d9dccf;
+ --x-baslik:#1b2016;--x-metin:#3a4033;--x-soluk:#6b7262;
+ --x-r-sm:10px;--x-r-md:14px;--x-r-lg:18px;--x-r-xl:22px;
+ --x-golge-sm:0 6px 18px -8px rgba(30,34,16,.18),0 2px 6px -2px rgba(30,34,16,.10);
+ --x-golge-kart:0 18px 44px -22px rgba(30,34,16,.24),0 2px 10px rgba(30,34,16,.06);
+ --x-odak:0 0 0 3px rgba(95,99,58,.20);
+ /* eski değişkenler yeni paletle (tüm paneller otomatik uyar) */
+ --kagit:var(--x-zemin);--kagit2:#eceee5;--ink:var(--x-baslik);--ink2:var(--x-soluk);--cizgi:var(--x-ince);
+ --vurgu:var(--x-zeytin);--vurgu2:var(--x-zeytin-koyu);--golge:var(--x-golge-sm);
+}
+body{background:var(--x-zemin);color:var(--x-metin);accent-color:var(--x-zeytin)}
+
+/* ---------- form ve düğmeler ---------- */
+input[type=text],input[type=search],input[type=number],input[type=password],select,textarea{border:1px solid var(--x-ince2);border-radius:var(--x-r-md);padding:8px 12px;background:#fff;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--x-zeytin);box-shadow:var(--x-odak)}
+button:focus-visible{outline:0;box-shadow:var(--x-odak)}
+.dgm{border-radius:var(--x-r-md);padding:9px 16px;font-weight:700;box-shadow:0 6px 16px -8px rgba(95,99,58,.55);transition:background .15s,transform .05s}
+.dgm:active{transform:translateY(1px)}
+.dgm.ikinci{background:#fff;border:1px solid var(--x-ince2);color:var(--x-zeytin-koyu);box-shadow:none}
+.dgm.ikinci:hover{background:var(--x-yikama)}
+.dgm.kucuk{padding:5px 11px;border-radius:var(--x-r-sm)}
+
+/* ---------- masaüstü çerçeve ---------- */
+@media(min-width:821px){
+ #app{grid-template-columns:var(--ray-w,236px) var(--panel-w,380px) 1fr}
+ #app.kapali{grid-template-columns:var(--ray-w,236px) 0 1fr}
+ body.ray-dar #app{--ray-w:78px}
+ #ray{background:var(--x-yuzey-cam);backdrop-filter:blur(14px);color:var(--x-metin);border-right:1px solid var(--x-ince);padding:14px 0 10px;overflow-y:auto;scrollbar-width:thin}
+ #ray .logo{height:auto;padding:4px 18px 14px;display:block}
+ #ray .logo img{height:auto;display:none}#ray .logo .lg-genis{display:block;width:150px}
+ body.ray-dar #ray .logo{padding:2px 0 12px;text-align:center}body.ray-dar #ray .logo .lg-genis{display:none}body.ray-dar #ray .logo .lg-dar{display:inline-block;width:44px}
+ #ray .grup-bas{font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9aa08d;padding:14px 22px 6px}
+ body.ray-dar #ray .grup-bas{font-size:0;padding:8px 0;margin:4px 18px;border-top:1px solid var(--x-ince)}
+ #ray button{flex-direction:row;justify-content:flex-start;gap:12px;margin:2px 12px;padding:9px 12px;border:0;border-radius:var(--x-r-md);font-size:13.5px;font-weight:600;color:var(--x-metin);position:relative}
+ #ray button svg{width:20px;height:20px;color:#7c8370}
+ #ray button:hover{background:#f1f2ea;color:var(--x-baslik)}
+ #ray button.on{background:var(--x-yikama);color:var(--x-zeytin-koyu)}
+ #ray button.on svg{color:var(--x-zeytin)}
+ #ray button.on::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:var(--x-altin)}
+ body.ray-dar #ray button{justify-content:center;margin:2px 10px;padding:10px 0}
+ body.ray-dar #ray button span{display:none}
+ #ray #raydar{margin-top:6px;color:var(--x-soluk);font-weight:600}
+ #ray #raydar svg{transition:transform .2s}body.ray-dar #ray #raydar svg{transform:rotate(180deg)}
+
+ #panel{background:var(--x-yuzey);border-right:1px solid var(--x-ince);box-shadow:8px 0 30px -24px rgba(30,34,16,.35)}
+ #panel header{padding:18px 20px 12px;border-bottom:1px solid var(--x-ince)}
+ #panel h1{font:800 21px var(--yazi);color:var(--x-baslik);letter-spacing:-.02em}
+ #pkapa{border:1px solid var(--x-ince2);border-radius:10px;width:32px;height:32px;background:#fff;color:var(--x-soluk)}
+ #pkapa:hover{background:var(--x-yikama)}
+ #pgov{padding:14px 20px 28px}
+ #pgov h3{color:#8a917c;letter-spacing:.1em;font-size:11px}
+
+ #ust{left:58px;top:14px}
+ #hizli{border-radius:999px;border:1px solid var(--x-ince);background:var(--x-yuzey-cam);backdrop-filter:blur(12px);box-shadow:var(--x-golge-sm);padding:2px 16px;min-height:44px}
+ #hizli input{background:transparent}
+
+ #kart{border-radius:var(--x-r-xl);border:1px solid var(--x-ince);box-shadow:var(--x-golge-kart);right:16px;bottom:28px}
+ #kart .bs{padding:16px 18px 10px}#kart .ic{padding:10px 18px 16px}
+ #kart .bs h2{color:var(--x-baslik)}#kart .buyuk{color:var(--x-zeytin-koyu)}
+}
+/* mobil: alt menü (mevcut yerleşim korunur, yalnız renkler) */
+@media(max-width:820px){
+ #ray .grup-bas,#ray #raydar{display:none}
+ #ray{background:#1f2416;color:#dcdfcf}
+ #ray .logo img{display:none}#ray .logo .lg-mobil{display:block;width:36px;margin:0 auto}
+}
+@media(max-width:640px){#ray button.on{border-top-color:var(--x-altin)}}
+
+/* ---------- ortak bileşenler (Vireo kart / rozet) ---------- */
+.liste li{border-radius:var(--x-r-sm)}
+.rozet{border-radius:999px}
+.ak{border-radius:var(--x-r-lg);box-shadow:var(--x-golge-sm);border:1px solid var(--x-ince)}
+.leaflet-control-zoom{border:0!important;box-shadow:var(--x-golge-sm)!important;border-radius:var(--x-r-md)!important;overflow:hidden}
+.leaflet-control-zoom a{border-bottom-color:var(--x-ince)!important;color:var(--x-baslik)!important}
+#araccub button{border-radius:var(--x-r-md)!important}
