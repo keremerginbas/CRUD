@@ -138,6 +138,18 @@
   @media(min-width:640px){.proj-head{flex-direction:row;align-items:flex-end;justify-content:space-between}}
   .proj-head .label{font-size:.8125rem;text-transform:uppercase;letter-spacing:.22em;color:var(--muted)}
   .proj-h{max-width:16ch}
+  .proj-list{margin-top:4rem;border-top:1px solid var(--line)}
+  .proj-item{display:grid;grid-template-columns:1fr;gap:1rem;border-bottom:1px solid var(--line);padding:2.75rem 0}
+  @media(min-width:768px){.proj-item{grid-template-columns:1fr auto;align-items:flex-end;gap:2.5rem}}
+  .pi-cat{font-size:.8125rem;text-transform:uppercase;letter-spacing:.22em;color:var(--muted)}
+  .proj-item h3{margin-top:.9rem;font-family:var(--font-display);text-transform:uppercase;font-size:3.25rem;line-height:1;letter-spacing:-.01em;transition:color .34s ease}
+  @media(min-width:640px){.proj-item h3{font-size:4.25rem}}
+  .proj-item:hover h3{color:var(--accent)}
+  .proj-item .blurb{margin-top:1rem;max-width:52ch;color:var(--muted);font-size:1.0625rem}
+  .pi-meta{display:flex;flex-direction:column;gap:.5rem}
+  @media(min-width:768px){.pi-meta{text-align:right;align-items:flex-end;padding-bottom:.4rem}}
+  .pi-meta .yr{font-size:.8125rem;text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+  .pi-meta .tags{font-size:.8125rem;font-weight:500;text-transform:uppercase;letter-spacing:.14em;color:var(--accent)}
   .projects{margin-top:4rem;display:grid;grid-template-columns:1fr;column-gap:var(--gutter);row-gap:4rem}
   @media(min-width:768px){.projects{grid-template-columns:1fr 1fr}.projects li:nth-child(even){margin-top:6rem}}
   .card .liquid{position:relative;overflow:hidden;aspect-ratio:16/11;width:100%;border-radius:.125rem;background:var(--surface)}
@@ -292,29 +304,33 @@ kalıcı sonuç.</h2>
         <h2 class="h-display proj-h mt15" data-reveal="lines">Markaları yayına
 taşıyan işler.</h2>
       </div>
-      <div class="label">04 / Proje</div>
+      <div class="label">06 / Proje</div>
     </div>
-    <ul class="projects" id="projects">
-      <li class="card fade"><article>
-        <div class="liquid"><img src="assets/natura-banliyo.webp" alt="Natura Banliyö proje web sitesi"></div>
-        <div class="row"><div><h3>Natura Banliyö</h3><p class="blurb">Responsive, hızlı ve arama motorlarına uygun proje tanıtım sitesi.</p></div><div class="meta"><div class="yr">2026</div><div class="tags">HTML · Tailwind · SEO</div></div></div>
-        <div class="cat">Gayrimenkul Proje Sitesi</div>
-      </article></li>
-      <li class="card fade"><article>
-        <div class="liquid"><img src="assets/maximum-life.webp" alt="Maximum Life proje web sitesi"></div>
-        <div class="row"><div><h3>Maximum Life</h3><p class="blurb">Projeyi öne çıkaran, mobil öncelikli ve performans odaklı tanıtım sayfası.</p></div><div class="meta"><div class="yr">2026</div><div class="tags">HTML · SEO · Hız</div></div></div>
-        <div class="cat">Gayrimenkul Proje Sitesi</div>
-      </article></li>
-      <li class="card fade"><article>
-        <div class="liquid"><img src="assets/arter-proje.webp" alt="Arter projesi web sitesi"></div>
-        <div class="row"><div><h3>Arter Projesi</h3><p class="blurb">Temiz arayüz ve teknik SEO ile hazırlanmış proje web sitesi.</p></div><div class="meta"><div class="yr">2026</div><div class="tags">UI · Tailwind · SEO</div></div></div>
-        <div class="cat">Gayrimenkul Proje Sitesi</div>
-      </article></li>
-      <li class="card fade"><article>
-        <div class="liquid"><img src="assets/ankaport-saray.webp" alt="Ankaport Saray proje web sitesi"></div>
-        <div class="row"><div><h3>Ankaport Saray</h3><p class="blurb">Hızlı yükleme ve SEO uyumu önceliğiyle geliştirilen proje sitesi.</p></div><div class="meta"><div class="yr">2026</div><div class="tags">HTML · Performans</div></div></div>
-        <div class="cat">Gayrimenkul Proje Sitesi</div>
-      </article></li>
+    <ul class="proj-list" id="projects">
+      <li class="proj-item fade">
+        <div class="pi-main"><div class="pi-cat">Gayrimenkul Proje Sitesi</div><h3>Natura Banliyö</h3><p class="blurb">Responsive, hızlı ve arama motorlarına uygun proje tanıtım sitesi.</p></div>
+        <div class="pi-meta"><span class="yr">2026</span><span class="tags">HTML · Tailwind · SEO</span></div>
+      </li>
+      <li class="proj-item fade">
+        <div class="pi-main"><div class="pi-cat">Gayrimenkul Proje Sitesi</div><h3>Maximum Life</h3><p class="blurb">Projeyi öne çıkaran, mobil öncelikli ve performans odaklı tanıtım sayfası.</p></div>
+        <div class="pi-meta"><span class="yr">2026</span><span class="tags">HTML · SEO · Hız</span></div>
+      </li>
+      <li class="proj-item fade">
+        <div class="pi-main"><div class="pi-cat">Gayrimenkul Proje Sitesi</div><h3>Arter Projesi</h3><p class="blurb">Temiz arayüz ve teknik SEO ile hazırlanmış proje web sitesi.</p></div>
+        <div class="pi-meta"><span class="yr">2026</span><span class="tags">UI · Tailwind · SEO</span></div>
+      </li>
+      <li class="proj-item fade">
+        <div class="pi-main"><div class="pi-cat">Gayrimenkul Proje Sitesi</div><h3>Ankaport Saray</h3><p class="blurb">Hızlı yükleme ve SEO uyumu önceliğiyle geliştirilen proje sitesi.</p></div>
+        <div class="pi-meta"><span class="yr">2026</span><span class="tags">HTML · Performans</span></div>
+      </li>
+      <li class="proj-item fade">
+        <div class="pi-main"><div class="pi-cat">Bitrix24 · n8n · Webhook</div><h3>XRE CRM & Otomasyon</h3><p class="blurb">Bitrix24 ve n8n altyapısıyla dijital iş akışı, veri yönetimi ve otomasyon senaryoları.</p></div>
+        <div class="pi-meta"><span class="yr">2026</span><span class="tags">CRM · Otomasyon</span></div>
+      </li>
+      <li class="proj-item fade">
+        <div class="pi-main"><div class="pi-cat">RetellAI · Prompt · API</div><h3>AI Agent Konuşma Akışları</h3><p class="blurb">Retell üzerinde prompt mühendisliği, akış tasarımı ve webhook entegrasyonlarıyla yapay zeka asistanları.</p></div>
+        <div class="pi-meta"><span class="yr">2026</span><span class="tags">AI Agent · API</span></div>
+      </li>
     </ul>
   </section>
 
@@ -433,7 +449,7 @@ ve hızlı kılalım.</h2>
   function observeIn(root){
     [].forEach.call(root.querySelectorAll("[data-reveal]"),function(el){ if(!el.closest(".hero")) io.observe(el); });
     // fade groups: stagger siblings
-    ["#hakkimda .svc","#projeler .projects","#rakamlar .stats","#deneyim .exp"].forEach(function(sel){
+    ["#hakkimda .svc","#projeler .proj-list","#rakamlar .stats","#deneyim .exp"].forEach(function(sel){
       var items=document.querySelectorAll(sel+" .fade");
       [].forEach.call(items,function(it,i){ it.style.transitionDelay=(i*0.09)+"s"; });
     });
