@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kerem Berk Erginbaş — Front End Developer & Yazılım Geliştirme Uzmanı</title>
+<meta name="description" content="Front End Developer ve Yazılım Geliştirme Uzmanı. Modern web siteleri, teknik SEO, Bitrix24 & n8n otomasyonları ve Retell AI Agent akışları.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Onest:wght@400;500;600&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --font-display:"Anton","Oswald",sans-serif;
+    --font-sans:"Onest",system-ui,sans-serif;
+    --background:#08080a; --foreground:#f3f1ea; --surface:#111114; --surface-2:#17171b;
+    --muted:#807f78; --line:rgba(243,241,234,.1); --line-strong:rgba(243,241,234,.22);
+    --accent:#ff3b1d; --accent-2:#ff6a3d;
+    --gutter:2.5rem; --section:9rem;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  img,video{display:block;max-width:100%}
+  ul,ol{list-style:none}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+  html{font-size:16px;background:var(--background);scroll-behavior:auto}
+  @media(max-width:1920px){html{font-size:.833333vw}}
+  @media(max-width:1440px){html{font-size:1.111111vw}}
+  @media(max-width:1024px){html{font-size:1.5625vw}}
+  @media(max-width:640px){html{font-size:4.444444vw}:root{--gutter:16px}}
+  body{background:var(--background);color:var(--foreground);font-family:var(--font-sans);
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden;font-size:1.0625rem;line-height:1.6}
+  ::selection{background:var(--accent);color:var(--background)}
+
+  .eyebrow{display:flex;align-items:center;gap:.75rem;font-size:.8125rem;line-height:1.2;font-weight:500;
+    text-transform:uppercase;letter-spacing:.22em;color:var(--muted)}
+  .eyebrow::before{content:"";width:.5rem;height:.5rem;border-radius:9999px;background:var(--accent);flex:0 0 auto}
+
+  /* ---- reveal ---- */
+  .line{overflow:hidden}
+  .u{display:inline-block;transform:translateY(112%);opacity:0;will-change:transform}
+  .ready .u{transition:transform .82s cubic-bezier(.16,1,.3,1),opacity .82s cubic-bezier(.16,1,.3,1)}
+  .in .u{transform:none;opacity:1}
+  .fade{opacity:0;transform:translateY(16px)}
+  .ready .fade{transition:opacity .62s cubic-bezier(.16,1,.3,1),transform .62s cubic-bezier(.16,1,.3,1)}
+  .in.fade,.in .fade{opacity:1;transform:none}
+
+  /* ---- preloader ---- */
+  .preloader{position:fixed;inset:0;z-index:100;display:flex;padding:var(--gutter);
+    flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:.75rem;background:var(--background)}
+  @media(min-width:640px){.preloader{flex-direction:row;align-items:flex-end;justify-content:space-between;gap:1rem}}
+  .pre-brand{font-family:var(--font-display);font-size:1.75rem;line-height:1;text-transform:uppercase;letter-spacing:-.01em}
+  .pre-count{font-family:var(--font-display);font-size:7.5rem;line-height:1;font-variant-numeric:tabular-nums}
+  .pre-count .pct{color:var(--accent)}
+  .preloader.done{transform:translateY(-100%);transition:transform .66s cubic-bezier(.22,1,.36,1)}
+  .pre-fade{transition:opacity .3s ease}
+
+  /* ---- nav ---- */
+  header.nav{position:fixed;inset-inline:0;top:0;z-index:50;pointer-events:none}
+  header.nav nav{pointer-events:auto;display:flex;align-items:center;justify-content:space-between;padding:1.5rem var(--gutter)}
+  .logo{display:flex;align-items:center;gap:.75rem}
+  .mono{display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:9999px;
+    border:1px solid var(--line-strong);font-weight:600;letter-spacing:-.01em;font-size:.95rem}
+  .logo .nm{font-size:.8125rem;font-weight:500;text-transform:uppercase;letter-spacing:.22em;color:var(--muted)}
+  @media(max-width:639px){.logo .nm{display:none}}
+  .nav-links{display:none;gap:2.5rem}
+  @media(min-width:768px){.nav-links{display:flex}}
+  .nav-links a{position:relative;font-size:.8125rem;font-weight:500;text-transform:uppercase;letter-spacing:.18em;color:var(--muted);transition:color .3s}
+  .nav-links a::after{content:"";position:absolute;bottom:-.25rem;left:0;height:1px;width:0;background:var(--accent);transition:width .35s cubic-bezier(.16,1,.3,1)}
+  .nav-links a:hover{color:var(--foreground)}
+  .nav-links a:hover::after{width:100%}
+  .burger{display:grid;place-items:center;width:2.5rem;height:2.5rem;gap:.375rem}
+  @media(min-width:768px){.burger{display:none}}
+  .burger span{display:block;height:.125rem;width:1.5rem;background:var(--foreground);transition:transform .35s,opacity .2s}
+  .menu-open .burger span:nth-child(1){transform:translateY(.5rem) rotate(45deg)}
+  .menu-open .burger span:nth-child(2){opacity:0}
+  .menu-open .burger span:nth-child(3){transform:translateY(-.5rem) rotate(-45deg)}
+  .mobile-menu{position:fixed;inset:0;z-index:49;background:var(--background);display:flex;flex-direction:column;
+    justify-content:center;gap:1rem;padding-inline:var(--gutter);opacity:0;pointer-events:none;transition:opacity .45s ease}
+  .menu-open .mobile-menu{opacity:1;pointer-events:auto}
+  .mobile-menu a{font-family:var(--font-display);font-size:3.25rem;line-height:1;text-transform:uppercase;letter-spacing:-.01em;
+    transform:translateY(48px);opacity:0;transition:transform .42s cubic-bezier(.16,1,.3,1),opacity .42s}
+  .menu-open .mobile-menu a{transform:none;opacity:1}
+
+  /* ---- hero ---- */
+  .hero{position:relative;display:flex;flex-direction:column;min-height:100svh;overflow:hidden}
+  .hero-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;opacity:.3;filter:grayscale(.3) brightness(.7)}
+  .hero-veil{position:absolute;inset:0;z-index:1;background:radial-gradient(120% 90% at 50% 0%,rgba(10,18,32,.5),var(--background) 70%)}
+  .hero-top{position:relative;z-index:30;display:flex;flex-direction:column;gap:2rem;padding:7rem var(--gutter) 0}
+  @media(min-width:640px){.hero-top{flex-direction:row;align-items:flex-start;justify-content:space-between;padding-top:8rem}}
+  .hero-roles{font-family:var(--font-display);text-transform:uppercase;line-height:1.05;letter-spacing:-.01em;font-size:1.75rem}
+  @media(min-width:640px){.hero-roles{font-size:3.25rem}}
+  .hero-desc{max-width:26rem;font-size:1.0625rem;color:var(--muted)}
+  @media(min-width:640px){.hero-desc{text-align:right}}
+  .hero-portrait{position:absolute;bottom:0;left:50%;transform:translateX(-50%);height:58vh;width:82vw;z-index:20;pointer-events:none}
+  @media(min-width:640px){.hero-portrait{width:40vw;height:80vh}}
+  @media(min-width:1024px){.hero-portrait{width:30vw}}
+  .hero-portrait figure{position:relative;width:100%;height:100%;overflow:hidden}
+  .hero-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center top}
+  .hero-base{position:absolute;inset-inline:0;bottom:0;z-index:20;height:14vh;background:linear-gradient(to bottom,transparent,var(--background))}
+  .hero-name{position:absolute;inset-inline:0;bottom:1.5rem;z-index:10;display:flex;flex-direction:column;
+    align-items:center;font-family:var(--font-display);text-transform:uppercase;line-height:.82;letter-spacing:-.01em;color:var(--accent);font-size:4.6rem}
+  @media(min-width:640px){.hero-name{font-size:12rem}}
+  @media(min-width:1024px){.hero-name{font-size:15rem}}
+  .hero-name .ln{display:block;white-space:nowrap}
+  .scroll-cue{position:absolute;bottom:2rem;left:var(--gutter);z-index:30;display:flex;align-items:center;gap:.75rem;
+    font-size:.8125rem;text-transform:uppercase;letter-spacing:.22em;color:var(--muted)}
+  .scroll-cue::before{content:"";width:2.5rem;height:1px;background:var(--accent)}
+
+  /* ---- marquee ---- */
+  .marquee{overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:2rem 0}
+  .marquee-track{display:flex;width:max-content;flex-wrap:nowrap;animation:marquee 22s linear infinite}
+  .marquee-track span{font-family:var(--font-display);font-size:3.25rem;text-transform:uppercase;letter-spacing:-.01em;white-space:nowrap}
+  .marquee-track i{display:inline-block;width:.625rem;height:.625rem;border-radius:9999px;background:var(--accent);margin-inline:2rem;vertical-align:middle}
+  @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  /* ---- sections ---- */
+  section,.footer{padding:var(--section) var(--gutter)}
+  .grid12{display:grid;grid-template-columns:1fr;gap:3rem}
+  @media(min-width:1024px){.grid12{grid-template-columns:repeat(12,1fr);gap:var(--gutter)}}
+  .col6{grid-column:span 6}
+  .col5{grid-column:span 5}.col7{grid-column:span 7}
+  .h-display{font-family:var(--font-display);text-transform:uppercase;line-height:.95;letter-spacing:-.01em;font-size:3.25rem}
+  @media(min-width:640px){.h-display{font-size:5rem}}
+  .lead{font-size:1.375rem;line-height:1.45;color:var(--muted)}
+  .mt15{margin-top:1.5rem}.mt2{margin-top:2rem}.mt4{margin-top:4rem}
+
+  .about-h{max-width:16ch}
+  .about-p{max-width:46ch;margin-top:2rem}
+  .svc{margin-top:.5rem}
+  .svc li{display:grid;grid-template-columns:auto 1fr;column-gap:1.5rem;border-top:1px solid var(--line);padding:2rem 0}
+  .svc li:last-child{border-bottom:1px solid var(--line)}
+  .svc .no{font-family:var(--font-sans);font-size:1.75rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--accent)}
+  .svc h3{font-size:1.75rem;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+  .svc p{margin-top:.75rem;max-width:44ch;color:var(--muted)}
+
+  /* ---- projects ---- */
+  .proj-head{display:flex;flex-direction:column;gap:1.5rem}
+  @media(min-width:640px){.proj-head{flex-direction:row;align-items:flex-end;justify-content:space-between}}
+  .proj-head .label{font-size:.8125rem;text-transform:uppercase;letter-spacing:.22em;color:var(--muted)}
+  .proj-h{max-width:16ch}
+  .projects{margin-top:4rem;display:grid;grid-template-columns:1fr;column-gap:var(--gutter);row-gap:4rem}
+  @media(min-width:768px){.projects{grid-template-columns:1fr 1fr}.projects li:nth-child(even){margin-top:6rem}}
+  .card .liquid{position:relative;overflow:hidden;aspect-ratio:16/11;width:100%;border-radius:.125rem;background:var(--surface)}
+  .card .liquid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.02) brightness(.8);transition:transform .9s cubic-bezier(.16,1,.3,1),filter .55s ease}
+  .card .liquid::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 120% at 50% 120%,rgba(8,8,10,.55),transparent 60%);pointer-events:none}
+  .card:hover .liquid img{transform:scale(1.04);filter:grayscale(0) contrast(1) brightness(1)}
+  .card .row{margin-top:1.5rem;border-top:1px solid var(--line);padding-top:1.25rem;display:flex;align-items:flex-start;justify-content:space-between;gap:1.5rem}
+  .card h3{font-size:1.75rem;font-weight:600;letter-spacing:-.01em;line-height:1.15;transition:color .34s ease}
+  .card:hover h3{color:var(--accent)}
+  .card .blurb{margin-top:.5rem;max-width:42ch;color:var(--muted);font-size:1.0625rem}
+  .card .meta{flex:0 0 auto;text-align:right}
+  .card .yr{font-size:.8125rem;text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+  .card .tags{margin-top:.5rem;font-size:.8125rem;font-weight:500;text-transform:uppercase;letter-spacing:.14em;color:var(--accent)}
+  .card .cat{margin-top:.75rem;font-size:.8125rem;text-transform:uppercase;letter-spacing:.22em;color:var(--muted)}
+
+  /* ---- stats ---- */
+  .stats{margin-top:4rem;display:grid;grid-template-columns:1fr;border-top:1px solid var(--line)}
+  @media(min-width:640px){.stats{grid-template-columns:1fr 1fr}}
+  @media(min-width:1024px){.stats{grid-template-columns:repeat(4,1fr)}}
+  .stat{display:flex;flex-direction:column;gap:1rem;border-bottom:1px solid var(--line);padding:2.5rem 0}
+  @media(min-width:640px){.stat:nth-child(even){border-left:1px solid var(--line);padding-left:2rem}}
+  @media(min-width:1024px){.stats .stat{padding:3rem 0}.stat:not(:nth-child(4n+1)){border-left:1px solid var(--line);padding-left:2rem}.stat:nth-child(even){border-left:1px solid var(--line)}}
+  .stat .fig{font-family:var(--font-display);font-size:7.5rem;line-height:1;letter-spacing:-.01em;transition:color .34s ease}
+  .stat:hover .fig{color:var(--accent)}
+  .stat .lbl{max-width:20ch;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-size:1.0625rem}
+
+  /* ---- experience ---- */
+  .exp{margin-top:4rem;border-top:1px solid var(--line)}
+  .exp li{display:grid;grid-template-columns:1fr;gap:1rem;border-bottom:1px solid var(--line);padding:2.5rem 0}
+  @media(min-width:768px){.exp li{grid-template-columns:14rem 1fr;gap:2.5rem}}
+  .exp .when{font-size:.8125rem;text-transform:uppercase;letter-spacing:.18em;color:var(--accent);padding-top:.4rem}
+  .exp .role{font-size:1.75rem;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+  .exp .org{margin-top:.35rem;font-size:.8125rem;text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+  .exp .what{margin-top:1rem;max-width:60ch;color:var(--muted)}
+
+  /* ---- contact / footer ---- */
+  .footer{padding-bottom:0}
+  .contact-h{max-width:18ch}
+  .contact-p{max-width:44ch;margin-top:2rem}
+  .email{display:inline-flex;align-items:baseline;gap:.75rem;margin-top:3rem;font-family:var(--font-sans);font-size:1.75rem;font-weight:600;letter-spacing:-.01em;word-break:break-all;transition:transform .34s ease,color .34s ease}
+  @media(min-width:640px){.email{font-size:3.5rem;gap:1rem}}
+  .email .arw{color:var(--accent)}
+  .email:hover{transform:translateX(14px);color:var(--accent)}
+  .phone{margin-top:1rem;font-size:1.375rem;color:var(--muted)}
+  .phone a:hover{color:var(--foreground)}
+  .cta-cv{display:inline-flex;align-items:center;gap:.6rem;margin-top:2rem;border:1px solid var(--line-strong);border-radius:9999px;padding:.8rem 1.5rem;font-size:.8125rem;text-transform:uppercase;letter-spacing:.18em;color:var(--foreground);transition:background .3s,border-color .3s}
+  .cta-cv:hover{background:var(--accent);border-color:var(--accent);color:var(--background)}
+  .footbar{margin-top:var(--section);border-top:1px solid var(--line);padding:3rem 0;display:grid;grid-template-columns:1fr;gap:2.5rem}
+  @media(min-width:1024px){.footbar{grid-template-columns:repeat(12,1fr)}}
+  .sig{font-family:var(--font-display);font-size:3.25rem;text-transform:uppercase;line-height:1;letter-spacing:-.01em}
+  .sig-sub{margin-top:1rem;font-size:.8125rem;text-transform:uppercase;letter-spacing:.22em;color:var(--muted)}
+  .social a{display:inline-flex;align-items:center;gap:.6rem;color:var(--muted);transition:color .3s}
+  .social li{padding:.2rem 0}
+  .social a::before{content:"";width:0;height:1px;background:var(--accent);transition:width .35s}
+  .social a:hover{color:var(--foreground)}
+  .social a:hover::before{width:1.5rem}
+  .copy{font-size:.8125rem;text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+  @media(min-width:1024px){.fb-left{grid-column:span 6}.fb-mid{grid-column:span 3}.fb-right{grid-column:span 3;text-align:right}}
+
+  @media(prefers-reduced-motion:reduce){
+    .preloader{display:none}
+    .marquee-track{animation:none}
+    .u{transform:none;opacity:1}.fade{opacity:1;transform:none}
+    .mobile-menu a{transform:none}
+    .hero-video{display:none}
+  }
+</style>
+</head>
+<body>
+
+<!-- PRELOADER -->
+<div class="preloader" id="preloader">
+  <div class="pre-brand pre-fade" id="pre-left">Kerem Erginbaş</div>
+  <div class="pre-count pre-fade" id="pre-right"><span id="pre-num">0</span><span class="pct">%</span></div>
+</div>
+
+<!-- NAV -->
+<header class="nav">
+  <nav>
+    <a href="#top" class="logo">
+      <span class="mono">KB</span>
+      <span class="nm">Kerem Berk Erginbaş</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="#hakkimda">Hakkımda</a></li>
+      <li><a href="#projeler">Projeler</a></li>
+      <li><a href="#deneyim">Deneyim</a></li>
+      <li><a href="#iletisim">İletişim</a></li>
+    </ul>
+    <button class="burger" id="burger" aria-label="Menü"><span></span><span></span><span></span></button>
+  </nav>
+</header>
+<div class="mobile-menu" id="mobile-menu">
+  <a href="#hakkimda">Hakkımda</a>
+  <a href="#projeler">Projeler</a>
+  <a href="#deneyim">Deneyim</a>
+  <a href="#iletisim">İletişim</a>
+</div>
+
+<main>
+  <!-- HERO -->
+  <section class="hero" id="top">
+    <video class="hero-video" autoplay muted loop playsinline poster="assets/kerem-hero.webp">
+      <source src="assets/hero-video.mp4" type="video/mp4">
+    </video>
+    <div class="hero-veil"></div>
+    <div class="hero-top">
+      <h2 class="hero-roles" data-reveal="lines">Frontend
+Yazılım
+SEO
+Otomasyon</h2>
+      <p class="hero-desc fade" data-delay="2900">Modern web siteleri, teknik SEO, Bitrix24 & n8n otomasyonları ve Retell AI Agent akışları geliştiriyorum. Projeyi yalnızca yayına almak değil; performans, güvenlik ve entegrasyonla sürdürülebilir kılmak.</p>
+    </div>
+    <div class="hero-portrait"><figure><img src="assets/kerem-hero.webp" alt="Kerem Berk Erginbaş"></figure></div>
+    <div class="hero-base"></div>
+    <h1 class="hero-name"><span class="ln" data-reveal="letters" data-delay="2500">KEREM</span><span class="ln" data-reveal="letters" data-delay="2740">ERGİNBAŞ</span></h1>
+    <div class="scroll-cue fade" data-delay="3400">Aşağı kaydır</div>
+  </section>
+
+  <!-- MARQUEE -->
+  <section class="marquee" aria-label="Uzmanlık" style="padding-left:0;padding-right:0">
+    <div class="marquee-track" id="marquee"></div>
+  </section>
+
+  <!-- HAKKIMDA -->
+  <section id="hakkimda">
+    <div class="grid12">
+      <div class="col6">
+        <div class="eyebrow reveal-block">Hakkımda</div>
+        <h2 class="h-display about-h mt15" data-reveal="lines">Teknik derinlik,
+kalıcı sonuç.</h2>
+        <p class="lead about-p fade">İki yılı aşkın süredir frontend geliştirme, teknik SEO, CRM otomasyonları ve yapay zeka destekli iş akışları üzerinde çalışıyorum. XRE Real Estate'te Bitrix24 ve n8n ile iş akışlarını dijitalleştiriyor, Retell üzerinde AI Agent akışları kuruyor, gayrimenkul projeleri için hızlı ve SEO uyumlu web siteleri yayına alıyorum.</p>
+      </div>
+      <div class="col6">
+        <ul class="svc">
+          <li class="fade"><span class="no">01</span><div><h3>Kurumsal Web Geliştirme</h3><p>HTML, CSS, JavaScript, Tailwind ve Node.js ile hızlı, responsive ve sürdürülebilir kurumsal siteler.</p></div></li>
+          <li class="fade"><span class="no">02</span><div><h3>Frontend & UI</h3><p>Kullanıcı dostu arayüzler, güçlü sayfa yapısı ve mobil öncelikli deneyimler.</p></div></li>
+          <li class="fade"><span class="no">03</span><div><h3>Teknik SEO & Performans</h3><p>Core Web Vitals, cache yönetimi, Analytics ve Search Console ile organik görünürlük.</p></div></li>
+          <li class="fade"><span class="no">04</span><div><h3>Bitrix24 & n8n Otomasyonu</h3><p>CRM entegrasyonları, veri yönetimi ve operasyonel otomasyon senaryoları.</p></div></li>
+          <li class="fade"><span class="no">05</span><div><h3>Retell AI Agent</h3><p>Konuşma akışı, prompt mühendisliği ve webhook entegrasyonlarıyla yapay zeka asistanları.</p></div></li>
+          <li class="fade"><span class="no">06</span><div><h3>Hosting, CDN & Güvenlik</h3><p>Sunucu optimizasyonu, WAF, HSTS ve teknik altyapı yönetimi.</p></div></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROJELER -->
+  <section id="projeler">
+    <div class="proj-head">
+      <div>
+        <div class="eyebrow">Seçili Projeler</div>
+        <h2 class="h-display proj-h mt15" data-reveal="lines">Markaları yayına
+taşıyan işler.</h2>
+      </div>
+      <div class="label">04 / Proje</div>
+    </div>
+    <ul class="projects" id="projects">
+      <li class="card fade"><article>
+        <div class="liquid"><img src="assets/natura-banliyo.webp" alt="Natura Banliyö proje web sitesi"></div>
+        <div class="row"><div><h3>Natura Banliyö</h3><p class="blurb">Responsive, hızlı ve arama motorlarına uygun proje tanıtım sitesi.</p></div><div class="meta"><div class="yr">2026</div><div class="tags">HTML · Tailwind · SEO</div></div></div>
+        <div class="cat">Gayrimenkul Proje Sitesi</div>
+      </article></li>
+      <li class="card fade"><article>
+        <div class="liquid"><img src="assets/maximum-life.webp" alt="Maximum Life proje web sitesi"></div>
+        <div class="row"><div><h3>Maximum Life</h3><p class="blurb">Projeyi öne çıkaran, mobil öncelikli ve performans odaklı tanıtım sayfası.</p></div><div class="meta"><div class="yr">2026</div><div class="tags">HTML · SEO · Hız</div></div></div>
+        <div class="cat">Gayrimenkul Proje Sitesi</div>
+      </article></li>
+      <li class="card fade"><article>
+        <div class="liquid"><img src="assets/arter-proje.webp" alt="Arter projesi web sitesi"></div>
+        <div class="row"><div><h3>Arter Projesi</h3><p class="blurb">Temiz arayüz ve teknik SEO ile hazırlanmış proje web sitesi.</p></div><div class="meta"><div class="yr">2026</div><div class="tags">UI · Tailwind · SEO</div></div></div>
+        <div class="cat">Gayrimenkul Proje Sitesi</div>
+      </article></li>
+      <li class="card fade"><article>
+        <div class="liquid"><img src="assets/ankaport-saray.webp" alt="Ankaport Saray proje web sitesi"></div>
+        <div class="row"><div><h3>Ankaport Saray</h3><p class="blurb">Hızlı yükleme ve SEO uyumu önceliğiyle geliştirilen proje sitesi.</p></div><div class="meta"><div class="yr">2026</div><div class="tags">HTML · Performans</div></div></div>
+        <div class="cat">Gayrimenkul Proje Sitesi</div>
+      </article></li>
+    </ul>
+  </section>
+
+  <!-- RAKAMLAR -->
+  <section id="rakamlar">
+    <div class="proj-head">
+      <div>
+        <div class="eyebrow">Rakamlarla</div>
+        <h2 class="h-display mt15" data-reveal="lines">İki yıl, ölçülebilir iş.</h2>
+      </div>
+    </div>
+    <dl class="stats">
+      <div class="stat fade"><dd class="fig">2+</dd><dt class="lbl">Yıl profesyonel deneyim</dt></div>
+      <div class="stat fade"><dd class="fig">84+</dd><dt class="lbl">Referans web projesi</dt></div>
+      <div class="stat fade"><dd class="fig">6</dd><dt class="lbl">Uzmanlık alanı</dt></div>
+      <div class="stat fade"><dd class="fig">3</dd><dt class="lbl">Kurumda saha deneyimi</dt></div>
+    </dl>
+  </section>
+
+  <!-- DENEYİM -->
+  <section id="deneyim">
+    <div class="proj-head">
+      <div>
+        <div class="eyebrow">Deneyim</div>
+        <h2 class="h-display mt15" data-reveal="lines">Kariyer yolculuğu.</h2>
+      </div>
+    </div>
+    <ul class="exp">
+      <li class="fade"><div class="when">Şubat 2026 — Günümüz</div><div><div class="role">Yazılım Geliştirme Uzmanı</div><div class="org">XRE Real Estate · Yenimahalle / Ankara</div><p class="what">Bitrix24 ve n8n ile entegrasyon ve otomasyon senaryoları; Retell üzerinde AI Agent akışları, prompt mühendisliği ve webhook entegrasyonları; gayrimenkul projeleri için responsive web siteleri; mevcut sitelerde SEO ve performans optimizasyonu.</p></div></li>
+      <li class="fade"><div class="when">Mayıs 2025 — Kasım 2025</div><div><div class="role">Front End Developer</div><div class="org">PeakWeb Dijital · Ankara / Gölbaşı</div><p class="what">Hosting, CDN ve domain altyapılarının yönetimi ve optimizasyonu; WAF, HSTS, cache ve Core Web Vitals odaklı performans; teknik ve içerik SEO çalışmaları; çok sayıda projede bakım ve teknik operasyon.</p></div></li>
+      <li class="fade"><div class="when">Aralık 2024 — Mayıs 2025</div><div><div class="role">PHP Developer</div><div class="org">Pardus Bilişim · Ankara / Çankaya</div><p class="what">Savunma sanayi projelerinde PHP tabanlı sunucu uygulamaları ve veritabanı destekli kullanıcı arayüzleri; analiz, tasarım, geliştirme, test ve canlıya alma süreçlerinde aktif rol.</p></div></li>
+    </ul>
+  </section>
+
+  <!-- İLETİŞİM -->
+  <footer class="footer" id="iletisim">
+    <div class="eyebrow">İletişim</div>
+    <h2 class="h-display contact-h mt15" data-reveal="lines">Projenizi güçlü
+ve hızlı kılalım.</h2>
+    <p class="lead contact-p fade">Kurumsal web sitesi, SEO iyileştirmesi, CRM otomasyonu veya AI Agent projesi için yazın. Gelen her mesajı okuyorum.</p>
+    <a class="email fade" href="mailto:keremerginbas@gmail.com">keremerginbas@gmail.com<span class="arw">↗</span></a>
+    <div class="phone fade"><a href="tel:+905061288930">+90 506 128 89 30</a></div>
+    <div><a class="cta-cv fade" href="assets/kerem-berk-erginbas-cv.pdf" target="_blank" rel="noopener">CV'yi İndir ↓</a></div>
+    <div class="footbar">
+      <div class="fb-left">
+        <p class="sig">Kerem Berk Erginbaş</p>
+        <p class="sig-sub">Ankara / Çankaya · Yazılım Geliştirme Uzmanı</p>
+      </div>
+      <nav class="fb-mid" aria-label="Bağlantılar">
+        <ul class="social">
+          <li><a href="https://github.com/keremerginbas" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="mailto:keremerginbas@gmail.com">E-posta</a></li>
+          <li><a href="tel:+905061288930">Telefon</a></li>
+        </ul>
+      </nav>
+      <div class="fb-right"><p class="copy">© 2026 Kerem Berk Erginbaş.<br>Tüm hakları saklıdır.</p></div>
+    </div>
+  </footer>
+</main>
+
+<script src="assets/lenis.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* Adaptive grid >1920px */
+  var FONT_BASE=16, BASE_W=1920, COEF=.6666;
+  function applyGrid(){
+    var w=innerWidth, red=((BASE_W-w)/BASE_W)*100*COEF, size=FONT_BASE-(FONT_BASE*red)/100;
+    if(size>FONT_BASE) document.documentElement.style.fontSize=size+"px";
+    else document.documentElement.style.removeProperty("font-size");
+  }
+  applyGrid(); addEventListener("resize",applyGrid);
+
+  /* Marquee (doubled) */
+  var words=["Web Geliştirme","Teknik SEO","Otomasyon","AI Agent","Performans"];
+  var track=document.getElementById("marquee"), html="";
+  for(var r=0;r<2;r++){ words.forEach(function(w){ html+='<span>'+w+'</span><i></i>'; }); }
+  track.innerHTML=html;
+
+  /* Split text into reveal units */
+  function splitEl(el){
+    var mode=el.dataset.reveal, text=el.textContent;
+    el.textContent="";
+    var linesArr = (mode==="lines") ? text.split("\n") : [text];
+    linesArr.forEach(function(lineText){
+      var line=document.createElement("span"); line.className="line"; line.style.display="block";
+      if(mode==="letters"){
+        var chars=lineText.split("");
+        chars.forEach(function(c,i){
+          var u=document.createElement("span"); u.className="u"; u.textContent=(c===" "?"\u00a0":c);
+          u.style.transitionDelay=(i*0.052)+"s"; line.appendChild(u);
+        });
+      } else {
+        var u=document.createElement("span"); u.className="u"; u.textContent=lineText; line.appendChild(u);
+      }
+      el.appendChild(line);
+    });
+    // per-line stagger for multi-line headings
+    if(mode==="lines"){
+      [].forEach.call(el.querySelectorAll(".u"),function(u,i){ u.style.transitionDelay=(i*0.09)+"s"; });
+    }
+  }
+  var revealEls=[].slice.call(document.querySelectorAll("[data-reveal]"));
+  revealEls.forEach(splitEl);
+  requestAnimationFrame(function(){ document.body.classList.add("ready"); });
+
+  /* IntersectionObserver reveals for sections */
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); }
+    });
+  },{threshold:0});
+  // observe reveal headings (not hero, which is timed) + fade blocks
+  function observeIn(root){
+    [].forEach.call(root.querySelectorAll("[data-reveal]"),function(el){ if(!el.closest(".hero")) io.observe(el); });
+    // fade groups: stagger siblings
+    ["#hakkimda .svc","#projeler .projects","#rakamlar .stats","#deneyim .exp"].forEach(function(sel){
+      var items=document.querySelectorAll(sel+" .fade");
+      [].forEach.call(items,function(it,i){ it.style.transitionDelay=(i*0.09)+"s"; });
+    });
+    [].forEach.call(root.querySelectorAll(".fade"),function(el){ if(!el.closest(".hero")) io.observe(el); });
+  }
+  observeIn(document);
+
+  /* Hero timed reveals after preloader */
+  var HERO_BASE=2500; // preloader süresi; data-delay'ler yükleme anına göre, buradan göreli hesaplanır
+  function revealHero(){
+    [].forEach.call(document.querySelectorAll(".hero [data-reveal], .hero .fade"),function(el){
+      var d=Math.max(0,parseInt(el.dataset.delay||"0",10)-HERO_BASE);
+      setTimeout(function(){ el.classList.add("in"); }, reduce?0:d);
+    });
+  }
+
+  /* Lenis smooth scroll */
+  var lenis=null;
+  try{
+    if(!reduce && window.Lenis){
+      lenis=new Lenis({smoothWheel:true});
+      function raf(t){ lenis.raf(t); requestAnimationFrame(raf); }
+      requestAnimationFrame(raf);
+    }
+  }catch(e){ lenis=null; }
+  function scrollToEl(el){ if(lenis) lenis.scrollTo(el); else el.scrollIntoView({behavior:"smooth"}); }
+
+  /* Anchor links */
+  [].forEach.call(document.querySelectorAll('a[href^="#"]'),function(a){
+    a.addEventListener("click",function(ev){
+      var id=a.getAttribute("href"); if(id==="#top"){ev.preventDefault(); scrollToEl(document.body); window.scrollTo(0,0); return;}
+      var t=document.querySelector(id);
+      if(t){ ev.preventDefault(); closeMenu(); scrollToEl(t); }
+    });
+  });
+
+  /* Mobile menu */
+  var burger=document.getElementById("burger");
+  function closeMenu(){ document.body.classList.remove("menu-open"); }
+  burger.addEventListener("click",function(){ document.body.classList.toggle("menu-open"); });
+
+  /* Liquid hover distortion on images (desktop) */
+  if(!reduce && innerWidth>768){
+    [].forEach.call(document.querySelectorAll(".liquid img, .hero-portrait img"),function(img){
+      // subtle scale already via CSS; add brightness pop on hover handled by CSS
+    });
+  }
+
+  /* Preloader */
+  var pre=document.getElementById("preloader"), num=document.getElementById("pre-num");
+  if(reduce || !pre){ if(pre) pre.remove(); revealHero(); }
+  else{
+    if(lenis) lenis.stop(); window.scrollTo(0,0);
+    var start=null, DUR=2000;
+    function step(ts){
+      if(start===null) start=ts;
+      var p=Math.min((ts-start)/DUR,1);
+      num.textContent=Math.round(p*100);
+      if(p<1) requestAnimationFrame(step);
+      else{
+        document.getElementById("pre-left").style.opacity="0";
+        document.getElementById("pre-right").style.opacity="0";
+        setTimeout(function(){
+          pre.classList.add("done");
+          revealHero();
+          setTimeout(function(){ if(lenis) lenis.start(); pre.style.pointerEvents="none"; pre.setAttribute("aria-hidden","true"); },660);
+        },500);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+})();
+</script>
+</body>
+</html>
