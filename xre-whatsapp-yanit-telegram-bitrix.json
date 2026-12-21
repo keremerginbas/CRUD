@@ -1,0 +1,432 @@
+{
+  "name": "XRE WhatsApp Yanitlari -> Telegram + Bitrix",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "xre-wa-gelen",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "de1985bb-e835-498f-9cdd-6d25cb51e88a",
+      "name": "Meta Dogrulama (GET)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -900,
+        -300
+      ],
+      "webhookId": "9f1e74c3-2ddc-40df-b7f7-390246fb0f61"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "648e1cb2-12d4-4add-b023-42be6e9ceb6f",
+              "leftValue": "={{ $json.query['hub.verify_token'] }}",
+              "rightValue": "xre-wa-yanit-bc55a1fb173f",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "109efb0f-3de0-40db-9d1d-e8b9c999e97d",
+      "name": "Token Dogru mu",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -660,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.query['hub.challenge'] }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "67a64e77-0aea-4259-b898-fc5ce756956d",
+      "name": "Challenge Don",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -420,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "forbidden",
+        "options": {
+          "responseCode": 403
+        }
+      },
+      "id": "c169af98-0a23-4fb6-a3e4-3bce67ff766e",
+      "name": "Reddet",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        -420,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "xre-wa-gelen",
+        "options": {}
+      },
+      "id": "5e281a88-4d22-4a14-b7b7-4bdba584a45c",
+      "name": "WhatsApp Gelen Mesaj (POST)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -900,
+        0
+      ],
+      "webhookId": "fd4a691e-93e6-452e-8a9b-290cbeadf1b9"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== AYARLAR =====\nconst PHONE_NUMBER_ID = '1092305880641210'; // +90 533 743 71 11\n// Bitrix24 gelen webhook adresi (sonunda / olmali), ornek:\n// https://xxx.bitrix24.com.tr/rest/1/abcdef123456/\nconst BITRIX_BASE = 'BITRIX_WEBHOOK_URL/';\n// ====================\n\nif (!/^https:\\/\\//.test(BITRIX_BASE)) {\n  throw new Error('Mesajlari Ayikla dugumunde BITRIX_BASE adresini yazin.');\n}\n\nconst OPT_OUT = /^\\s*(dur|stop|iptal|istemiyorum|rahats[ıi]z etmeyin|mesaj atmay[ıi]n)/i;\nconst out = [];\n\nfor (const item of $input.all()) {\n  const body = item.json.body || item.json;\n  for (const entry of body.entry || []) {\n    for (const ch of entry.changes || []) {\n      if (ch.field !== 'messages') continue;\n      const v = ch.value || {};\n      if (String(v.metadata?.phone_number_id) !== PHONE_NUMBER_ID) continue;\n      const contacts = v.contacts || [];\n\n      for (const m of v.messages || []) {\n        const c = contacts.find(x => x.wa_id === m.from) || contacts[0] || {};\n        let text;\n        switch (m.type) {\n          case 'text': text = m.text?.body; break;\n          case 'button': text = m.button?.text; break;\n          case 'interactive': text = m.interactive?.button_reply?.title || m.interactive?.list_reply?.title; break;\n          case 'image':\n          case 'video':\n          case 'document': text = '[' + m.type + '] ' + (m[m.type]?.caption || ''); break;\n          case 'audio': text = '[sesli mesaj]'; break;\n          case 'reaction': text = '[tepki] ' + (m.reaction?.emoji || ''); break;\n          case 'location': text = '[konum] ' + (m.location?.latitude || '') + ',' + (m.location?.longitude || ''); break;\n          default: text = '[' + m.type + ']';\n        }\n        text = String(text || '').trim();\n        const name = (c.profile?.name || '').trim();\n        out.push({\n          json: {\n            phone: m.from,\n            name,\n            dealTitle: 'WhatsApp | ' + (name || 'Isimsiz') + ' | +' + m.from,\n            text,\n            type: m.type,\n            optOut: OPT_OUT.test(text),\n            messageId: m.id,\n            time: new Date(Number(m.timestamp) * 1000).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' }),\n            bitrixBase: BITRIX_BASE\n          }\n        });\n      }\n    }\n  }\n}\n\nreturn out;"
+      },
+      "id": "895e589e-ea22-4722-bbfd-65211af9eb44",
+      "name": "Mesajlari Ayikla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "-5377522293",
+        "text": "={{ ($json.optOut ? '⛔ ÇIKIŞ TALEBİ (bir daha mesaj atılmamalı)\\n' : '') + '📩 WhatsApp yanıtı (Danışman Ol kampanyası)\\n👤 ' + ($json.name || 'İsimsiz') + '\\n📞 +' + $json.phone + '\\n💬 ' + $json.text + '\\n🕒 ' + $json.time + '\\n🔗 https://wa.me/' + $json.phone }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b19505ac-c79e-457b-9a74-38fc325ead3b",
+      "name": "Telegram Gruba Gonder",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        -120
+      ],
+      "notes": "Credential olarak XRE Rapor botunun Telegram baglantisini secin. Bot grupta olmali."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Mesajlari Ayikla').item.json.bitrixBase + 'crm.deal.list.json' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { filter: { CATEGORY_ID: 6, '%TITLE': $('Mesajlari Ayikla').item.json.phone }, select: ['ID'] } }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "0cd3e072-9565-4408-89ba-3907cd2c404c",
+      "name": "Bitrix Deal Ara",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -400,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e919f033-b416-4ac0-bdf6-2d34b36b08e6",
+              "leftValue": "={{ ($json.result || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "31423b82-8052-4405-93ba-c5811fd4fa84",
+      "name": "Deal Var mi",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -160,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Mesajlari Ayikla').item.json.bitrixBase + 'crm.timeline.comment.add.json' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { fields: { ENTITY_ID: $json.result[0].ID, ENTITY_TYPE: 'deal', COMMENT: ($('Mesajlari Ayikla').item.json.optOut ? 'ÇIKIŞ TALEBİ - ' : '') + 'WhatsApp yanıtı (' + $('Mesajlari Ayikla').item.json.time + '): ' + $('Mesajlari Ayikla').item.json.text } } }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "4ff3813c-226e-4250-8ec8-ac3bde390b5d",
+      "name": "Deale Yorum Ekle",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        80,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Mesajlari Ayikla').item.json.bitrixBase + 'crm.duplicate.findbycomm.json' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { entity_type: 'CONTACT', type: 'PHONE', values: ['+' + $('Mesajlari Ayikla').item.json.phone, $('Mesajlari Ayikla').item.json.phone, '0' + $('Mesajlari Ayikla').item.json.phone.slice(2)] } }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "8dc8f42e-ed84-4975-9197-58d608533486",
+      "name": "Bitrix Kisi Ara",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        80,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2d9c4fb9-f2a0-4abe-95a7-7194130ef2e4",
+              "leftValue": "={{ (($json.result || {}).CONTACT || []).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2185dc1-732f-4a07-a5f6-5adfe882513d",
+      "name": "Kisi Var mi",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Mesajlari Ayikla').item.json.bitrixBase + 'crm.contact.add.json' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { fields: { NAME: $('Mesajlari Ayikla').item.json.name || 'WhatsApp +' + $('Mesajlari Ayikla').item.json.phone, PHONE: [{ VALUE: '+' + $('Mesajlari Ayikla').item.json.phone, VALUE_TYPE: 'MOBILE' }], OPENED: 'Y', SOURCE_DESCRIPTION: 'WhatsApp Danışman Ol kampanyası' } } }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "5e84deaa-29b4-4e86-bf0e-bdbcb72a1af4",
+      "name": "Bitrix Kisi Olustur",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Mesajlari Ayikla').item.json.bitrixBase + 'crm.deal.add.json' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { fields: { TITLE: $('Mesajlari Ayikla').item.json.dealTitle, CATEGORY_ID: 6, STAGE_ID: 'C6:UC_0NGKUF', CONTACT_ID: ($json.result && $json.result.CONTACT) ? $json.result.CONTACT[0] : $json.result, OPENED: 'Y', SOURCE_DESCRIPTION: 'WhatsApp Danışman Ol kampanyası', COMMENTS: ($('Mesajlari Ayikla').item.json.optOut ? 'ÇIKIŞ TALEBİ - ' : '') + 'WhatsApp yanıtı (' + $('Mesajlari Ayikla').item.json.time + '): ' + $('Mesajlari Ayikla').item.json.text }, params: { REGISTER_SONET_EVENT: 'Y' } } }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "b71af854-81b5-40eb-bcf2-219bff834fd9",
+      "name": "Bitrix Deal Olustur",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Meta Dogrulama (GET)": {
+      "main": [
+        [
+          {
+            "node": "Token Dogru mu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token Dogru mu": {
+      "main": [
+        [
+          {
+            "node": "Challenge Don",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reddet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Gelen Mesaj (POST)": {
+      "main": [
+        [
+          {
+            "node": "Mesajlari Ayikla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mesajlari Ayikla": {
+      "main": [
+        [
+          {
+            "node": "Telegram Gruba Gonder",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Bitrix Deal Ara",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bitrix Deal Ara": {
+      "main": [
+        [
+          {
+            "node": "Deal Var mi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deal Var mi": {
+      "main": [
+        [
+          {
+            "node": "Deale Yorum Ekle",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bitrix Kisi Ara",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bitrix Kisi Ara": {
+      "main": [
+        [
+          {
+            "node": "Kisi Var mi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kisi Var mi": {
+      "main": [
+        [
+          {
+            "node": "Bitrix Deal Olustur",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bitrix Kisi Olustur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bitrix Kisi Olustur": {
+      "main": [
+        [
+          {
+            "node": "Bitrix Deal Olustur",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
