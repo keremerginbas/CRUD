@@ -180,7 +180,7 @@ A.parselGoster=(f,odak)=>{
  A.yapiOzet&&A.yapiOzet(son);
  A.parselDegisti&&A.parselDegisti(son);
  $('k_ai').onclick=()=>{A.panel('ai');A.analizBaslat&&A.analizBaslat()};
- $('k_rapor').onclick=e=>(A.raporPdf||A.rapor)(son,e.currentTarget);
+ $('k_rapor').onclick=e=>A.raporBaslat(son,e.currentTarget,'pdf');
  $('k_koord').onclick=()=>A.koordAc&&A.koordAc(son);
  $('k_gj').onclick=()=>indir(son.baslik.replace(/[^\w\-]+/g,'_')+'.geojson','application/geo+json',JSON.stringify(Object.assign({},f,{properties:Object.assign({},q,{hesaplananAlan:Math.round(AA*10)/10})}),null,1));
  $('k_kml').onclick=()=>indir(son.baslik.replace(/[^\w\-]+/g,'_')+'.kml','application/vnd.google-earth.kml+xml',kml(son));
@@ -288,7 +288,9 @@ function raporEmsal(d){if(!d||!d.market)return '';const m=d.market,sat=c=>'<tr><
  if(m.konutBaglam&&(m.konutBaglam.comparables||[]).length)h+=tab('Yakındaki konut ilanları (bağlam, arsa değeri değildir)',m.konutBaglam.comparables);return h}
 // Rapor: A4, tarayıcı başlık/altlığı yok (sayfa kenarı 0; her sayfada kendi başlık ve altlığımız).
 // Pencere hemen açılır (açılır pencere engeline takılmasın), deprem verisi gelince rapor yazılır.
-A.raporHtml=async(p,secenek)=>{
+// Bölüm kimliği: son-işlemciler (boyut, dil) bölümleri data-b ile tanır.
+const bolumEtiket=(ad,h)=>h?String(h).replace(/<section(?![^>]*\sdata-b=)/g,'<section data-b="'+ad+'"'):'';
+const raporHam=async(p,secenek)=>{
  secenek=secenek||{};
  const APP=new URL('./',location.href).href,O=new URL(AYAR.THA,location.href).href,nt=A.not.al(p.id),q=p.q,bugun=new Date().toLocaleDateString('tr');
  const esri=(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y+'/'+x;
@@ -322,7 +324,7 @@ A.raporHtml=async(p,secenek)=>{
   const [mx,my]=P(p.lng,p.lat);
   return '<figure class=c style="width:'+B+'px"><div class=g style="width:'+B+'px;height:'+B+'px">'+izgara(u,clat,clon,z,B)+'<svg class=ov viewBox="0 0 '+B+' '+B+'" width='+B+' height='+B+'>'+poly+'<circle cx='+mx.toFixed(1)+' cy='+my.toFixed(1)+' r=6 fill="#5f633a" stroke="#fff" stroke-width=2.5></circle></svg></div><figcaption><b>'+esc(bas)+'</b> · '+esc(bolge.ad)+'</figcaption></figure>'};
  const gri=(z,x,y)=>'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/'+z+'/'+y+'/'+x;
- const konumBolum=(konum.il||konum.ilce||konum.mahalle)?'<section class=bolum><h2>Şehir / ilçe / mahalle konumu</h2><div class=gr>'+konumHarita(konum.il,'Şehir',gri,12)+konumHarita(konum.ilce,'İlçe',gri,14)+konumHarita(konum.mahalle,'Mahalle',esri,17)+'</div></section>':'';
+ const konumBolum=(konum.il||konum.ilce||konum.mahalle)?'<section class=bolum data-b=konum><h2>Şehir / ilçe / mahalle konumu</h2><div class=gr>'+konumHarita(konum.il,'Şehir',gri,12)+konumHarita(konum.ilce,'İlçe',gri,14)+konumHarita(konum.mahalle,'Mahalle',esri,17)+'</div></section>':'';
  // teknik ve plan kontrolleri: çevre taraması (OSM) + deprem + belediye imarı
  const cv=A.cevre&&A.cevre.son?A.cevre.son():null,kk=cv&&!cv.yedek?cv.k:null;
  const mt=v=>v>=1000?(v/1000).toLocaleString('tr',{maximumFractionDigits:1})+' km':Math.round(v)+' m';
@@ -334,8 +336,8 @@ A.raporHtml=async(p,secenek)=>{
  // eklenti kontrol kutuları (kamulaştırma, icra ilanı, ek kısıt katmanları…) ve eklenti rapor bölümleri
  let ekKutular='',ekBolumler='';
  try{if(A.ekKontroller)ekKutular=(await A.ekKontroller(p,9000)).map(A.kontrolKutuHtml).join('')}catch(e){}
- try{if(A.ekTopla)ekBolumler=(await A.ekTopla('rapor',p,12000,secenek)).map(x=>String(x.sonuc)).join('')}catch(e){}
- const kontrolBolum='<section class=bolum><h2>Teknik ve plan kontrolleri</h2><div class=kkg>'+pl+fk+
+ try{if(A.ekTopla)ekBolumler=(await A.ekTopla('rapor',p,12000,secenek)).map(x=>bolumEtiket('ek-'+x.ad,x.sonuc)).join('')}catch(e){}
+ const kontrolBolum='<section class=bolum data-b=kontrol><h2>Teknik ve plan kontrolleri</h2><div class=kkg>'+pl+fk+
   ksit('Sit / koruma',kk&&kk.koruma,400,'Koruma alanı içinde',50)+ksit('Orman',kk&&kk.orman,300,'Orman / ağaçlık alan içinde',30)+ksit('Kıyı',kk&&kk.kiyi,400,'Kıyı çizgisinde',100)+
   ksit('Dere / taşkın',kk&&kk.dere,150,'Dere yatağında',20)+ksit('Enerji hattı',kk&&kk.hat,120,'Hat altında',30)+ksit('Demiryolu / raylı',kk&&kk.demir,120,'Hat üzerinde',20)+
   ksit('Havalimanı',kk&&kk.hava,6000,'Havalimanı içinde',3000)+ksit('Askerî alan',kk&&kk.askeri,1000,'Askerî alan içinde',100)+ksit('Tarihî yapı',kk&&kk.tarihi,250,'Tarihî eser üzerinde',30)+
@@ -366,15 +368,15 @@ A.raporHtml=async(p,secenek)=>{
   const tablo='<table class=dz><tr><td>Deprem riski (özet)</td><td><b style="color:'+(dz?dz.r:'#333')+'">'+(dz?dz.d:'—')+'</b> <small>fay mesafesi ve geçmiş depremlere göre kaba sınıflama</small></td></tr>'+
    (fay?'<tr><td>En yakın diri fay</td><td><b>'+sy(fay.km,1)+' km</b> · '+esc(fay.tip)+(fay.ad?' · '+esc(fay.ad):'')+'</td></tr>':'')+
    (o?'<tr><td>50 km içinde M5+ deprem</td><td>'+o.m5_50km+'</td></tr><tr><td>100 km içinde M6+ deprem</td><td>'+o.m6_100km+'</td></tr><tr><td>25 km içinde M4+ deprem</td><td>'+o.m4_25km+'</td></tr>'+(o.enBuyuk?'<tr><td>En büyük deprem</td><td>M'+sy(o.enBuyuk.m,1)+' · '+esc(o.enBuyuk.t)+' · '+sy(o.enBuyuk.km,1)+' km uzakta</td></tr>':''):'')+'</table>',liste=(dep&&dep.available&&dep.depremler.length?'<h3>Çevredeki büyük depremler (100 km, M4+)</h3><table class="liste-t"><tr><th>Büyüklük</th><th>Tarih</th><th>Uzaklık</th><th>Derinlik</th><th>Bölge</th></tr>'+dep.depremler.slice(0,8).map(e=>'<tr><td><b>M'+sy(e.m,1)+'</b></td><td>'+esc(e.t)+'</td><td>'+sy(e.km,1)+' km</td><td>'+(e.derinlik?sy(e.derinlik)+' km':'—')+'</td><td>'+esc(e.yer||'')+'</td></tr>').join('')+'</table>':'');
-  depremBolum='<section class=bolum><h2>Deprem ve diri fay durumu</h2><div class=ikili>'+harita+'<div>'+tablo+'</div></div>'+liste+'<p class=kaynak>Kaynak: diri faylar GEM Küresel Aktif Faylar veritabanı (Türkiye kısmı MTA Diri Fay Haritası tabanlı); depremler '+esc(dep&&dep.kaynak||'EMSC')+'. Parsele özel deprem tehlikesi (PGA) için AFAD Türkiye Deprem Tehlike Haritası (tdth.afad.gov.tr) ve zemin etüdü esas alınmalıdır.</p></section>';
+  depremBolum='<section class=bolum data-b=deprem><h2>Deprem ve diri fay durumu</h2><div class=ikili>'+harita+'<div>'+tablo+'</div></div>'+liste+'<p class=kaynak>Kaynak: diri faylar GEM Küresel Aktif Faylar veritabanı (Türkiye kısmı MTA Diri Fay Haritası tabanlı); depremler '+esc(dep&&dep.kaynak||'EMSC')+'. Parsele özel deprem tehlikesi (PGA) için AFAD Türkiye Deprem Tehlike Haritası (tdth.afad.gov.tr) ve zemin etüdü esas alınmalıdır.</p></section>';
  }
  const imarS=(by?'<tr><td>İmar ('+(by.kaynak==='belediye'?'belediye':'kullanıcı beyanı')+')</td><td>'+esc(A.imarBeyan.ozet(by))+(by.not?' · '+esc(by.not):'')+'</td></tr>':'')+
   (ys?'<tr><td>Yapılaşma hesabı</td><td>Taban '+ys.taban.toFixed(0)+' m² · toplam inşaat '+ys.toplam.toFixed(0)+' m² · '+ys.kat+' kat · ≈ '+ys.h.toFixed(1)+' m'+(by?'':' (varsayılan plan tipiyle)')+'</td></tr>':'');
  const kot=(p.kot?'<tr><td>Kot / eğim</td><td>Merkez '+Math.round(p.kot.ort)+' m · köşeler '+Math.round(p.kot.min)+'–'+Math.round(p.kot.max)+' m · eğim %'+p.kot.egim.toFixed(1)+' · bakı '+p.kot.yon+'</td></tr>':'');
- const ai=an?'<section class="bolum yeni-sayfa"><h2>Yapay zekâ değerlendirmesi</h2>'+(A.analizHtml?A.analizHtml(an.metin,{baslikYok:true}).replace(/<details[^>]*>/g,'<div class=as>').replace(/<\/details>/g,'</div>').replace(/<summary>/g,'<h3>').replace(/<\/summary>/g,'</h3>'):'<div style="white-space:pre-wrap">'+esc(an.metin)+'</div>')+raporEmsal(an.ham)+'</section>':'';
+ const ai=an?'<section class="bolum yeni-sayfa" data-b=ai><h2>Yapay zekâ değerlendirmesi</h2>'+(A.analizHtml?A.analizHtml(an.metin,{baslikYok:true}).replace(/<details[^>]*>/g,'<div class=as>').replace(/<\/details>/g,'</div>').replace(/<summary>/g,'<h3>').replace(/<\/summary>/g,'</h3>'):'<div style="white-space:pre-wrap">'+esc(an.metin)+'</div>')+raporEmsal(an.ham)+'</section>':'';
  const yer=esc([q.ilAd,q.ilceAd,q.mahalleAd].filter(Boolean).join(' / '));
  const baslik=esc(p.baslik||((q.mahalleAd||'')+' '+(q.adaNo||'')+'/'+(q.parselNo||'')));
- const kapak='<section class=kapak><div class=kp-ust><div class=marka><img class=kp-logo src="'+APP+'img/xre-logo.png" alt="XRE X Real Estate · Parsel Sorgu"></div><div class=kp-tarih>Rapor tarihi<br><b>'+bugun+'</b></div></div>'+
+ const kapak='<section class=kapak data-b=kapak><div class=kp-ust><div class=marka><img class=kp-logo src="'+APP+'img/xre-logo.png" alt="XRE X Real Estate · Parsel Sorgu"></div><div class=kp-tarih>Rapor tarihi<br><b>'+bugun+'</b></div></div>'+
   '<div class=kp-bas><div class=kp-tur>Parsel Değerlendirme Raporu</div><h1>'+baslik+'</h1><div class=kp-yer>'+yer+' · Ada '+esc(q.adaNo||'-')+' · Parsel '+esc(q.parselNo||'-')+' · '+sy(alan)+' m²</div></div>'+
   '<div class=kp-gorsel><div class=kesit>'+gorsel('',esri,18,694)+'</div><div class=kp-alt>Güncel uydu görüntüsü ve parsel sınırı</div></div><div class=kpis>'+kpis+'</div>'+
   '<div class=kp-not>'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+' · Bu rapor bilgilendirme amaçlıdır; resmî tapu, imar durum belgesi ve ekspertiz raporu yerine geçmez.</div></section>';
@@ -403,15 +405,35 @@ A.raporHtml=async(p,secenek)=>{
  const ust='<div class=ust><span class=ust-sol><img class=ust-logo src="'+APP+'img/xre-mark-96.png" alt=XRE> Parsel Değerlendirme Raporu</span><span><b>'+baslik+'</b> · '+yer+'</span></div>';
  const alt='<div class=alt><span>xresoftware.com.tr · '+bugun+'</span><span>Bilgilendirme amaçlıdır; resmî belge yerine geçmez.</span></div>';
  const govde=kapak+konumBolum+
-  '<section class=bolum><h2>Tapu ve ölçü</h2><table><tr><td>Ada / Parsel</td><td>'+esc((q.adaNo||'')+' / '+(q.parselNo||''))+'</td></tr><tr><td>Nitelik</td><td>'+esc(q.nitelik||'-')+'</td></tr><tr><td>Mevkii</td><td>'+esc(q.mevkii||'-')+'</td></tr><tr><td>Pafta</td><td>'+esc(q.pafta||'-')+'</td></tr><tr><td>'+(q.kaynak=='belediye'?(q.alanKaynak=='çizimden hesaplandı'?'Yüzölçümü (çizimden)':'Yüzölçümü (belediye kaydı)'):'TKGM yüzölçümü')+'</td><td>'+(p.tk>0?p.tk.toLocaleString('tr')+' m²':'yok')+'</td></tr><tr><td>Çizimden alan / çevre</td><td>'+fa(p.alan)+' · '+fm(p.cevre)+'</td></tr><tr><td>Merkez koordinat</td><td>'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+'</td></tr>'+imarS+kot+(nt.d?'<tr><td>Durum</td><td>'+esc(nt.d)+'</td></tr>':'')+(nt.n?'<tr><td>Not</td><td>'+esc(nt.n)+'</td></tr>':'')+'</table></section>'+
-  (A.koordTablo?(()=>{const k=A.koordTablo(p);return '<section class=bolum><h2>Köşe koordinatları (ITRF96, 3°, DOM '+k.dom+')</h2>'+k.html+'</section>'})():'')+
-  '<section class=bolum><h2>Parsel ve yakın çevre</h2><div class=gr>'+gorsel('Uydu görüntüsü (Esri)',esri,17,330)+gorsel('Parsel çizgileri',esri,16,330,pov+sinirSvg(16,330))+'</div></section>'+
-  (A.otoRaporHtml?A.otoRaporHtml(p):'')+kontrolBolum+(A.degerRaporHtml?A.degerRaporHtml(p):'')+depremBolum+(A.cevreRaporHtml?A.cevreRaporHtml(p):'')+ekBolumler+
-  '<section class="bolum yeni-sayfa"><h2>Yıllara göre uydu görüntüsü</h2><div class=gr>'+A.WB.map(([d,k])=>gorsel(d+' (Esri Wayback)',way(k),17,161)).join('')+'</div></section>'+ai+
-  '<div class=u>Kaynaklar: '+(q.kaynak=='belediye'?'parsel sınırı '+esc(String(q.kaynakAd||'belediye kaydı').replace(/\s*\(.*$/,''))+' (belediye kaydı; resmî sınır TKGM kaydındadır)':q.kaynak=='IKA'?'IKA Harita parsel verisi':'TKGM / XRE arşivi parsel verisi')+', belediye e-İmar / KEOS, Esri World Imagery ve Wayback, Copernicus DEM, OpenStreetMap, GEM Küresel Aktif Faylar, EMSC/AFAD deprem kataloğu, XRE ilan arşivi. Bu rapor bilgilendirme amaçlıdır; resmî tapu, imar durum belgesi ve ekspertiz raporu yerine geçmez.</div>';
+  '<section class=bolum data-b=tapu><h2>Tapu ve ölçü</h2><table><tr><td>Ada / Parsel</td><td>'+esc((q.adaNo||'')+' / '+(q.parselNo||''))+'</td></tr><tr><td>Nitelik</td><td>'+esc(q.nitelik||'-')+'</td></tr><tr><td>Mevkii</td><td>'+esc(q.mevkii||'-')+'</td></tr><tr><td>Pafta</td><td>'+esc(q.pafta||'-')+'</td></tr><tr><td>'+(q.kaynak=='belediye'?(q.alanKaynak=='çizimden hesaplandı'?'Yüzölçümü (çizimden)':'Yüzölçümü (belediye kaydı)'):'TKGM yüzölçümü')+'</td><td>'+(p.tk>0?p.tk.toLocaleString('tr')+' m²':'yok')+'</td></tr><tr><td>Çizimden alan / çevre</td><td>'+fa(p.alan)+' · '+fm(p.cevre)+'</td></tr><tr><td>Merkez koordinat</td><td>'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+'</td></tr>'+imarS+kot+(nt.d?'<tr><td>Durum</td><td>'+esc(nt.d)+'</td></tr>':'')+(nt.n?'<tr><td>Not</td><td>'+esc(nt.n)+'</td></tr>':'')+'</table></section>'+
+  (A.koordTablo?(()=>{const k=A.koordTablo(p);return '<section class=bolum data-b=koordinat><h2>Köşe koordinatları (ITRF96, 3°, DOM '+k.dom+')</h2>'+k.html+'</section>'})():'')+
+  '<section class=bolum data-b=gorsel><h2>Parsel ve yakın çevre</h2><div class=gr>'+gorsel('Uydu görüntüsü (Esri)',esri,17,330)+gorsel('Parsel çizgileri',esri,16,330,pov+sinirSvg(16,330))+'</div></section>'+
+  bolumEtiket('imar',A.otoRaporHtml?A.otoRaporHtml(p):'')+kontrolBolum+bolumEtiket('deger',A.degerRaporHtml?A.degerRaporHtml(p):'')+depremBolum+bolumEtiket('cevre',A.cevreRaporHtml?A.cevreRaporHtml(p):'')+ekBolumler+
+  '<section class="bolum yeni-sayfa" data-b=uydu-yil><h2>Yıllara göre uydu görüntüsü</h2><div class=gr>'+A.WB.map(([d,k])=>gorsel(d+' (Esri Wayback)',way(k),17,161)).join('')+'</div></section>'+ai+
+  '<div class=u data-b=kaynaklar>Kaynaklar: '+(q.kaynak=='belediye'?'parsel sınırı '+esc(String(q.kaynakAd||'belediye kaydı').replace(/\s*\(.*$/,''))+' (belediye kaydı; resmî sınır TKGM kaydındadır)':q.kaynak=='IKA'?'IKA Harita parsel verisi':'TKGM / XRE arşivi parsel verisi')+', belediye e-İmar / KEOS, Esri World Imagery ve Wayback, Copernicus DEM, OpenStreetMap, GEM Küresel Aktif Faylar, EMSC/AFAD deprem kataloğu, XRE ilan arşivi. Bu rapor bilgilendirme amaçlıdır; resmî tapu, imar durum belgesi ve ekspertiz raporu yerine geçmez.</div>';
  const html='<!DOCTYPE html><html lang=tr><head><meta charset=utf-8><meta name=referrer content=no-referrer><title>XRE Parsel raporu · '+baslik+'</title><style>'+css+'</style></head><body><div class=no><button onclick=print()>Yazdır / PDF kaydet</button></div>'+
   '<table class=sayfa><thead><tr><td>'+ust+'</td></tr></thead><tfoot><tr><td>'+alt+'</td></tr></tfoot><tbody><tr><td>'+govde+'</td></tr></tbody></table></body></html>';
  return html;
+};
+// Rapor HTML'i: önce yerleşik bölümler, sonra son-işlemciler (dist/ek.js → A.raporSon): boyut, danışman, ekler, dil.
+// Son-işlemci hata verir ya da süresini aşarsa atlanır; rapor yine çıkar.
+A.raporHtml=async(p,secenek)=>{
+ secenek=secenek||{};
+ let html=await raporHam(p,secenek);
+ const L=((A.ek&&A.ek.raporSon)||[]).slice().sort((a,b)=>a.sira-b.sira);
+ for(const x of L){
+  try{const y=await Promise.race([Promise.resolve().then(()=>x.fn(html,p,secenek)),new Promise(r=>setTimeout(()=>r(null),x.sure||60000))]);
+   if(typeof y==='string'&&y.length>500&&/<\/html>\s*$/.test(y))html=y;else if(y!=null)console.warn('[rapor son-işlem] '+x.ad+': geçersiz çıktı, atlandı')}
+  catch(e){console.warn('[rapor son-işlem] '+x.ad,e&&e.message||e)}
+ }
+ return html;
+};
+// Rapor düğmeleri buradan geçer: seçenek penceresi (dil, boyut, danışman, ekler) kayıtlıysa önce o açılır.
+// tur: 'pdf' | 'onizle'. Pencere, kullanıcının "Oluştur" tıklamasında A.raporPdf / A.rapor'u seçeneklerle kendisi çağırır.
+A.raporBaslat=(p,dugme,tur)=>{
+ if(!p)return;
+ if(A.raporPencere){try{return A.raporPencere(p,{dugme,tur:tur||'pdf'})}catch(e){console.warn('[rapor penceresi]',e)}}
+ return tur==='onizle'?A.rapor(p):A.raporPdf(p,dugme);
 };
 // Önizleme penceresi (tarayıcıdan yazdır)
 A.rapor=async(p,secenek)=>{

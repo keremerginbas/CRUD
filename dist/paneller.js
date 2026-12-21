@@ -6,8 +6,10 @@ const nrm=s=>String(s||'').toLocaleLowerCase('tr').replace(/ı/g,'i').replace(/�
 const BAS=A.BAS={ara:'Ara',kat:'Katmanlar',yapi:'Yapılaşma',gunes:'Güneş ve gölge',ucb:'3B görünüm',tha:'THA alanları',not:'Notlarım',ai:'Analiz',hak:'Bilgi'};
 const PNL=A.PNL={};let aktif='ara';
 A.panel=ad=>{aktif=ad;document.querySelectorAll('#ray button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t==ad));
- $('app').classList.remove('kapali');$('pbas').textContent=BAS[ad];$('pgov').innerHTML='';(PNL[ad]||(el=>{el.innerHTML='<div class=not>Bu bölüm yüklenemedi.</div>'}))($('pgov'));setTimeout(()=>map.invalidateSize(),50)};
-document.querySelectorAll('#ray button[data-t]').forEach(b=>b.onclick=()=>aktif==b.dataset.t&&!$('app').classList.contains('kapali')?($('app').classList.add('kapali'),setTimeout(()=>map.invalidateSize(),50)):A.panel(b.dataset.t));
+ $('app').classList.remove('kapali');$('pbas').textContent=BAS[ad]||ad;$('pgov').innerHTML='';(PNL[ad]||(el=>{el.innerHTML='<div class=not>Bu bölüm yüklenemedi.</div>'}))($('pgov'));setTimeout(()=>map.invalidateSize(),50)};
+// menü düğmeleri olay devriyle dinlenir: eklentilerin sonradan eklediği düğmeler (A.menuEkle) de çalışır
+$('ray').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||!$('ray').contains(b))return;
+ aktif==b.dataset.t&&!$('app').classList.contains('kapali')?($('app').classList.add('kapali'),setTimeout(()=>map.invalidateSize(),50)):A.panel(b.dataset.t)});
 $('pkapa').onclick=()=>{$('app').classList.add('kapali');setTimeout(()=>map.invalidateSize(),50)};
 // ---------- il / ilçe / mahalle ----------
 const STY={color:'#0f5c5a',weight:2,fill:false,dashArray:'6 4'};let bolge=null;

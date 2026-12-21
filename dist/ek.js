@@ -1,6 +1,8 @@
 /* Eklenti kayıt noktaları. Yeni özellikler (portföy, kamulaştırma, icra ilanı, sosyoekonomik, ek katmanlar…)
    mevcut dosyalara dokunmadan buraya kaydolur; rapor, kontrol kutuları, yapay zekâ analizi ve parsel kartı bunları kendiliğinden kullanır.
 
+   A.raporSon(ad, fn, sira)     fn(html, p, secenek) → tam HTML | null   (rapor bittikten sonra: boyut, danışman, ekler, dil)
+   A.menuEkle({ad,baslik,grup,svg,sira}) · A.menuRozet(ad,n) · A.parselAnahtar(p) · A.yerAnahtar(metin)
    A.raporBolum(ad, fn, sira)   fn(p, secenek) → HTML ('<section class=bolum><h2>…</h2>…</section>') | '' | null   (PDF raporuna bölüm)
    A.kontrolKutu(ad, fn, sira)  fn(p) → {bas, durum:'temiz'|'turuncu'|'kirmizi'|'bilinmiyor', deger, acik?, kaynak?} | dizi | null
    A.aiEkVeri(ad, fn)           fn(p) → küçük JSON nesnesi | null   (yapay zekâ analizine "xreHesaplari.ek.<ad>" olarak gider)
@@ -8,9 +10,30 @@
    Hepsi async olabilir; hata ve gecikmeler yutulur (süre sınırı), ana akışı durdurmaz. */
 (function(){
 const A=window.A,$=A.$,esc=A.esc;
-A.ek={rapor:[],kontrol:[],ai:[],kart:[]};
+A.ek={rapor:[],kontrol:[],ai:[],kart:[],raporSon:[]};
 const kayit=tur=>(ad,fn,sira)=>{const L=A.ek[tur],i=L.findIndex(x=>x.ad===ad);const k={ad,fn,sira:sira==null?50:sira};if(i>=0)L[i]=k;else L.push(k)};
 A.raporBolum=kayit('rapor');A.kontrolKutu=kayit('kontrol');A.aiEkVeri=kayit('ai');A.kartEk=kayit('kart');
+// Rapor son-işlemcisi: fn(html, p, secenek) → yeni tam HTML (string) | null (değişiklik yok). Sıra küçükten büyüğe;
+// öneri: 20 boyut (bölüm çıkar/ekle), 40 danışman, 60 ekler, 90 dil (çeviri en sonda). sure: ms (varsayılan 60000).
+A.raporSon=(ad,fn,sira,sure)=>{const L=A.ek.raporSon,i=L.findIndex(x=>x.ad===ad),k={ad,fn,sira:sira==null?50:sira,sure};if(i>=0)L[i]=k;else L.push(k)};
+// Yer adı eşleştirme anahtarı (sunucudaki placeKey ile aynı kural) ve parselin modüller arası ortak anahtarı.
+A.yerAnahtar=v=>String(v==null?'':v).replace(/İ/g,'i').replace(/I/g,'ı').toLocaleLowerCase('tr-TR').replace(/ı/g,'i').normalize('NFKD').replace(/[\u0300-\u036f]/g,'')
+ .replace(/[^a-z0-9 ]+/g,' ').replace(/\b(mahallesi|mahalle|mah|mh|koyu|koy|beldesi|belde)\b\.?/g,' ').replace(/\s+/g,' ').trim();
+A.parselAnahtar=p=>{const q=p&&(p.q||p.properties||p)||{};if(!q.ilAd||!q.ilceAd||!q.mahalleAd||q.adaNo==null||q.parselNo==null)return null;
+ return [A.yerAnahtar(q.ilAd),A.yerAnahtar(q.ilceAd),A.yerAnahtar(q.mahalleAd),String(q.adaNo).trim(),String(q.parselNo).trim()].join('|')};
+// Sol menüye düğme: A.menuEkle({ad:'portfoy', baslik:'Portföy', grup:'Parsel'|'Harita'|'Analiz'|yeni grup adı, svg:'<path …/>', sira}).
+// Panel içeriği A.PNL[ad] ile verilir; düğme tıklaması paneli açar. svg: 24×24 görünüm kutusunun içeriği (stroke çizgi).
+A.menuEkle=o=>{const ray=$('ray');if(!ray||!o||!o.ad||ray.querySelector('button[data-t="'+o.ad+'"]'))return;
+ if(o.baslik&&A.BAS&&!A.BAS[o.ad])A.BAS[o.ad]=o.baslik;
+ const b=document.createElement('button');b.dataset.t=o.ad;b.dataset.sira=o.sira==null?50:o.sira;b.innerHTML='<svg viewBox="0 0 24 24">'+(o.svg||'<circle cx="12" cy="12" r="7"/>')+'</svg><span></span>';b.querySelector('span').textContent=o.etiket||o.baslik||o.ad;
+ const basliklar=[...ray.querySelectorAll('.grup-bas')];let g=basliklar.find(x=>x.textContent.trim().toLocaleLowerCase('tr')===String(o.grup||'Analiz').toLocaleLowerCase('tr'));
+ if(!g){g=document.createElement('div');g.className='grup-bas';g.textContent=o.grup;ray.insertBefore(g,ray.querySelector('.bos'))}
+ // grubun sonuna, kendi sırasına göre
+ let son=g,n=g.nextElementSibling;while(n&&n.tagName==='BUTTON'&&n.dataset.t){if(n.dataset.sira!=null&&+n.dataset.sira>+b.dataset.sira)break;son=n;n=n.nextElementSibling}
+ son.after(b);return b};
+// Menü düğmesinde okunmamış sayısı rozeti: A.menuRozet('portfoy', 3)  (0 → kaldırır)
+A.menuRozet=(ad,n)=>{const b=$('ray')&&$('ray').querySelector('button[data-t="'+ad+'"]');if(!b)return;let r=b.querySelector('.m-rozet');
+ if(!n){r&&r.remove();return}if(!r){r=document.createElement('i');r.className='m-rozet';b.appendChild(r)}r.textContent=n>99?'99+':String(n)};
 const sureli=(f,ms)=>Promise.race([Promise.resolve().then(f).catch(e=>{console.warn('[ek]',e&&e.message||e);return null}),new Promise(r=>setTimeout(()=>r(null),ms))]);
 // tur: 'rapor' | 'kontrol' | 'ai' | 'kart' → [{ad, sonuc}] (sonucu boş olanlar atılır, sira'ya göre sıralı)
 A.ekTopla=async(tur,p,ms,...arg)=>{const L=(A.ek[tur]||[]).slice().sort((a,b)=>a.sira-b.sira);

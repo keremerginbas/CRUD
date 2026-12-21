@@ -61,3 +61,11 @@ export const jsonYaz=v=>v==null?null:JSON.stringify(v);
 
 // Türkçe ad anahtarı (il/ilçe/mahalle eşleştirme): market.mjs placeKey ile aynı kural, boşluksuz sürümü de verir.
 export {placeKey} from './market.mjs';
+import {placeKey as yerKey} from './market.mjs';
+
+// Parselin modüller arası ortak anahtarı (tarayıcıdaki A.parselAnahtar ile aynı): "il|ilçe|mahalle|ada|parsel".
+// Adlar placeKey ile sadeleştirilir; eksik alan varsa null döner (eksik anahtarla kayıt açılmaz).
+export function parselAnahtar({il,ilce,mahalle,ada,parsel}={}){
+ const a=[yerKey(il),yerKey(ilce),yerKey(mahalle),String(ada??'').trim(),String(parsel??'').trim()];
+ return a.every(Boolean)?a.join('|'):null;
+}

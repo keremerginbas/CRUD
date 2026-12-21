@@ -38,8 +38,8 @@ export function installOrnek(app,{pool,databaseMode,openaiResponse,takeAiQuota,e
 Kurallar:
 - **Kimlik doğrulama hazır:** `index.mjs` içinde `installAuth` önce çalışır; ondan sonra kaydedilen **bütün `/api/...` yolları oturum ister**
   ve başka siteden gelen yazma istekleri reddedilir. Modül ayrıca kontrol yazmaz. Kullanıcı kavramı yoktur (tek ortak şifre).
-- **Gövde sınırı:** JSON gövdesi varsayılan 100 KB. Daha büyük gövde alan yollar `index.mjs` içindeki `LARGE_BODY` kümesine eklenmelidir
-  (bunu birleştirmeyi yapan kişiye bildirin; siz `index.mjs`'e dokunmayın).
+- **Gövde sınırı:** JSON gövdesi varsayılan 100 KB. Yükleme gibi büyük gövde alan yolları **`/api/yukle/<modul>/…`** altında açın: bu önek
+  kendiliğinden 8 MB kabul eder (dosyalar JSON içinde base64 gider). Başka yol gerekiyorsa birleştirmeyi yapan kişiye bildirin; `index.mjs`'e dokunmayın.
 - **Veritabanı:** `pool.execute(sql,params)` / `pool.query(sql,params)`. Dönüş: `SELECT` ile başlayan cümlelerde `[satırlar]`, diğerlerinde
   `[{insertId,affectedRows}]`. SQLite uyarlayıcısı **yalnız `SELECT` ile başlayan** cümlelerde satır döndürür (`WITH …` kullanmayın).
   Tablo kuralları `server/tablo.mjs` başındaki yorumda: kimlik `INTEGER PRIMARY KEY AUTOINCREMENT`, indeksli/UNIQUE sütunlar `VARCHAR(n≤191)`,
@@ -68,7 +68,11 @@ Mevcut yeniden kullanılabilir işlevler (içe aktarın, kopyalamayın):
 | `belediyeImar({province,district,mahalleId,mahalle,ada,parsel})` | `belediye.mjs` | Belediye e-İmar / KEOS imar özeti (`{available,ozet:{fonksiyon,emsal,taks,kat,hmax,planAdi,…},belge}`) |
 | `depremOzet(lat,lng)` | `deprem.mjs` | 100 km içindeki M4+ depremler özeti |
 | `cevreOzet(lat,lng,urls,butce_ms)` | `cevre.mjs` | Yakın tesis mesafeleri |
-| `tkgmQuery(payload,{cacheMs})` | `tkgm-bridge.mjs` | TKGM sorgusu (**günlük sınırlı**; toplu işlerde kullanmayın ya da çok seyrek kullanın) |
+| `tkgmQuery(payload,{cacheMs})` | `tkgm-bridge.mjs` | TKGM il / ilçe / mahalle listeleri (sınır geometrisiyle) ve satış yoğunluğu. **Parsel sorgusu 18.12.2026'dan beri e-Devlet girişi ister; kullanmayın.** Çağrı başına Python süreci açılır: seyrek ve `cacheMs` ile kullanın |
+| `mahalleMerkezListesi(il,ilce)` / `mahalleMerkezleri(il,ilce)` | `merkez.mjs` | İlçenin mahalleleri ve merkez koordinatları (`[{key,ad,lat,lng}]` / `{key:[lat,lng]}`); tabloda kalıcı |
+| `parselAnahtar({il,ilce,mahalle,ada,parsel})` | `tablo.mjs` | Parselin modüller arası ortak anahtarı (`"ankara\|cankaya\|emek\|2758\|24"`); tarayıcıda `A.parselAnahtar(p)` aynı değeri verir |
+| `belediyeParsel(...)`, `adaParselSorgu(...)` | `belediye-parsel.mjs`, `parsel-kaynak.mjs` | Parsel sınırı (arşiv → belediye sistemi). Toplu işlerde kullanmayın |
+| `wgs84e(tanim,x,y)`, `wgs84ten(tanim,lat,lon)`, `tanimBul(epsg)` | `projeksiyon.mjs` | TM (ED50 / ITRF96) ↔ WGS84 dönüşümü |
 | `thaDosya(dosya)` | `tha-kaynak.mjs` | THA/parsel karosu ve veri dosyası (disk → uzak) |
 
 `comparables` tablosu (emsal ilanlar, ~190 bin satır): `source, listing_id, title, price, currency('TRY'), area, city, district, neighborhood,
@@ -111,6 +115,9 @@ const j=(yol,o)=>fetch('api/'+yol,Object.assign({credentials:'same-origin',heade
 | `A.kontrolKutu(ad,fn,sira)` | `fn(p)` → `{bas,durum,deger,acik?}` ya da dizi | Raporun “Teknik ve plan kontrolleri” ızgarası + Çevre panelinde “Resmî kayıt ve plan kontrolleri” |
 | `A.aiEkVeri(ad,fn)` | `fn(p)` → küçük JSON (`kaynak` alanı olsun) | Yapay zekâ analizine `xreHesaplari.ek.<ad>` olarak gider |
 | `A.kartEk(ad,fn,sira)` | `fn(p,{bant,dugmeler})` | Parsel kartı: `bant` içine `<div class="ek-bant kirmizi|turuncu|temiz"><b>…</b><small>…</small></div>`, `dugmeler` içine `<button>` |
+| `A.raporSon(ad,fn,sira,sure)` | `fn(html,p,secenek)` → tam rapor HTML'i ya da `null` | Rapor üretildikten sonra çalışır (boyut, danışman, ekler, dil). Çıktı `</html>` ile bitmeli; hata/süre aşımında atlanır |
+| `A.menuEkle({ad,baslik,grup,svg,sira})` | — | Sol menüye düğme ekler (`grup`: `Parsel`, `Harita`, `Analiz` ya da yeni ad). Panel içeriği `A.PNL[ad]`. Okunmamış sayısı: `A.menuRozet(ad,n)` |
+| `A.raporPencere=(p,{dugme,tur})=>…` | — | Tanımlıysa Rapor düğmeleri önce bunu çağırır (seçenek penceresi); pencere `A.raporPdf(p,dugme,secenek)` / `A.rapor(p,secenek)` çağırır |
 
 `durum`: `'temiz'` (yeşil) · `'turuncu'` · `'kirmizi'` · `'bilinmiyor'` (gri). Sağlayıcılar `async` olabilir; 8–12 sn içinde dönmezse yok sayılır.
 `secenek`: `{dil:'tr'|'en'|…, boyut:'ozet'|'standart'|'tam', …}` (boş olabilir). Sağlayıcı kendi sunucu çağrısını **parsel başına önbelleğe almalıdır**
@@ -118,6 +125,8 @@ const j=(yol,o)=>fetch('api/'+yol,Object.assign({credentials:'same-origin',heade
 
 ### Rapor (PDF) kuralları
 - Rapor HTML'i `dist/parsel.js` içindeki `A.raporHtml(p,secenek)` üretir; sunucu `server/pdf.mjs` ile Chromium'da basar.
+- Her bölüm `data-b` kimliği taşır: `kapak, konum, tapu, koordinat, gorsel, imar, kontrol, deger, deprem, cevre, ek-<ad>, uydu-yil, ai, kaynaklar`.
+  Son-işlemciler bölümleri bu kimlikle bulur (ör. özet raporda bazılarını çıkarmak). `A.raporBolum` ile eklenen bölüm kendiliğinden `ek-<ad>` olur.
 - Bölümlerde kullanılabilen sınıflar: `section.bolum`, `h2`, `h3`, `table` (ilk sütun etiket), `table.liste-t` (çok sütunlu; `th` kullanın), `.kkg>.kk` kutuları,
   `.gr` (yan yana görseller), `figure.c>.g` + `figcaption`, `.ikili` (iki sütun), `p.kaynak` (küçük kaynak notu), `.yeni-sayfa` (sayfa başı).
 - **Dış görsel kullanmayın**: sunucu yalnız Esri karolarını ve uygulamanın `img/`, `lib/fonts/`, `api/tha-katman/` dosyalarını gömer; başka adresler boş çıkar.
@@ -127,13 +136,18 @@ const j=(yol,o)=>fetch('api/'+yol,Object.assign({credentials:'same-origin',heade
 ## 4. Birleştirme
 Modül dosyaları hazır olunca birleştirmeyi yapan kişi şunları ekler; modül yazarı **yalnız kendi yeni dosyalarını** oluşturur ve şunları bildirir:
 1. `server/index.mjs`: `import {installX} from './x.mjs'` ve `installX(app,{…})` çağrısı (hangi bağımlılıklar gerekli).
-2. `dist/index.html`: `<script src="x.js?v=1"></script>` (sıra: `kabuk.js`'ten sonra) ve gerekiyorsa menü düğmesi.
+2. `dist/index.html`: `<script src="x.js?v=1"></script>` (sıra: `kabuk.js`'ten sonra). Menü düğmesini modül `A.menuEkle` ile kendisi ekler.
 3. `LARGE_BODY` yolları, `.env.example` satırları, yeni `.gitignore` girdileri, kurulumda gereken sistem paketi.
 
 ## 5. Test
 - Sözdizimi: `node --check dosya`.
-- Sunucu: `SQLITE_PATH=/tmp/…/t.sqlite APP_PASSWORD=testtesttest1234 PORT=39xx VERI_SYNC=false XRE_GOREVLER=false node server/index.mjs`
-  (her ajan **kendi portunu ve kendi SQLite dosyasını** kullanır). Giriş: `POST /api/auth/login {"password":"testtesttest1234"}` → çerez.
+- Sunucu: `SQLITE_PATH=/tmp/…/t.sqlite XRE_DATA_DIR=/tmp/…/data APP_PASSWORD=testtesttest1234 PORT=39xx VERI_SYNC=false XRE_GOREVLER=false node server/index.mjs`
+  (her ajan **kendi portunu, kendi SQLite dosyasını ve kendi veri klasörünü** kullanır). Giriş: `POST /api/auth/login {"password":"testtesttest1234"}` → çerez
+  (yazma isteklerinde `Origin: http://127.0.0.1:39xx` başlığı gerekir).
+- **Henüz `index.mjs`'e bağlanmamış modülü denemek:** `XRE_EK_MODULLER="./ornek.mjs#installOrnek"` ortam değişkeni (virgülle birden çok). Modül `installOrnek(app,{pool,databaseMode,basePath,openaiResponse,takeAiQuota,extractOutput})` ile çağrılır.
+- **Gerçekçi test verisi:** `node scripts/test-veri.mjs /tmp/…/fx` → `veri.db` (≈24 bin sahte ilan, fiyat geçmişi) ve `t.sqlite` (97 mahalle merkezi + aktarılmış emsaller).
+  Sonra `SQLITE_PATH=/tmp/…/fx/t.sqlite VERI_DB_PATH=/tmp/…/fx/veri.db …` ile başlatın. Üretim verisi içermez.
+- Arayüz dosyanızı sayfaya denemede `page.addScriptTag({url:'ornek.js'})` ile yükleyin (index.html'e dokunmadan); menü düğmesini `A.menuEkle` ile kendiniz ekleyin.
 - Arayüz: Playwright (`require('playwright')`, chromium kurulu). Giriş alanı `#gsifre`. Örnek parsel:
   `A.parselGoster({type:'Feature',properties:{ilAd:'Muğla',ilceAd:'Bodrum',mahalleAd:'Yeniköy',adaNo:'1100',parselNo:'1',alan:'513,08',nitelik:'Arsa'},geometry:{type:'Polygon',coordinates:[[[27.422271,37.038596],[27.422332,37.038587],[27.422496,37.038603],[27.422461,37.038823],[27.422402,37.038854],[27.422265,37.038824],[27.422271,37.038596]]]}},true)`.
 - Sayfa hatası (`pageerror`) kalmamalı. Dış kaynak erişilemezse özellik sessizce “veri alınamadı” demeli, uygulamayı bozmamalı.

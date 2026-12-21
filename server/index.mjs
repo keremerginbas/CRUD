@@ -43,7 +43,8 @@ app.use((_req,res,next)=>{res.setHeader('X-Content-Type-Options','nosniff');res.
 // Emsal/yoğunluk içe aktarma parçalı büyük gövde alır; diğer tüm istekler 100 KB ile sınırlı.
 const smallJson=express.json({limit:'100kb'}),importJson=express.json({limit:'8mb'});
 const LARGE_BODY=new Set(['/api/imar/read','/api/comparables/import','/api/density/import','/api/ingest/listings','/api/parcels/store','/api/rapor/pdf']);
-app.use((req,res,next)=>(LARGE_BODY.has(req.path)?importJson:smallJson)(req,res,next));
+// '/api/yukle/…' altındaki yollar da büyük gövde kabul eder (danışman fotoğrafı, rapor ekleri gibi yüklemeler).
+app.use((req,res,next)=>(LARGE_BODY.has(req.path)||req.path.startsWith('/api/yukle/')?importJson:smallJson)(req,res,next));
 // Eklenti aktarımı kendi anahtarıyla doğrulanır; oturum katmanından önce kaydedilir.
 installIngest(app,{token:process.env.XRE_INGEST_TOKEN||'',save:records=>saveListings(records)});
 const auth=installAuth(app,{basePath});
@@ -59,6 +60,16 @@ installDeprem(app);
 installPdf(app,{basePath});
 // Arka plan görevlerinin durumu ve elle tetikleme.
 installGorev(app);
+// Özellik modüllerine verilen ortak bağımlılıklar (docs/EKLENTI-REHBERI.md).
+const ekBag={pool,databaseMode,basePath,openaiResponse,takeAiQuota,extractOutput};
+// Geliştirme: henüz buraya bağlanmamış bir modülü denemek için  XRE_EK_MODULLER="./ornek.mjs#installOrnek,./diger.mjs#installDiger"
+// Yalnız server/ klasöründeki dosyalar kabul edilir; üretimde boş bırakılır.
+for(const t of (process.env.XRE_EK_MODULLER||'').split(',').map(x=>x.trim()).filter(Boolean)){
+ const [yol,ad]=t.split('#');
+ if(!/^\.\/[a-z0-9-]+\.mjs$/.test(yol)||!/^[A-Za-z_$][\w$]*$/.test(ad||'')){console.error('[EK MODUL] geçersiz tanım:',t);continue}
+ try{const m=await import(yol);if(typeof m[ad]!=='function')throw Error(ad+' dışa aktarılmamış');await m[ad](app,ekBag);console.log('[EK MODUL] yüklendi:',t)}
+ catch(e){console.error('[EK MODUL] yüklenemedi:',t,e.message)}
+}
 // ---- XRE studio sürümleri (V8–V17) ----
 // XRE16
 import {register16} from './xre16.mjs';
