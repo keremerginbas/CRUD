@@ -115,6 +115,7 @@ const j=(yol,o)=>fetch('api/'+yol,Object.assign({credentials:'same-origin',heade
 | `A.kontrolKutu(ad,fn,sira)` | `fn(p)` → `{bas,durum,deger,acik?}` ya da dizi | Raporun “Teknik ve plan kontrolleri” ızgarası + Çevre panelinde “Resmî kayıt ve plan kontrolleri” |
 | `A.aiEkVeri(ad,fn)` | `fn(p)` → küçük JSON (`kaynak` alanı olsun) | Yapay zekâ analizine `xreHesaplari.ek.<ad>` olarak gider |
 | `A.kartEk(ad,fn,sira)` | `fn(p,{bant,dugmeler})` | Parsel kartı: `bant` içine `<div class="ek-bant kirmizi|turuncu|temiz"><b>…</b><small>…</small></div>`, `dugmeler` içine `<button>` |
+| `A.panelEk(panelAd,ad,fn,sira)` | `fn(kutu,p)` | Mevcut bir panelin (`deger`, `cevre`, `ai`, …) sonuna bölüm. `kutu` size ayrılmış `<div class=pnl-ek>`; içine `<h3>` + içerik yazın. Panel yeniden çizilse de kalır; parsel değişiminde kendi kutunuzu `A.parselDinle` ile yenileyin |
 | `A.raporSon(ad,fn,sira,sure)` | `fn(html,p,secenek)` → tam rapor HTML'i ya da `null` | Rapor üretildikten sonra çalışır (boyut, danışman, ekler, dil). Çıktı `</html>` ile bitmeli; hata/süre aşımında atlanır |
 | `A.menuEkle({ad,baslik,grup,svg,sira})` | — | Sol menüye düğme ekler (`grup`: `Parsel`, `Harita`, `Analiz` ya da yeni ad). Panel içeriği `A.PNL[ad]`. Okunmamış sayısı: `A.menuRozet(ad,n)` |
 | `A.raporPencere=(p,{dugme,tur})=>…` | — | Tanımlıysa Rapor düğmeleri önce bunu çağırır (seçenek penceresi); pencere `A.raporPdf(p,dugme,secenek)` / `A.rapor(p,secenek)` çağırır |

@@ -3,6 +3,7 @@
 
    A.raporSon(ad, fn, sira)     fn(html, p, secenek) → tam HTML | null   (rapor bittikten sonra: boyut, danışman, ekler, dil)
    A.menuEkle({ad,baslik,grup,svg,sira}) · A.menuRozet(ad,n) · A.parselAnahtar(p) · A.yerAnahtar(metin)
+   A.panelEk(panelAd, ad, fn, sira)  fn(kutu, p)   (mevcut bir panelin sonuna bölüm; panel yeniden çizilse de kalır)
    A.raporBolum(ad, fn, sira)   fn(p, secenek) → HTML ('<section class=bolum><h2>…</h2>…</section>') | '' | null   (PDF raporuna bölüm)
    A.kontrolKutu(ad, fn, sira)  fn(p) → {bas, durum:'temiz'|'turuncu'|'kirmizi'|'bilinmiyor', deger, acik?, kaynak?} | dizi | null
    A.aiEkVeri(ad, fn)           fn(p) → küçük JSON nesnesi | null   (yapay zekâ analizine "xreHesaplari.ek.<ad>" olarak gider)
@@ -31,6 +32,25 @@ A.menuEkle=o=>{const ray=$('ray');if(!ray||!o||!o.ad||ray.querySelector('button[
  // grubun sonuna, kendi sırasına göre
  let son=g,n=g.nextElementSibling;while(n&&n.tagName==='BUTTON'&&n.dataset.t){if(n.dataset.sira!=null&&+n.dataset.sira>+b.dataset.sira)break;son=n;n=n.nextElementSibling}
  son.after(b);return b};
+// Mevcut bir panelin sonuna bölüm: A.panelEk('deger'|'cevre'|'ai'|…, ad, fn(kutu, p), sira)
+// kutu: bu sağlayıcıya ayrılmış <div class=pnl-ek>; p: seçili parsel (yoksa null). Panel her açıldığında ve parsel değişince çağrılır.
+// Panel kendi içeriğini baştan yazarsa bölüm kendiliğinden yeniden eklenir.
+A.ek.panel={};
+A.panelEk=(panelAd,ad,fn,sira)=>{
+ const L=A.ek.panel[panelAd]||(A.ek.panel[panelAd]=[]),i=L.findIndex(x=>x.ad===ad),k={ad,fn,sira:sira==null?50:sira};
+ if(i>=0)L[i]=k;else L.push(k);
+ if(L.sarili)return;L.sarili=true;
+ const eski=A.PNL[panelAd];if(!eski)return;
+ let izleyici=null;
+ const ekle=el=>{if(!el.isConnected)return;const p=A.sonParsel&&A.sonParsel();
+  L.slice().sort((a,b)=>a.sira-b.sira).forEach(x=>{if(el.querySelector(':scope > .pnl-ek[data-ek="'+x.ad+'"]'))return;
+   const kutu=document.createElement('div');kutu.className='pnl-ek';kutu.dataset.ek=x.ad;el.appendChild(kutu);
+   sureli(()=>x.fn(kutu,p),20000)})};
+ A.PNL[panelAd]=el=>{const r=eski(el);if(izleyici)izleyici.disconnect();
+  ekle(el);
+  let zam=0;izleyici=new MutationObserver(()=>{clearTimeout(zam);zam=setTimeout(()=>{if(!el.isConnected||$('pbas').textContent!==(A.BAS[panelAd]||panelAd)){izleyici.disconnect();return}ekle(el)},60)});
+  izleyici.observe(el,{childList:true});return r};
+};
 // Menü düğmesinde okunmamış sayısı rozeti: A.menuRozet('portfoy', 3)  (0 → kaldırır)
 A.menuRozet=(ad,n)=>{const b=$('ray')&&$('ray').querySelector('button[data-t="'+ad+'"]');if(!b)return;let r=b.querySelector('.m-rozet');
  if(!n){r&&r.remove();return}if(!r){r=document.createElement('i');r.className='m-rozet';b.appendChild(r)}r.textContent=n>99?'99+':String(n)};

@@ -282,3 +282,7 @@ body.pano-acik #ray button[data-t].on{background:none;color:inherit}body.pano-ac
 #ray button{position:relative}
 #ray button .m-rozet{position:absolute;right:10px;top:50%;transform:translateY(-50%);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#b3261e;color:#fff;font:700 10.5px/18px Manrope,system-ui,sans-serif;font-style:normal;text-align:center}
 body.ray-dar #ray button .m-rozet{right:6px;top:8px;transform:none;min-width:14px;height:14px;line-height:14px;font-size:9px;padding:0 3px}
+
+/* A.panelEk ile panele eklenen bölümler */
+.pnl-ek{margin-top:14px}
+.pnl-ek:empty{display:none}
