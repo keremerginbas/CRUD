@@ -41,10 +41,11 @@ if(exposed)app.set('trust proxy',1);
 app.disable('x-powered-by');app.use(cors({origin:process.env.CORS_ORIGIN||false}));
 app.use((_req,res,next)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');res.setHeader('X-Frame-Options','SAMEORIGIN');next()});
 // Emsal/yoğunluk içe aktarma parçalı büyük gövde alır; diğer tüm istekler 100 KB ile sınırlı.
-const smallJson=express.json({limit:'100kb'}),importJson=express.json({limit:'8mb'});
+const smallJson=express.json({limit:'100kb'}),importJson=express.json({limit:'8mb'}),raporJson=express.json({limit:'24mb'});
 const LARGE_BODY=new Set(['/api/imar/read','/api/comparables/import','/api/density/import','/api/ingest/listings','/api/parcels/store','/api/rapor/pdf']);
 // '/api/yukle/…' altındaki yollar da büyük gövde kabul eder (danışman fotoğrafı, rapor ekleri gibi yüklemeler).
-app.use((req,res,next)=>(LARGE_BODY.has(req.path)||req.path.startsWith('/api/yukle/')?importJson:smallJson)(req,res,next));
+// Rapor HTML'i ek belgeler (görsele çevrilmiş sayfalar) taşıyabildiği için ayrı ve daha büyük sınır alır.
+app.use((req,res,next)=>(req.path==='/api/rapor/pdf'?raporJson:LARGE_BODY.has(req.path)||req.path.startsWith('/api/yukle/')?importJson:smallJson)(req,res,next));
 // Eklenti aktarımı kendi anahtarıyla doğrulanır; oturum katmanından önce kaydedilir.
 installIngest(app,{token:process.env.XRE_INGEST_TOKEN||'',save:records=>saveListings(records)});
 const auth=installAuth(app,{basePath});

@@ -91,7 +91,7 @@ async function gom(html,kok){
 export function installPdf(app,{basePath}){
  app.post('/api/rapor/pdf',async(req,res)=>{
   const html=String(req.body?.html||''),ad=String(req.body?.ad||'XRE_Parsel_Raporu').replace(/[^\w.-]+/g,'_').slice(0,80);
-  if(html.length<200||html.length>6e6||!/^<!DOCTYPE html>/i.test(html))return res.status(400).json({error:'Geçersiz rapor.'});
+  if(html.length<200||html.length>2e7||!/^<!DOCTYPE html>/i.test(html))return res.status(400).json({error:html.length>2e7?'Rapor çok büyük (ekleri azaltın).':'Geçersiz rapor.'});
   // sunucu baskısında tarayıcı altlığı ve düğme gizlenir; sayfa numaralı altlığı Chromium yazar
   const h=html.replace('</head>','<style>table.sayfa>tfoot{display:none}.no{display:none}html,body{background:#fff}table.sayfa{box-shadow:none;margin:0 auto}</style></head>');
   // rapordaki uygulama adresi (yazı tipi, karolar): istemcinin gördüğü kök; ağdan değil diskten verilir
