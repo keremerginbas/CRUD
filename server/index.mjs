@@ -21,6 +21,12 @@ import {installPdf} from './pdf.mjs';
 import {installGorev} from './gorev.mjs';
 import {mahalleMerkezleri} from './merkez.mjs';
 import {adaParselSorgu,koordinatSorgu,parselKaynakDurum,sinirHazirla} from './parsel-kaynak.mjs';
+import {installBildirim} from './bildirim.mjs';
+import {installPortfoy} from './portfoy.mjs';
+import {installKur} from './kur.mjs';
+import {installDepremTehlike} from './deprem-tehlike.mjs';
+import {installArzTalep} from './arztalep.mjs';
+import {installRaporEk} from './rapor-ek.mjs';
 import {validateClientParcel} from './parcel-validate.mjs';
 const app=express();
 const host=process.env.HOST||'127.0.0.1';
@@ -63,6 +69,8 @@ installPdf(app,{basePath});
 installGorev(app);
 // Özellik modüllerine verilen ortak bağımlılıklar (docs/EKLENTI-REHBERI.md).
 const ekBag={pool,databaseMode,basePath,openaiResponse,takeAiQuota,extractOutput};
+// Özellik modülleri (portföy ve bildirim, kur, deprem tehlikesi, arz-talep, rapor seçenekleri).
+installBildirim(app,ekBag);installPortfoy(app,ekBag);installKur(app,ekBag);installDepremTehlike(app,ekBag);installArzTalep(app,ekBag);installRaporEk(app,ekBag);
 // Geliştirme: henüz buraya bağlanmamış bir modülü denemek için  XRE_EK_MODULLER="./ornek.mjs#installOrnek,./diger.mjs#installDiger"
 // Yalnız server/ klasöründeki dosyalar kabul edilir; üretimde boş bırakılır.
 for(const t of (process.env.XRE_EK_MODULLER||'').split(',').map(x=>x.trim()).filter(Boolean)){

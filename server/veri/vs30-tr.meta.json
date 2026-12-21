@@ -1,0 +1,28 @@
+{
+ "ad": "USGS Global Vs30 Mosaic — Türkiye kesiti",
+ "kaynak": "https://apps.usgs.gov/shakemap_geodata/vs30/global_vs30.grd",
+ "kaynakTarihi": "2022-09-28",
+ "atif": "Heath vd. (2020), Earthquake Spectra 36(3); Wald & Allen (2007), BSSA 97(5); Allen & Wald (2009), BSSA 99(2A). Credit: U.S. Geological Survey",
+ "lisans": "ABD federal kurumu eseri: kamu malı (CC0); atıf rica edilir",
+ "yontem": "Topoğrafik eğim tabanlı küresel model; Türkiye için gömülü bölgesel harita yok. Ölçüm değildir.",
+ "bicim": "uint16 little-endian, satır 0 = en kuzey, sütun 0 = en batı; hücre merkezleri 1/120° aralıklı",
+ "nx": 2341,
+ "ny": 841,
+ "adimDerece": 0.008333333333333333,
+ "lonBati": 25.5,
+ "latKuzey": 42.5,
+ "lonDogu": 45,
+ "latGuney": 35.5,
+ "kod": {
+  "veriYok": 0,
+  "su": 1
+ },
+ "birim": "m/s",
+ "aralik": [
+  180,
+  900
+ ],
+ "hamBoyut": 3937562,
+ "sha256": "a253000d5cccdc51ba97135c71b0599bf157ecadbcb50626ecab5f611ce70d18",
+ "uretim": "2026-12-21"
+}
