@@ -32,7 +32,13 @@ function menu(s) {
   satirlar.splice(i, 0, yeni);
   return satirlar.join('\n');
 }
-const isler = [['public/js/app.js', rota], ['public/js/kabuk.js', menu]].map(([dosya, fn]) => {
+// Müşteri kartındaki "Ara" düğmesi: dosya eksik olsa da uygulama açılsın diye sonradan, hatayı yutarak yüklenir.
+function araDugmesi(s) {
+  if (s.includes('santral-ara.js')) return null;
+  return s.replace(/\s*$/, '') + "\n// Santral: müşteri kartına \"Ara\" düğmesi (js/santral-ara.js)\nimport('./santral-ara.js').catch(() => {});\n";
+}
+const birlestir = (...fnler) => s => { let son = s, degisti = false; for (const fn of fnler) { const y = fn(son); if (y !== null) { son = y; degisti = true; } } return degisti ? son : null; };
+const isler = [['public/js/app.js', birlestir(rota, araDugmesi)], ['public/js/kabuk.js', menu]].map(([dosya, fn]) => {
   const f = path.join(kok, dosya);
   return { dosya, f, yeni: fn(fs.readFileSync(f, 'utf8')) };
 });
@@ -49,5 +55,5 @@ try {
 for (const y of isler) {
   if (y.yeni === null) { console.log(`${y.dosya}: zaten ekli`); continue; }
   fs.writeFileSync(y.f, y.yeni);
-  console.log(`${y.dosya}: Santral satırı eklendi`);
+  console.log(`${y.dosya}: Santral satırları eklendi`);
 }

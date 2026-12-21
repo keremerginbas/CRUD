@@ -103,3 +103,10 @@
   .sn-tablo td { border: 0; padding: 0 !important; }
   .sn-tablo td:nth-child(2), .sn-tablo td:nth-child(3) { grid-column: 1 / -1; }
 }
+
+/* Müşteri kartındaki "Ara" düğmesi ve arama bildirimi (js/santral-ara.js) */
+.sn-ara:disabled { opacity: .7; cursor: progress; }
+.sn-bildirim { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 80; max-width: min(520px, calc(100vw - 32px)); padding: 12px 16px;
+  background: var(--card); color: var(--text); border: 1px solid var(--border); border-left: 3px solid var(--primary); box-shadow: 0 12px 32px rgba(0, 0, 0, .35); font-size: 14px; line-height: 1.45; }
+.sn-bildirim.iyi { border-left-color: var(--success); }
+.sn-bildirim.kotu { border-left-color: var(--danger); }
