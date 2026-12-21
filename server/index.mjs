@@ -18,6 +18,7 @@ import {installVeri} from './veri.mjs';
 import {installThaKatman} from './tha-kaynak.mjs';
 import {installDeprem,depremOzet} from './deprem.mjs';
 import {installPdf} from './pdf.mjs';
+import {installGorev} from './gorev.mjs';
 import {validateClientParcel} from './parcel-validate.mjs';
 const app=express();
 const host=process.env.HOST||'127.0.0.1';
@@ -54,6 +55,8 @@ installThaKatman(app);
 installDeprem(app);
 // Raporu sunucuda Chromium ile PDF'e basar.
 installPdf(app,{basePath});
+// Arka plan görevlerinin durumu ve elle tetikleme.
+installGorev(app);
 // ---- XRE studio sürümleri (V8–V17) ----
 // XRE16
 import {register16} from './xre16.mjs';
@@ -590,6 +593,7 @@ Maddeleri "- Etiket: değer" biçiminde kısa yaz.
 18. Her bölümü doldur; veri yoksa bölümü tamamen atla, boş başlık yazma. Bölümler arasına '---' koyma.
 19. "deprem" doluysa (en yakın diri fay km, fay tipi, 1990'dan beri çevredeki M4+/M5+/M6+ depremler) bunu Riskler ve Tehditler'de sayılarıyla kullan; diri faya 2 km'den yakınlık yapı izni/zemin etüdü açısından ciddi risktir. Bina güvenliği için zemin etüdü ve AFAD Türkiye Deprem Tehlike Haritası (tdth.afad.gov.tr) kontrolünü öner.
 20. Güçlü Yönler, Zayıf Yönler, Fırsatlar, Tehditler bölümleri 2-4 kısa madde olsun ve yalnız verilerdeki bilgilere dayansın.
+21. "xreHesaplari.ek" altında uygulamanın resmî ve açık kaynaklardan topladığı ek veri kümeleri olabilir (ör. kamulastirma: Resmî Gazete kararları; icraIlan: resmî satış/ihale ilanları; sosyo: ilçe sosyoekonomik göstergeleri; kisit: ova/havza/heyelan/sit gibi ek kısıt katmanları; depremTehlike: model tabanlı PGA; rayic: belediye asgari m² birim değeri). Dolu olanları ilgili bölümlerde sayılarıyla ve her kümenin "kaynak" alanını anarak kullan; kamulaştırma kararı ya da icra ilanı eşleşmesi varsa bunu Özet'te ve Riskler'de açıkça belirt. Boş ya da eksik kümeler için tahmin yürütme.
 `;
 
 async function openaiResponse(body){
@@ -630,7 +634,7 @@ app.post('/api/analysis',async(req,res)=>{
  if(!validLatLng(lat,lng))return res.status(400).json({error:'Türkiye içinde geçerli koordinat gerekli.'});
  const bakis=['Yatırımcı','Müteahhit','Arsa sahibi','Danışman'].includes(perspective)?perspective:'Yatırımcı';
  // tarayıcı hesapları (değerleme, çevre, imar, TKGM); çok büyükse atılmaz, kırpılır
- let ek=null;try{const t=JSON.stringify(extra??null);ek=JSON.parse(t);if(t.length>40000&&ek&&typeof ek==='object')ek={deprem:ek.deprem,belediyeImar:ek.belediyeImar,imarBeyani:ek.imarBeyani,tkgmSatis:ek.tkgmSatis,degerleme:ek.degerleme?{parselDegeri_TL:ek.degerleme.parselDegeri_TL,proje:ek.degerleme.proje}:null}}catch{ek=null}
+ let ek=null;try{const t=JSON.stringify(extra??null);ek=JSON.parse(t);if(t.length>40000&&ek&&typeof ek==='object')ek={ek:JSON.stringify(ek.ek??null).length<12000?ek.ek:null,deprem:ek.deprem,belediyeImar:ek.belediyeImar,imarBeyani:ek.imarBeyani,tkgmSatis:ek.tkgmSatis,degerleme:ek.degerleme?{parselDegeri_TL:ek.degerleme.parselDegeri_TL,proje:ek.degerleme.proje}:null}}catch{ek=null}
  if(!process.env.OPENAI_API_KEY)return res.status(503).json({error:'OPENAI_API_KEY sunucuda tanımlı değil.'});
  if(!takeAiQuota())return res.status(429).json({error:`Günlük AI analiz sınırına (${aiDailyLimit}) ulaşıldı. .env içinde AI_DAILY_LIMIT ile değiştirilebilir.`});
  const ctx=typeof context==='object'&&context!==null?context:{};

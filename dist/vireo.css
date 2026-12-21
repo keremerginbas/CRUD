@@ -255,3 +255,17 @@ body.pano-acik #ray button[data-t].on{background:none;color:inherit}body.pano-ac
 /* "devamı" etiketi panel zeminine uysun; analiz üst düğmesi açıklamayla çakışmasın */
 #pgov .devam{background:linear-gradient(90deg,transparent,#fff 30%)}
 .ai-ust{margin-top:10px!important;position:static!important}
+
+/* eklenti alanları: parsel kartı uyarı bandı, ek düğmeler, Çevre panelinde ek kontrol kutuları */
+.k-ek:empty,#k_ek_dg:empty{display:none}
+.k-ek{display:flex;flex-direction:column;gap:6px;margin:8px 0 2px}
+.k-ek .ek-bant{border-radius:var(--x-r-md);border:1px solid var(--x-ince);border-left:4px solid var(--eb,#7b8885);background:#fff;padding:8px 11px;font-size:12.5px;line-height:1.45}
+.k-ek .ek-bant b{color:var(--x-baslik)}.k-ek .ek-bant small{color:var(--x-soluk);display:block}
+.k-ek .ek-bant.kirmizi{--eb:#c0392b;background:#fdf3f1}.k-ek .ek-bant.turuncu{--eb:#b9770e;background:#fffaf0}.k-ek .ek-bant.temiz{--eb:#1e8449}
+#k_ek_dg{margin-top:6px}
+.ekk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:6px 0 10px}
+.ekk .kk{border:1px solid var(--x-ince);border-radius:var(--x-r-md);overflow:hidden;background:#fff}
+.ekk .kk-b{background:#1f4e79;color:#fff;font-weight:700;font-size:11.5px;padding:5px 9px}
+.ekk .kk-d{padding:7px 9px 2px;font-weight:700;font-size:12.5px}.ekk .kk-a{padding:0 9px 7px;font-size:11px;color:var(--x-soluk)}
+.ekk .kk.temiz .kk-d{color:#1e8449}.ekk .kk.turuncu .kk-b{background:#b9770e}.ekk .kk.turuncu .kk-d{color:#b9770e}
+.ekk .kk.kirmizi .kk-b{background:#c0392b}.ekk .kk.kirmizi .kk-d{color:#c0392b}.ekk .kk.bilinmiyor .kk-b{background:#7b8885}.ekk .kk.bilinmiyor .kk-d{color:#7b8885}
