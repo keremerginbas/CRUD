@@ -214,8 +214,8 @@ export function installBelediye(app){
  // Desteklenen belediyeler (arama listesi için)
  app.get('/api/belediye/liste',(_req,res)=>{
   const m=new Map();
-  for(const b of LISTE.belediyeler||[]){const k=asc(b.il)+'|'+(b.ilce==='*'?'*':asc(b.ilce));const x=m.get(k)||{il:b.il,ilce:b.ilce,keos:null,eimar:null};x.keos=x.keos||b.keos||null;x.eimar=x.eimar||b.eimar||null;m.set(k,x)}
-  res.set('Cache-Control','private, max-age=3600').json({guncelleme:LISTE.guncelleme||null,belediyeler:[...m.values()].sort((a,b)=>a.il.localeCompare(b.il,'tr')||a.ilce.localeCompare(b.ilce,'tr'))});
+  for(const b of LISTE.belediyeler||[]){const k=asc(b.il)+'|'+(b.ilce==='*'?'*':asc(b.ilce));const x=m.get(k)||{il:b.il,ilce:b.ilce,keos:null,eimar:null,sinir:null,nokta:false};x.keos=x.keos||b.keos||null;x.eimar=x.eimar||b.eimar||null;x.sinir=x.sinir||b.sinir||null;x.nokta=x.nokta||Boolean(b.nokta);m.set(k,x)}
+  res.set('Cache-Control','private, max-age=3600').json({guncelleme:LISTE.guncelleme||null,sinirTarama:LISTE.sinirTarama||null,belediyeler:[...m.values()].sort((a,b)=>a.il.localeCompare(b.il,'tr')||a.ilce.localeCompare(b.ilce,'tr'))});
  });
  app.post('/api/belediye/imar',async(req,res)=>{
   const b=req.body||{},s=(v,n=100)=>String(v??'').slice(0,n);
@@ -225,4 +225,6 @@ export function installBelediye(app){
  });
 }
 export const keosSiteDogrula=kok=>site(kok);
+// belediye-parsel.mjs (parsel sınırı yedeği) aynı oturum, önbellek ve liste yardımcılarını kullanır.
+export const _ic={site,siteCache,runxml,metin,al,eimarBul,eimarRaporOku,etiketTemiz,ilYedek,LK,LE,asc,xmlEsc,esit,sayi};
 export const eimarMahalleDogrula=kok=>metin(kok+'/service/imarsvc.aspx?type=tapuMahalle',20000);

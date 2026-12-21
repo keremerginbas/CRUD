@@ -5,162 +5,224 @@
   {
    "il": "Amasya",
    "ilce": "Merzifon",
-   "eimar": "https://keos.merzifon.bel.tr/imardurumu"
+   "eimar": "https://keos.merzifon.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "Amasya",
    "ilce": "Suluova",
-   "keos": "http://keos.suluova.bel.tr"
+   "keos": "http://keos.suluova.bel.tr",
+   "sinir": null,
+   "nokta": false
   },
   {
    "il": "Ankara",
    "ilce": "Akyurt",
-   "eimar": "http://keos.akyurt.bel.tr/imardurumu"
+   "eimar": "http://keos.akyurt.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "Ankara",
    "ilce": "Etimesgut",
-   "keos": "https://keos.etimesgut.bel.tr"
+   "keos": "https://keos.etimesgut.bel.tr",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "Ankara",
    "ilce": "Polatlı",
    "keos": "https://keos.polatli.bel.tr",
-   "eimar": "https://keos.polatli.bel.tr/imardurumu"
+   "eimar": "https://keos.polatli.bel.tr/imardurumu",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "Antalya",
    "ilce": "Alanya",
-   "keos": "https://keos.alanya.bel.tr"
+   "keos": "https://keos.alanya.bel.tr",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "Antalya",
    "ilce": "Kaş",
    "keos": "http://keos.kas.bel.tr",
-   "eimar": "http://keos.kas.bel.tr/imardurumu"
+   "eimar": "http://keos.kas.bel.tr/imardurumu",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "Gaziantep",
    "ilce": "Şehitkamil",
-   "eimar": "https://keos.sehitkamil.bel.tr/imardurumu"
+   "eimar": "https://keos.sehitkamil.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "Giresun",
    "ilce": "Merkez",
    "keos": "https://keos.giresun.bel.tr",
-   "eimar": "https://keos.giresun.bel.tr/imardurumu"
+   "eimar": "https://keos.giresun.bel.tr/imardurumu",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "İstanbul",
    "ilce": "Bakırköy",
-   "eimar": "https://keos.bakirkoy.bel.tr/imardurumu"
+   "eimar": "https://keos.bakirkoy.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "İstanbul",
    "ilce": "Bayrampaşa",
    "keos": "https://keos.bayrampasa.bel.tr",
-   "eimar": "https://keos.bayrampasa.bel.tr/imardurumu"
+   "eimar": "https://keos.bayrampasa.bel.tr/imardurumu",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "İstanbul",
    "ilce": "Çekmeköy",
-   "eimar": "https://webgis.cekmekoy.bel.tr/imardurumu"
+   "eimar": "https://webgis.cekmekoy.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "İzmir",
    "ilce": "Balçova",
-   "keos": "https://cbs.balcova.bel.tr"
+   "keos": "https://cbs.balcova.bel.tr",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "İzmir",
    "ilce": "Seferihisar",
    "keos": "http://keos.seferihisar.bel.tr",
-   "eimar": "http://keos.seferihisar.bel.tr/imardurumu"
+   "eimar": "http://keos.seferihisar.bel.tr/imardurumu",
+   "sinir": null,
+   "nokta": false
   },
   {
    "il": "Kahramanmaraş",
    "ilce": "*",
-   "eimar": "https://keos.kahramanmaras.bel.tr/imardurumu"
+   "eimar": "https://keos.kahramanmaras.bel.tr/imardurumu",
+   "sinir": null,
+   "nokta": false
   },
   {
    "il": "Kahramanmaraş",
    "ilce": "Göksun",
-   "keos": "http://cbs.goksun.bel.tr"
+   "keos": "http://cbs.goksun.bel.tr",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "Kahramanmaraş",
    "ilce": "Pazarcık",
-   "eimar": "https://keos.pazarcik.bel.tr/imardurumu"
+   "eimar": "https://keos.pazarcik.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "Kars",
    "ilce": "Merkez",
-   "eimar": "https://cbs.kars.bel.tr/imardurumu"
+   "eimar": "https://cbs.kars.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "Kocaeli",
    "ilce": "Darıca",
-   "keos": "https://keos.darica.bel.tr"
+   "keos": "https://keos.darica.bel.tr",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "Konya",
    "ilce": "Karatay",
-   "keos": "http://keos.karatay.bel.tr"
+   "keos": "http://keos.karatay.bel.tr",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "Kütahya",
    "ilce": "Tavşanlı",
-   "keos": "https://keos.tavsanli.bel.tr"
+   "keos": "https://keos.tavsanli.bel.tr",
+   "sinir": null,
+   "nokta": false
   },
   {
    "il": "Malatya",
    "ilce": "Battalgazi",
    "keos": "https://keos.battalgazi.bel.tr",
-   "eimar": "https://keos.battalgazi.bel.tr/imardurumu"
+   "eimar": "https://keos.battalgazi.bel.tr/imardurumu",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "Manisa",
    "ilce": "Salihli",
-   "eimar": "https://keos.salihli.bel.tr/imardurumu"
+   "eimar": "https://keos.salihli.bel.tr/imardurumu",
+   "sinir": null,
+   "nokta": false
   },
   {
    "il": "Mersin",
    "ilce": "Mezitli",
    "keos": "https://keos.mezitli.bel.tr",
-   "eimar": "https://keos.mezitli.bel.tr/imardurumu"
+   "eimar": "https://keos.mezitli.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "Muğla",
    "ilce": "Bodrum",
    "keos": "https://keos.bodrum.bel.tr",
-   "eimar": "https://keos.bodrum.bel.tr/imardurumu"
+   "eimar": "https://keos.bodrum.bel.tr/imardurumu",
+   "sinir": "harita",
+   "nokta": true
   },
   {
    "il": "Muğla",
    "ilce": "Seydikemer",
-   "eimar": "https://keos.seydikemer.bel.tr/imardurumu"
+   "eimar": "https://keos.seydikemer.bel.tr/imardurumu",
+   "sinir": null,
+   "nokta": false
   },
   {
    "il": "Nevşehir",
    "ilce": "Merkez",
    "keos": "https://keos.nevsehir.bel.tr",
-   "eimar": "https://keos.nevsehir.bel.tr/imardurumu"
+   "eimar": "https://keos.nevsehir.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "Şanlıurfa",
    "ilce": "Eyyübiye",
-   "eimar": "https://keos.eyyubiye.bel.tr/imardurumu"
+   "eimar": "https://keos.eyyubiye.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "Tekirdağ",
    "ilce": "Hayrabolu",
    "keos": "https://keos.hayrabolu.bel.tr",
-   "eimar": "https://keos.hayrabolu.bel.tr/imardurumu"
+   "eimar": "https://keos.hayrabolu.bel.tr/imardurumu",
+   "sinir": "eimar",
+   "nokta": false
   },
   {
    "il": "Zonguldak",
    "ilce": "Çaycuma",
-   "eimar": "https://keos.caycuma.bel.tr/imardurumu"
+   "eimar": "https://keos.caycuma.bel.tr/imardurumu",
+   "sinir": null,
+   "nokta": false
   }
- ]
+ ],
+ "sinirTarama": "2026-12-21",
+ "sinirAciklama": "sinir: parsel sınırının alınabildiği yol (harita = NetGIS parsel katmanı, eimar = e-İmar arama yanıtı ya da KML); nokta: haritaya tıklanan noktadan parsel bulunabiliyor mu. scripts/belediye-parsel-tara.mjs --yaz ile yenilenir."
 }

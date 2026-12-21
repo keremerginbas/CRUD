@@ -19,6 +19,8 @@ import {installThaKatman} from './tha-kaynak.mjs';
 import {installDeprem,depremOzet} from './deprem.mjs';
 import {installPdf} from './pdf.mjs';
 import {installGorev} from './gorev.mjs';
+import {mahalleMerkezleri} from './merkez.mjs';
+import {adaParselSorgu,koordinatSorgu,parselKaynakDurum,sinirHazirla} from './parsel-kaynak.mjs';
 import {validateClientParcel} from './parcel-validate.mjs';
 const app=express();
 const host=process.env.HOST||'127.0.0.1';
@@ -207,6 +209,22 @@ async function findContainingParcel(lat,lng){
  for(const row of rows){const p=parcelRow(row);if(p.geometry&&containsPoint(p.geometry,lat,lng))return p}
  return null;
 }
+// Arşivde il/ilçe/mahalle + ada/parsel ile arama (adlar yazım farkına dayanıklı karşılaştırılır).
+async function findArchivedParcel({province,district,neighborhood,block,parcel}){
+ const [rows]=await pool.execute(`SELECT ${PARCEL_COLUMNS} FROM parcels WHERE block_no=? AND parcel_no=? AND geometry IS NOT NULL ORDER BY id DESC LIMIT 200`,[String(block),String(parcel)]);
+ const k=[placeKey(province),placeKey(district),placeKey(neighborhood)];
+ const row=rows.find(r=>placeKey(r.province)===k[0]&&placeKey(r.district)===k[1]&&placeKey(r.neighborhood)===k[2]);
+ if(!row)return null;
+ const p=parcelRow(row);if(!p.geometry)return null;
+ return {ok:true,source:p.source||'XRE arşivi',sourceKind:/belediye/i.test(p.source||'')?'belediye':'arsiv',fromArchive:true,checkedAt:p.checkedAt,queryType:'ada-parsel',localParcelId:p.id,
+  parcel:{province:p.province,district:p.district,neighborhood:p.neighborhood,block:p.block,parcel:p.parcel,areaM2:p.areaM2,qualification:p.qualification,sheet:p.sheet,geometry:p.geometry}};
+}
+// Parsel kaynaklarının anlık durumu (Bilgi sekmesi): TKGM parsel sorgusu açık mı, hangi belediyeler kapsanıyor, arşivde kaç parsel var.
+app.get('/api/parcels/sources',async(_req,res)=>{
+ const d=parselKaynakDurum();
+ try{const [r]=await pool.query('SELECT COUNT(*) AS n FROM parcels WHERE geometry IS NOT NULL');d.arsiv={sayi:Number(r[0]?.n||0)}}catch{d.arsiv={sayi:null}}
+ res.set('Cache-Control','private, no-store').json(d);
+});
 app.get('/api/parcels/containing',async(req,res)=>{
  const lat=Number(req.query.lat),lng=Number(req.query.lng);
  if(!validLatLng(lat,lng))return res.status(400).json({error:'Geçerli Türkiye koordinatı gerekli.'});
@@ -235,7 +253,7 @@ app.get('/api/jobs/:id',async(req,res)=>{if(!await requireDb(res))return;const i
 // Lists are read from the upstream TKGM client, never pre-populated with guessed IDs.
 function sendProviderResult(res,result){
  if(result.ok)return res.json(result);
- const statuses={BAD_REQUEST:400,AUTH_REQUIRED:403,ACCESS_RESTRICTED:403,NOT_FOUND:404,RATE_LIMIT:429,DISABLED:403,BUSY:429};
+ const statuses={BAD_REQUEST:400,AUTH_REQUIRED:403,ACCESS_RESTRICTED:403,API_CHANGED:403,NOT_FOUND:404,RATE_LIMIT:429,DISABLED:403,BUSY:429};
  return res.status(statuses[result.code]||502).json(result);
 }
 // TKGM idari listeleri sinir poligonlariyla gelir. Acilir listeye yalnizca id/ad gider;
@@ -320,11 +338,14 @@ app.post('/api/parcels/search',async(req,res)=>{
  const namesOk=[province,district,neighborhood].every(s=>typeof s==='string'&&s.trim()&&s.length<=150);
  if(!/^\d{1,10}$/.test(v)||!/^\d{1,10}$/.test(n)||(!idOk&&!namesOk))
   return res.status(400).json({error:'İl, ilçe, mahalle, ada ve parsel bilgilerini kontrol edin.'});
- const result=await tkgmQuery({action:'parcel',province,district,neighborhood,neighborhoodId:idOk?neighborhoodId:null,block:v,parcel:n});
+ // Sıra: TKGM (açıksa) → XRE arşivi → belediyenin açık sistemi. TKGM parsel sorgusu 18.12.2026'dan beri e-Devlet girişi istiyor.
+ const result=await adaParselSorgu({province,district,neighborhood,neighborhoodId:idOk?neighborhoodId:null,block:v,parcel:n},{arsivBul:namesOk?findArchivedParcel:null});
  if(!result.ok)return sendProviderResult(res,result);
  if(req.body.xre13===true&&!check13(req.body,result.parcel))return res.status(409).json({error:'İl, ilçe, tapu mahallesi veya ada/parsel uyuşmuyor.'});
- try{result.localParcelId=await storeVerifiedParcel(req.body,result)}
- catch(e){console.error('[PARCEL STORE]',e.message);result.warning='Parsel verisi alındı ancak yerel arşive kaydedilemedi.'}
+ if(!result.fromArchive){
+  try{result.localParcelId=await storeVerifiedParcel(req.body,result)}
+  catch(e){console.error('[PARCEL STORE]',e.message);result.warning='Parsel verisi alındı ancak yerel arşive kaydedilemedi.'}
+ }
  return res.json(result);
 });
 
@@ -341,9 +362,8 @@ app.post('/api/parcels/coordinate',async(req,res)=>{
  const {lat,lng}=req.body||{};
  if(typeof lat!=='number'||typeof lng!=='number'||lat<35||lat>43||lng<25||lng>46)
   return res.status(400).json({error:'Geçerli Türkiye koordinatı gerekli.'});
- if(process.env.TKGM_COORDINATE_ENABLED!=='true')
-  return res.status(403).json({error:'Koordinat sorgusu .env içinde etkinleştirilmemiş.'});
- const result=await tkgmQuery({action:'coordinate',lat,lng});
+ // Sıra: TKGM (açıksa ve .env'de etkinse) → belediyenin harita servisi. Arşivi tarayıcı önce /api/parcels/containing ile sorar.
+ const result=await koordinatSorgu(lat,lng);
  if(!result.ok)return sendProviderResult(res,result);
  try{result.localParcelId=await storeVerifiedParcel({},result)}
  catch(e){console.error('[PARCEL STORE]',e.message);result.warning='Parsel verisi alındı ancak yerel arşive kaydedilemedi.'}
@@ -449,22 +469,8 @@ async function loadDensity(parcel,lat,lng){
 // Mahalle merkezleri: TKGM bölge listesinden (önbellekli) sınır geometrisinin köşe ortalaması.
 const ringMean=g=>{const r=g?.type==='Polygon'?g.coordinates[0]:g?.type==='MultiPolygon'?g.coordinates.map(p=>p[0]).sort((a,b)=>b.length-a.length)[0]:null;
  if(!r?.length)return null;let x=0,y=0;for(const c of r){x+=c[0];y+=c[1]}return [y/r.length,x/r.length]};
-const centersCache=new Map();
-async function neighborhoodCenters(province,district){
- const ck=placeKey(province)+'|'+placeKey(district),c0=centersCache.get(ck);if(c0&&Date.now()-c0.t<864e5)return c0.v;
- const v=await neighborhoodCenters0(province,district);if(Object.keys(v).length){if(centersCache.size>300)centersCache.clear();centersCache.set(ck,{t:Date.now(),v})}return v;
-}
-async function neighborhoodCenters0(province,district){
- try{
-  const pr=await regionList('province');if(!pr.ok)return {};
-  const il=(pr.items||[]).find(x=>placeKey(x.name)===placeKey(province));if(!il)return {};
-  const dr=await regionList('district',Number(il.id));if(!dr.ok)return {};
-  const ilce=(dr.items||[]).find(x=>placeKey(x.name)===placeKey(district));if(!ilce)return {};
-  const nr=await regionList('neighborhood',Number(ilce.id));if(!nr.ok)return {};
-  const out={};for(const n of nr.items||[]){const c=ringMean(n.geometry);if(c)out[placeKey(n.name)]=c}
-  return out;
- }catch(e){console.error('[MAHALLE MERKEZ]',e.message);return {}}
-}
+// Mahalle merkezleri kalıcı saklanır (server/merkez.mjs): önce veritabanı, yoksa TKGM.
+const neighborhoodCenters=(province,district)=>mahalleMerkezleri(province,district);
 // ÇŞİDB çevre düzeni planı (TUCBS) WMS bilgi sorgusu: servis tarayıcıdan gelen isteklere CORS izni vermediği için sunucu üzerinden.
 const cdpCache=new Map();
 app.get('/api/cdp/:k',async(req,res)=>{
@@ -684,5 +690,7 @@ if(distOk){
 app.use('/api',(_req,res)=>res.status(404).json({error:'API uç noktası bulunamadı.'}));
 const port=Number(process.env.PORT||3001);
 // Passenger kendi soketini verir; host parametresi yalnızca yerel çalışmada kullanılır.
+// Belediye yedeği için kapsanan ilçelerin sınırları açılıştan kısa süre sonra arka planda hazırlanır (dosyada 30 gün tutulur).
+if(process.env.XRE_GOREVLER!=='false')setTimeout(()=>sinirHazirla().then(n=>console.log('Belediye parsel yedeği: '+n+' ilçe sınırı hazır')).catch(()=>{}),20000).unref?.();
 if(behindPassenger)app.listen(port,()=>console.log('XRE Passenger altında hazır'+(basePath?' ('+basePath+')':'')));
 else app.listen(port,host,()=>console.log('XRE hazır: http://localhost:'+port+(basePath||'')+'/'+(auth.enabled?' (şifreli giriş açık)':'')));

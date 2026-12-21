@@ -8,7 +8,7 @@ import dns from 'node:dns/promises';
 const KOK=new URL('../',import.meta.url);
 const {keosSiteDogrula,eimarMahalleDogrula}=await import(new URL('server/belediye.mjs',KOK));
 const UA={'User-Agent':'Mozilla/5.0 (compatible; XRE-Parsel-Sorgu/1.0; belediye imar servisi taramasi)'};
-const B='https://cbsapi.tkgm.gov.tr/megsiswebapi.v3/api/idariYapi/';
+const B='https://cbsapi.tkgm.gov.tr/megsiswebapi.v8.1/api/idariYapi/';
 const bekle=ms=>new Promise(r=>setTimeout(r,ms));
 const sure=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(Error('süre')),ms))]);
 async function havuz(list,n,f){let i=0;const out=[];await Promise.all(Array.from({length:n},async()=>{while(i<list.length){const k=i++;out[k]=await f(list[k])}}));return out}
@@ -47,7 +47,11 @@ for(const x of bulunan){const k=x.il+'|'+x.ilce;const o=m.get(k)||{il:x.il,ilce:
 const out={guncelleme:new Date().toISOString().slice(0,10),aciklama:'Türkiye geneli taramada bulunup doğrulanan belediye e-İmar (KEOS.EIMAR) ve KEOS (Netcad NetGIS) adresleri. Yeniden üretmek için: node scripts/keos-tara.mjs',
  belediyeler:[...m.values()].sort((a,b)=>a.il.localeCompare(b.il,'tr')||a.ilce.localeCompare(b.ilce,'tr'))};
 const hedef=new URL('server/keos-liste.json',KOK);
-const eski=(()=>{try{return JSON.parse(fs.readFileSync(hedef,'utf8')).belediyeler.length}catch{return 0}})();
+const eskiListe=(()=>{try{return JSON.parse(fs.readFileSync(hedef,'utf8'))}catch{return null}})();
+const eski=eskiListe?.belediyeler?.length||0;
+// parsel sınırı taramasının sonuçları (scripts/belediye-parsel-tara.mjs --yaz) yeni listeye taşınır
+if(eskiListe){for(const b of out.belediyeler){const e=eskiListe.belediyeler.find(x=>x.il===b.il&&x.ilce===b.ilce);if(e&&'sinir' in e){b.sinir=e.sinir;b.nokta=Boolean(e.nokta)}}
+ if(eskiListe.sinirTarama){out.sinirTarama=eskiListe.sinirTarama;out.sinirAciklama=eskiListe.sinirAciklama}}
 if(out.belediyeler.length<eski*0.7&&!process.argv.includes('--zorla')){console.log('Uyarı: yeni liste ('+out.belediyeler.length+') eskisinden ('+eski+') çok kısa; ağ sorunu olabilir. Yazılmadı (--zorla ile yazılır).');process.exit(1)}
 fs.writeFileSync(hedef,JSON.stringify(out,null,1));
 console.log('yazıldı:',out.belediyeler.length,'belediye ·',out.belediyeler.filter(b=>b.eimar).length,'e-İmar ·',out.belediyeler.filter(b=>b.keos).length,'KEOS');

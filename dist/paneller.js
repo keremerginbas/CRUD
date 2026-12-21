@@ -16,15 +16,18 @@ A.mahalleGit=async(ilId,ilAd,ilceAd,mahAd)=>{const rows=await A.ilDosya(ilId);co
  if(r)goster(L.geoJSON({type:'MultiPolygon',coordinates:r[3]},{style:{color:'#e51c22',weight:3,fillColor:'#ed2935',fillOpacity:.06}}))};
 // ---------- idari listeler (TKGM'den, tam liste) ----------
 const LK='ta_idari';let lc={};try{lc=JSON.parse(localStorage.getItem(LK)||'{}')}catch(e){}
+// TKGM'nin kapattığı eski sürüm liste yerine tek satırlık "Uygulamayı güncelleyiniz!!!" kaydı döndürüyordu; önbelleğe girdiyse atılır.
+const listeGecerli=L=>Array.isArray(L)&&L.length>0&&L.every(x=>x&&+x.id>0&&x.text&&!/ncelleyiniz/.test(x.text));
+try{let d=false;for(const k of Object.keys(lc))if(!listeGecerli(lc[k])){delete lc[k];d=true}if(d)localStorage.setItem(LK,JSON.stringify(lc))}catch(e){}
 A._il={};
 const bboxG=g=>{const a=[1e9,1e9,-1e9,-1e9];if(!g||!g.coordinates)return null;const w=c=>{if(typeof c[0]=='number'){a[0]=Math.min(a[0],c[0]);a[1]=Math.min(a[1],c[1]);a[2]=Math.max(a[2],c[0]);a[3]=Math.max(a[3],c[1])}else c.forEach(w)};w(g.coordinates);return a};
 async function liste(yol,k,yedek,srv){
  if(A._il[k])return A._il[k];
  if(lc[k]&&lc[k].length)return A._il[k]=lc[k];
- try{if(A.sunucuHazir)await A.sunucuHazir;if(A.sunucu&&A.sunucu.liste&&srv){const L=await A.sunucu.liste(srv[0],srv[1]);if(L.length){L.sort((x,y)=>tr(x.text,y.text));A._il[k]=L;lc[k]=L;try{localStorage.setItem(LK,JSON.stringify(lc))}catch(e){}return L}}}catch(e){}
+ try{if(A.sunucuHazir)await A.sunucuHazir;if(A.sunucu&&A.sunucu.liste&&srv){const L=await A.sunucu.liste(srv[0],srv[1]);if(listeGecerli(L)){L.sort((x,y)=>tr(x.text,y.text));A._il[k]=L;lc[k]=L;try{localStorage.setItem(LK,JSON.stringify(lc))}catch(e){}return L}}}catch(e){}
  try{const r=await fetch(AYAR.TKGM+'idariYapi/'+yol);if(!r.ok)throw Error(r.status);const j=await r.json();
   const L=(j.features||[]).filter(f=>f&&f.properties).map(f=>({id:f.properties.id,text:f.properties.text,bb:bboxG(f.geometry),g:f.geometry})).sort((x,y)=>tr(x.text,y.text));
-  if(!L.length)throw Error('boş');A._il[k]=L;lc[k]=L.map(x=>({id:x.id,text:x.text,bb:x.bb}));try{localStorage.setItem(LK,JSON.stringify(lc))}catch(e){}return L}
+  if(!listeGecerli(L))throw Error(L.length?'TKGM servis sürümü değişti':'boş');A._il[k]=L;lc[k]=L.map(x=>({id:x.id,text:x.text,bb:x.bb}));try{localStorage.setItem(LK,JSON.stringify(lc))}catch(e){}return L}
  catch(e){if(lc[k])return A._il[k]=lc[k];let y=null;try{y=await yedek()}catch(e2){}if(y&&y.length){A.listeYedek=true;return A._il[k]=y}
   throw Error(A.sunucuVar===false?'TKGM listesine tarayıcıdan ulaşılamadı ('+e.message+'). Haritada mahalleye gidip "Haritanın ortasındaki mahalleyi seç" düğmesini kullanın.':'Liste alınamadı: '+e.message)}}
 const yIl=async()=>{const {IDL,IDX}=await A.idler();return Object.entries(IDL).filter(([i])=>i!='null').map(([id,v])=>({id:+id,text:v.ad.charAt(0)+v.ad.slice(1).toLocaleLowerCase('tr'),bb:IDX[id]&&IDX[id].bbox})).sort((x,y)=>tr(x.text,y.text))};
@@ -82,7 +85,7 @@ PNL.ara=async el=>{
   const adlar={province:(ilL.find(v=>v.id==il.value)||{}).text,district:(ilceL.find(v=>v.id==ilce.value)||{}).text,neighborhood:(mL.find(x=>x.id==m)||{}).text};
   try{const f=await A.tkgmAdaParsel(m,a,p,adlar);if(!f){msg.innerHTML='<span class=hata>Parsel bulunamadı.</span>';return}
    msg.textContent='';A.parselGoster(f,true);son(adlar,a,p,m)}
-  catch(x){msg.innerHTML='<span class=hata>'+esc(/sınır/.test(x.message)?'TKGM günlük sorgu sınırı dolmuş. IKA anahtarı (Bilgi sekmesi) ya da yarın deneyin.':x.message)+'</span>'}};
+  catch(x){const h=A.parselHataMetni(x);msg.innerHTML='<span class=hata><b>'+h.bas+'</b></span><div class=k-bilgi>'+h.ic+'</div>'}};
  $('s_mrk').onclick=async()=>{const msg=$('s_msg');msg.textContent='Mahalle bulunuyor…';
   try{const c=map.getCenter(),y=await A.ikaYer(c.lat,c.lng);if(!y){msg.innerHTML='<span class=hata>Bu noktada mahalle bulunamadı.</span>';return}
    il.innerHTML='<option value='+y.ilId+'>'+esc(y.il)+'</option>';ilce.innerHTML='<option value='+y.ilceId+'>'+esc(y.ilce)+'</option>';mah.innerHTML='<option value='+y.mid+'>'+esc(y.mah)+'</option>';[il,ilce,mah].forEach(x=>{x.disabled=false;x.value=x.options[0].value});
@@ -119,7 +122,7 @@ A.koordCoz=t=>{t=String(t||'').trim();if(!t||t.length>80)return null;
  return null};
 A.koordParsel=async(lat,lng)=>{A.zumGit(lat,lng,18);A.kartMesaj('Parsel getiriliyor…','<span class=not>'+lat.toFixed(6)+', '+lng.toFixed(6)+'</span>');
  try{const f=await A.tkgmKoordinat(lat,lng);if(f)A.parselGoster(f,true);else A.kartMesaj('Parsel bulunamadı','<span class=not>Bu koordinatta kadastro parseli yok.</span>')}
- catch(e){A.kartMesaj('Parsel alınamadı','<span class=hata>'+esc(e.message)+'</span>')}};
+ catch(e){const h=A.parselHataMetni(e);A.kartMesaj(h.bas,'<div class='+(e.giris?'k-bilgi':'hata')+'>'+h.ic+'</div>','var(--hata)')}};
 document.addEventListener('paste',e=>{const t=e.target;if(t&&/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)&&t.id!='hq')return;const k=A.koordCoz((e.clipboardData||window.clipboardData).getData('text'));if(k){e.preventDefault();A.koordParsel(k[0],k[1])}});
 const hq=$('hq'),hs=$('hsonuc');let adaP=null,secili=0,cand=[],zam=0;
 async function hizliAra(){
@@ -139,14 +142,14 @@ async function hizliAra(){
 }
 async function sec(x){hs.style.display='none';
  if(x.merkezMah){try{const c=map.getCenter(),y=await A.ikaYer(c.lat,c.lng);if(!y){A.kartMesaj('Mahalle bulunamadı','<span class=not>Haritanın ortasında mahalle yok.</span>');return}
-  const f=await A.tkgmAdaParsel(y.mid,adaP[0],adaP[1],{province:y.il,district:y.ilce,neighborhood:y.mah});if(f)A.parselGoster(f,true);else A.kartMesaj('Parsel bulunamadı','<span class=not>'+esc(y.mah+' '+adaP[0]+'/'+adaP[1])+' için kayıt yok.</span>')}catch(e){A.kartMesaj('Sorgu yapılamadı','<span class=hata>'+esc(e.message)+'</span>')}return}
+  const f=await A.tkgmAdaParsel(y.mid,adaP[0],adaP[1],{province:y.il,district:y.ilce,neighborhood:y.mah});if(f)A.parselGoster(f,true);else A.kartMesaj('Parsel bulunamadı','<span class=not>'+esc(y.mah+' '+adaP[0]+'/'+adaP[1])+' için kayıt yok.</span>')}catch(e){const h=A.parselHataMetni(e);A.kartMesaj(h.bas,'<div class='+(e.giris?'k-bilgi':'hata')+'>'+h.ic+'</div>','var(--hata)')}return}
 
  if(x.koord){A.koordParsel(x.koord[0],x.koord[1]);return}
  if(x.adres){try{const r=await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=tr&q='+encodeURIComponent(x.adres));const j=await r.json();if(j[0]){A.zumGit(+j[0].lat,+j[0].lon,16);A.durum(esc(j[0].display_name.slice(0,90)))}else A.durum('Adres bulunamadı')}catch(e){A.durum('Adres servisi yanıt vermedi')}return}
  hq.value=(x.mid?x.mah+' / ':'')+x.ilce+(x.ilce?' / ':'')+x.il+(adaP&&x.mid?' '+adaP[0]+'/'+adaP[1]:'');
  if(x.g||x.bb)A.sinirGoster(x,null);else if(x.ii)A.mahalleGit(x.ii,x.il,x.ilce,x.mah);
  if(adaP&&x.mid){try{const f=await A.tkgmAdaParsel(x.mid,adaP[0],adaP[1],{province:x.il,district:x.ilce,neighborhood:x.mah});if(f){A.parselGoster(f,true)}else A.kartMesaj('Parsel bulunamadı','<span class=not>'+esc(x.mah+' '+adaP[0]+'/'+adaP[1])+' için kayıt yok.</span>')}
-  catch(e){A.kartMesaj('Sorgu yapılamadı','<span class=hata>'+esc(/sınır/.test(e.message)?'TKGM günlük sorgu sınırı dolmuş. IKA anahtarı (Bilgi sekmesi) kullanabilirsiniz.':e.message)+'</span>')}}}
+  catch(e){const h=A.parselHataMetni(e);A.kartMesaj(h.bas,'<div class='+(e.giris?'k-bilgi':'hata')+'>'+h.ic+'</div>','var(--hata)')}}}
 hq.addEventListener('input',hizliAra);
 hq.addEventListener('keydown',e=>{const li=[...hs.querySelectorAll('li[data-i]')];if(e.key=='ArrowDown'||e.key=='ArrowUp'){e.preventDefault();secili=Math.max(0,Math.min(li.length-1,secili+(e.key=='ArrowDown'?1:-1)));li.forEach((l,i)=>l.classList.toggle('on',i==secili))}if(e.key=='Escape')hs.style.display='none'});
 $('hizli').onsubmit=e=>{e.preventDefault();if(cand[secili])sec(cand[secili])};
@@ -260,10 +263,18 @@ PNL.not=el=>{
 // ---------- Analiz (içeriği sunucu.js doldurur) ----------
 PNL.ai=el=>{A.analizPanel?A.analizPanel(el):(el.innerHTML='<div class=not>Analiz için XRE sunucusuna bağlanmak gerekir.</div>')};
 // ---------- Bilgi ----------
-PNL.hak=el=>{const bt=A.ika.bitis(),dk=bt?Math.round((bt-Date.now())/6e4):null;el.innerHTML='<h3>IKA anahtarı</h3><div class=not>Parseller IKA\'dan alınır (günlük sınır yok). Anahtar 12 saat geçerlidir; IKA haritasından kopyaladığınız adresi ya da yalnızca anahtarı yapıştırın.</div><input type=text id=ik_t placeholder="Anahtar ya da IKA adresi" style="margin-top:6px"><button class="dgm tam" id=ik_k>Kaydet</button><div id=ik_d class=not style="margin-top:6px">'+(A.ika.al()?(dk==null?'Anahtar kayıtlı':dk>0?'Anahtar geçerli, yaklaşık '+Math.floor(dk/60)+' sa '+dk%60+' dk kaldı':'<span class=hata>Anahtarın süresi dolmuş, yenisini yapıştırın.</span>'):'Anahtar yok; parseller TKGM\'den (günlük sınırlı) gelir.')+'</div><h3>Parsel kaynakları</h3><table class=k><tr><td>IKA</td><td>'+(A.ika.gecerli()?'hazır':A.ika.al()?'süresi dolmuş':'anahtar yok')+'</td></tr><tr><td>XRE sunucusu</td><td>'+(A.sunucu?'bağlı':'bağlı değil')+'</td></tr><tr><td>TKGM (tarayıcıdan)</td><td>'+A.tkgmDurum+'</td></tr><tr><td>Yerel kayıt</td><td>'+A.parselKayit().length+' parsel</td></tr></table><div class=not>Sıra: yerel kayıt, IKA, TKGM, XRE sunucusu. Bir kaynak kapalıysa diğerine geçilir.</div><h3>Tapu Atlas</h3><p class=not>Parsel sorgu, THA (tespit dışı alan) araştırma ve ölçüm aracı. Her yerde 15. yakınlıktan itibaren haritaya tıklayınca parsel gelir.</p>'+
+PNL.hak=el=>{const bt=A.ika.bitis(),dk=bt?Math.round((bt-Date.now())/6e4):null;el.innerHTML='<h3>IKA anahtarı</h3><div class=not>Parseller IKA\'dan alınır. Anahtar 12 saat geçerlidir; IKA haritasından kopyaladığınız adresi ya da yalnızca anahtarı yapıştırın.</div><input type=text id=ik_t placeholder="Anahtar ya da IKA adresi" style="margin-top:6px"><button class="dgm tam" id=ik_k>Kaydet</button><div id=ik_d class=not style="margin-top:6px">'+(A.ika.al()?(dk==null?'Anahtar kayıtlı':dk>0?'Anahtar geçerli, yaklaşık '+Math.floor(dk/60)+' sa '+dk%60+' dk kaldı':'<span class=hata>Anahtarın süresi dolmuş, yenisini yapıştırın.</span>'):'Anahtar yok. TKGM 18 Aralık 2026\'dan beri parsel sorgusu için e-Devlet girişi istediğinden, anahtarsız yalnızca arşivdeki parseller ve sistemi açık belediyelerdeki parseller gelir.')+'</div><h3>Parsel kaynakları</h3><table class=k><tr><td>IKA</td><td>'+(A.ika.gecerli()?'hazır':A.ika.al()?'süresi dolmuş':'anahtar yok')+'</td></tr><tr><td>XRE sunucusu</td><td>'+(A.sunucu?'bağlı':'bağlı değil')+'</td></tr><tr><td>XRE arşivi</td><td id=pk_arsiv>…</td></tr><tr><td>Belediye sistemleri</td><td id=pk_bel>…</td></tr><tr><td>TKGM parsel sorgusu</td><td id=pk_tkgm>'+A.tkgmDurum+'</td></tr><tr><td>Yerel kayıt</td><td>'+A.parselKayit().length+' parsel</td></tr></table><div class=not>Sıra: yerel kayıt, XRE arşivi, IKA, TKGM, belediye sistemi. Bir kaynak kapalıysa diğerine geçilir. TKGM il / ilçe / mahalle listelerini açık tutuyor, parsel sorgusunu e-Devlet girişine bağladı.</div><h3>Tapu Atlas</h3><p class=not>Parsel sorgu, THA (tespit dışı alan) araştırma ve ölçüm aracı. Her yerde 15. yakınlıktan itibaren haritaya tıklayınca parsel gelir.</p>'+
  '<h3>Kısayollar</h3><table class=k><tr><td>Esc</td><td>Ölçümü bırak</td></tr><tr><td>Backspace</td><td>Son ölçüm noktasını sil</td></tr><tr><td>← →</td><td>Geçmiş uydu yılları arasında gezin (Katman paneli)</td></tr></table>'+
- '<h3>Veri kaynakları</h3><p class=not>Parsel: TKGM. THA ve parsel çizgileri: IKA Harita. Tarım okuması: ESA WorldCover 2021, Impact Observatory 2021–2023. Uydu: Esri, Esri Wayback, Sentinel-2 (EOX), NASA GIBS. Kot: Copernicus DEM (Open-Meteo).</p>'+
+ '<h3>Veri kaynakları</h3><p class=not>Parsel: IKA Harita, XRE arşivi ve belediye kent bilgi sistemleri (TKGM parsel sorgusu 18.12.2026 tarihinden beri e-Devlet girişi istiyor). İl / ilçe / mahalle sınırları: TKGM. THA ve parsel çizgileri: IKA Harita. Tarım okuması: ESA WorldCover 2021, Impact Observatory 2021–2023. Uydu: Esri, Esri Wayback, Sentinel-2 (EOX), NASA GIBS. Kot: Copernicus DEM (Open-Meteo).</p>'+
  '<h3>Uyarı</h3><p class=not>Bu araçtaki bilgiler ön araştırma içindir; resmî belge yerine geçmez. 20 yıllık kullanım kanıtı için eski hava fotoğrafı, keşif ve tanık gerekir.</p>';
- $('ik_k').onclick=()=>{const v=A.ika.koy($('ik_t').value);$('ik_d').textContent=v?'Kaydedildi. Haritada bir parsele tıklayın.':'Boş'};};
+ $('ik_k').onclick=()=>{const v=A.ika.koy($('ik_t').value);$('ik_d').textContent=v?'Kaydedildi. Haritada bir parsele tıklayın.':'Boş'};
+ // sunucudaki parsel kaynaklarının anlık durumu
+ const yaz=(id,t)=>{const e=$(id);if(e)e.textContent=t};
+ if(A.sunucu&&A.sunucu.parselKaynak)A.sunucu.parselKaynak().then(d=>{
+  if(!d){yaz('pk_arsiv','okunamadı');yaz('pk_bel','okunamadı');return}
+  yaz('pk_arsiv',d.arsiv&&d.arsiv.sayi!=null?d.arsiv.sayi.toLocaleString('tr-TR')+' parsel':'okunamadı');
+  yaz('pk_bel',d.belediye.sayi+' belediyede ada/parsel ile · '+d.belediye.nokta+' belediyede haritadan tıklayarak'+(d.belediye.sinirHazir?'':' (ilçe sınırları hazırlanıyor)'));
+  yaz('pk_tkgm',{'giris-gerekli':'e-Devlet girişi istiyor (kapalı)','surum-degisti':'servis sürümü değişti','acik':'açık'}[d.tkgm.parsel]||(A.tkgmGirisIstiyor&&A.tkgmGirisIstiyor()?'e-Devlet girişi istiyor (kapalı)':A.tkgmDurum));
+ });else{yaz('pk_arsiv','sunucu yok');yaz('pk_bel','sunucu yok')}};
 setTimeout(()=>A.panel('ara'),0);
 })();

@@ -25,11 +25,33 @@ from tkgm.exceptions import (  # noqa: E402
 # Two modes: public endpoint, with no token; or explicitly authorized endpoint.
 # Never impersonate a browser Origin/Referer or try to bypass 401/403.
 # Public access can change at any time; only the remote service decides.
-PUBLIC_BASE = 'https://cbsapi.tkgm.gov.tr/megsiswebapi.v3/api'
-AUTHORIZED_BASE = 'https://cbsapi.tkgm.gov.tr/megsiswebapi.v3.1/api'
-# Parsel Sorgu > Analiz ekranının kullandığı uç nokta (kullanıcının tarayıcı ağ kaydından):
-# GET .../megsiswebapi.v3.1/api/analiz?AnalizTip=1&Yil=2025&IlceId=161 -> [{parselId, enlem, boylam, sayi}]
-ANALYSIS_URL = 'https://cbsapi.tkgm.gov.tr/megsiswebapi.v3.1/api/analiz'
+#
+# 18 Aralık 2026: TKGM eski sürümleri (v3, v3.1) kapattı; bunlar artık her isteğe
+# "Uygulamayı güncelleyiniz!!!" yanıtı veriyor. Güncel sürüm v8.1'dir (v8 de açık).
+#   - idariYapi/ilListe, ilceListe/{il}, mahalleListe/{ilce} ve analiz: girişsiz açık.
+#   - parsel/{enlem}/{boylam}/ ve parsel/{mahalle}/{ada}/{parsel}: 401, e-Devlet girişiyle
+#     alınan "Authorization: Bearer" belirteci ister. Bu engel aşılmaya çalışılmaz.
+PUBLIC_BASE = 'https://cbsapi.tkgm.gov.tr/megsiswebapi.v8.1/api'
+AUTHORIZED_BASE = 'https://cbsapi.tkgm.gov.tr/megsiswebapi.v8.1/api'
+ALLOWED_BASES = {
+    'https://cbsapi.tkgm.gov.tr/megsiswebapi.v8.1/api',
+    'https://cbsapi.tkgm.gov.tr/megsiswebapi.v8/api',
+}
+# Parsel Sorgu > Analiz ekranının kullandığı uç nokta:
+# GET .../analiz?AnalizTip=1&Yil=2025&IlceId=161 -> [{parselId, enlem, boylam, sayi}]
+ANALYSIS_URL = PUBLIC_BASE + '/analiz'
+
+
+class TKGMLoginRequired(TKGMAuthError):
+    """Parsel sorgusu e-Devlet girişi (Bearer belirteci) istiyor."""
+
+
+class TKGMApiChanged(TKGMError):
+    """Servis sürümü değişti: 'Uygulamayı güncelleyiniz' yanıtı."""
+
+
+def _eski_surum(text):
+    return 'ncelleyiniz' in str(text or '')
 ANALYSIS_TYPES = {1: 'Alım Satım Yoğunluğu'}
 
 
@@ -44,7 +66,7 @@ class DirectTKGMClient:
             raise TKGMAuthError('Yetkili modda TKGM_TOKEN gerekli.')
         base = os.environ.get('TKGM_API_BASE', '').strip()
         # Fixed allow-list; no arbitrary domains, arbitrary paths or unencrypted HTTP.
-        allowed = {PUBLIC_BASE, AUTHORIZED_BASE}
+        allowed = ALLOWED_BASES
         self.base = base.rstrip('/') if base else (AUTHORIZED_BASE if self.mode == 'authorized' else PUBLIC_BASE)
         if self.base not in allowed:
             raise ValueError('TKGM_API_BASE yalnızca desteklenen TKGM HTTPS adreslerinden biri olabilir.')
@@ -62,6 +84,11 @@ class DirectTKGMClient:
     def _get(self, route):
         response = self.session.get(f'{self.base}/{route.lstrip("/")}', timeout=self.timeout)
         if response.status_code in (401, 403):
+            body = response.text[:400] if response.content else ''
+            if _eski_surum(body):
+                raise TKGMApiChanged('TKGM servis sürümü değişti.')
+            if response.status_code == 401:
+                raise TKGMLoginRequired('TKGM parsel sorgusu e-Devlet girişi istiyor.')
             raise TKGMAuthError('Servis yetki gerektiriyor veya istek reddedildi.')
         if response.status_code == 429:
             raise TKGMRateLimitError('Sorgu limiti.')
@@ -80,6 +107,8 @@ class DirectTKGMClient:
             raise TKGMParseError('TKGM nesne biçiminde JSON döndürmedi.')
         if 'Message' in data or 'message' in data and not data.get('geometry') and not data.get('features'):
             msg = str(data.get('Message', data.get('message', '')))
+            if _eski_surum(msg):
+                raise TKGMApiChanged('TKGM servis sürümü değişti.')
             if any(x in msg.lower() for x in ('bulunamad', 'not found', 'no http resource')):
                 raise TKGMNotFoundError('Bu adreste kayıt bulunamadı.')
             raise TKGMParseError('TKGM beklenen veri biçimini döndürmedi.')
@@ -87,8 +116,12 @@ class DirectTKGMClient:
 
     def get_analysis(self, analysis_type, year, district_id):
         # Sabit adres + doğrulanmış tam sayı parametreler; Origin/Referer taklidi yapılmaz.
-        response = self.session.get(ANALYSIS_URL, params={'AnalizTip': analysis_type, 'Yil': year, 'IlceId': district_id}, timeout=self.timeout)
+        response = self.session.get(f'{self.base}/analiz', params={'AnalizTip': analysis_type, 'Yil': year, 'IlceId': district_id}, timeout=self.timeout)
         if response.status_code in (401, 403):
+            if _eski_surum(response.text[:400] if response.content else ''):
+                raise TKGMApiChanged('TKGM servis sürümü değişti.')
+            if response.status_code == 401:
+                raise TKGMLoginRequired('TKGM analiz servisi giriş istiyor.')
             raise TKGMAuthError('Analiz servisi isteği reddetti.')
         if response.status_code == 429:
             raise TKGMRateLimitError('Sorgu limiti.')
@@ -109,7 +142,15 @@ class DirectTKGMClient:
         feats = data.get('features')
         if not isinstance(feats, list):
             raise TKGMParseError('İdari liste yanıtı beklenen biçimde değil.')
-        return [cls.from_feature(f) for f in feats]
+        # Kapatılan sürümler liste yerine tek satırlık "Uygulamayı güncelleyiniz!!!" kaydı döndürür;
+        # bu kayıt gerçek bir il/ilçe/mahalle gibi listeye karışmamalı.
+        for f in feats:
+            props = f.get('properties') if isinstance(f, dict) else None
+            if not isinstance(props, dict) or _eski_surum(props.get('text')):
+                raise TKGMApiChanged('TKGM servis sürümü değişti.')
+        return [cls.from_feature(f) for f in feats
+                if isinstance(f.get('properties', {}).get('id'), int) and f['properties']['id'] > 0
+                and str(f['properties'].get('text') or '').strip()]
 
     def get_provinces(self):
         return self._list(self._get('idariYapi/ilListe'), Province)
@@ -290,9 +331,15 @@ def main():
         if not isinstance(request, dict):
             raise ValueError('İstek JSON nesnesi olmalıdır.')
         response = handle(request)
+    except TKGMLoginRequired:
+        response = {'ok': False, 'code': 'AUTH_REQUIRED',
+                    'error': 'TKGM parsel sorgusu artık e-Devlet girişi istiyor; herkese açık sorgu kapatıldı.'}
+    except TKGMApiChanged:
+        response = {'ok': False, 'code': 'API_CHANGED',
+                    'error': 'TKGM servis sürümünü değiştirdi; uygulamanın TKGM adresi güncellenmeli.'}
     except TKGMAuthError:
         response = {'ok': False, 'code': 'ACCESS_RESTRICTED',
-                    'error': 'TKGM sunucusu sorguyu 401/403 ile reddetti. Bu modda erişim mümkün değil; resmî Parsel Sorgu uygulamasını kullanın veya yetkili erişim edinin.'}
+                    'error': 'TKGM sunucusu sorguyu reddetti (403). Bu erişim biçimi kapalı.'}
     except TKGMNotFoundError:
         response = {'ok': False, 'code': 'NOT_FOUND', 'error': 'Bu kriterlere uygun parsel bulunamadı.'}
     except TKGMRateLimitError:

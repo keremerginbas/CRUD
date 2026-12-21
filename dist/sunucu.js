@@ -3,14 +3,17 @@
 (function(){
 const A=window.A,$=A.$,esc=A.esc,API='api/';
 const j=async(yol,o)=>{const r=await fetch(API+yol,Object.assign({credentials:'same-origin',headers:{'Content-Type':'application/json'}},o));
- let d=null;try{d=await r.json()}catch(e){}if(r.status==401){girisIste();throw Error('Oturum gerekli')}if(!r.ok)throw Error((d&&(d.error||d.message))||r.status);return d};
+ let d=null;try{d=await r.json()}catch(e){}if(r.status==401){girisIste();throw Error('Oturum gerekli')}if(!r.ok){const h=Error((d&&(d.error||d.message))||r.status);h.kod=d&&d.code;h.durum=r.status;throw h}return d};
 function girisIste(){$('giris').style.display='grid';$('gsifre').focus()}
 $('gform').onsubmit=async e=>{e.preventDefault();$('ghata').textContent='';
  try{await j('auth/login',{method:'POST',body:JSON.stringify({password:$('gsifre').value})});$('giris').style.display='none';$('gsifre').value='';baglan()}
  catch(x){$('ghata').textContent=x.message}};
 // sonucu TKGM biçimine çevir
 const tkgmBicim=r=>{const p=r.parcel||r;const g=p.geometry;const f=g&&g.type=='Feature'?g:{type:'Feature',geometry:g,properties:{}};
- f.properties=Object.assign({},f.properties,{ilAd:p.province,ilceAd:p.district,mahalleAd:p.neighborhood,adaNo:p.block,parselNo:p.parcel,nitelik:p.qualification,pafta:p.sheet,alan:p.areaM2!=null?String(p.areaM2).replace('.',','):'',ozet:(p.neighborhood||'')+'-'+p.block+'/'+p.parcel});return f};
+ f.properties=Object.assign({},f.properties,{ilAd:p.province,ilceAd:p.district,mahalleAd:p.neighborhood,adaNo:p.block,parselNo:p.parcel,nitelik:p.qualification,pafta:p.sheet,alan:p.areaM2!=null?String(p.areaM2).replace('.',','):'',ozet:(p.neighborhood||'')+'-'+p.block+'/'+p.parcel});
+ if(p.neighborhoodId)f.properties.mahalleId=+p.neighborhoodId;
+ const kAd=r.source||p.source,kTur=r.sourceKind||(/belediye/i.test(kAd||'')?'belediye':null);
+ if(kTur)f.properties.kaynak=kTur;if(kAd)f.properties.kaynakAd=kAd;if(r.sourceUrl)f.properties.kaynakUrl=r.sourceUrl;if(r.accuracyNote)f.properties.kaynakNot=r.accuracyNote;if(r.areaSource)f.properties.alanKaynak=r.areaSource;return f};
 // A.sunucuHazir: sunucu girişi tamamlanınca çözülür (sunucu yoksa hemen; giriş bekleniyorsa girişten sonra)
 let hazirCoz;A.sunucuHazir=new Promise(r=>hazirCoz=r);A.sunucuVar=null;
 async function baglan(){
@@ -26,6 +29,7 @@ async function baglan(){
    const a=A.sayiTR(q.alan)||null;
    await j('parcels/store',{method:'POST',body:JSON.stringify({parcel:{province:q.ilAd,district:q.ilceAd,neighborhood:q.mahalleAd,block:String(q.adaNo),parcel:String(q.parselNo),areaM2:a,qualification:q.nitelik||null,sheet:q.pafta||null,geometry:{type:'Feature',properties:{},geometry:f.geometry}}})})}catch(e){}},
   osm:async q=>{const r=await j('osm',{method:'POST',body:JSON.stringify({query:q})});if(!r||!r.elements)throw Error((r&&r.error)||'OSM yanıtı yok');return r},
+  parselKaynak:async()=>{try{return await j('parcels/sources')}catch(e){return null}},
   koordinat:async(lat,lng)=>{const r=await j('parcels/coordinate',{method:'POST',body:JSON.stringify({lat,lng})});return r.ok===false?null:tkgmBicim(r)},
   adaParsel:async(mid,ada,par,adlar)=>{const r=await j('parcels/search',{method:'POST',body:JSON.stringify({province:adlar.province,district:adlar.district,neighborhood:adlar.neighborhood,neighborhoodId:+mid,block:String(ada),parcel:String(par)})});return r.ok===false?null:tkgmBicim(r)},
   notlariGonder:async(liste,kutu)=>{kutu.textContent='Gönderiliyor…';let ok=0;

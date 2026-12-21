@@ -11,7 +11,10 @@ A.thaVeri=()=>Promise.all([yukle('tha',AYAR.THA+'data/bos_tha.json'),yukle('ekim
 // ---------- geometri ----------
 const fm=A.fm=m=>m>=1000?(m/1000).toLocaleString('tr',{maximumFractionDigits:2})+' km':Math.round(m).toLocaleString('tr')+' m';
 const fa=A.fa=a=>a.toLocaleString('tr',{maximumFractionDigits:1})+' m²'+(a>=1000?' ('+(a/1000).toLocaleString('tr',{maximumFractionDigits:2})+' dönüm)':'');
-const alan=A.alan=ring=>{const la0=ring.reduce((s,p)=>s+p[1],0)/ring.length,kx=111320*Math.cos(la0*Math.PI/180),ky=110540;let s=0;
+// Alan: bir derecenin metre karşılığı WGS84 elipsoidine göre o enlemde hesaplanır. (Eski sabitler ekvator değeriydi;
+// Türkiye enlemlerinde alanı %0,6 eksik veriyordu.)
+const alan=A.alan=ring=>{const la0=ring.reduce((s,p)=>s+p[1],0)/ring.length,f=la0*Math.PI/180,e2=0.00669437999014,w=Math.sqrt(1-e2*Math.sin(f)**2),
+ kx=Math.PI/180*6378137*Math.cos(f)/w,ky=Math.PI/180*6378137*(1-e2)/(w*w*w);let s=0;
  for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];s+=(a[0]*kx)*(b[1]*ky)-(b[0]*kx)*(a[1]*ky)}return Math.abs(s)/2};
 const dist=A.dist=(a,b)=>map.distance([a[1],a[0]],[b[1],b[0]]);
 const cevre=A.cevre=r=>{let s=0;for(let i=0;i<r.length;i++)s+=dist(r[i],r[(i+1)%r.length]);return s};
@@ -30,25 +33,55 @@ const pcYaz=f=>{try{const q=f.properties||{};const k=(q.mahalleId||q.mahalleAd)+
 A.parselKayit=()=>onbellek.slice();
 A.tkgmDurum='bilinmiyor';
 class Limit extends Error{}
+// TKGM 18 Aralık 2026'dan beri parsel sorgusunda e-Devlet girişi (Bearer belirteci) istiyor: 401.
+// İl / ilçe / mahalle listeleri açık kalmıştır. Bu engel aşılmaya çalışılmaz; diğer kaynaklara geçilir.
+class Giris extends Error{}
+const GK='ta_tkgm_giris';
+const girisBilinen=()=>{try{return +sessionStorage.getItem(GK)>Date.now()}catch(e){return false}};
+const girisYaz=()=>{A.tkgmDurum='e-Devlet girişi istiyor';try{sessionStorage.setItem(GK,String(Date.now()+18e5))}catch(e){}};
+A.tkgmGirisIstiyor=()=>girisBilinen();
 async function tkgm(yol){
+ // giriş istediği bilinirken her tıklamada boşa istek atılmaz (30 dk sonra yeniden denenir)
+ if(girisBilinen()){A.tkgmDurum='e-Devlet girişi istiyor';throw new Giris('TKGM parsel sorgusu e-Devlet girişi istiyor')}
  const r=await fetch(AYAR.TKGM+yol);
- if(r.status==403){A.tkgmDurum='sınır';throw new Limit('TKGM günlük sorgu sınırı')}
+ if(r.status==401){girisYaz();throw new Giris('TKGM parsel sorgusu e-Devlet girişi istiyor')}
+ if(r.status==403){let t='';try{t=await r.text()}catch(e){}
+  if(/ncelleyiniz/.test(t)){A.tkgmDurum='sürüm değişti';throw new Giris('TKGM servis sürümünü değiştirdi')}
+  A.tkgmDurum='sınır';throw new Limit('TKGM günlük sorgu sınırı')}
  if(r.ok)A.tkgmDurum='çalışıyor';
  if(r.status==404)return null;if(!r.ok)throw Error('TKGM '+r.status);
  const j=await r.json();return j&&j.geometry?j:null;
 }
+// Hiçbir kaynak parseli veremediğinde gösterilecek tek ve doğru açıklama.
+A.parselHataMetni=x=>{
+ if(x&&x.giris)return{bas:'Parsel alınamadı: TKGM giriş istiyor',
+  ic:'TKGM, 18 Aralık 2026 güncellemesiyle parsel sorgusunu e-Devlet girişine bağladı; herkese açık sorgu artık yanıt vermiyor. Bu bir günlük sınır değildir, yarın kendiliğinden düzelmez.'+
+   '<br><b>Çalışan yollar:</b> IKA anahtarı (Bilgi sekmesi) · daha önce açılmış parseller (arşiv) · sistemi açık belediyelerde ada/parsel ya da haritaya tıklama.'+
+   (x.ayrinti?'<br><small>'+esc(x.ayrinti)+'</small>':'')};
+ if(x&&x.bulunamadi)return{bas:'Parsel bulunamadı',ic:esc(x.message)};
+ if(x&&x.limit)return{bas:'TKGM günlük sınır doldu',ic:esc(x.message)};
+ return{bas:'Parsel alınamadı',ic:esc(x&&x.message||'Bilinmeyen hata')};
+};
+const hataKur=(e,e2,ikaHata)=>{
+ const giris=e instanceof Giris||(e2&&(e2.kod=='AUTH_REQUIRED'||e2.kod=='API_CHANGED'));
+ const parca=[];
+ if(e2&&e2.message&&!/e-Devlet girişi/.test(e2.message))parca.push('Sunucu: '+e2.message);
+ if(ikaHata)parca.push('IKA: '+ikaHata.message);
+ const h=Error(giris?'TKGM parsel sorgusu e-Devlet girişi istiyor'+(parca.length?' · '+parca.join(' · '):''):(e instanceof Limit?'TKGM günlük sınır':'TKGM tarayıcıdan: '+e.message)+(parca.length?' · '+parca.join(' · '):''));
+ if(giris){h.giris=true;h.ayrinti=parca.join(' · ')}else if(e instanceof Limit)h.limit=true;
+ return h;
+};
 A.tkgmKoordinat=async(lat,lng)=>{
  for(const f of onbellek)if(icinde(f,lng,lat))return f;
  let f=null,ikaHata=null;
  if(A.sunucu&&A.sunucu.arsiv){f=await A.sunucu.arsiv(lat,lng);if(f){pcYaz(f);return f}}
  if(A.ika.gecerli()){try{f=await A.ikaParsel(lat,lng);if(f){pcYaz(f);A.sunucu&&A.sunucu.sakla&&A.sunucu.sakla(f);return f}}catch(e){ikaHata=e}}
- // 1) tarayıcıdan TKGM; 2) herhangi bir hatada (günlük sınır, CORS, ağ) XRE sunucusu üzerinden TKGM
- let tkgmHata=null;
+ // 1) tarayıcıdan TKGM; 2) herhangi bir hatada (giriş şartı, günlük sınır, ağ) XRE sunucusu: TKGM ve belediye sistemleri
  try{f=await tkgm('parsel/'+lat.toFixed(6)+'/'+lng.toFixed(6))}
- catch(e){tkgmHata=e;
-  if(A.sunucu&&A.sunucu.koordinat){try{f=await A.sunucu.koordinat(lat,lng);if(f){pcYaz(f);return f}}
-   catch(e2){const m=(e instanceof Limit?'TKGM günlük sınır':'TKGM tarayıcıdan: '+e.message)+' · Sunucu: '+e2.message+(ikaHata?' · IKA: '+ikaHata.message:'');const h=Error(m);if(e instanceof Limit)h.limit=true;throw h}}
-  else{if(ikaHata)e.message+=' · '+ikaHata.message;throw e}}
+ catch(e){
+  if(A.sunucu&&A.sunucu.koordinat){try{f=await A.sunucu.koordinat(lat,lng);if(f){pcYaz(f);return f}return null}
+   catch(e2){if(e2.durum==404)return null;throw hataKur(e,e2,ikaHata)}}
+  else throw hataKur(e,null,ikaHata)}
  if(f){pcYaz(f);A.sunucu&&A.sunucu.sakla&&A.sunucu.sakla(f)}return f;
 };
 
@@ -94,7 +127,12 @@ A.ikaParsel=async(lat,lng)=>{
 A.tkgmAdaParsel=async(mid,ada,par,adlar)=>{
  const c=onbellek.find(x=>String(x.properties.mahalleId)==String(mid)&&String(x.properties.adaNo)==String(ada)&&String(x.properties.parselNo)==String(par));if(c)return c;
  try{const f=await tkgm('parsel/'+mid+'/'+ada+'/'+par);if(f){pcYaz(f);A.sunucu&&A.sunucu.sakla&&A.sunucu.sakla(f)}return f}
- catch(e){if(e instanceof Limit&&A.sunucu&&adlar){const f=await A.sunucu.adaParsel(mid,ada,par,adlar);if(f)pcYaz(f);return f}throw e}
+ catch(e){
+  // sunucu: arşiv, TKGM ve (listede varsa) belediyenin kendi sistemi
+  if(A.sunucu&&A.sunucu.adaParsel&&adlar&&adlar.province&&adlar.district&&adlar.neighborhood){
+   try{const f=await A.sunucu.adaParsel(mid,ada,par,adlar);if(f){if(!f.properties.mahalleId)f.properties.mahalleId=+mid||undefined;pcYaz(f)}return f}
+   catch(e2){if(e2.durum==404){if(/belediye/i.test(e2.message)){const h=Error(e2.message);h.bulunamadi=true;throw h}return null}throw hataKur(e,e2,null)}}
+  throw hataKur(e,null,null)}
 };
 // ---------- parsel katmanı ve kart ----------
 let pl=null;const et=L.layerGroup().addTo(map);let son=null;
@@ -117,7 +155,8 @@ A.parselGoster=(f,odak)=>{
  A.durum(esc((q.ilAd||'')+' · '+(q.ilceAd||'')+' · '+(q.mahalleAd||''))+' · '+c[1].toFixed(5)+', '+c[0].toFixed(5));
  const nt=A.not.al(id);
  $('kart').innerHTML='<div class=bs><div><h2>'+esc(son.baslik)+'</h2><small>'+esc((q.ilAd||'')+' / '+(q.ilceAd||'')+' / '+(q.mahalleAd||''))+'</small></div><button id=k_kapat title=Kapat>×</button></div><div class=ic>'+
- (q.nitelik?'<span class=rozet style="background:var(--vurgu)">'+esc(q.nitelik)+'</span> ':'')+'<div class=buyuk>'+fa(tk>0?tk:AA)+'</div><div class=not>Ada '+esc(q.adaNo||'-')+' · Parsel '+esc(q.parselNo||'-')+' · '+(tk>0?'tapu yüzölçümü'+(Math.abs(AA-tk)/tk>.005?' <span class="alan-fark'+(Math.abs(AA-tk)/tk>.03?' buyuk-fark':'')+'" title="Haritadaki çizimden hesaplanan alan; fark ölçü/projeksiyon kaynaklıdır, resmî alan tapudakidir.">çizim '+fa(AA)+' ('+(AA>tk?'+':'')+((AA-tk)/tk*100).toFixed(1)+'%)</span>':''):'çizimden hesaplanan (tapu alanı gelmedi)')+'</div>'+
+ (q.nitelik?'<span class=rozet style="background:var(--vurgu)">'+esc(q.nitelik)+'</span> ':'')+'<div class=buyuk>'+fa(tk>0?tk:AA)+'</div><div class=not>Ada '+esc(q.adaNo||'-')+' · Parsel '+esc(q.parselNo||'-')+' · '+(tk>0?(q.kaynak=='belediye'?(q.alanKaynak=='çizimden hesaplandı'?'çizimden hesaplanan alan (belediye kaydında alan yok)':'belediye kaydındaki alan'):'tapu yüzölçümü')+(Math.abs(AA-tk)/tk>.005?' <span class="alan-fark'+(Math.abs(AA-tk)/tk>.03?' buyuk-fark':'')+'" title="Haritadaki çizimden hesaplanan alan; fark ölçü/projeksiyon kaynaklıdır, resmî alan tapudakidir.">çizim '+fa(AA)+' ('+(AA>tk?'+':'')+((AA-tk)/tk*100).toFixed(1)+'%)</span>':''):'çizimden hesaplanan (tapu alanı gelmedi)')+'</div>'+
+ (q.kaynak=='belediye'?'<div class=k-kaynak title="'+esc(q.kaynakNot||'')+'">Sınır: '+(q.kaynakUrl?'<a target=_blank rel="noopener noreferrer" href="'+esc(q.kaynakUrl)+'">':'')+esc(String(q.kaynakAd||'belediye kaydı').replace(/\s*\(.*$/,''))+(q.kaynakUrl?'</a>':'')+' · TKGM giriş istediği için belediye kaydı kullanıldı'+(q.alanKaynak=='çizimden hesaplandı'?' · alan çizimden':'')+'</div>':'')+
  '<div id=k_oto class=k-oto></div><div id=k_ek class=k-ek></div>'+'<div class=k-iy><div class=k-iy-b>İmar ve yapılaşma</div><div id=k_imar></div><div id=k_yapi_oz class=not>Hesaplanıyor…</div><div id=k_kot class=not></div></div>'+
  '<div class=k-ana><button class=dgm id=k_imar_b>İmar</button><button class=dgm id=k_3b>3B görünüm</button><button class=dgm id=k_rapor>Rapor</button></div>'+
  '<div class=k-iki><button id=k_yapi>Yapılaşma</button><button id=k_gunes>Güneş</button><button id=k_kot_b>Kot ve eğim</button><button id=k_ai>Analiz</button><button id=k_deger>Değerleme</button><button id=k_cevre>Çevre · Risk</button></div><div id=k_ek_dg class=k-iki></div>'+
@@ -227,16 +266,16 @@ map.on('click',async e=>{
  if(A.thaTikla&&await A.thaTikla(lat,lng))return;
  if(!parOn||mesgul)return;
  if(map.getZoom()<15){A.durum('Parsel için biraz yakınlaştırın (15 ve üstü)');A.kartMesaj('Biraz yakınlaştırın','<span class=not>Parsel sorgusu için harita 15 ve üstü yakınlıkta olmalı (şu an '+map.getZoom()+'). Tekerlekle yakınlaştırıp tekrar tıklayın.</span>');return}
- mesgul=true;A.kartMesaj('Parsel sorgulanıyor…','<span class=not>TKGM\'den alınıyor</span>');
+ mesgul=true;A.kartMesaj('Parsel sorgulanıyor…','<span class=not>Arşiv, IKA ve belediye kaynaklarına bakılıyor</span>');
  try{const f=await A.tkgmKoordinat(lat,lng);
-  if(!f){A.kartMesaj('Parsel yok','<span class=not>Bu noktada TKGM kaydında parsel yok (yol, dere ya da tescilsiz alan olabilir).<br>Koordinat '+lat.toFixed(6)+', '+lng.toFixed(6)+'</span>')}
+  if(!f){A.kartMesaj('Parsel yok','<span class=not>Bu noktada kayıtlı parsel bulunamadı (yol, dere ya da tescilsiz alan olabilir).<br>Koordinat '+lat.toFixed(6)+', '+lng.toFixed(6)+'</span>')}
   else A.parselGoster(f)}
- catch(x){const lim=x instanceof Limit||x.limit;A.kartMesaj(lim?'TKGM günlük sınır doldu':'Parsel alınamadı','<span class=hata>'+(lim&&!x.limit?'TKGM bu internet adresi için günlük sorgu sınırını kapattı. Yarın yeniden çalışır. XRE sunucusuna bağlıysanız sorgu sunucu üzerinden yapılır.':esc(x.message))+'</span><br><span class=not>Koordinat '+lat.toFixed(6)+', '+lng.toFixed(6)+'. Ara panelinden il/ilçe/mahalle + ada/parsel ile de sorgulayabilirsiniz.</span>','var(--hata)')}
+ catch(x){const m=A.parselHataMetni(x);A.kartMesaj(m.bas,'<div class='+(x.giris?'k-bilgi':'hata')+'>'+m.ic+'</div><div class=k-koord>Koordinat '+lat.toFixed(6)+', '+lng.toFixed(6)+(x.giris?'':'. Ara panelinden il/ilçe/mahalle + ada/parsel ile de sorgulayabilirsiniz.')+'</div>','var(--hata)')}
  finally{mesgul=false}
 });
 // bağlantıdan açılış: #k=lat,lng,z
 setTimeout(async()=>{const m=location.hash.match(/k=(-?[\d.]+),(-?[\d.]+)(?:,(\d+))?/);if(!m)return;const lat=+m[1],lng=+m[2];A.zumGit(lat,lng,+m[3]||19);
- try{const f=await A.tkgmKoordinat(lat,lng);if(f)A.parselGoster(f)}catch(e){A.kartMesaj('Parsel alınamadı','<span class=hata>'+esc(e.message)+'</span>')}},800);
+ try{const f=await A.tkgmKoordinat(lat,lng);if(f)A.parselGoster(f)}catch(e){const m=A.parselHataMetni(e);A.kartMesaj(m.bas,'<div class='+(e.giris?'k-bilgi':'hata')+'>'+m.ic+'</div>','var(--hata)')}},800);
 // ---------- notlar ----------
 const NK='ta_notlar',oku=()=>{try{return JSON.parse(localStorage.getItem(NK)||'{}')}catch(e){return{}}};
 A.not={al:id=>oku()[id]||{},yaz:(id,o)=>{const n=oku();n[id]=Object.assign(n[id]||{},o,{t:Date.now()});localStorage.setItem(NK,JSON.stringify(n));A.not.degisti&&A.not.degisti(id,n[id])},hepsi:oku,sil:id=>{const n=oku();delete n[id];localStorage.setItem(NK,JSON.stringify(n))}};
@@ -364,12 +403,12 @@ A.raporHtml=async(p,secenek)=>{
  const ust='<div class=ust><span class=ust-sol><img class=ust-logo src="'+APP+'img/xre-mark-96.png" alt=XRE> Parsel Değerlendirme Raporu</span><span><b>'+baslik+'</b> · '+yer+'</span></div>';
  const alt='<div class=alt><span>xresoftware.com.tr · '+bugun+'</span><span>Bilgilendirme amaçlıdır; resmî belge yerine geçmez.</span></div>';
  const govde=kapak+konumBolum+
-  '<section class=bolum><h2>Tapu ve ölçü</h2><table><tr><td>Ada / Parsel</td><td>'+esc((q.adaNo||'')+' / '+(q.parselNo||''))+'</td></tr><tr><td>Nitelik</td><td>'+esc(q.nitelik||'-')+'</td></tr><tr><td>Mevkii</td><td>'+esc(q.mevkii||'-')+'</td></tr><tr><td>Pafta</td><td>'+esc(q.pafta||'-')+'</td></tr><tr><td>TKGM yüzölçümü</td><td>'+(p.tk>0?p.tk.toLocaleString('tr')+' m²':'yok')+'</td></tr><tr><td>Çizimden alan / çevre</td><td>'+fa(p.alan)+' · '+fm(p.cevre)+'</td></tr><tr><td>Merkez koordinat</td><td>'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+'</td></tr>'+imarS+kot+(nt.d?'<tr><td>Durum</td><td>'+esc(nt.d)+'</td></tr>':'')+(nt.n?'<tr><td>Not</td><td>'+esc(nt.n)+'</td></tr>':'')+'</table></section>'+
+  '<section class=bolum><h2>Tapu ve ölçü</h2><table><tr><td>Ada / Parsel</td><td>'+esc((q.adaNo||'')+' / '+(q.parselNo||''))+'</td></tr><tr><td>Nitelik</td><td>'+esc(q.nitelik||'-')+'</td></tr><tr><td>Mevkii</td><td>'+esc(q.mevkii||'-')+'</td></tr><tr><td>Pafta</td><td>'+esc(q.pafta||'-')+'</td></tr><tr><td>'+(q.kaynak=='belediye'?(q.alanKaynak=='çizimden hesaplandı'?'Yüzölçümü (çizimden)':'Yüzölçümü (belediye kaydı)'):'TKGM yüzölçümü')+'</td><td>'+(p.tk>0?p.tk.toLocaleString('tr')+' m²':'yok')+'</td></tr><tr><td>Çizimden alan / çevre</td><td>'+fa(p.alan)+' · '+fm(p.cevre)+'</td></tr><tr><td>Merkez koordinat</td><td>'+p.lat.toFixed(6)+', '+p.lng.toFixed(6)+'</td></tr>'+imarS+kot+(nt.d?'<tr><td>Durum</td><td>'+esc(nt.d)+'</td></tr>':'')+(nt.n?'<tr><td>Not</td><td>'+esc(nt.n)+'</td></tr>':'')+'</table></section>'+
   (A.koordTablo?(()=>{const k=A.koordTablo(p);return '<section class=bolum><h2>Köşe koordinatları (ITRF96, 3°, DOM '+k.dom+')</h2>'+k.html+'</section>'})():'')+
   '<section class=bolum><h2>Parsel ve yakın çevre</h2><div class=gr>'+gorsel('Uydu görüntüsü (Esri)',esri,17,330)+gorsel('Parsel çizgileri',esri,16,330,pov+sinirSvg(16,330))+'</div></section>'+
   (A.otoRaporHtml?A.otoRaporHtml(p):'')+kontrolBolum+(A.degerRaporHtml?A.degerRaporHtml(p):'')+depremBolum+(A.cevreRaporHtml?A.cevreRaporHtml(p):'')+ekBolumler+
   '<section class="bolum yeni-sayfa"><h2>Yıllara göre uydu görüntüsü</h2><div class=gr>'+A.WB.map(([d,k])=>gorsel(d+' (Esri Wayback)',way(k),17,161)).join('')+'</div></section>'+ai+
-  '<div class=u>Kaynaklar: TKGM parsel verisi, belediye e-İmar / KEOS, Esri World Imagery ve Wayback, Copernicus DEM, OpenStreetMap, GEM Küresel Aktif Faylar, EMSC/AFAD deprem kataloğu, XRE ilan arşivi. Bu rapor bilgilendirme amaçlıdır; resmî tapu, imar durum belgesi ve ekspertiz raporu yerine geçmez.</div>';
+  '<div class=u>Kaynaklar: '+(q.kaynak=='belediye'?'parsel sınırı '+esc(String(q.kaynakAd||'belediye kaydı').replace(/\s*\(.*$/,''))+' (belediye kaydı; resmî sınır TKGM kaydındadır)':q.kaynak=='IKA'?'IKA Harita parsel verisi':'TKGM / XRE arşivi parsel verisi')+', belediye e-İmar / KEOS, Esri World Imagery ve Wayback, Copernicus DEM, OpenStreetMap, GEM Küresel Aktif Faylar, EMSC/AFAD deprem kataloğu, XRE ilan arşivi. Bu rapor bilgilendirme amaçlıdır; resmî tapu, imar durum belgesi ve ekspertiz raporu yerine geçmez.</div>';
  const html='<!DOCTYPE html><html lang=tr><head><meta charset=utf-8><meta name=referrer content=no-referrer><title>XRE Parsel raporu · '+baslik+'</title><style>'+css+'</style></head><body><div class=no><button onclick=print()>Yazdır / PDF kaydet</button></div>'+
   '<table class=sayfa><thead><tr><td>'+ust+'</td></tr></thead><tfoot><tr><td>'+alt+'</td></tr></tfoot><tbody><tr><td>'+govde+'</td></tr></tbody></table></body></html>';
  return html;
