@@ -37,6 +37,10 @@ ALLOWED_BASES = {
     'https://cbsapi.tkgm.gov.tr/megsiswebapi.v8.1/api',
     'https://cbsapi.tkgm.gov.tr/megsiswebapi.v8/api',
 }
+RETIRED_BASES = {
+    'https://cbsapi.tkgm.gov.tr/megsiswebapi.v3/api',
+    'https://cbsapi.tkgm.gov.tr/megsiswebapi.v3.1/api',
+}
 # Parsel Sorgu > Analiz ekranının kullandığı uç nokta:
 # GET .../analiz?AnalizTip=1&Yil=2025&IlceId=161 -> [{parselId, enlem, boylam, sayi}]
 ANALYSIS_URL = PUBLIC_BASE + '/analiz'
@@ -64,10 +68,13 @@ class DirectTKGMClient:
             raise ValueError('TKGM_PARCEL_MODE public veya authorized olmalıdır.')
         if self.mode == 'authorized' and not token:
             raise TKGMAuthError('Yetkili modda TKGM_TOKEN gerekli.')
-        base = os.environ.get('TKGM_API_BASE', '').strip()
+        base = os.environ.get('TKGM_API_BASE', '').strip().rstrip('/')
+        # .env içinde kapatılan eski bir sürüm (v3 / v3.1) kalmışsa yok sayılır; güncel sürüm kullanılır.
+        if base in RETIRED_BASES:
+            base = ''
         # Fixed allow-list; no arbitrary domains, arbitrary paths or unencrypted HTTP.
         allowed = ALLOWED_BASES
-        self.base = base.rstrip('/') if base else (AUTHORIZED_BASE if self.mode == 'authorized' else PUBLIC_BASE)
+        self.base = base if base else (AUTHORIZED_BASE if self.mode == 'authorized' else PUBLIC_BASE)
         if self.base not in allowed:
             raise ValueError('TKGM_API_BASE yalnızca desteklenen TKGM HTTPS adreslerinden biri olabilir.')
         self.session = requests.Session()
