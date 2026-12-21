@@ -1070,7 +1070,9 @@ def _bitrix_baglantisi(c: dict) -> dict:
 
 def _arac_cagrilari(c: dict) -> list[tuple[str, dict]]:
     out = []
-    for m in c.get("mesajlar") or []:
+    # Araç çağrıları yalnızca artifact.messages içinde saklanır ("mesajlar" sadece konuşma metnini taşır); ikisine de bakılır
+    art = c.get("artifact") if isinstance(c.get("artifact"), dict) else {}
+    for m in list(c.get("mesajlar") or []) + list(art.get("messages") or []):
         for t in (m.get("toolCalls") or []) if isinstance(m, dict) else []:
             f = t.get("function") or {}
             arg = f.get("arguments")
@@ -1104,7 +1106,7 @@ def _musteri_adi(kayitli, gorusmedeki) -> str:
 
 
 def _randevu_mu(c: dict) -> bool:
-    return _sonuc_adi(c) == "randevu" or any("randevu" in ad.lower() or "appointment" in ad.lower() for ad, _ in _arac_cagrilari(c))
+    return _sonuc_adi(c).lower() in ("randevu", "appointment_booked") or any("randevu" in ad.lower() or "appointment" in ad.lower() for ad, _ in _arac_cagrilari(c))
 
 
 def _randevu_satiri(c: dict) -> dict:
