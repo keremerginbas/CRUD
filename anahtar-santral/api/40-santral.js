@@ -9,6 +9,13 @@ const crypto = require('node:crypto');
 const D = require('../db');
 
 const YONETICI = ['OWNER', 'ADMIN'];
+const VARSAYILAN_WSS = 'wss://sip8.netsantral.com:8089/ws';
+
+// Tarayıcı telefonuyla yapılan görüşmeler (rapor ve müşteri kartı için). Uygulamanın kendi tablolarına dokunmaz.
+D.db.exec(`CREATE TABLE IF NOT EXISTS santral_aramalar (id TEXT PRIMARY KEY, user_id TEXT, lead_id TEXT, telefon TEXT, yon TEXT,
+  cevaplandi INTEGER, sure INTEGER, basladi TEXT, veri TEXT NOT NULL);
+  CREATE INDEX IF NOT EXISTS santral_aramalar_lead ON santral_aramalar(lead_id);
+  CREATE INDEX IF NOT EXISTS santral_aramalar_kisi ON santral_aramalar(user_id, basladi);`);
 const SERVIS = process.env.NETSANTRAL_API_URL || 'http://crmsntrl.netgsm.com.tr:9111';
 const yonetici = u => YONETICI.includes(u.role);
 const rakam = v => String(v ?? '').replace(/\D/g, '');
@@ -42,7 +49,8 @@ const eksikler = a => [!a.usercode && 'API kullanıcı adı', !a.sifre && 'API �
 const hazir = a => eksikler(a).length === 0;
 function ayarGorunum(a) {
   return { usercode: a.usercode || '', pbxnum: a.pbxnum || '', trunk: a.trunk || '', ring_timeout: a.ring_timeout || 20, sira: a.sira === 'of' ? 'of' : 'if',
-    sifre_var: Boolean(a.sifre), updated_at: a.updated_at || null, updated_by: a.updated_by || null };
+    sifre_var: Boolean(a.sifre), updated_at: a.updated_at || null, updated_by: a.updated_by || null,
+    wss: a.wss || VARSAYILAN_WSS, sip_alan: a.sip_alan || '' };
 }
 // Bu sunucunun internete çıktığı adres: Netgsm'deki "API IP Erişim" listesine yazılacak adres.
 function sunucuIp() {
@@ -53,6 +61,7 @@ function sunucuIp() {
   return '';
 }
 const benimDahili = u => dahililerAl().find(d => d.user_id === u.id) || null;
+const telefonlar = () => D.kvAl('santral/telefonlar') || {};
 
 // ---- Netgsm çağrısı ----
 // Müşteri numarası Netgsm'e yurt içi biçimde (0XXXXXXXXXX) gider.
@@ -132,7 +141,12 @@ function ayarOku(b, eski) {
   const sifre = String(b.sifre ?? '');
   if (sifre.length > 128 || /[\r\n]/.test(sifre)) throw new Error('API şifresi en fazla 128 karakter olabilir.');
   if (!sifre && !eski.sifre_enc) throw new Error('API şifresini yazın.');
-  return { usercode, pbxnum, trunk, ring_timeout: sure, sira: b.sira === 'of' ? 'of' : 'if', sifre_enc: sifre ? sifrele(sifre) : eski.sifre_enc };
+  const wss = String(b.wss ?? '').trim();
+  if (wss && !/^wss:\/\/[a-z0-9.-]+(:\d{2,5})?(\/[\w./-]*)?$/i.test(wss)) throw new Error('Tarayıcı telefonu adresi wss:// ile başlamalı (ör. wss://sip8.netsantral.com:8089/ws).');
+  const sip_alan = String(b.sip_alan ?? '').trim().toLowerCase();
+  if (sip_alan && !/^[a-z0-9.-]{3,120}$/.test(sip_alan)) throw new Error('SIP alan adı geçersiz.');
+  return { usercode, pbxnum, trunk, ring_timeout: sure, sira: b.sira === 'of' ? 'of' : 'if', sifre_enc: sifre ? sifrele(sifre) : eski.sifre_enc,
+    wss: wss && wss !== VARSAYILAN_WSS ? wss : '', sip_alan };
 }
 function dahiliOku(b, liste, kendiId) {
   const ext = String(b.ext ?? '').trim();
@@ -144,7 +158,7 @@ function dahiliOku(b, liste, kendiId) {
 }
 function dahiliGorunum(d) {
   const u = d.user_id ? D.al('users', d.user_id) : null;
-  return { ...d, kullanici: u ? { id: u.id, first_name: u.first_name, last_name: u.last_name, role: u.role, is_active: u.is_active !== false } : null };
+  return { ...d, tarayici: Boolean(d.user_id && telefonlar()[d.user_id]), kullanici: u ? { id: u.id, first_name: u.first_name, last_name: u.last_name, role: u.role, is_active: u.is_active !== false } : null };
 }
 function gunluk(u, action, changes) {
   D.koy('audit_logs', { id: D.uuid(), user_id: u.id, action, entity_type: 'santral', entity_id: 'santral', changes, created_at: D.iso() });
@@ -218,6 +232,80 @@ module.exports = [
     D.kvKoy('santral/son-deneme', { ok: r.ok, tur: r.tur || null, mesaj: r.mesaj, ext, at: D.iso() });
     return ok(r);
   }],
+  // ---- Tarayıcı telefonu: her kişinin kendi dahili şifresi (şifreli saklanır, yalnız sahibine döner) ----
+  ['GET', '/santral/telefon', ({ u, ok }) => {
+    const a = ayarAl(), benim = benimDahili(u);
+    if (!hazir({ ...a, sifre: a.sifre_enc })) return ok({ enabled: false, reason: 'not-configured' });
+    if (!benim) return ok({ enabled: false, reason: 'no-extension' });
+    const kayit = telefonlar()[u.id] || {};
+    const authUser = kayit.kullanici || `${benim.ext}-${a.pbxnum}`;
+    const sifre = coz(kayit.sifre_enc);
+    const wssUrl = a.wss || VARSAYILAN_WSS;
+    const domain = a.sip_alan || new URL(wssUrl).hostname;
+    if (!sifre) return ok({ enabled: false, reason: 'no-credentials', extension: benim.ext, authUser });
+    return ok({ enabled: true, wssUrl, domain, extension: benim.ext, authUser, password: sifre,
+      displayName: [u.first_name, u.last_name].filter(Boolean).join(' ').slice(0, 60), iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }] });
+  }],
+  ['PUT', '/santral/telefon', ({ u, b, ok, hata }) => {
+    const benim = benimDahili(u);
+    if (!benim) return hata(422, 'Size tanımlı bir dahili yok. Yöneticiniz Santral sayfasında size bir dahili atamalı.');
+    const sifre = String(b.sifre ?? '');
+    const kullanici = String(b.kullanici ?? '').trim();
+    if (sifre.length > 128 || /[\r\n]/.test(sifre)) return hata(422, 'Dahili şifresi en fazla 128 karakter olabilir.');
+    if (kullanici && !/^[\w.+@-]{2,80}$/.test(kullanici)) return hata(422, 'SIP kullanıcı adı yalnız harf, rakam ve . _ + - @ içerebilir.');
+    const hepsi = telefonlar();
+    if (!sifre) delete hepsi[u.id];
+    else hepsi[u.id] = { sifre_enc: sifrele(sifre), kullanici: kullanici || undefined, ext: benim.ext, updated_at: D.iso() };
+    D.kvKoy('santral/telefonlar', hepsi);
+    gunluk(u, 'update', { santral: sifre ? 'tarayıcı telefonu şifresi kaydedildi' : 'tarayıcı telefonu şifresi silindi' });
+    return ok({ ok: true });
+  }],
+  // Gelen aramada numaranın hangi müşteriye ait olduğu (son 10 haneyle eşleşir).
+  ['GET', '/santral/numara/:tel', ({ p, ok }) => {
+    const son10 = rakam(p.tel).slice(-10);
+    if (son10.length < 10) return ok({ lead: null });
+    const r = D.bir("SELECT veri FROM leads WHERE gsm LIKE ? ORDER BY COALESCE(last_event_at, created_at) DESC LIMIT 1", '%' + son10);
+    if (!r) return ok({ lead: null });
+    const l = JSON.parse(r.veri), c = l.contact || {};
+    return ok({ lead: { id: l.id, ad: [c.first_name, c.last_name].filter(Boolean).join(' ') || c.full_name || l.title || '', asama: l.pipeline_stage || '' } });
+  }],
+  // Tarayıcı telefonundaki görüşmenin kaydı: müşteri kartına olay ve arama tablosuna satır yazar.
+  ['POST', '/santral/arama-kaydi', ({ u, b, ok, hata }) => {
+    const oturum = String(b.sessionId || '').replace(/[^\w.:-]/g, '').slice(0, 80);
+    if (!oturum) return hata(400, 'Görüşme kimliği gerekli.');
+    const tel = rakam(b.phone);
+    if (tel.length < 10) return ok({ ok: true, atlandi: true });
+    const yon = b.direction === 'inbound' ? 'inbound' : 'outbound';
+    const sure = Math.min(86400, Math.max(0, Math.round(Number(b.durationSeconds) || 0)));
+    const cevap = Boolean(b.answered);
+    const tarihOku = (v, yedek) => { const t = Date.parse(String(v || '')); return Number.isFinite(t) ? new Date(t).toISOString() : yedek; };
+    const simdi = D.iso(), basladi = tarihOku(b.startedAt, simdi), bitti = tarihOku(b.endedAt, simdi);
+    let lead = b.leadId ? D.al('leads', String(b.leadId)) : null;
+    if (lead && rakam(lead.contact && lead.contact.gsm_normalized).slice(-10) !== tel.slice(-10)) lead = null;
+    if (!lead) { const r = D.bir('SELECT veri FROM leads WHERE gsm LIKE ? ORDER BY COALESCE(last_event_at, created_at) DESC LIMIT 1', '%' + tel.slice(-10)); lead = r ? JSON.parse(r.veri) : null; }
+    const not = String(b.not ?? '').trim().slice(0, 2000);
+    const id = `tel-${u.id}-${oturum}`.slice(0, 160);
+    const benim = benimDahili(u);
+    const kayit = { id, user_id: u.id, lead_id: lead ? lead.id : null, telefon: tel, yon, cevaplandi: cevap, sure, basladi, bitti, dahili: benim ? benim.ext : null, not };
+    const vardi = D.bir('SELECT id FROM santral_aramalar WHERE id=?', id);
+    D.calistir(`INSERT INTO santral_aramalar (id, user_id, lead_id, telefon, yon, cevaplandi, sure, basladi, veri) VALUES (?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(id) DO UPDATE SET veri=excluded.veri, lead_id=excluded.lead_id`, id, u.id, kayit.lead_id, tel, yon, cevap ? 1 : 0, sure, basladi, JSON.stringify(kayit));
+    if (lead && !vardi) {
+      const dk = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      const ozet = `${yon === 'inbound' ? 'Gelen' : 'Giden'} arama${cevap ? ' · ' + dk(sure) : ' · cevaplanmadı'}${benim ? ' · Dahili ' + benim.ext : ''}${not ? ' — ' + not : ''}`;
+      D.koy('events', { id: D.uuid(), lead_id: lead.id, contact_id: lead.contact_id, project_id: lead.project_id, campaign_id: lead.campaign_id, actor_user_id: u.id,
+        actor: { id: u.id, first_name: u.first_name, last_name: u.last_name }, event_type: cevap ? 'CALL_REACHED' : 'CALL_NOT_REACHED', source: 'USER', summary: ozet,
+        payload: { direction: yon, duration_seconds: sure, ext: benim ? benim.ext : null, provider: 'netsantral-tarayici', notes: not || undefined,
+          call_duration_bucket: !cevap ? undefined : sure < 30 ? 'UNDER_30S' : sure <= 120 ? '30S_2M' : 'OVER_2M' },
+        occurred_at: basladi, created_at: simdi });
+      lead.last_event_at = simdi; lead.updated_at = simdi; D.koy('leads', lead);
+    } else if (lead && vardi && not) {
+      // not sonradan yazıldıysa olay özetine eklenir
+      const e = D.bir("SELECT veri FROM events WHERE lead_id=? AND json_extract(veri,'$.payload.provider')='netsantral-tarayici' ORDER BY created_at DESC LIMIT 1", lead.id);
+      if (e) { const o = JSON.parse(e.veri); if (!(o.payload || {}).notes) { o.payload = { ...(o.payload || {}), notes: not }; o.summary = `${o.summary} — ${not}`; D.koy('events', o); } }
+    }
+    return ok({ ok: true, lead_id: kayit.lead_id });
+  }],
   // Tıkla-ara: oturumdaki kişinin dahilisini çaldırır, açınca müşteriyi arar.
   ['POST', '/santral/ara', async ({ u, b, ok, hata }) => {
     const a = ayarCozulmus();
@@ -234,7 +322,7 @@ module.exports = [
     if (lead) {
       const simdi = D.iso();
       D.koy('events', { id: D.uuid(), lead_id: lead.id, contact_id: lead.contact_id, project_id: lead.project_id, campaign_id: lead.campaign_id, actor_user_id: u.id,
-        actor: { id: u.id, first_name: u.first_name, last_name: u.last_name }, event_type: 'call_started', source: 'USER', payload: { provider: 'netsantral', ext: benim.ext }, created_at: simdi });
+        actor: { id: u.id, first_name: u.first_name, last_name: u.last_name }, event_type: 'CALL_ATTEMPTED', source: 'USER', summary: `Santral üzerinden arama başlatıldı · Dahili ${benim.ext}`, payload: { provider: 'netsantral', ext: benim.ext }, occurred_at: simdi, created_at: simdi });
       lead.last_event_at = simdi; lead.updated_at = simdi; D.koy('leads', lead);
     }
     return ok({ ok: true, mesaj: `Dahiliniz (${benim.ext}) çalıyor; açınca müşteri aranır.`, ext: benim.ext });

@@ -63,7 +63,10 @@ function hesapBolumu() {
             <label class="sn-alan"><span>Önce kim çalsın</span><select class="alan" name="sira">
               <option value="if" ${y.sira === 'if' ? 'selected' : ''}>Önce dahili, sonra müşteri</option>
               <option value="of" ${y.sira === 'of' ? 'selected' : ''}>Önce müşteri, sonra dahili</option></select></label>
-          </div></details>
+          </div>
+          <label class="sn-alan"><span>Tarayıcı telefonu adresi</span>
+            <input class="alan" name="wss" value="${y.wss}" placeholder="wss://sip8.netsantral.com:8089/ws" autocapitalize="off" spellcheck="false">
+            <small>Netsantral'de dahili ayarlarındaki “Wss Bağlantı Adresi”. Genellikle değiştirmeniz gerekmez.</small></label></details>
         <div class="sn-eylem"><button class="dugme birincil" type="submit">${V.hazir ? 'Değişiklikleri kaydet' : 'Hesabı bağla'}</button>
           ${y.updated_at ? html`<span class="soluk kucuk-yazi">Son kayıt ${tarihSaat(y.updated_at)}${y.updated_by ? ', ' + y.updated_by : ''}</span>` : ''}</div>
         ${mesaj('hesap')}
@@ -94,7 +97,8 @@ function dahiliBolumu() {
       <tbody>
         ${l.map(d => html`<tr data-id="${d.id}">
           <td><b class="mono sn-ext">${d.ext}</b></td>
-          <td><select class="alan" data-act="dahili-kisi" aria-label="Dahili ${d.ext} kimde">${kullaniciSecenek(d.user_id, 'Kimseye atanmadı')}</select></td>
+          <td><select class="alan" data-act="dahili-kisi" aria-label="Dahili ${d.ext} kimde">${kullaniciSecenek(d.user_id, 'Kimseye atanmadı')}</select>
+            ${d.user_id ? html`<small class="sn-tarayici ${d.tarayici ? 'hazir' : ''}">${d.tarayici ? 'Tarayıcı telefonu kurulu' : 'Tarayıcı telefonu kurulmadı: kişi sağ üstteki telefon simgesinden dahili şifresini girmeli'}</small>` : ''}</td>
           <td><input class="alan" data-act="dahili-not" value="${d.not || ''}" maxlength="80" placeholder="ör. Satış ofisi, 2. masa" aria-label="Dahili ${d.ext} notu"></td>
           <td><button class="ikon-dugme" type="button" data-act="dahili-sil" title="Dahili ${d.ext} kaydını sil" aria-label="Dahili ${d.ext} kaydını sil">${ikon('cop')}</button></td></tr>`)}
         ${!l.length ? html`<tr><td colspan="4" class="sn-bos-satir">Henüz dahili yok. İlkini aşağıdan ekleyin; numaralar Netsantral panelinizdeki dahili listesiyle aynı olmalı.</td></tr>` : ''}
@@ -134,7 +138,7 @@ function sayfa() {
     return html`<div class="sayfa-baslik"><h1>Santral</h1></div>
       <section class="kart sn-bolum sn-kisisel">
         ${V.benim ? html`<p class="sn-buyuk"><span class="soluk">Dahiliniz</span><b class="mono">${V.benim.ext}</b></p>
-          <p class="soluk">${V.hazir ? 'Bir müşteriyi aradığınızda önce bu dahili çalar; açınca müşteri aranır.' : 'Santral henüz bağlanmadı. Yöneticiniz bağlayınca aramalar bu dahiliden yapılacak.'}</p>`
+          <p class="soluk">${V.hazir ? 'Sağ üstteki telefon simgesinden dahili şifrenizi bir kez girin; sonra bu sekmeden kulaklıkla arar, gelen aramaları burada karşılarsınız.' : 'Santral henüz bağlanmadı. Yöneticiniz bağlayınca aramalar bu dahiliden yapılacak.'}</p>`
         : html`<p class="sn-buyuk"><b>Size tanımlı bir dahili yok</b></p><p class="soluk">CRM'den arama yapabilmek için yöneticinizden Santral sayfasında size bir dahili atamasını isteyin.</p>`}
       </section>`;
   }

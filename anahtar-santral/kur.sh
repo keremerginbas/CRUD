@@ -6,7 +6,7 @@
 set -euo pipefail
 HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/anahtar-santral}"
-DOSYALAR="api/40-santral.js public/js/sayfalar/santral.js public/css/santral.css public/santral.html public/js/santral-tek.js public/js/santral-ara.js yama.js"
+DOSYALAR="api/40-santral.js public/js/sayfalar/santral.js public/css/santral.css public/santral.html public/js/santral-tek.js public/js/santral-ara.js public/js/santral-telefon.js public/js/santral-telefon-motoru.js yama.js"
 
 [ -f "$HEDEF/server.js" ] && [ -d "$HEDEF/api" ] && [ -f "$HEDEF/public/js/app.js" ] || { echo "HATA: $HEDEF bir SOA CRM v2 klasörü değil."; exit 1; }
 command -v node >/dev/null || { echo "HATA: node bulunamadı."; exit 1; }
@@ -30,7 +30,7 @@ echo "3/4 Dosyalar yerleştiriliyor..."
 # Menüye ekleme başarısız olsa da kurulum sürer: sayfa <adres>/santral.html üzerinden her zaman açılır.
 node "$GECICI/yama.js" "$HEDEF" || echo "    UYARI: menüye eklenemedi; sayfa yine de /santral.html adresinden açılır."
 SAHIP=$(stat -c '%U:%G' "$HEDEF/server.js")
-for f in api/40-santral.js public/js/sayfalar/santral.js public/css/santral.css public/santral.html public/js/santral-tek.js public/js/santral-ara.js; do
+for f in api/40-santral.js public/js/sayfalar/santral.js public/css/santral.css public/santral.html public/js/santral-tek.js public/js/santral-ara.js public/js/santral-telefon.js public/js/santral-telefon-motoru.js; do
   install -D -m 644 "$GECICI/$f" "$HEDEF/$f"; chown "$SAHIP" "$HEDEF/$f"
 done
 chown "$SAHIP" "$HEDEF/public/js/app.js" "$HEDEF/public/js/kabuk.js"
