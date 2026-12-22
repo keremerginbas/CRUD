@@ -1,0 +1,23 @@
+SOA CRM: VS CODE'DA ÇALIŞMA
+
+1) HAZIRLIK (bir kez)
+   https://nodejs.org adresinden Node.js LTS sürümünü kurun.
+   Zip'i bir klasöre çıkarın. VS Code > File > Open Folder ile "soa-crm" klasörünü açın.
+
+2) BİLGİSAYARDA AÇMA
+   Windows: BASLAT.bat dosyasına çift tıklayın.      Mac: terminalde  bash baslat.sh
+   Adres: http://127.0.0.1:4181/soa/
+   Giriş: yonetici@example.com    Şifre: Deneme-12345
+   Müşteriler uydurmadır. Canlıdaki müşterilere dokunmaz. Dosyayı kaydedip tarayıcıyı yenileyin.
+
+3) CANLIYA YÜKLEME
+   Windows: YUKLE.bat dosyasına çift tıklayın.       Mac: terminalde  bash yukle.sh
+   Yalnız değiştirdiğiniz dosyalar gider. Önce sunucuda yedek alınır, CRM açılmazsa eski haline döner.
+   Aynı dosyayı bu arada başkası değiştirdiyse durur ve hangi dosya olduğunu yazar.
+   Dosya silme sunucuya yansımaz.
+
+KLASÖRLER
+   v2/public/js/sayfalar   ekranlar (satis-panosu.js = satış motoru, musteri-karti.js = müşteri kartı)
+   v2/public/css           görünüm (marka.css = renkler ve yazı tipi, gorunum.css = fonlar ve görünüm paneli)
+   v2/api                  sunucu tarafı
+   paket, sunucu           YUKLE'nin kullandığı dosyalar, değiştirmeyin
