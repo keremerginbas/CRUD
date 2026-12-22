@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const D = require('../db');
 
 const YONETICI = ['OWNER', 'ADMIN'];
+const DAHILI_SANTRAL = /^\d{2,6}-\d{7,12}$/;
 const VARSAYILAN_WSS = 'wss://sip8.netsantral.com:8089/ws';
 
 // Tarayıcı telefonuyla yapılan görüşmeler (rapor ve müşteri kartı için). Uygulamanın kendi tablolarına dokunmaz.
@@ -237,8 +238,9 @@ module.exports = [
     const a = ayarAl(), benim = benimDahili(u);
     if (!hazir({ ...a, sifre: a.sifre_enc })) return ok({ enabled: false, reason: 'not-configured' });
     if (!benim) return ok({ enabled: false, reason: 'no-extension' });
-    const kayit = telefonlar()[u.id] || {};
-    const authUser = kayit.kullanici || `${benim.ext}-${a.pbxnum}`;
+    // Dahili değiştiyse eski dahilinin şifresi kullanılmaz
+    const eski = telefonlar()[u.id] || {}, kayit = !eski.ext || eski.ext === benim.ext ? eski : {};
+    const olagan = `${benim.ext}-${a.pbxnum}`, authUser = kayit.kullanici && !DAHILI_SANTRAL.test(kayit.kullanici) ? kayit.kullanici : olagan;
     const sifre = coz(kayit.sifre_enc);
     const wssUrl = a.wss || VARSAYILAN_WSS;
     const domain = a.sip_alan || new URL(wssUrl).hostname;
@@ -253,9 +255,12 @@ module.exports = [
     const kullanici = String(b.kullanici ?? '').trim();
     if (sifre.length > 128 || /[\r\n]/.test(sifre)) return hata(422, 'Dahili şifresi en fazla 128 karakter olabilir.');
     if (kullanici && !/^[\w.+@-]{2,80}$/.test(kullanici)) return hata(422, 'SIP kullanıcı adı yalnız harf, rakam ve . _ + - @ içerebilir.');
+    // "102-850…" biçimindeki ad dahili ile santral numarasından oluşur; başka bir numara yazılırsa santral girişi reddeder
+    const olagan = `${benim.ext}-${ayarAl().pbxnum}`;
+    if (DAHILI_SANTRAL.test(kullanici) && kullanici !== olagan) return hata(422, `SIP kullanıcı adı ${olagan} olmalı (dahili-santral numarası).`);
     const hepsi = telefonlar();
     if (!sifre) delete hepsi[u.id];
-    else hepsi[u.id] = { sifre_enc: sifrele(sifre), kullanici: kullanici || undefined, ext: benim.ext, updated_at: D.iso() };
+    else hepsi[u.id] = { sifre_enc: sifrele(sifre), kullanici: kullanici && kullanici !== olagan ? kullanici : undefined, ext: benim.ext, updated_at: D.iso() };
     D.kvKoy('santral/telefonlar', hepsi);
     gunluk(u, 'update', { santral: sifre ? 'tarayıcı telefonu şifresi kaydedildi' : 'tarayıcı telefonu şifresi silindi' });
     return ok({ ok: true });
