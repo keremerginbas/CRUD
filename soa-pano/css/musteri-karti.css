@@ -1,0 +1,78 @@
+/* Müşteri kartı (yandan açılan ve tam sayfa). Satış motoruyla aynı sakin dil. */
+.mk2-perde { position: fixed; inset: 0; z-index: 45; display: flex; justify-content: flex-end; background: rgba(21, 22, 26, .42); }
+.mk2-acik body { overflow: hidden; }
+.mk2 { --r8: 8px; --zemin: color-mix(in srgb, var(--text) 3.5%, var(--background)); display: flex; flex-direction: column; min-height: 0; background: var(--card); color: var(--text); }
+.mk2-yan { width: min(1160px, 94vw); height: 100%; outline: none; }
+.mk2-sayfa { border: 1px solid var(--border); border-radius: var(--r8); overflow: hidden; height: calc(100vh - 150px); min-height: 560px; }
+.mk2 :is(button, input, select, textarea), .mk2-modal :is(input, select, button) { font: inherit; color: inherit; } .mk2 button { cursor: pointer; } .mk2 button:disabled { opacity: .55; cursor: default; }
+.mk2 svg.ikon { width: 16px; height: 16px; flex: none; }
+.mk2 :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.mk2-soluk { color: var(--text-muted); font-size: 13px; }
+.mk2-geri { margin: 0 0 12px; } .mk2-geri a { text-decoration: underline; text-underline-offset: 3px; }
+
+.mk2-ust { flex: none; padding: 16px 20px 14px; border-bottom: 1px solid var(--border); }
+.mk2-ad { display: flex; align-items: flex-start; gap: 10px 12px; } .mk2-ad > div:first-child { min-width: 0; margin-right: auto; }
+.mk2-ad h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; } .mk2-ad p { margin: 2px 0 0; color: var(--text-muted); white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+.mk2-eylem { display: flex; gap: 8px; }
+.mk2 .mk2-dugme, .mk2 .mk2-ana { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: var(--r8); white-space: nowrap; }
+.mk2 .mk2-dugme { border: 1px solid var(--border); background: var(--card); } .mk2 .mk2-dugme:hover { background: var(--accent); }
+.mk2 .mk2-ana { border: 1px solid var(--hero); background: var(--hero); color: #fff; font-weight: 500; } .mk2 .mk2-ana:hover:not(:disabled) { background: #0a679d; }
+.mk2 .mk2-kapat { width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: var(--r8); background: none; } .mk2 .mk2-kapat:hover { background: var(--accent); }
+.mk2 .mk2-link, .mk2-modal .mk2-link { padding: 4px 0; border: 0; background: none; color: var(--baglanti, var(--primary)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; white-space: nowrap; }
+.mk2-serit { display: flex; gap: 4px; margin-top: 14px; overflow-x: auto; scrollbar-width: none; }
+.mk2-serit button { flex: 1 0 auto; height: 34px; padding: 0 12px; border: 0; border-bottom: 3px solid color-mix(in srgb, var(--r) 45%, transparent); border-radius: 6px 6px 0 0; background: var(--zemin); color: var(--text-muted); font-size: 13px; }
+.mk2-serit button:hover:not(:disabled) { color: var(--text); background: color-mix(in srgb, var(--r) 14%, var(--card)); }
+.mk2-serit button[aria-current] { opacity: 1; border-color: var(--r); background: color-mix(in srgb, var(--r) 22%, var(--card)); color: var(--text); font-weight: 600; }
+
+.mk2-govde { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 384px) minmax(0, 1fr); } .mk2-govde.tek { grid-template-columns: minmax(0, 620px); justify-content: center; }
+.mk2-sol { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); } .tek .mk2-sol { border: 0; }
+.mk2-kay { flex: 1; overflow-y: auto; padding: 4px 20px 20px; scrollbar-width: thin; }
+.mk2 fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; margin: 0; padding: 0; border: 0; min-width: 0; } .mk2 fieldset[hidden] { display: none; }
+.mk2 legend { padding: 18px 0 10px; font-size: 15px; font-weight: 600; }
+.mk2-alan { grid-column: 1 / -1; display: block; min-width: 0; } .mk2-alan.yarim { grid-column: auto; }
+.mk2-alan > span { display: block; margin-bottom: 5px; font-size: 13px; color: var(--text-muted); } .mk2-alan > span b { color: var(--danger); font-weight: 500; } .mk2-alan small { display: block; margin-top: 5px; font-size: 12.5px; color: var(--text-muted); }
+.mk2 :is(input:not([type=radio]), select, textarea), .mk2-modal :is(input, select) { width: 100%; min-width: 0; height: 40px; padding: 0 11px; border: 1px solid color-mix(in srgb, var(--text) 24%, var(--card)); border-radius: 7px; background: var(--card); }
+.mk2 textarea:is(textarea, [type=radio]) { height: auto; min-height: 76px; padding: 9px 11px; line-height: 1.5; resize: vertical; } .mk2 [aria-invalid] { border-color: var(--danger) !important; }
+.mk2-ikili { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: var(--r8); background: color-mix(in srgb, var(--text) 7%, transparent); }
+.mk2-ikili label { position: relative; cursor: pointer; } .mk2-ikili input { position: absolute; opacity: 0; } .mk2-ikili span { display: block; line-height: 32px; border-radius: 6px; text-align: center; color: var(--text-muted); }
+.mk2-ikili input:checked + span { background: var(--card); color: var(--text); font-weight: 500; } .mk2-ikili input:focus-visible + span { outline: 2px solid var(--ring); }
+.mk2-ozel > :is(p, button) { grid-column: 1 / -1; margin: 0; justify-self: start; }
+.mk2-kaydet { flex: none; padding: 12px 20px; border-top: 1px solid var(--border); } .mk2-kaydet .mk2-ana { width: 100%; height: 42px; }
+.mk2-hata { margin: 0 0 10px; color: var(--danger); } .mk2-hata:empty { display: none; }
+
+.mk2-sag { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--zemin); }
+.mk2-sekmeler { flex: none; display: flex; gap: 22px; padding: 0 20px; border-bottom: 1px solid var(--border); } .mk2-sekmeler button { height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); } .mk2-sekmeler button[aria-selected="true"] { border-color: var(--baglanti, var(--hero)); color: var(--text); font-weight: 500; }
+.mk2-ic { flex: 1; overflow-y: auto; padding: 16px 20px 28px; scrollbar-width: thin; }
+.mk2-bas { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 22px 0 10px; } .mk2-ic > .mk2-bas:first-child { margin-top: 0; } .mk2-bas h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.mk2-bos { margin: 0; padding: 14px 0; color: var(--text-muted); } .mk2 > .mk2-bos { padding: 80px 20px 20px; text-align: center; } .mk2 > .mk2-dugme { align-self: center; }
+.mk2-yaz, .mk2-plan { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--border); border-radius: var(--r8); background: var(--card); }
+.mk2-sek { display: flex; gap: 4px; } .mk2-sek button { height: 32px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); } .mk2-sek button[aria-selected="true"] { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); font-weight: 500; }
+.mk2-ic footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .mk2-ic footer span { font-size: 13px; color: var(--text-muted); } .mk2-plan footer { justify-content: flex-start; }
+.mk2-uclu { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mk2-isler, .mk2-liste, .mk2-gecmis { list-style: none; margin: 0; padding: 0; }
+.mk2-isler li, .mk2-liste li { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--r8); background: var(--card); } .mk2-isler li + li, .mk2-liste li + li { margin-top: 6px; }
+.mk2-isler b { font-weight: 400; overflow-wrap: anywhere; } .mk2-isler time { margin-left: auto; flex: none; font-size: 13px; color: var(--text-muted); } .mk2-isler li > svg { width: 28px !important; color: var(--text-muted); }
+.mk2 time.gec, .mk2 td.gec { color: var(--danger); }
+.mk2-isler button { flex: none; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: none; color: var(--text-muted) !important; } .mk2-isler button:hover { border-color: var(--success); color: var(--success) !important; }
+.mk2-liste li > div { min-width: 0; margin-right: auto; } .mk2-liste b { font-weight: 500; } .mk2-liste span { display: block; font-size: 13px; color: var(--text-muted); } .mk2-liste em { font-style: normal; font-size: 13px; color: var(--text-muted); }
+.mk2-suz { display: flex; gap: 2px; } .mk2-suz button { height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font-size: 13px; color: var(--text-muted); } .mk2-suz button[aria-pressed="true"] { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+.mk2-gecmis li { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--border); } .mk2-gecmis li > svg { margin-top: 3px; color: var(--text-muted); } .mk2-gecmis li > div { flex: 1; min-width: 0; }
+.mk2-gecmis p { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 0; } .mk2-gecmis b { font-weight: 500; } .mk2-gecmis :is(span, time) { font-size: 13px; color: var(--text-muted); } .mk2-gecmis time { margin-left: auto; } .mk2-gecmis .sistem b { font-weight: 400; }
+.mk2-metin { margin-top: 3px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; } .sistem .mk2-metin { color: var(--text-muted); }
+.mk2-izg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; } .mk2-izg .mk2-alan { grid-column: auto; }
+.mk2-ozet { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 6px 0 12px; } .mk2-ozet dt { font-size: 13px; color: var(--text-muted); } .mk2-ozet dd { margin: 2px 0 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mk2-tablo { max-height: 300px; overflow: auto; border: 1px solid var(--border); border-radius: var(--r8); background: var(--card); } .mk2-tablo table { width: 100%; border-collapse: collapse; } .mk2-tablo :is(th, td) { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; } .mk2-tablo th { position: sticky; top: 0; background: var(--card); font-size: 13px; font-weight: 500; color: var(--text-muted); } .mk2-tablo :is(th, td):last-child { text-align: right; } .mk2-tablo tr:last-child td { border-bottom: 0; }
+
+.mk2-modal { border-radius: 8px; } .mk2-ozl { display: grid; gap: 10px; } .mk2-oz { display: grid; grid-template-columns: 1fr 170px auto; gap: 8px; } .mk2-oz [name=secenekler] { grid-column: 1 / -1; } .mk2-modal [hidden] { display: none; }
+.pn-bildirim { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 110; display: flex; align-items: center; gap: 16px; max-width: calc(100vw - 32px); padding: 12px 16px; border-radius: 8px; background: #24252a; color: #fff; }
+/* Kart açıkken bildirim, soldaki Kaydet düğmesini örtmesin */
+.mk2-acik .pn-bildirim { left: auto; right: 24px; transform: none; }
+.pn-bildirim.kotu { background: #a31337; } .pn-bildirim button { border: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: #a9d3ec; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+@media (max-width: 900px) {
+  .mk2-acik .pn-bildirim { right: 16px; bottom: 84px; }
+  .mk2-yan { width: 100%; } .mk2-sayfa { height: auto; } .mk2 { overflow-y: auto; } .mk2-ust { padding: 14px 16px 12px; } .mk2-ad { flex-wrap: wrap; } .mk2-ad > div:first-child { flex: 1 1 60%; } .mk2-eylem { order: 3; width: 100%; } .mk2-eylem > * { flex: 1; padding: 0 8px !important; } .mk2-eylem svg.ikon { display: none; }
+  .mk2-govde, .mk2-govde.tek { flex: none; display: flex; flex-direction: column; } .mk2-sag { order: -1; } .mk2-sol { border: 0; border-top: 1px solid var(--border); } .mk2-kay, .mk2-ic { overflow: visible; padding-inline: 16px; } .mk2-sekmeler { padding: 0 16px; }
+  .mk2-kaydet { position: sticky; bottom: 0; background: var(--card); padding-inline: 16px; } .mk2 :is(input:not([type=radio]), select, textarea) { font-size: 16px; min-height: 44px; }
+  .mk2-izg { grid-template-columns: 1fr 1fr; } .mk2-ozet dd { font-size: 15px; } .mk2-ic footer { flex-wrap: wrap; } .mk2 .mk2-dugme, .mk2 .mk2-ana { height: 44px; }
+}

@@ -4,7 +4,7 @@
 import { BASE } from './cekirdek.js';
 
 const ISKELET=`<canvas class="dl-fall" aria-hidden="true"></canvas><div class="dl-shade"></div>
-<div class="dl-brand dl-in"><b>SOA</b><small>HOLDING</small></div>
+<div class="dl-brand dl-in"><img src="${BASE}/img/marka/logo-acik.png" alt="SOA Holding" onerror="this.outerHTML='<b>SOA</b><small>HOLDING</small>'"></div>
 <div class="dl-head dl-in" aria-hidden="true"><div class="dl-chap"><i></i><span class="dl-chapT"></span></div><p class="dl-title"></p></div>
 <div class="dl-cards dl-in"><button type="button" class="dl-card dl-c1" aria-label="Sıradaki mekâna ilerle"><div class="dl-th"><img class="dl-thumb" alt=""></div><div class="dl-c1m"><em>Sıradaki</em><b class="dl-c1t"></b><span class="dl-c1s"></span></div><i class="dl-go"><svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 2l3 3-3 3"/></svg></i></button>
 <div class="dl-card dl-c2"><div class="dl-alt">0<small>m</small></div><span>deniz seviyesinden</span></div></div>

@@ -9,6 +9,7 @@
 .giris.dalis.dl-duz { background: #0d1420 url('../img/dalis/6-1024.png') center / cover; }
 .dl-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg,rgba(8,14,26,.42) 0,rgba(8,14,26,0) 24%), linear-gradient(0deg,rgba(6,10,20,.6) 0,rgba(6,10,20,0) 44%); }
 .dl-brand { position: absolute; top: 30px; left: 0; right: 0; text-align: center; pointer-events: none; }
+.dl-brand img { height: clamp(58px,8.4vh,84px); width: auto; filter: drop-shadow(0 1px 10px rgba(0,0,0,.35)); }
 .dl-brand b { display: block; font-family: Marcellus, serif; font-weight: 400; font-size: clamp(30px,3.1vw,46px); letter-spacing: .2em; line-height: 1; margin-right: -.2em; }
 .dl-brand small { display: block; margin-top: 9px; font-size: 10px; font-weight: 600; letter-spacing: .42em; margin-right: -.42em; }
 .dl-head { position: absolute; left: max(20px,4.2vw); bottom: var(--alt-bosluk); pointer-events: none; }
@@ -42,13 +43,13 @@
 .dl-c2 span { display: block; font-size: 11px; color: #6f7783; margin-top: 8px; white-space: nowrap; }
 
 /* giriş kutusu: kartlarla aynı dil, her fotoğrafın üstünde okunur */
-.giris.dalis form { --card: #fff; --text: #121418; --text-muted: #5f6773; --input: #cfd4dc; --border: #cfd4dc; --ring: #8b2833; --danger: #b3122f; color-scheme: light;
+.giris.dalis form { --card: #fff; --text: #121418; --text-muted: #5f6773; --input: #cfd4dc; --border: #cfd4dc; --ring: #075582; --danger: #a31337; color-scheme: light;
   position: absolute; z-index: 5; right: var(--sag); bottom: calc(var(--alt-bosluk) + 112px); width: var(--kutu); padding: 26px 28px 24px; border: 0; border-radius: 20px; background: #fff; color: #121418; box-shadow: 0 20px 50px -18px rgba(0,0,0,.45); }
 .giris.dalis h1 { font-family: Poppins, system-ui, sans-serif; font-size: 24px; font-weight: 600; letter-spacing: -.02em; margin: 0; }
 .giris.dalis .alan { height: 46px; border-radius: 11px; background: #fff; color: #121418; font-size: 15px; padding: 0 14px; }
-.giris.dalis .alan:focus-visible { outline: 2px solid #8b2833; outline-offset: 1px; }
-.giris.dalis .dugme { height: 48px; border-radius: 11px; background: #8b2833; border-color: #8b2833; color: #fff; font-size: 15px; font-weight: 600; }
-.giris.dalis .dugme:hover { background: #a2303c; filter: none; }
+.giris.dalis .alan:focus-visible { outline: 2px solid #075582; outline-offset: 1px; }
+.giris.dalis .dugme { height: 48px; border-radius: 11px; background: #075582; border-color: #075582; color: #fff; font-size: 15px; font-weight: 600; }
+.giris.dalis .dugme:hover { background: #0a679d; filter: none; }
 .giris.dalis .hata { min-height: 0; } .giris.dalis .hata:empty { display: none; }
 
 .dl-ruler { position: absolute; right: max(14px,2.1vw); top: 18vh; bottom: 30vh; width: 44px; pointer-events: none; }

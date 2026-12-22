@@ -1,0 +1,43 @@
+/* SOA Holding kurumsal kimliği: logo ve renk paleti. index.html'de öbür stillerden sonra yüklenir; yalnız renkleri değiştirir.
+   Mavi #075582 düğme ve bağlantı, yeşil #15584E olumlu durum, bordo #A31337 uyarı, antrasit #24252A menü ve başlık, #F3F5F7 zemin, beyaz kart. */
+html:root {
+  --mavi: #075582; --yesil: #15584e; --bordo: #a31337;
+  --background: #f3f5f7; --surface: #fff; --card: #fff; --card-foreground: #24252a; --popover: #fff; --foreground: #24252a; --text: #24252a;
+  --border: #dfe3e8; --input: #cfd5dc; --muted: #e9edf1; --surface-muted: #e9edf1; --accent: #e9edf1; --accent-foreground: #24252a; --secondary: #e3e8ed; --secondary-foreground: #24252a;
+  --text-muted: #59606b; --muted-foreground: #59606b; --muted-faint: #59606b;
+  --primary: var(--mavi); --primary-foreground: #fff; --hero: var(--mavi); --hero-foreground: #fff; --ring: var(--mavi); --info: var(--mavi); --baglanti: var(--mavi);
+  --danger: var(--bordo); --hot: var(--bordo); --success: var(--yesil); --warning: #8a5a00;
+  --sidebar: #24252a; --sidebar-foreground: #f3f5f7; --sidebar-muted: #a3a8b1; --sidebar-section: #a3a8b1; --sidebar-border: rgba(255,255,255,.1); --sidebar-accent: rgba(255,255,255,.07); --sidebar-active: var(--mavi); --sidebar-active-foreground: #fff;
+}
+/* Koyu görünüm: aynı renklerin koyu zeminde okunan tonları */
+html.dark {
+  --background: #1b1c20; --sayfa-zemin: #1b1c20; --surface: #24252a; --card: #24252a; --card-foreground: #eceef1; --popover: #2a2c32; --foreground: #eceef1; --text: #eceef1;
+  --border: #3a3d45; --input: #484c56; --muted: #31333a; --surface-muted: #31333a; --accent: #31333a; --accent-foreground: #eceef1; --secondary: #31333a; --secondary-foreground: #eceef1;
+  --text-muted: #a3a8b1; --muted-foreground: #a3a8b1; --muted-faint: #a3a8b1;
+  --primary: #2f7eae; --ring: #5ba3cf; --info: #7db9dd; --baglanti: #7db9dd; --danger: #f0889f; --hot: #f0889f; --success: #63bfa9; --warning: #e0b15c;
+  --sidebar: #15161a;
+}
+
+/* ---- logo (sol menü) ---- */
+html .menu-marka .menu-logo { width: 126px; height: 43px; background: url('../img/marka/logo-acik.png') left center / contain no-repeat; }
+html .menu-marka .menu-logo > *, html .menu-marka .menu-marka-ad { display: none; }
+html .kabuk.dar .menu-marka .menu-logo { width: 34px; height: 34px; background: url('../img/marka/simge.png') center / contain no-repeat; }
+
+/* ---- renk değişkeni kullanmayan eski yerler ---- */
+html :is(.menu-kisi, .ust-kisi) .avatar, html :is(.sh-ikon, .kk-not-av, .ml-avatar) { background: var(--mavi); color: #fff; }
+html :is(.zil-rozet, .sd-rozet) { background: var(--bordo); }
+html .bos-kure { background: radial-gradient(circle at 35% 30%, #fff 0%, #c3dbea 22%, #2f7eae 70%); box-shadow: none; }
+html .rozet-hap { background: var(--muted); }
+html :is(.bg-kit-orta i em, .kk-hero-birincil), html .kk-adim.simdi .kk-adim-ust span { background: var(--mavi); border-color: var(--mavi); }
+html .kk-hero-birincil:hover { background: #0a679d; }
+html :is(.bg-ozet, .kk-hero) { background: #24252a; }
+html .kk-hero { border: 1px solid var(--border); }
+html .ml-surec.ton-birincil { background: color-mix(in srgb, var(--mavi) 16%, var(--card)); color: var(--baglanti); border-color: color-mix(in srgb, var(--mavi) 45%, var(--card)); }
+/* Giriş kutusu fotoğrafların üstünde hep açık renktir */
+html .giris.dalis form { --ring: #075582; --danger: #a31337; --baglanti: #075582; }
+html .giris.dalis .alan:focus-visible { outline-color: #075582; }
+html .giris.dalis .dugme { background: #075582; border-color: #075582; } html .giris.dalis .dugme:hover { background: #0a679d; }
+html .dugme.ikincil { background: var(--secondary); border-color: var(--border); color: var(--text); }
+html .ml-gorunum a.aktif { background: var(--muted); }
+html.dark .kart.kart-yuksek { background: var(--card); }
+html .bg-kit { background: #24252a; box-shadow: none; }
