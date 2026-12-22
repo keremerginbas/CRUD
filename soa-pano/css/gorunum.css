@@ -1,0 +1,56 @@
+/* Kullanıcının görünüm tercihleri (js/gorunum.js): vurgu rengi, çalışma alanı fonu, yazı, yoğunluk ve tercih paneli. */
+
+/* Vurgu rengi: açık temada düğme, koyu temada düğme, koyu temada bağlantı, menü zemini (açık / koyu tema) */
+html:root[data-renk="okyanus"] { --mavi: #0a6b78; --mavi-k: #1b7c89; --mavi-b: #84ced8; --menu: #12303a; --menu-k: #0c1a20; }
+html:root[data-renk="orman"] { --mavi: #2a6a4b; --mavi-k: #347b5a; --mavi-b: #97d1b4; --menu: #1c3329; --menu-k: #0f1b16; }
+html:root[data-renk="mor"] { --mavi: #5b4a9c; --mavi-k: #7463b8; --mavi-b: #bdb2ea; --menu: #2a2540; --menu-k: #151225; }
+html:root[data-renk="bordo"] { --mavi: #8f2540; --mavi-k: #a8455d; --mavi-b: #eaa9b9; --menu: #33202a; --menu-k: #1b1117; }
+html:root[data-renk="grafit"] { --mavi: #47505e; --mavi-k: #5f6b7a; --mavi-b: #b9c3cf; --menu: #2a2e35; --menu-k: #111418; }
+
+/* Fonlar */
+html:root[data-fon="ag"] { --fon: radial-gradient(circle at 18% 18%, color-mix(in srgb, var(--mavi) 26%, transparent), transparent 46%), radial-gradient(circle at 86% 74%, color-mix(in srgb, var(--mavi) 20%, transparent), transparent 46%); }
+html:root[data-fon="aurora"] { --fon: linear-gradient(120deg, color-mix(in srgb, var(--mavi) 30%, transparent), transparent 55%), linear-gradient(300deg, rgba(142,114,220,.32), transparent 55%); }
+html:root[data-fon="izgara"] { --fon: linear-gradient(color-mix(in srgb, var(--text) 11%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 11%, transparent) 1px, transparent 1px); --fon-boy: 28px 28px; }
+html:root[data-fon="gunbatimi"] { --fon: linear-gradient(135deg, #ff9a56 0%, #ff6a88 38%, #b65fcf 70%, #4b6cb7 100%); }
+html:root[data-fon="deniz"] { --fon: radial-gradient(ellipse at 20% 10%, #38d5f7 0%, transparent 45%), radial-gradient(ellipse at 85% 80%, #1a6dff 0%, transparent 50%), linear-gradient(160deg, #0b3a82, #062a5c 60%, #031b3d); }
+html:root[data-fon="nebula"] { --fon: radial-gradient(circle at 25% 30%, #a45bff 0%, transparent 42%), radial-gradient(circle at 75% 25%, #ff5fa8 0%, transparent 38%), radial-gradient(circle at 60% 85%, #3fb6ff 0%, transparent 45%), linear-gradient(140deg, #1a1040, #2a1458); }
+html:root[data-fon="sis"] { --fon: radial-gradient(ellipse at 30% 0%, #c9f2c7 0%, transparent 50%), linear-gradient(170deg, #7fc49a 0%, #3f9070 45%, #1f5a4a 100%); }
+html:root[data-fon="bahar"] { --fon: radial-gradient(circle at 80% 15%, #ffd1e8 0%, transparent 45%), radial-gradient(circle at 15% 85%, #c8e7ff 0%, transparent 50%), linear-gradient(135deg, #ffe3ef, #f7c6dd 50%, #c9b8f0); }
+html:root[data-fon="kum"] { --fon: radial-gradient(ellipse at 70% 0%, #fff3d6 0%, transparent 55%), linear-gradient(165deg, #f1d9a7 0%, #dcb777 50%, #b98a4e 100%); }
+html:root[data-fon="celik"] { --fon: repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 2px, transparent 2px 46px), linear-gradient(150deg, #8fa3b8 0%, #5b6f86 45%, #2f3e52 100%); }
+html:root[data-fon="gorsel"] { --fon: var(--fon-gorsel, none); }
+html[data-fon] body:has(.kabuk)::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--fon) center / var(--fon-boy, cover); }
+html.dark[data-fon] body:has(.kabuk)::before { filter: brightness(.55) saturate(.85); } html.dark[data-fon="izgara"] body:has(.kabuk)::before { filter: none; }
+html[data-fon] .durum-cubugu { background: var(--background); }
+/* Fonun üstündeki yazılar okunaklı kalsın: satış ekranında araçlar ve toplamlar kendi zeminini alır, öbür sayfalar yarı örtülür */
+html[data-fon] .icerik:not(:has(.pn)) { flex: 1 0 auto; background: color-mix(in srgb, var(--background) 88%, transparent); }
+html[data-fon] .pn-ust { padding: 9px 12px; border-radius: 8px; background: color-mix(in srgb, var(--card) 94%, transparent); }
+html[data-fon] .pn-gor, html[data-fon] .pn .pn-kit, html[data-fon] .pn-top span, html[data-fon] .pn .pn-top button, html[data-fon] .pn-sayfa, html[data-fon] .pn-ay { background: color-mix(in srgb, var(--card) 92%, transparent); }
+html[data-fon] .pn .pn-kit { padding: 4px 10px; border-radius: 6px; } html[data-fon] .pn-sayfa, html[data-fon] .pn-ay { padding: 6px 12px; border-radius: 8px; } html[data-fon] .pn-sayfa { margin-right: 64px; }
+html[data-fon] .pn .pn-top button { width: auto; min-width: 60%; color: var(--text); } html[data-fon] .pn .pn-daha, html[data-fon] .pn-sutun .pn-bos { border-radius: 4px; background: color-mix(in srgb, var(--card) 92%, transparent); }
+html[data-fon] .pn-sutun.uzerinde { background: color-mix(in srgb, var(--r) 28%, transparent); } html[data-fon] .pn-sutun + .pn-sutun { border-left-color: color-mix(in srgb, var(--card) 55%, transparent); }
+
+/* Yazı tipi */
+html:root[data-yazi="roboto"] { --font-sans: Roboto, Arial, sans-serif; } html:root[data-yazi="open"] { --font-sans: 'Open Sans', Arial, sans-serif; }
+/* Rahat yoğunluk */
+html[data-yogunluk="rahat"] .pn-kart { padding: 14px 8px 14px 14px; } html[data-yogunluk="rahat"] .pn-govde { gap: 11px; } html[data-yogunluk="rahat"] .pn-kart dt { margin-top: 10px; } html[data-yogunluk="rahat"] .pn-pano { grid-auto-columns: minmax(236px, 1fr); }
+html[data-yogunluk="rahat"] :is(.pn-tablo, .icerik table) td { padding-block: 15px; } html[data-yogunluk="rahat"] .menu .menu-oge { padding-block: 12px; }
+
+/* Panel */
+.gr-perde { position: fixed; inset: 0; z-index: 70; background: rgba(15,18,23,.28); }
+.gr { position: absolute; top: 0; right: 0; bottom: 0; width: 400px; max-width: 100vw; display: flex; flex-direction: column; background: var(--popover); color: var(--text); border-left: 1px solid var(--border); font-size: 14px; animation: gr-gel .18s ease-out; } @keyframes gr-gel { from { transform: translateX(30px); opacity: 0; } }
+.gr > header { display: flex; align-items: flex-start; gap: 12px; padding: 20px 22px 14px; border-bottom: 1px solid var(--border); } .gr h2 { margin: 0; font-size: 18px; font-weight: 600; } .gr p { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
+.gr [hidden] { display: none !important; } .gr button { font: inherit; color: inherit; cursor: pointer; } .gr button:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.gr .gr-x { flex: none; width: 34px; height: 34px; display: grid; place-items: center; margin-left: auto; padding: 0; border: 0; border-radius: 6px; background: none; } .gr .gr-x:hover { background: var(--accent); }
+.gr-ic { flex: 1; overflow-y: auto; padding: 4px 22px 22px; } .gr h3 { margin: 18px 0 8px; font-size: 13px; font-weight: 500; color: var(--text-muted); }
+.gr-sec { display: flex; padding: 3px; border-radius: 8px; background: var(--muted); } .gr-sec button { flex: 1; height: 34px; padding: 0 6px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); } .gr-sec button[aria-pressed="true"] { background: var(--card); color: var(--text); font-weight: 500; }
+html.dark .gr-sec button[aria-pressed="true"] { background: #3a4452; }
+.gr-renk { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .gr-renk button { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); text-align: left; }
+.gr-renk i { display: flex; } .gr-renk i::before, .gr-renk i::after { content: ''; width: 18px; height: 18px; border-radius: 50%; background: var(--a); border: 1px solid rgba(255,255,255,.35); } .gr-renk i::after { margin-left: -6px; background: var(--b); }
+.gr-fon { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .gr-fon button { display: grid; gap: 5px; padding: 5px; border: 1px solid transparent; border-radius: 8px; background: none; font-size: 12px; line-height: 1.25; } .gr-fon button:hover { background: var(--accent); }
+.gr-fon i { display: block; aspect-ratio: 16 / 10; border: 1px solid var(--border); border-radius: 6px; background-color: var(--background); background-size: cover; background-position: center; }
+.gr :is(.gr-renk, .gr-fon) button[aria-pressed="true"] { border-color: var(--baglanti); box-shadow: inset 0 0 0 1px var(--baglanti); }
+.gr .gr-dug { height: 38px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); } .gr .gr-dug:hover { background: var(--accent); } .gr .gr-ana { border-color: var(--hero); background: var(--hero); color: #fff; } .gr .gr-ana:hover { background: var(--hero-koyu); }
+.gr-gorsel { display: flex; gap: 8px; margin-top: 10px; } .gr .gr-uyari { color: var(--danger); } .gr-uyari:empty { display: none; }
+.gr > footer { display: flex; justify-content: space-between; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--border); }
+@media (prefers-reduced-motion: reduce) { .gr { animation: none; } }
