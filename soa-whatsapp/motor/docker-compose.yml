@@ -1,0 +1,55 @@
+# SOA CRM'in WhatsApp motoru (Evolution API). Yalnız bu sunucudan erişilir, internete kapı açmaz.
+name: soa-whatsapp
+services:
+  evolution:
+    image: ${EVOLUTION_IMAJ:-evoapicloud/evolution-api:v2.3.7}
+    container_name: soa-whatsapp
+    restart: always
+    ports: ["127.0.0.1:${PORT}:8080"]
+    environment:
+      SERVER_URL: http://127.0.0.1:${PORT}
+      AUTHENTICATION_API_KEY: ${ANAHTAR}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${PG_SIFRE}@postgres:5432/evolution
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      DATABASE_SAVE_MESSAGE_UPDATE: "true"
+      DATABASE_SAVE_DATA_CONTACTS: "true"
+      DATABASE_SAVE_DATA_CHATS: "true"
+      DATABASE_SAVE_DATA_HISTORIC: "true"
+      CACHE_REDIS_ENABLED: "true"
+      CACHE_REDIS_URI: redis://redis:6379/6
+      CACHE_REDIS_PREFIX_KEY: soa
+      CACHE_LOCAL_ENABLED: "false"
+      CONFIG_SESSION_PHONE_CLIENT: SOA CRM
+      CONFIG_SESSION_PHONE_NAME: Chrome
+      DEL_INSTANCE: "false"
+      TELEMETRY_ENABLED: "false"
+      LOG_LEVEL: ERROR,WARN
+      LANGUAGE: en
+    volumes: ["ornekler:/evolution/instances"]
+    networks: [ag]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+    logging: &log { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+  postgres:
+    image: ${POSTGRES_IMAJ:-postgres:16-alpine}
+    restart: always
+    environment: { POSTGRES_USER: evolution, POSTGRES_PASSWORD: "${PG_SIFRE}", POSTGRES_DB: evolution }
+    volumes: ["pg:/var/lib/postgresql/data"]
+    networks: [ag]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U evolution"], interval: 5s, timeout: 5s, retries: 20 }
+    logging: *log
+  redis:
+    image: ${REDIS_IMAJ:-redis:7-alpine}
+    restart: always
+    volumes: ["redis:/data"]
+    networks: [ag]
+    logging: *log
+volumes: { ornekler: , pg: , redis: }
+networks:
+  # Kurulumda bir kez oluşturulur; sunucu tarafındaki adresi değişmez.
+  ag: { name: soa-whatsapp, external: true }
