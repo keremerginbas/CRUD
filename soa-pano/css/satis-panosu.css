@@ -27,10 +27,10 @@
 /* ---- kanban ---- */
 .pn-dis { position: relative; }
 .pn-pano { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(204px, 1fr); height: var(--yuk, 70vh); overflow-x: auto; overflow-y: hidden; }
-.pn-sutun { display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
+.pn-sutun { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; height: 100%; }
 .pn-sutun + .pn-sutun { border-left: 1px dashed color-mix(in srgb, var(--text) 20%, transparent); }
 .pn-sutun.uzerinde { background: color-mix(in srgb, var(--r) 12%, transparent); }
-.pn-sutun > header { flex: none; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 18px 0 11px; background: var(--r); color: #fff; clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%); }
+.pn-sutun > header { flex: none; order: -2; display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 18px 0 11px; background: var(--r); color: var(--y, #fff); clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 50%, calc(100% - 9px) 100%, 0 100%); }
 .pn-sutun h2 { margin: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pn-sutun > header b { font-size: 11.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .pn-top { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 66px; padding: 9px 8px 0; }
@@ -41,7 +41,33 @@
 .pn-govde { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px 6px 10px 5px; scrollbar-gutter: stable; }
 .pn-kart { flex: none; display: flex; gap: 4px; min-height: 112px; padding: 9px 5px 9px 11px; background: var(--card); border: 1px solid var(--border); border-left: 3px solid var(--r); border-radius: 4px; cursor: grab; }
 .pn-kart:hover { background: color-mix(in srgb, var(--r) 4%, var(--card)); }
-.pn-kart.tasiniyor { opacity: .4; }
+.pn-kart.tasiniyor { opacity: .35; }
+.pn-kart.geldi { animation: pn-geldi .9s ease-out; } @keyframes pn-geldi { from { background: color-mix(in srgb, var(--r) 28%, var(--card)); } }
+/* aşama başlığı: üzerine gelince kalem ve + çıkar */
+.pn button.pn-had { min-width: 0; padding: 0; border: 0; background: none; text-align: left; } .pn button.pn-kalem { width: 22px; height: 22px; margin-left: auto; display: grid; place-items: center; padding: 0; border: 0; border-radius: 4px; background: none; opacity: 0; } .pn-kalem svg.ikon { width: 13px; height: 13px; }
+.pn button.pn-kalem:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
+.pn button.pn-arti { position: absolute; z-index: 2; top: 4px; right: -10px; width: 20px; height: 20px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: #fff; color: #24252a; opacity: 0; transform: scale(.7); transition: opacity .12s, transform .12s; } .pn-arti svg.ikon { width: 12px !important; height: 12px !important; } .pn-sutun:last-child .pn-arti { right: 0; }
+.pn-sutun > header:hover .pn-kalem, .pn-sutun > header:hover + .pn-arti, .pn-kalem:focus-visible, .pn button.pn-arti:is(:hover, :focus-visible) { opacity: 1 !important; transform: none; }
+@media (hover: none) { .pn button.pn-kalem, .pn button.pn-arti { opacity: 1; transform: none; } }
+/* taşınan kart, açılan yer ve alttaki bırakma çubuğu */
+.pn-tasiyor, .pn-tasiyor * { cursor: grabbing !important; user-select: none; }
+.pn-kart.pn-ucan { position: fixed; z-index: 60; left: 0; top: 0; pointer-events: none; opacity: .93; transform-origin: 50% 20%; box-shadow: 0 12px 28px rgba(20,24,32,.22); will-change: transform; }
+.pn-yer { flex: none; display: grid; place-items: center; overflow: hidden; border: 1px dashed color-mix(in srgb, var(--r) 55%, transparent); border-radius: 4px; background: color-mix(in srgb, var(--r) 14%, var(--card)); font-size: 12px; text-align: center; color: var(--text-muted); transition: height .18s cubic-bezier(.2,.8,.2,1), margin-bottom .18s; }
+.pn-yer.yasak { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--card)); }
+.pn-birak { position: fixed; z-index: 55; left: 0; right: 0; bottom: 0; display: flex; height: 52px; animation: pn-cik .18s ease-out; transition: transform .18s; } .pn-birak.kapan { transform: translateY(100%); } @keyframes pn-cik { from { transform: translateY(100%); } }
+.pn-birak > div { flex: 1; display: grid; place-items: center; background: color-mix(in srgb, var(--r) 88%, transparent); color: var(--y); font-size: 14px; font-weight: 600; transition: background .12s; } .pn-birak > div + div { border-left: 1px solid rgba(255,255,255,.35); } .pn-birak > .uzerinde { background: var(--r); box-shadow: inset 0 0 0 3px var(--y); }
+.pn-tasiyor .pn-bildirim { display: none; }
+/* aşama düzenleyici */
+.pn-ste { position: fixed; z-index: 58; width: 340px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: visible; padding: 18px 20px; border-radius: 12px; background: var(--popover); color: var(--text); border: 1px solid var(--border); box-shadow: 0 10px 34px rgba(20,24,32,.18); font-size: 13px; animation: pn-ste .14s ease-out; } @keyframes pn-ste { from { opacity: 0; transform: translateY(-6px); } }
+.pn-ste::before { content: ''; position: absolute; top: -6px; left: calc(var(--uc, 50%) - 6px); width: 11px; height: 11px; background: var(--popover); border: solid var(--border); border-width: 1px 0 0 1px; transform: rotate(45deg); }
+.pn-ste :is(input, textarea, button) { font: inherit; color: inherit; } .pn-ste button { cursor: pointer; } .pn-ste button:disabled { opacity: .5; } .pn-ste [hidden] { display: none !important; } .pn-ste :is(input, textarea, button):focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.pn-ste h3 { margin: 0 0 12px; font-size: 15px; font-weight: 600; } .pn-ste p { margin: 10px 0 0; font-size: 12px; color: var(--text-muted); } .pn-ste .pn-ste-hata { color: var(--danger); } .pn-ste-hata:empty { display: none; }
+.pn-ste-ad { background: var(--r); color: var(--y); border-radius: 4px; clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 50%, calc(100% - 11px) 100%, 0 100%); } .pn-ste-ad input { width: 100%; height: 36px; padding: 0 24px 0 12px; border: 0; background: none; font-weight: 600; outline: none !important; } .pn-ste-ad input::placeholder { color: inherit; opacity: .75; }
+.pn-ste-pal { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; margin: 12px 0; } .pn-ste-pal button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 4px; } .pn-ste-pal button:hover { transform: scale(1.18); } .pn-ste-pal button[aria-pressed="true"] { outline: 2px solid var(--text); outline-offset: 1px; }
+.pn-ste-hex { display: flex; align-items: center; height: 38px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; } .pn-ste-hex [name=hex] { flex: 1; min-width: 0; border: 0; background: none; outline: none !important; } .pn-ste-hex [type=color] { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; } .pn-ste-hex ::-webkit-color-swatch-wrapper { padding: 0; } .pn-ste-hex ::-webkit-color-swatch { border: 0; border-radius: 4px; }
+.pn-ste-ekle { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding: 6px 0; border: 0; background: none; color: var(--text-muted) !important; } .pn-ste-ekle svg.ikon { width: 14px; height: 14px; } .pn-ste textarea { width: 100%; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); resize: vertical; }
+.pn-ste footer { display: flex; align-items: center; gap: 8px; margin-top: 16px; } .pn-ste footer button { white-space: nowrap; height: 36px; padding: 0 14px; border: 0; border-radius: 6px; background: none; color: var(--text-muted); } .pn-ste footer .pn-ste-ana { background: var(--hero); color: #fff; font-weight: 600; } .pn-ste footer .pn-ste-sil { margin-left: auto; padding: 0 8px; } .pn-ste-sil svg.ikon { width: 16px; height: 16px; } .pn-ste footer .pn-ste-sil[data-emin] { color: var(--danger); }
+@media (prefers-reduced-motion: reduce) { .pn-kart.geldi, .pn-birak, .pn-ste { animation: none; } .pn-yer, .pn-birak { transition: none; } }
 .pn-ic { flex: 1; min-width: 0; }
 .pn button.pn-ad { display: block; max-width: 100%; padding: 0; border: 0; background: none; text-align: left; font-size: 13px; line-height: 17px; color: var(--baglanti, var(--primary)); overflow-wrap: anywhere; }
 .pn button.pn-ad:hover { text-decoration: underline; text-underline-offset: 2px; }

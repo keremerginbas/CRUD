@@ -12,7 +12,25 @@ export const ASAMALAR = [
   { k: 'SALE_COMPLETED', ad: 'Satış', hedef: null, gec: Infinity, renk: '#15584e' },
   { k: 'LOST', ad: 'Olumsuz', hedef: 'LOST', gec: Infinity, renk: '#a31337' },
 ];
+for (const a of ASAMALAR) { a.temel = a.k; a.aciklama = ''; }
+const SISTEM = ASAMALAR.map(a => ({ ...a }));
 export const asama = k => ASAMALAR.find(a => a.k === k);
+// Yöneticinin verdiği ad, renk, açıklama ve eklediği aşamalar. Eklenen aşama bir sistem aşamasına (temel) bağlıdır; raporlar onu temelde sayar.
+export async function statuYukle() {
+  let l = []; try { l = (await api('/musteri-karti/statuler')).items || []; } catch { return; }
+  const y = l.map(x => ({ ...SISTEM.find(a => a.k === x.temel), k: x.id, ad: x.ad, renk: x.renk, aciklama: x.aciklama || '', temel: x.temel })).filter(a => a.gec);
+  if (y.length) ASAMALAR.splice(0, ASAMALAR.length, ...y);
+}
+export const ozelAsamaVar = () => ASAMALAR.some(a => a.k !== a.temel);
+// Müşterinin bulunduğu aşama: eklenen aşamaya konmuşsa ve hâlâ onun temelindeyse o, değilse sistem aşaması
+export const asamaBul = (journey, statu) => { const a = statu && asama(statu); return a && a.temel === journey ? a : asama(journey); };
+// Müşteriyi aşamaya taşır. journey: şu anki sistem aşaması; hedef: gerekirse verilecek süreç aşaması (geri alırken eskisi)
+export async function asamaVer(id, a, journey, hedef = a.hedef) {
+  if (a.temel !== journey) await api(`/leads/${id}/stage`, { method: 'POST', body: { pipeline_stage: hedef } });
+  if (ozelAsamaVar()) await api(`/musteri-karti/${id}/statu`, { method: 'POST', body: { statu: a.k } });
+}
+// Renkli zeminde okunan yazı rengi
+export function yaziRengi(hex) { const [r, g, b] = [1, 3, 5].map(i => { const c = parseInt(hex.slice(i, i + 2), 16) / 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b > .3 ? '#24252a' : '#fff'; }
 
 export const rakam = v => String(v ?? '').replace(/\D/g, '');
 // Facebook'tan telefonsuz gelen kayıtlarda telefon alanında 15-17 haneli Facebook numarası durur; o, telefon değildir.

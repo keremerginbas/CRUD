@@ -5,10 +5,19 @@
 const D = require('../db');
 
 D.db.exec('CREATE TABLE IF NOT EXISTS musteri_karti_ek (lead_id TEXT PRIMARY KEY, veri TEXT NOT NULL, guncellendi TEXT, guncelleyen TEXT)');
+D.db.exec('CREATE TABLE IF NOT EXISTS musteri_karti_statu (lead_id TEXT PRIMARY KEY, statu TEXT NOT NULL)');
 const YONETICI = ['OWNER', 'ADMIN'];
 const PARA = ['TRY', 'GBP', 'USD', 'EUR'];
 const TUR = ['metin', 'sayi', 'tarih', 'liste'];
 const AYAR = 'musteri-karti/ozel-alanlar';
+
+// Satış hunisinin sütunları. Sistem aşamaları uygulamanın journey_stage değerleridir: adı ve rengi değişir, silinemez.
+// Eklenen aşama bir sistem aşamasına (temel) bağlıdır; müşterinin uygulamadaki aşaması temeldir, hangi sütunda durduğu musteri_karti_statu'dadır.
+const STATU = 'musteri-karti/statuler';
+const SISTEM = [['NEW_LEAD', 'Yeni', '#075582'], ['UNREACHED', 'Ulaşılamadı', '#6b7380'], ['CONTACTED', 'Görüşüldü', '#2f7ba6'], ['APPOINTMENT_SET', 'Randevu', '#666bab'], ['CAME_TO_OFFICE', 'Ofise geldi', '#a5671a'], ['OFFER_MADE', 'Teklif', '#3a8573'], ['SALE_COMPLETED', 'Satış', '#15584e'], ['LOST', 'Olumsuz', '#a31337']]
+  .map(([id, ad, renk]) => ({ id, ad, renk, aciklama: '', temel: id }));
+const statuler = () => D.kvAl(STATU) || SISTEM;
+const statuAl = id => { const r = D.bir('SELECT statu FROM musteri_karti_statu WHERE lead_id=?', String(id)); return r ? r.statu : ''; };
 
 class Gecersiz extends Error {}
 const metin = (v, ad, en) => { const s = String(v ?? '').trim(); if (s.length > en) throw new Gecersiz(`${ad} en çok ${en} karakter olabilir.`); return s; };
@@ -29,6 +38,25 @@ async function duzenleyebilir(u) {
   if (u.role === 'OWNER') return true;
   const r = await sor('/auth/me', u), p = r.data && r.data.user && r.data.user.permissions;
   return !Array.isArray(p) || p.length === 0 || p.includes('lead.update');
+}
+
+function statuOku(b, l, kendi) {
+  const ad = metin(b.ad, 'Aşama adı', 40), renk = String(b.renk || '').toLowerCase(); if (!ad) throw new Gecersiz('Aşamanın adını yazın.');
+  if (!/^#[0-9a-f]{6}$/.test(renk)) throw new Gecersiz('Renk kodu #00ADF2 gibi olmalı.');
+  const k = ad.toLocaleLowerCase('tr-TR'); if (l.some(x => x.id !== kendi && x.ad.toLocaleLowerCase('tr-TR') === k)) throw new Gecersiz(`“${ad}” adında bir aşama zaten var.`);
+  return { ad, renk, aciklama: metin(b.aciklama, 'Açıklama', 500) };
+}
+// Süzgece uyan müşteriler, bir sütuna göre. Süzgeç uygulamanın kendi /leads ucuna verilir; kullanıcı yalnız görebildiklerini alır.
+async function* sutunLeadleri(u, q) {
+  const l = statuler(), st = l.find(x => x.id === q.get('statu')), s = new URLSearchParams(q); s.delete('statu'); s.set('limit', '500');
+  if (st) s.set('journey_stage', st.temel);
+  const yer = new Map(st ? D.hepsi('SELECT lead_id, statu FROM musteri_karti_statu').map(r => [r.lead_id, r.statu]) : []), ekli = new Set(l.filter(x => st && x.temel === st.temel && x.id !== x.temel).map(x => x.id));
+  for (let i = 0; i < 100; i++) {
+    s.set('offset', String(i * 500));
+    const r = await require('../api').handle('GET', '/leads', s, {}, u), p = (r.data && r.data.items) || [];
+    for (const x of p) { const y = yer.get(String(x.id)); if (!st || (ekli.has(y) ? y : st.temel) === st.id) yield x; }
+    if (p.length < 500) return;
+  }
 }
 
 function dogrula(b, eski) {
@@ -70,7 +98,45 @@ function dogrula(b, eski) {
   return y;
 }
 
+const yonet = fn => async x => {
+  if (!YONETICI.includes(x.u.role)) return x.hata(403, 'Aşamaları yalnız yönetici değiştirebilir.');
+  try { return await fn(x); } catch (e) { if (e instanceof Gecersiz) return x.hata(422, e.message); throw e; }
+};
+
 module.exports = [
+  ['GET', '/musteri-karti/statuler', ({ ok }) => ok({ items: statuler() })],
+  ['POST', '/musteri-karti/statuler', yonet(({ b, ok }) => {
+    const l = statuler(), i = l.findIndex(x => x.id === b.sonra); if (i < 0) throw new Gecersiz('Yanına eklenecek aşama bulunamadı.');
+    if (l[i].temel === 'SALE_COMPLETED') throw new Gecersiz('Satış aşamasının yanına aşama eklenemez.');
+    if (l.length >= 40) throw new Gecersiz('En çok 40 aşama olabilir.');
+    const y = { id: 's-' + D.uuid(), ...statuOku(b, l), temel: l[i].temel }; D.kvKoy(STATU, [...l.slice(0, i + 1), y, ...l.slice(i + 1)]); return ok(y);
+  })],
+  ['PATCH', '/musteri-karti/statuler/:sid', yonet(({ p, b, ok, hata }) => {
+    const l = statuler(); if (!l.some(x => x.id === p.sid)) return hata(404, 'Aşama bulunamadı.');
+    const y = statuOku(b, l, p.sid); D.kvKoy(STATU, l.map(x => x.id === p.sid ? { ...x, ...y } : x)); return ok({ ok: true });
+  })],
+  ['DELETE', '/musteri-karti/statuler/:sid', yonet(({ p, ok, hata }) => {
+    const l = statuler(), s = l.find(x => x.id === p.sid); if (!s) return hata(404, 'Aşama bulunamadı.'); if (s.id === s.temel) throw new Gecersiz('Sistem aşaması silinemez.');
+    D.calistir('DELETE FROM musteri_karti_statu WHERE statu=?', s.id); D.kvKoy(STATU, l.filter(x => x !== s)); return ok({ ok: true });
+  })],
+  // Bir sütunun müşterileri (/leads ile aynı biçimde)
+  ['GET', '/musteri-karti/sutun', async ({ u, q, ok }) => {
+    const limit = Math.min(200, Math.max(1, Number(q.get('limit')) || 20)), offset = Math.max(0, Number(q.get('offset')) || 0), items = []; let n = 0;
+    for await (const x of sutunLeadleri(u, q)) { if (n >= offset && items.length < limit) items.push(x); n++; }
+    return ok({ items, total: n, limit, offset });
+  }],
+  ['POST', '/musteri-karti/:id/statu', async ({ p, u, b, ok, hata }) => {
+    const l = statuler(), s = l.find(x => x.id === b.statu); if (!s) return hata(422, 'Aşama bulunamadı. Sayfayı yenileyin.');
+    const r = await sor('/leads/' + encodeURIComponent(p.id), u), lead = (r.code || 200) === 200 ? r.data : null; if (!lead) return hata(404, 'Müşteri bulunamadı.');
+    if (!await duzenleyebilir(u)) return hata(403, 'Müşteri düzenleme yetkiniz yok.');
+    if (lead.journey_stage !== s.temel) return hata(409, 'Müşterinin aşaması bu sırada değişmiş. Sayfayı yenileyin.');
+    const eski = l.find(x => x.id === statuAl(p.id) && x.temel === s.temel) || l.find(x => x.id === s.temel);
+    if (s.id === s.temel) D.calistir('DELETE FROM musteri_karti_statu WHERE lead_id=?', p.id);
+    else D.calistir('INSERT INTO musteri_karti_statu (lead_id, statu) VALUES (?,?) ON CONFLICT(lead_id) DO UPDATE SET statu=excluded.statu', p.id, s.id);
+    if (eski.id !== s.id) D.koy('events', { id: D.uuid(), lead_id: p.id, contact_id: lead.contact_id, project_id: lead.project_id, campaign_id: lead.campaign_id, actor_user_id: u.id, actor: { id: u.id, first_name: u.first_name, last_name: u.last_name },
+      event_type: 'STATU_DEGISTI', source: 'USER', summary: `${eski.ad} → ${s.ad}`, payload: {}, created_at: D.iso() });
+    return ok({ statu: s.id });
+  }],
   ['GET', '/musteri-karti/alanlar', ({ ok }) => ok({ items: alanlar() })],
   ['PUT', '/musteri-karti/alanlar', ({ u, b, ok, hata }) => {
     if (!YONETICI.includes(u.role)) return hata(403, 'Özel alanları yalnız yönetici değiştirebilir.');
@@ -91,25 +157,19 @@ module.exports = [
   ['POST', '/musteri-karti/toplu', async ({ u, b, ok }) => {
     const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(String))].slice(0, 200), o = {};
     if (!ids.length) return ok({});
-    const l = D.hepsi(`SELECT lead_id, veri FROM musteri_karti_ek WHERE lead_id IN (${ids.map(() => '?').join(',')})`, ...ids);
-    for (const r of l) { const v = JSON.parse(r.veri); if ((v.tutar || (v.firma && v.tur === 'firma')) && await gorebilir(r.lead_id, u)) o[r.lead_id] = { tutar: v.tutar, para: v.para || 'TRY', firma: v.tur === 'firma' ? v.firma.unvan : '' }; }
+    const yer = ids.map(() => '?').join(','), st = new Map(D.hepsi(`SELECT lead_id, statu FROM musteri_karti_statu WHERE lead_id IN (${yer})`, ...ids).map(r => [r.lead_id, r.statu]));
+    const ek = new Map(D.hepsi(`SELECT lead_id, veri FROM musteri_karti_ek WHERE lead_id IN (${yer})`, ...ids).map(r => [r.lead_id, JSON.parse(r.veri)]));
+    for (const id of ids) { const v = ek.get(id) || {}, f = v.tur === 'firma' && v.firma ? v.firma.unvan : ''; if ((v.tutar || f || st.has(id)) && await gorebilir(id, u)) o[id] = { tutar: v.tutar, para: v.para || 'TRY', firma: f, statu: st.get(id) || '' }; }
     return ok(o);
   }],
-  // Bir sütunun tutar toplamı, para birimine göre. Süzgeç uygulamanın kendi /leads ucuna verilir; kullanıcı yalnız görebildiği müşterilerin toplamını alır.
+  // Bir sütunun tutar toplamı, para birimine göre
   ['GET', '/musteri-karti/toplam', async ({ u, q, ok }) => {
     const ek = new Map(), o = {};
     for (const r of D.hepsi('SELECT lead_id, veri FROM musteri_karti_ek')) { const v = JSON.parse(r.veri); if (v.tutar > 0) ek.set(r.lead_id, v); }
-    if (!ek.size) return ok(o);
-    const s = new URLSearchParams(q); s.set('limit', '500');
-    for (let i = 0; i < 40; i++) {
-      s.set('offset', String(i * 500));
-      const r = await require('../api').handle('GET', '/leads', s, {}, u), l = (r.data && r.data.items) || [];
-      for (const x of l) { const v = ek.get(String(x.id)); if (v) { o[v.para || 'TRY'] = (o[v.para || 'TRY'] || 0) + v.tutar; ek.delete(String(x.id)); } }
-      if (l.length < 500 || !ek.size) break;
-    }
+    if (ek.size) for await (const x of sutunLeadleri(u, q)) { const v = ek.get(String(x.id)); if (v) { o[v.para || 'TRY'] = (o[v.para || 'TRY'] || 0) + v.tutar; ek.delete(String(x.id)); if (!ek.size) break; } }
     return ok(o);
   }],
-  ['GET', '/musteri-karti/:id', async ({ p, u, ok, hata }) => await gorebilir(p.id, u) ? ok(ekAl(p.id)) : hata(404, 'Müşteri bulunamadı.')],
+  ['GET', '/musteri-karti/:id', async ({ p, u, ok, hata }) => await gorebilir(p.id, u) ? ok({ ...ekAl(p.id), statu: statuAl(p.id) }) : hata(404, 'Müşteri bulunamadı.')],
   ['PUT', '/musteri-karti/:id', async ({ p, u, b, ok, hata }) => {
     if (!await gorebilir(p.id, u)) return hata(404, 'Müşteri bulunamadı.');
     if (!await duzenleyebilir(u)) return hata(403, 'Müşteri düzenleme yetkiniz yok.');
@@ -119,6 +179,6 @@ module.exports = [
     D.calistir('INSERT INTO musteri_karti_ek (lead_id, veri, guncellendi, guncelleyen) VALUES (?,?,?,?) ON CONFLICT(lead_id) DO UPDATE SET veri=excluded.veri, guncellendi=excluded.guncellendi, guncelleyen=excluded.guncelleyen', p.id, JSON.stringify(y), simdi, u.id);
     const fark = {}; for (const k of Object.keys(y)) if (JSON.stringify(eski[k]) !== JSON.stringify(y[k])) fark[k] = [eski[k] ?? null, y[k]];
     if (Object.keys(fark).length) D.koy('audit_logs', { id: D.uuid(), user_id: u.id, action: 'update', entity_type: 'lead', entity_id: p.id, changes: fark, created_at: simdi });
-    return ok(y);
+    return ok({ ...y, statu: statuAl(p.id) });
   }],
 ];

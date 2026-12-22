@@ -3,7 +3,7 @@
 // adreste ?sekme=, ?panel= ya da ?duzenle= varsa bu modül işi olduğu gibi ona devreder.
 import { html, api, durum, git, adSoyad, basHarf, tarih, stil, izin } from '../cekirdek.js';
 import { ikon } from '../ikon.js';
-import { ASAMALAR, asama, rakam, gercekTel, telOku, kimlik, projeAdi, paraYaz, paraOku, PARALAR, yerel, yerelIso, bildir, musteriAra, stilBekle } from '../pano-ortak.js';
+import { ASAMALAR, asama, asamaBul, asamaVer, statuYukle, rakam, gercekTel, telOku, kimlik, projeAdi, paraYaz, paraOku, PARALAR, yerel, yerelIso, bildir, musteriAra, stilBekle } from '../pano-ortak.js';
 import { planHesapla } from '../odeme-plani.js';
 
 const dizi = v => Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : [];
@@ -32,16 +32,18 @@ const bosVeri = (ozel, on) => ({ yeni: true, lead: { contact: {}, journey_stage:
 const ULKE_KODU = ['90', '44', '49', '31', '33', '32', '43', '41', '46', '357', '7', '380', '994', '98', '964', '966', '971', '1'];
 const kayitliMi = async gsm => dizi(await sessiz(api('/leads', { sorgu: { q: rakam(gsm), limit: 5 } }), [])).find(l => rakam(l.contact?.gsm_normalized) === rakam(gsm));
 
+const simdiki = V => asamaBul(V.lead.journey_stage, V.ek.statu);
+
 // ---------- sol: bilgiler ----------
 const alan = (ad, ic, { z = false, yardim = '', tam = true } = {}) => html`<label class="mk2-alan ${tam ? '' : 'yarim'}"><span>${ad}${z ? html` <b title="Zorunlu">*</b>` : ''}</span>${ic}${yardim ? html`<small>${yardim}</small>` : ''}</label>`;
 function form(V) {
   const l = V.lead, c = l.contact || {}, e = V.ek, f = e.firma || {}, firma = e.tur === 'firma', sahteTel = !V.yeni && c.gsm_normalized && !gercekTel(c.gsm_normalized), k = kimlik(c);
-  const secenekler = ASAMALAR.filter(a => a.hedef || a.k === l.journey_stage).map(a => [a.k, a.ad]);
+  const secenekler = ASAMALAR.filter(a => a.hedef || a.k === simdiki(V)?.k).map(a => [a.k, a.ad]);
   const ozelGirdi = a => { const v = (e.ozel || {})[a.id] ?? '', n = 'ozel_' + a.id;
     return a.tur === 'liste' ? html`<select name="${n}"><option value="">Seçin</option>${sec([...new Set([...a.secenekler, ...(v ? [v] : [])])].map(x => [x, x]), v)}</select>` : html`<input name="${n}" value="${v}" type="${a.tur === 'tarih' ? 'date' : a.tur === 'sayi' ? 'number' : 'text'}" ${a.tur === 'sayi' ? 'step=any min=0' : ''}>`; };
   return html`<form class="mk2-form" novalidate autocomplete="off">
     <fieldset><legend>Müşteri</legend>
-      ${alan('Satış hunisi', html`<select name="asama">${sec(secenekler, l.journey_stage)}</select>`)}
+      ${alan('Satış hunisi', html`<select name="asama">${sec(secenekler, V.yeni && l.asama || simdiki(V)?.k)}</select>`)}
       <div class="mk2-ikili" role="radiogroup" aria-label="Müşteri türü"><label><input type="radio" name="tur" value="kisi" ${firma ? '' : 'checked'}><span>Kişi</span></label><label><input type="radio" name="tur" value="firma" ${firma ? 'checked' : ''}><span>Firma</span></label></div>
       ${alan('Ad', html`<input name="first_name" value="${k.adsiz ? '' : c.first_name || ''}" ${k.adsiz && !V.yeni ? 'placeholder="Adını öğrenince yazın"' : ''}>`, { z: true, tam: false })}
       ${alan('Soyad', html`<input name="last_name" value="${k.adsiz ? '' : c.last_name || ''}">`, { tam: false })}
@@ -65,11 +67,12 @@ function form(V) {
 }
 
 // ---------- sağ: geçmiş ----------
-const OLAY = { LEAD_CREATED: 'Müşteri kaydı oluştu', LEAD_RECEIVED: 'Müşteri geldi', pipeline_stage_changed: 'Aşaması değişti', PIPELINE_STAGE_CHANGED: 'Aşaması değişti', LIFECYCLE_CHANGED: 'Aşaması değişti', SALESPERSON_ASSIGNED: 'Danışman atandı', ASSIGNED: 'Danışman atandı',
+const OLAY = { LEAD_CREATED: 'Müşteri kaydı oluştu', LEAD_RECEIVED: 'Müşteri geldi', pipeline_stage_changed: 'Aşaması değişti', PIPELINE_STAGE_CHANGED: 'Aşaması değişti', LIFECYCLE_CHANGED: 'Aşaması değişti', STATU_DEGISTI: 'Aşaması değişti', SALESPERSON_ASSIGNED: 'Danışman atandı', ASSIGNED: 'Danışman atandı',
   APPOINTMENT_CREATED: 'Randevu oluşturuldu', APPOINTMENT_RESCHEDULED: 'Randevu ertelendi', APPOINTMENT_CANCELLED: 'Randevu iptal edildi', APPOINTMENT_ATTENDED: 'Randevuya geldi', APPOINTMENT_NO_SHOW: 'Randevuya gelmedi',
   CALL_REACHED: 'Arama: görüşüldü', CALL_NOT_REACHED: 'Arama: cevapsız', CALL_ATTEMPTED: 'Arama yapıldı', SALE_WON: 'Satış tamamlandı', SMS_SENT: 'SMS gönderildi', SMS_QUEUED: 'SMS sırada', SMS_FAILED: 'SMS gönderilemedi', DOCUMENT_UPLOADED: 'Belge yüklendi' };
-const PIPE = Object.fromEntries([...ASAMALAR.filter(a => a.hedef).map(a => [a.hedef, a.ad]), ['APPOINTMENT_CONFIRMED', 'Randevu teyitli'], ['IN_SALES', 'Satış sürecinde'], ['WON', 'Satış'], ['OPERATIONS', 'Operasyon']]);
+const pipe = () => Object.fromEntries([...ASAMALAR.filter(a => a.hedef && a.k === a.temel).map(a => [a.hedef, a.ad]), ['APPOINTMENT_CONFIRMED', 'Randevu teyitli'], ['IN_SALES', 'Satış sürecinde'], ['WON', 'Satış'], ['OPERATIONS', 'Operasyon']]);
 function gecmis(V) {
+  const PIPE = pipe();
   const o = [];
   for (const n of V.notlar) o.push({ t: n.created_at, tur: 'yorum', ic: 'kalem', bas: kisiAd(n.created_by_id, n.created_by) || 'Yorum', metin: n.body });
   for (const e of V.olaylar) {
@@ -137,7 +140,7 @@ function kartHtml(V, sayfa) {
   return html`<header class="mk2-ust"><div class="mk2-ad"><div><h2 id="mk2-baslik">${V.yeni ? 'Yeni müşteri' : k.ad}</h2>${V.yeni ? '' : html`<p>${[k.alt, projeAdi(l.project_id), V.ek.tur === 'firma' ? V.ek.firma?.unvan : '', V.ek.tutar ? paraYaz(V.ek.tutar, V.ek.para) : ''].filter(Boolean).join('  ·  ')}</p>`}</div>
       ${V.yeni ? '' : html`<div class="mk2-eylem">${g ? html`<button type="button" class="mk2-ana" data-mk="ara">${ikon('telefon')} Ara</button>` : ''}<a class="mk2-dugme" href="/leads/${l.id}?sekme=konusma">${ikon('mesaj')} WhatsApp</a><a class="mk2-dugme" href="/leads/${l.id}?sekme=dosyalar">${ikon('dosya')} Dosyalar</a></div>`}
       ${sayfa ? html`<a class="mk2-dugme" href="/satis-motoru">Panoya dön</a>` : html`<button type="button" class="mk2-kapat" data-mk="kapat" aria-label="Kartı kapat">${ikon('kapat')}</button>`}</div>
-    ${V.yeni ? '' : html`<div class="mk2-serit" role="group" aria-label="Aşama">${ASAMALAR.map(a => html`<button type="button" data-mk="asama" data-k="${a.k}" ${a.k === l.journey_stage ? 'aria-current="step"' : ''} style="--r:${a.renk}" ${duz ? '' : 'disabled'}>${a.ad}</button>`)}</div>`}</header>
+    ${V.yeni ? '' : html`<div class="mk2-serit" role="group" aria-label="Aşama">${ASAMALAR.map(a => html`<button type="button" data-mk="asama" data-k="${a.k}" title="${a.aciklama}" ${a.k === simdiki(V)?.k ? 'aria-current="step"' : ''} style="--r:${a.renk}" ${duz ? '' : 'disabled'}>${a.ad}</button>`)}</div>`}</header>
   <div class="mk2-govde ${V.yeni ? 'tek' : ''}"><div class="mk2-sol"><div class="mk2-kay">${form(V)}</div>${duz ? html`<footer class="mk2-kaydet"><p class="mk2-hata" role="alert"></p><button type="button" class="mk2-ana" data-mk="kaydet">${V.yeni ? 'Müşteriyi oluştur' : 'Değişiklikleri kaydet'}</button></footer>` : ''}</div>
     ${V.yeni ? '' : html`<div class="mk2-sag"><div class="mk2-sekmeler" role="tablist">${SEKME.map(([s, ad]) => html`<button type="button" role="tab" aria-selected="${V.sekme === s}" data-mk="sekme" data-k="${s}">${ad}${s === 'daire' && V.ilgiler.length ? ` (${V.ilgiler.length})` : ''}</button>`)}</div><div class="mk2-ic">${sagIc(V)}</div></div>`}</div>`;
 }
@@ -145,6 +148,7 @@ function kartHtml(V, sayfa) {
 // Kartı verilen kutuya kurar. ayar: { id | yeni, sayfa, kapat, degisti }
 async function kur(kutu, ayar) {
   let V, kirli = false;
+  await statuYukle();
   const yukleCiz = async () => {
     const eski = V, kay = kutu.querySelector('.mk2-kay')?.scrollTop || 0;
     V = { ...(ayar.id ? await yukle(ayar.id) : bosVeri(dizi(await sessiz(api('/musteri-karti/alanlar'), [])), ayar.yeni)), sekme: eski?.sekme || 'akis', yaz: eski?.yaz, suz: eski?.suz, adet: eski?.adet };
@@ -186,7 +190,7 @@ async function kur(kutu, ayar) {
         await api('/leads/' + yeniId, { method: 'PATCH', body: { contact: kisi, project_id: v.project_id || null, campaign_id: l.campaign_id || null, lead_source_id: l.lead_source_id || null, sales_assigned_user_id: v.sorumlu || null, call_center_assigned_user_id: l.call_center_assigned_user_id || null } });
       }
       adim = 'Tutar, firma ve özel alanlar'; await api('/musteri-karti/' + yeniId, { method: 'PUT', body: ek });
-      if (v.asama !== l.journey_stage || (V.yeni && v.asama !== 'NEW_LEAD')) { adim = 'Aşama'; await api(`/leads/${yeniId}/stage`, { method: 'POST', body: { pipeline_stage: asama(v.asama).hedef } }); }
+      if (v.asama !== (V.yeni ? 'NEW_LEAD' : simdiki(V)?.k)) { adim = 'Aşama'; await asamaVer(yeniId, asama(v.asama), V.yeni ? 'NEW_LEAD' : l.journey_stage); }
       if (v.randevu && v.randevu !== yerel(V.randevu?.scheduled_at)) {
         adim = 'Randevu'; const a = V.randevu;
         await api(`/leads/${yeniId}/appointments` + (a ? '/' + a.id : ''), { method: a ? 'PATCH' : 'POST', body: { scheduled_at: yerelIso(v.randevu), appointment_type: a?.appointment_type || 'OFFICE', meeting_link: a?.meeting_link || null, location_name: a?.location_name || '', assigned_user_id: a?.assigned_user_id || v.sorumlu || null, address_text: a?.address_text || '', notes: a?.notes || '' } });
@@ -200,10 +204,10 @@ async function kur(kutu, ayar) {
     } finally { b.disabled = false; }
   };
   const asamaYap = async k => {
-    const a = asama(k), l = V.lead; if (k === l.journey_stage) return;
+    const a = asama(k), l = V.lead; if (k === simdiki(V)?.k) return;
     if (!a.hedef) return bildir('Satış, Satış sayfasından tamamlanır.', { kotu: true });
     if (kirli) return bildir('Önce soldaki değişiklikleri kaydedin.', { kotu: true });
-    try { await api(`/leads/${id()}/stage`, { method: 'POST', body: { pipeline_stage: a.hedef } }); bildir(`Aşama “${a.ad}” oldu.`); await yukleCiz(); ayar.degisti?.(); } catch (e) { bildir(e.message, { kotu: true }); }
+    try { await asamaVer(id(), a, l.journey_stage); bildir(`Aşama “${a.ad}” oldu.`); await yukleCiz(); ayar.degisti?.(); } catch (e) { bildir(e.message, { kotu: true }); }
   };
   const gonder = async (f, tur) => {
     const v = Object.fromEntries(new FormData(f)), b = f.querySelector('.mk2-ana'), not = body => api(`/leads/${id()}/notes`, { method: 'POST', body: { body, note_type: 'manual', visibility: 'shared' } });
