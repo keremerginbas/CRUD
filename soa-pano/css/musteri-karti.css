@@ -1,7 +1,7 @@
 /* Müşteri kartı (yandan açılan ve tam sayfa). Satış motoruyla aynı sakin dil. */
 .mk2-perde { position: fixed; inset: 0; z-index: 45; display: flex; justify-content: flex-end; background: rgba(21, 22, 26, .42); }
 .mk2-acik body { overflow: hidden; }
-.mk2 { --r8: 8px; --zemin: color-mix(in srgb, var(--text) 3.5%, var(--background)); display: flex; flex-direction: column; min-height: 0; background: var(--card); color: var(--text); }
+.mk2 { --r8: 8px; --zemin: color-mix(in srgb, var(--text) 3.5%, var(--background)); display: flex; flex-direction: column; min-height: 0; background: var(--card); color: var(--text); font-size: 13px; }
 .mk2-yan { width: min(1160px, 94vw); height: 100%; outline: none; }
 .mk2-sayfa { border: 1px solid var(--border); border-radius: var(--r8); overflow: hidden; height: calc(100vh - 150px); min-height: 560px; }
 .mk2 :is(button, input, select, textarea), .mk2-modal :is(input, select, button) { font: inherit; color: inherit; } .mk2 button { cursor: pointer; } .mk2 button:disabled { opacity: .55; cursor: default; }

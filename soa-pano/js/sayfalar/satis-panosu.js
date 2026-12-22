@@ -1,15 +1,16 @@
 // Satış motoru (/satis-motoru): Kanban, Liste, Etkinlikler ve Takvim görünümleri. Müşteri kartı yandan açılır.
 // Uygulamanın kendi uçlarını kullanır (yetkiler aynen geçerlidir): /leads, /leads/:id/stage, /todos, /appointments, /ai/engine/board.
-import { html, api, durum, git, sayi, adSoyad, basHarf } from '../cekirdek.js';
+import { html, ham, api, durum, git, sayi, adSoyad, basHarf } from '../cekirdek.js';
 import { ikon } from '../ikon.js';
 import { ASAMALAR, asama, gercekTel, kimlik, projeAdi, paraYaz, gunAnahtar, sure, bildir, musteriAra, stilBekle } from '../pano-ortak.js';
 import { kartAc } from './musteri-karti.js';
 
-const GORUNUM = [['kanban', 'Kanban', 'kanban'], ['liste', 'Liste', 'liste'], ['etkinlik', 'Etkinlikler', 'saat'], ['takvim', 'Takvim', 'takvim']];
+const GORUNUM = [['kanban', 'Kanban'], ['liste', 'Liste'], ['etkinlik', 'Etkinlikler'], ['takvim', 'Takvim']];
 const DONEM = [['14', 'Son 14 gün'], ['30', 'Son 30 gün'], ['90', 'Son 90 gün'], ['0', 'Tüm zamanlar']];
 const ADET = 20, SAYFA = 50, GUN = 86400e3;
 const oku = () => { try { return JSON.parse(localStorage.getItem('soa_pano') || '{}'); } catch { return {}; } };
 const yazAyar = () => { try { localStorage.setItem('soa_pano', JSON.stringify({ kisi: S.kisi, proje: S.proje, donem: S.donem, gorunum: S.gorunum })); } catch { /* gizli pencere */ } };
+const POSTA = ham('<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>');
 const saatYaz = t => new Date(t).toLocaleTimeString('tr-TR', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
 const gunYaz = t => new Date(t).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'short' });
 
@@ -17,7 +18,7 @@ let S, V;
 function sifirla(q) {
   const a = oku(), ay = gunAnahtar(Date.now()).slice(0, 7);
   S = { gorunum: GORUNUM.some(g => g[0] === a.gorunum) ? a.gorunum : 'kanban', kisi: a.kisi || '', proje: durum.projeler.some(p => p.id === a.proje) ? a.proje : '', donem: a.donem || '14', q: '', asama: '', sayfa: 1, ay, kart: q.get('kart') };
-  V = { sutun: {}, ek: {}, liste: null, etkinlik: null, takvim: null, sira: 0 };
+  V = { sutun: {}, ek: {}, toplam: {}, kaynak: V?.kaynak || null, liste: null, etkinlik: null, takvim: null, sira: 0 };
 }
 
 // ---- veri ----
@@ -34,6 +35,17 @@ async function ekler(l) {
   if (!l.length) return;
   try { Object.assign(V.ek, await api('/musteri-karti/toplu', { method: 'POST', body: { ids: l.map(x => x.id) } })); } catch { /* tutarlar gösterilemez, pano çalışır */ }
 }
+// Kaynak adları: tanımlı kaynaklar, reklam kampanyaları ve kanal. Bir kez okunur.
+const KANAL = { whatsapp: 'WhatsApp', facebook: 'Facebook', instagram: 'Instagram', web: 'Web sitesi', phone: 'Telefon', call: 'Arama', referral: 'Referans', store_visit: 'Ofis ziyareti', social: 'Sosyal medya', ads: 'Reklam' };
+async function kaynakYukle() {
+  if (V.kaynak) return;
+  const al = (yol, q) => api(yol, { sorgu: q }).then(r => Array.isArray(r) ? r : r?.items || [], () => []), [a, b] = await Promise.all([al('/settings/lead-sources'), al('/campaigns', { limit: 500 })]);
+  V.kaynak = Object.fromEntries([...a, ...b].filter(x => x?.id).map(x => [x.id, x.name || x.label || '']));
+}
+const kampanya = l => l.campaign_name || l.campaign?.name || V.kaynak?.[l.campaign_id] || '';
+const kaynak = l => l.lead_source?.name || V.kaynak?.[l.lead_source_id] || kampanya(l) || KANAL[String(l.lead_source_id || l.contact_channel || '').toLowerCase()] || '';
+// Sütunun bütün müşterilerinin tutar toplamı (yalnız ekrandakilerin değil)
+async function toplamYukle(k) { const benim = V.sira; try { const t = await api('/musteri-karti/toplam', { sorgu: suzgec(k) }); if (benim === V.sira) V.toplam[k] = t; } catch { /* toplam gösterilmez */ } }
 async function sutunYukle(k, ekle = false) {
   const benim = V.sira, d = V.sutun[k] || {}, var_ = d.liste || [];
   // Taşıma ya da kart kaydından sonra, "devamını göster" ile açılmış kartlar kapanmasın diye aynı sayıda istenir
@@ -65,10 +77,8 @@ async function takvimYukle() {
 }
 
 // ---- çerçeve ----
-function ust() {
-  return html`<header class="pn-ust"><h1>Satış motoru</h1><div class="pn-gor" role="tablist" aria-label="Görünüm">${GORUNUM.map(([k, ad, i]) => html`<button type="button" role="tab" aria-selected="${S.gorunum === k}" data-pn="gorunum" data-k="${k}">${ikon(i)} ${ad}</button>`)}</div>
-    <a class="pn-kit" href="/materyaller">Satış kiti</a><button type="button" class="pn-yeni" data-pn="yeni" data-izin="lead.create">${ikon('arti')} Müşteri oluştur</button></header>`;
-}
+const ust = () => html`<h1>Satış motoru</h1><button type="button" class="pn-yeni" data-pn="yeni" data-izin="lead.create">${ikon('arti')} Müşteri oluştur</button>`;
+const sekmeler = () => html`<div class="pn-gor" role="tablist" aria-label="Görünüm">${GORUNUM.map(([k, ad]) => html`<button type="button" role="tab" aria-selected="${S.gorunum === k}" data-pn="gorunum" data-k="${k}">${ad}</button>`)}</div><a class="pn-kit" href="/materyaller">Satış kiti</a>`;
 function arac() {
   const kl = durum.kullanicilar.filter(u => u.is_active !== false && u.id !== durum.kullanici.id).sort((a, b) => adSoyad(a).localeCompare(adSoyad(b), 'tr')), lead = ['kanban', 'liste'].includes(S.gorunum);
   const o = (v, ad, s) => html`<option value="${v}" ${s === v ? 'selected' : ''}>${ad}</option>`;
@@ -82,29 +92,45 @@ function arac() {
 // ---- kanban ----
 const gecti = (l, a) => { const t = a.k === 'NEW_LEAD' ? l.created_at : l.last_event_at || l.pipeline_stage_updated_at || l.created_at; return { t, gec: t && Date.now() - new Date(t) >= a.gec * GUN }; };
 const sorumlu = l => l.sales_assigned_user || l.current_assignee_user || l.call_center_assigned_user || null;
+function onceki(t) {
+  if (!t) return ''; const dk = Math.floor((Date.now() - new Date(t)) / 60e3), g = gunAnahtar(t), d = gunAnahtar(Date.now() - GUN);
+  return dk < 1 ? 'Az önce' : dk < 60 ? `${dk} dakika önce` : g === gunAnahtar(Date.now()) ? `${Math.floor(dk / 60)} saat önce` : g === d ? 'Dün' : g.split('-').reverse().join('.');
+}
+const kisiAvatar = u => html`<span class="pn-kisi"><i aria-hidden="true">${basHarf(u)}</i>${adSoyad(u)}</span>`;
+// Adı bilinmeyen müşteride başlık telefonudur
+const baslik = (k, g) => k.adsiz && g ? k.alt : k.ad;
 function kart(l, a) {
-  const k = kimlik(l.contact || {}), g = gercekTel(l.contact?.gsm_normalized), u = sorumlu(l), { t, gec } = gecti(l, a), e = V.ek[l.id];
+  const c = l.contact || {}, k = kimlik(c), g = gercekTel(c.gsm_normalized), u = sorumlu(l), { t, gec } = gecti(l, a), e = V.ek[l.id], ad = baslik(k, g), kay = kaynak(l) || (k.adsiz ? k.ad.match(/\((.+)\)/)?.[1] : ''), pr = projeAdi(l.project_id);
+  const alan = (b, v) => v ? html`<dt>${b}</dt><dd>${v}</dd>` : '';
   return html`<article class="pn-kart" draggable="true" data-id="${l.id}" data-asama="${l.pipeline_stage || ''}" data-sutun="${a.k}">
-    <button type="button" class="pn-ad ${k.adsiz ? 'adsiz' : ''}" data-pn="ac">${k.ad}</button><p>${k.alt}</p>${projeAdi(l.project_id) || e?.firma ? html`<p>${[projeAdi(l.project_id), e?.firma].filter(Boolean).join(', ')}</p>` : ''}${e?.tutar ? html`<p class="pn-tutar">${paraYaz(e.tutar, e.para)}</p>` : ''}
-    <footer><span class="${gec ? 'gec' : ''}" title="${gec ? 'Uzun süredir işlem yok' : a.k === 'NEW_LEAD' ? 'Geldiği zaman' : 'Son işlem'}">${sure(t)}</span>${u ? html`<span class="pn-kisi" title="Sorumlu: ${adSoyad(u)}">${basHarf(u)}</span>` : ''}
-      <span class="pn-is">${g ? html`<button type="button" data-pn="ara" title="Ara" aria-label="${k.ad}: ara">${ikon('telefon')}</button>` : ''}<a href="/leads/${l.id}?sekme=konusma" title="WhatsApp ve SMS" aria-label="${k.ad}: mesaj yaz" draggable="false">${ikon('mesaj')}</a>${a.hedef ? html`<button type="button" data-pn="tasi" title="Aşamasını değiştir" aria-label="${k.ad}: aşamasını değiştir" aria-haspopup="menu">${ikon('ok')}</button>` : ''}</span></footer></article>`;
+    <div class="pn-ic"><button type="button" class="pn-ad" data-pn="ac">${ad}</button><time class="${gec ? 'gec' : ''}" title="${gec ? 'Uzun süredir işlem yok' : 'Son işlem'}">${onceki(t)}</time>
+      <dl>${e?.tutar ? html`<dt>Tutar</dt><dd class="pn-tutar">${paraYaz(e.tutar, e.para)}</dd>` : ''}${alan('Firma', e?.firma)}${alan('Kaynak', kay)}${u ? html`<dt>Sorumlu Kişi</dt><dd>${kisiAvatar(u)}</dd>` : ''}${alan('Proje', pr)}</dl></div>
+    <div class="pn-is">${g ? html`<button type="button" data-pn="ara" title="Ara: ${k.alt}" aria-label="${ad}: ara">${ikon('telefon')}</button>` : html`<span title="Telefon yok">${ikon('telefon')}</span>`}
+      ${c.email ? html`<a href="mailto:${c.email}" title="${c.email}" aria-label="${ad}: e-posta yaz" draggable="false">${POSTA}</a>` : html`<span title="E-posta yok">${POSTA}</span>`}
+      ${g ? html`<a href="/leads/${l.id}?sekme=konusma" title="WhatsApp ve SMS" aria-label="${ad}: mesaj yaz" draggable="false">${ikon('mesaj')}</a>` : html`<span title="Telefon yok">${ikon('mesaj')}</span>`}
+      ${a.hedef ? html`<button type="button" class="pn-tasi" data-pn="tasi" title="Aşamasını değiştir" aria-label="${ad}: aşamasını değiştir" aria-haspopup="menu">${ikon('ok')}</button>` : ''}</div></article>`;
 }
 function sutunIc(a) {
-  const d = V.sutun[a.k];
-  return html`<header><h2>${a.ad}</h2><b>${d && d.toplam != null ? sayi(d.toplam) : ''}</b>${a.hedef && a.k !== 'LOST' ? html`<button type="button" data-pn="yeni" data-k="${a.k}" data-izin="lead.create" title="Bu aşamaya müşteri ekle" aria-label="${a.ad} aşamasına müşteri ekle">${ikon('arti')}</button>` : ''}</header>
+  const d = V.sutun[a.k], t = Object.entries(V.toplam[a.k] || {}), ekle = a.hedef && a.k !== 'LOST';
+  return html`<header><h2>${a.ad}</h2><b>${d && d.toplam != null ? sayi(d.toplam) : ''}</b></header>
+    <div class="pn-top"><span>${t.length ? t.map(([p, v]) => paraYaz(Math.round(v), p)).join(' + ') : '₺0'}</span>${ekle ? html`<button type="button" data-pn="yeni" data-k="${a.k}" data-izin="lead.create" title="Bu aşamaya müşteri ekle" aria-label="${a.ad} aşamasına müşteri ekle">${ikon('arti')}${a.k === 'NEW_LEAD' ? ' Hızlı müşteri' : ''}</button>` : ''}</div>
     <div class="pn-govde" tabindex="0" aria-label="${a.ad} müşterileri">${!d ? html`<p class="pn-bos">Yükleniyor</p>` : d.hata && !d.liste.length ? html`<p class="pn-bos">Yüklenemedi: ${d.hata}</p>`
-      : d.liste.length ? html`${d.liste.map(l => kart(l, a))}${d.toplam > d.liste.length ? html`<button type="button" class="pn-daha" data-pn="daha" data-k="${a.k}">${sayi(d.toplam - d.liste.length)} müşteri daha</button>` : ''}` : html`<p class="pn-bos">${S.q ? 'Aramaya uyan yok' : 'Müşteri yok'}</p>`}</div>`;
+      : d.liste.length ? html`${d.liste.map(l => kart(l, a))}${d.toplam > d.liste.length ? html`<button type="button" class="pn-daha" data-pn="daha" data-k="${a.k}">${sayi(d.toplam - d.liste.length)} müşteri daha</button>` : ''}` : S.q ? html`<p class="pn-bos">Aramaya uyan yok</p>` : ''}</div>`;
 }
-const kanban = () => html`<div class="pn-pano">${ASAMALAR.map(a => html`<section class="pn-sutun" data-sutun="${a.k}" style="--r:${a.renk}">${sutunIc(a)}</section>`)}</div>`;
+const kanban = () => html`<div class="pn-dis"><button type="button" class="pn-kay sol" data-pn="kay" data-y="-1" aria-label="Sola kaydır" hidden>${ikon('sol')}</button><div class="pn-pano">${ASAMALAR.map(a => html`<section class="pn-sutun" data-sutun="${a.k}" style="--r:${a.renk}">${sutunIc(a)}</section>`)}</div><button type="button" class="pn-kay sag" data-pn="kay" data-y="1" aria-label="Sağa kaydır" hidden>${ikon('sag')}</button></div>`;
 
 // ---- liste ----
+function asamaCubugu(a) {
+  if (!a) return ''; const i = ASAMALAR.indexOf(a), dolu = a.k === 'LOST' ? ASAMALAR.length : i + 1;
+  return html`<span class="pn-cubuk" style="--r:${a.renk}" aria-hidden="true">${ASAMALAR.map((_, n) => html`<i class="${n < dolu ? 'dolu' : ''}"></i>`)}</span><small>${a.ad}</small>`;
+}
 function liste() {
   const r = V.liste; if (!r) return html`<p class="pn-bos genis">Yükleniyor</p>`; if (r.hata) return html`<p class="pn-bos genis">Yüklenemedi: ${r.hata}</p>`;
   if (!r.items.length) return html`<p class="pn-bos genis">Bu süzgeçlere uyan müşteri yok.</p>`;
   const son = Math.min(S.sayfa * SAYFA, r.total);
-  return html`<div class="pn-tablo"><table><thead><tr><th>Müşteri</th><th>Telefon</th><th>Aşama</th><th>Proje</th><th class="sag">Tutar</th><th>Sorumlu</th><th>Son işlem</th></tr></thead><tbody>${r.items.map(l => {
-    const k = kimlik(l.contact || {}), a = asama(l.journey_stage), g = gercekTel(l.contact?.gsm_normalized), e = V.ek[l.id], u = sorumlu(l);
-    return html`<tr data-id="${l.id}"><td><button type="button" class="pn-ad ${k.adsiz ? 'adsiz' : ''}" data-pn="ac">${k.ad}</button></td><td>${g ? k.alt : html`<span class="soluk">Yok</span>`}</td><td>${a ? html`<span class="pn-asama" style="--r:${a.renk}">${a.ad}</span>` : ''}</td><td>${projeAdi(l.project_id)}</td><td class="sag">${e?.tutar ? paraYaz(e.tutar, e.para) : ''}</td><td>${u ? adSoyad(u) : html`<span class="soluk">Atanmamış</span>`}</td><td>${sure(l.last_event_at || l.created_at)}</td></tr>`; })}</tbody></table></div>
+  return html`<div class="pn-tablo"><table><thead><tr><th>Müşteri</th><th>Sorumlu</th><th>Telefon</th><th>Kaynak</th><th>Aşama</th><th>Proje</th><th class="sag">Tutar</th><th>Oluşturulma Tarihi</th><th>Değiştirilme</th></tr></thead><tbody>${r.items.map(l => {
+    const c = l.contact || {}, k = kimlik(c), a = asama(l.journey_stage), g = gercekTel(c.gsm_normalized), e = V.ek[l.id], u = sorumlu(l), kay = kaynak(l);
+    return html`<tr data-id="${l.id}"><td class="genis"><button type="button" class="pn-ad" data-pn="ac">${k.ad}</button><small>${e?.firma || c.email || ''}</small></td><td>${u ? kisiAvatar(u) : html`<span class="soluk">Atanmamış</span>`}</td><td>${g ? k.alt : html`<span class="soluk">Yok</span>`}</td><td class="genis">${kay}</td><td>${asamaCubugu(a)}</td><td>${projeAdi(l.project_id)}</td><td class="sag">${e?.tutar ? paraYaz(e.tutar, e.para) : ''}</td><td>${onceki(l.created_at)}</td><td>${onceki(l.last_event_at || l.created_at)}</td></tr>`; })}</tbody></table></div>
     <div class="pn-sayfa"><span>${sayi((S.sayfa - 1) * SAYFA + 1)}-${sayi(son)} / ${sayi(r.total)} müşteri</span><button type="button" data-pn="sayfa" data-y="-1" ${S.sayfa <= 1 ? 'disabled' : ''}>Önceki</button><button type="button" data-pn="sayfa" data-y="1" ${son >= r.total ? 'disabled' : ''}>Sonraki</button></div>`;
 }
 
@@ -131,16 +157,20 @@ const govde = () => ({ kanban, liste, etkinlik, takvim })[S.gorunum]();
 
 export default {
   baslik: 'Satış motoru',
-  async ciz(ctx) { await stilBekle('satis-panosu', 'musteri-karti'); sifirla(ctx.q); return html`<div class="pn" data-g="${S.gorunum}"><div id="pn-ust">${ust()}</div><div id="pn-arac" class="pn-arac">${arac()}</div><div id="pn-govde">${govde()}</div></div>`; },
+  async ciz(ctx) { await stilBekle('satis-panosu', 'musteri-karti'); sifirla(ctx.q); return html`<div class="pn" data-g="${S.gorunum}"><header class="pn-ust">${ust()}<div id="pn-arac" class="pn-arac">${arac()}</div></header><div id="pn-gor" class="pn-sekme">${sekmeler()}</div><div id="pn-govde">${govde()}</div></div>`; },
   sonra(kok) {
-    const $ = s => kok.querySelector(s), yaz = (s, h) => { const e = $(s); if (e) e.innerHTML = String(h); }, cizGovde = () => yaz('#pn-govde', govde());
+    const $ = s => kok.querySelector(s), yaz = (s, h) => { const e = $(s); if (e) e.innerHTML = String(h); }, cizGovde = () => { yaz('#pn-govde', govde()); boyla(); };
     const cizSutun = k => { const e = $(`.pn-sutun[data-sutun="${k}"]`); if (!e) return; const y = e.querySelector('.pn-govde')?.scrollTop || 0; e.innerHTML = String(sutunIc(asama(k))); e.querySelector('.pn-govde').scrollTop = y; };
+    // Sayfa değil sütunlar kaydırılsın diye pano ve liste, pencerenin kalan boyuna oturur
+    const oklar = () => { const p = $('.pn-pano'); if (!p) return; $('.pn-kay.sol').hidden = p.scrollLeft < 8; $('.pn-kay.sag').hidden = p.scrollLeft + p.clientWidth > p.scrollWidth - 8; };
+    function boyla() { const g = $('#pn-govde'); if (!g) return removeEventListener('resize', boyla); $('.pn').style.setProperty('--yuk', Math.max(380, innerHeight - g.getBoundingClientRect().top - scrollY - 22) + 'px'); oklar(); }
+    addEventListener('resize', boyla); kok.addEventListener('scroll', e => { if (e.target.classList?.contains('pn-pano')) oklar(); }, true);
     // bosalt: süzgeç değişti, eski kayıtlar gösterilmesin. Yoksa ekrandakiler yerinde kalır ve sessizce tazelenir.
     const yenile = async (bosalt = true) => {
-      const benim = ++V.sira, g = S.gorunum;
-      if (bosalt) { V.sutun = {}; V.liste = V.etkinlik = V.takvim = null; cizGovde(); }
-      if (g === 'kanban') await Promise.all(ASAMALAR.map(async a => { await sutunYukle(a.k); if (benim === V.sira) cizSutun(a.k); }));
-      else { await ({ liste: listeYukle, etkinlik: etkinlikYukle, takvim: takvimYukle })[g](); if (benim === V.sira) cizGovde(); }
+      const benim = ++V.sira, g = S.gorunum; const kay = kaynakYukle();
+      if (bosalt) { V.sutun = {}; V.toplam = {}; V.liste = V.etkinlik = V.takvim = null; cizGovde(); }
+      if (g === 'kanban') await Promise.all(ASAMALAR.map(async a => { await Promise.all([sutunYukle(a.k), toplamYukle(a.k), kay]); if (benim === V.sira) cizSutun(a.k); }));
+      else { await kay; await ({ liste: listeYukle, etkinlik: etkinlikYukle, takvim: takvimYukle })[g](); if (benim === V.sira) cizGovde(); }
     };
     const kartiAc = id => kartAc({ id, degisti: () => yenile(false) });
     yenile(); if (S.kart) kartiAc(S.kart);
@@ -148,7 +178,7 @@ export default {
     const tasi = async (id, eskiAsama, eskiSutun, a) => {
       if (a.k === eskiSutun) return; if (!a.hedef) return bildir('Satış, Satış sayfasından tamamlanır.', { kotu: true });
       const l = (V.sutun[eskiSutun]?.liste || []).find(x => String(x.id) === id), ad = l ? kimlik(l.contact || {}).ad : 'Müşteri';
-      const ver = p => api(`/leads/${id}/stage`, { method: 'POST', body: { pipeline_stage: p } }), tazele = () => Promise.all([eskiSutun, a.k].map(async k => { await sutunYukle(k); cizSutun(k); }));
+      const ver = p => api(`/leads/${id}/stage`, { method: 'POST', body: { pipeline_stage: p } }), tazele = () => Promise.all([eskiSutun, a.k].map(async k => { await Promise.all([sutunYukle(k), toplamYukle(k)]); cizSutun(k); }));
       try { await ver(a.hedef); await tazele(); bildir(`${ad}: ${a.ad}`, { geri: eskiAsama ? async () => { try { await ver(eskiAsama); await tazele(); } catch (e) { bildir(e.message, { kotu: true }); } } : null }); } catch (e) { bildir(e.message, { kotu: true }); }
     };
     const menu = b => {
@@ -167,12 +197,13 @@ export default {
       if (!b) { const k = e.target.closest('.pn-kart, .pn-tablo tr[data-id]'); if (k && !e.target.closest('a') && !String(getSelection())) kartiAc(k.dataset.id); return; }
       const id = b.closest('[data-id]')?.dataset.id;
       switch (b.dataset.pn) {
-        case 'gorunum': S.gorunum = b.dataset.k; S.sayfa = 1; if (S.kisi === 'yok' && !['kanban', 'liste'].includes(S.gorunum)) S.kisi = ''; yazAyar(); $('.pn').dataset.g = S.gorunum; yaz('#pn-ust', ust()); yaz('#pn-arac', arac()); return yenile();
+        case 'gorunum': S.gorunum = b.dataset.k; S.sayfa = 1; if (S.kisi === 'yok' && !['kanban', 'liste'].includes(S.gorunum)) S.kisi = ''; yazAyar(); $('.pn').dataset.g = S.gorunum; yaz('#pn-gor', sekmeler()); yaz('#pn-arac', arac()); return yenile();
         case 'ac': return kartiAc(id);
         case 'yeni': return kartAc({ yeni: { journey_stage: b.dataset.k || 'NEW_LEAD', ...(S.proje ? { project_id: S.proje } : {}) }, degisti: () => yenile(false) });
+        case 'kay': { const p = $('.pn-pano'); return p.scrollBy({ left: Number(b.dataset.y) * p.clientWidth * .7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
         case 'daha': b.disabled = true; b.textContent = 'Yükleniyor'; await sutunYukle(b.dataset.k, true); return cizSutun(b.dataset.k);
         case 'gun': S.gun = b.dataset.k; return cizGovde();
-        case 'sayfa': S.sayfa += Number(b.dataset.y); await yenile(); return scrollTo({ top: 0 });
+        case 'sayfa': S.sayfa += Number(b.dataset.y); await yenile(); return;
         case 'ay': { const [y, a] = S.ay.split('-').map(Number), d = new Date(Date.UTC(y, a - 1 + Number(b.dataset.y), 1)); S.ay = d.toISOString().slice(0, 7); return yenile(); }
         case 'bitir': b.disabled = true; try { await api(`/todos/${b.dataset.is}/complete`, { method: 'POST' }); bildir('Tamamlandı.'); yenile(false); } catch (x) { b.disabled = false; bildir(x.message, { kotu: true }); } return;
         case 'ara': { const l = (V.sutun[b.closest('.pn-kart').dataset.sutun]?.liste || []).find(x => String(x.id) === id); return musteriAra(b, id, l?.contact?.gsm_normalized); }

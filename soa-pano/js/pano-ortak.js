@@ -4,12 +4,12 @@ import { api, durum, telefon, adSoyad, BASE } from './cekirdek.js';
 // Aşamalar: ad, altındaki yapılacak iş, kart taşınınca verilecek süreç aşaması, kaç gün sonra "gecikti" sayılacağı, şerit rengi.
 export const ASAMALAR = [
   { k: 'NEW_LEAD', ad: 'Yeni', hedef: 'NEW', gec: 1, renk: '#075582' },
-  { k: 'UNREACHED', ad: 'Ulaşılamadı', hedef: 'DROPPED_UNREACHABLE', gec: 3, renk: '#8b929d' },
-  { k: 'CONTACTED', ad: 'Görüşüldü', hedef: 'CONTACTED', gec: 3, renk: '#4f93b8' },
-  { k: 'APPOINTMENT_SET', ad: 'Randevu', hedef: 'APPOINTMENT_BOOKED', gec: 5, renk: '#7a7fb0' },
-  { k: 'CAME_TO_OFFICE', ad: 'Ofise geldi', hedef: 'APPOINTMENT_DONE', gec: 3, renk: '#c08a3e' },
-  { k: 'OFFER_MADE', ad: 'Teklif', hedef: 'OFFER_MADE', gec: 3, renk: '#5fa392' },
-  { k: 'SALE_COMPLETED', ad: 'Satış', hedef: null, gec: Infinity, renk: '#1f7a66' },
+  { k: 'UNREACHED', ad: 'Ulaşılamadı', hedef: 'DROPPED_UNREACHABLE', gec: 3, renk: '#6b7380' },
+  { k: 'CONTACTED', ad: 'Görüşüldü', hedef: 'CONTACTED', gec: 3, renk: '#2f7ba6' },
+  { k: 'APPOINTMENT_SET', ad: 'Randevu', hedef: 'APPOINTMENT_BOOKED', gec: 5, renk: '#666bab' },
+  { k: 'CAME_TO_OFFICE', ad: 'Ofise geldi', hedef: 'APPOINTMENT_DONE', gec: 3, renk: '#a5671a' },
+  { k: 'OFFER_MADE', ad: 'Teklif', hedef: 'OFFER_MADE', gec: 3, renk: '#3a8573' },
+  { k: 'SALE_COMPLETED', ad: 'Satış', hedef: null, gec: Infinity, renk: '#15584e' },
   { k: 'LOST', ad: 'Olumsuz', hedef: 'LOST', gec: Infinity, renk: '#a31337' },
 ];
 export const asama = k => ASAMALAR.find(a => a.k === k);

@@ -95,6 +95,20 @@ module.exports = [
     for (const r of l) { const v = JSON.parse(r.veri); if ((v.tutar || (v.firma && v.tur === 'firma')) && await gorebilir(r.lead_id, u)) o[r.lead_id] = { tutar: v.tutar, para: v.para || 'TRY', firma: v.tur === 'firma' ? v.firma.unvan : '' }; }
     return ok(o);
   }],
+  // Bir sütunun tutar toplamı, para birimine göre. Süzgeç uygulamanın kendi /leads ucuna verilir; kullanıcı yalnız görebildiği müşterilerin toplamını alır.
+  ['GET', '/musteri-karti/toplam', async ({ u, q, ok }) => {
+    const ek = new Map(), o = {};
+    for (const r of D.hepsi('SELECT lead_id, veri FROM musteri_karti_ek')) { const v = JSON.parse(r.veri); if (v.tutar > 0) ek.set(r.lead_id, v); }
+    if (!ek.size) return ok(o);
+    const s = new URLSearchParams(q); s.set('limit', '500');
+    for (let i = 0; i < 40; i++) {
+      s.set('offset', String(i * 500));
+      const r = await require('../api').handle('GET', '/leads', s, {}, u), l = (r.data && r.data.items) || [];
+      for (const x of l) { const v = ek.get(String(x.id)); if (v) { o[v.para || 'TRY'] = (o[v.para || 'TRY'] || 0) + v.tutar; ek.delete(String(x.id)); } }
+      if (l.length < 500 || !ek.size) break;
+    }
+    return ok(o);
+  }],
   ['GET', '/musteri-karti/:id', async ({ p, u, ok, hata }) => await gorebilir(p.id, u) ? ok(ekAl(p.id)) : hata(404, 'Müşteri bulunamadı.')],
   ['PUT', '/musteri-karti/:id', async ({ p, u, b, ok, hata }) => {
     if (!await gorebilir(p.id, u)) return hata(404, 'Müşteri bulunamadı.');

@@ -1,6 +1,8 @@
 /* SOA Holding kurumsal kimliği: logo ve renk paleti. index.html'de öbür stillerden sonra yüklenir; yalnız renkleri değiştirir.
    Mavi #075582 düğme ve bağlantı, yeşil #15584E olumlu durum, bordo #A31337 uyarı, antrasit #24252A menü ve başlık, #F3F5F7 zemin, beyaz kart. */
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap');
 html:root {
+  --font-sans: 'Open Sans', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; --font-display: var(--font-sans);
   --mavi: #075582; --yesil: #15584e; --bordo: #a31337;
   --background: #f3f5f7; --surface: #fff; --card: #fff; --card-foreground: #24252a; --popover: #fff; --foreground: #24252a; --text: #24252a;
   --border: #dfe3e8; --input: #cfd5dc; --muted: #e9edf1; --surface-muted: #e9edf1; --accent: #e9edf1; --accent-foreground: #24252a; --secondary: #e3e8ed; --secondary-foreground: #24252a;
@@ -41,3 +43,6 @@ html .dugme.ikincil { background: var(--secondary); border-color: var(--border);
 html .ml-gorunum a.aktif { background: var(--muted); }
 html.dark .kart.kart-yuksek { background: var(--card); }
 html .bg-kit { background: #24252a; box-shadow: none; }
+
+/* İnce kaydırma çubukları (bütün uygulama) */
+html * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 26%, transparent) transparent; }
