@@ -186,6 +186,9 @@
 .sn-ap > footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .sn-ap > footer:empty { display: none; }
 .sn-ap-kart { color: var(--primary); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+button.sn-ap-kart { padding: 0; border: 0; background: none; font: inherit; font-weight: 500; cursor: pointer; }
+/* Müşteri kartı yandan açıkken görüşme penceresi kartı örtmez, sol alta iner */
+@media (min-width: 900px) { html.mk2-acik .sn-ap:not(.gelen) { left: 20px; top: auto; bottom: 20px; transform: none; width: clamp(292px, calc(100vw - 1200px), 360px); padding: 16px; } }
 .sn-ap > header .ikon-dugme { margin-left: auto; }
 @media (prefers-reduced-motion: reduce) { .sn-ap-ikon, .sn-tel-nokta.mesgul { animation: none !important; } }
 .sn-tarayici { display: block; margin-top: 4px; font-size: 12px; color: var(--warning); } .sn-tarayici.hazir { color: color-mix(in srgb, var(--success) 75%, var(--text)); }

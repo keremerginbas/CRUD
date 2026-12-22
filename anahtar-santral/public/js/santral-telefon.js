@@ -1,7 +1,7 @@
 // SOA CRM tarayıcı telefonu: üst çubukta telefon düğmesi ve paneli, ekranın ortasında arama penceresi.
 // Herkes kendi dahilisiyle, bu sekmeden kulaklıkla arar ve gelen aramaları burada karşılar.
 // Uygulamanın dosyalarına dokunmaz: üst çubuk çizildikçe düğmeyi kendisi yerleştirir.
-import { api, stil } from './cekirdek.js';
+import { api, stil, git, izin } from './cekirdek.js';
 import { webphone, formatCallDuration } from './santral-telefon-motoru.js';
 
 const svg = d => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -39,6 +39,43 @@ export function bildir(metin, ton = '') {
 export function telefonHazir() { const s = webphone.getState().status; return s === 'ready' || s === 'other-tab'; }
 export function telefonlaAra(numara, leadId) { return webphone.dial(numara, leadId); }
 
+// ---- müşteri kartı ----
+// Kart, bulunulan sayfadan çıkmadan yandan açılır. Satış ekranı kurulu değilse müşterinin kendi sayfasına gidilir.
+const kartAcik = () => document.documentElement.classList.contains('mk2-acik');
+async function kartGoster({ lead = null, tel = '', sor = true }) {
+  if (lead && kartAcik() && new URLSearchParams(location.search).get('kart') === lead.id) return;
+  if (kartAcik() && (!sor || !confirm('Açık olan kart kapatılacak; kaydetmediğiniz değişiklikler silinir. Devam edilsin mi?'))) return;
+  let m = null; try { m = await import('./sayfalar/musteri-karti.js'); } catch { /* satış ekranı kurulu değil */ }
+  if (m?.kartAc) return m.kartAc(lead ? { id: lead.id } : { yeni: { contact: { gsm_normalized: '+' + tel } }, degisti: () => musteriBul(tel) });
+  if (lead) git('/leads/' + encodeURIComponent(lead.id)); else bildir('Yeni müşteriyi Müşteriler sayfasından ekleyin.', '');
+}
+function musteriBul(tel) {
+  return api('/santral/numara/' + encodeURIComponent(tel), { sessiz: true }).then(r => {
+    if (musteri.tel !== tel) return;
+    musteri.lead = r.lead; const c = webphone.getState().call; if (r.lead && c && !c.leadId) webphone.setLead(r.lead.id);
+    ciz(); cevaplaninca(); uyar();
+  }).catch(() => {});
+}
+// Gelen arama cevaplanınca kayıtlı müşterinin kartı kendiliğinden açılır. Başka bir kart açıksa ona dokunulmaz.
+let acilan = '';
+function cevaplaninca() {
+  const c = webphone.getState().call;
+  if (!c || c.direction !== 'inbound' || c.phase !== 'active' || !musteri.lead || musteri.tel !== c.phone || acilan === c.id) return;
+  acilan = c.id; kartGoster({ lead: musteri.lead, sor: false });
+}
+// CRM arka plandaki bir sekmedeyken gelen arama bilgisayarın bildirimi olarak da görünür
+let uyari = null, uyarilan = '', baslik = '';
+function uyar() {
+  const c = webphone.getState().call, caliyor = c && c.phase === 'incoming';
+  if (!caliyor) { uyari?.close(); uyari = null; uyarilan = ''; if (baslik) { if (document.title.startsWith('☎')) document.title = baslik; baslik = ''; } return; }
+  const ad = musteri.tel === c.phone && musteri.lead?.ad || telYaz(c.phone || c.label);
+  if (!document.hidden || uyarilan === ad) return;
+  uyarilan = ad; if (!baslik) baslik = document.title; document.title = '☎ ' + ad + ' arıyor';
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try { uyari?.close(); uyari = new Notification('Gelen arama', { body: ad, tag: 'soa-arama', requireInteraction: true }); uyari.onclick = () => { window.focus(); uyari?.close(); }; } catch { /* bildirim desteklenmiyor */ }
+}
+const bildirimIzni = () => { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); };
+
 // ---- başlatma ----
 async function yukle() {
   try { ayar = await api('/santral/telefon', { sessiz: true }); } catch { ayar = null; return; }
@@ -56,10 +93,10 @@ webphone.subscribe(() => {
   const c = webphone.getState().call;
   if (c && c.phone && c.phone !== musteri.tel) {
     musteri = { tel: c.phone, lead: null };
-    api('/santral/numara/' + encodeURIComponent(c.phone), { sessiz: true }).then(r => { if (musteri.tel === c.phone) { musteri.lead = r.lead; if (r.lead && !c.leadId) webphone.setLead(r.lead.id); ciz(); } }).catch(() => {});
+    musteriBul(c.phone);
   }
   if (c && bitti) { bitti = null; not = ''; }
-  ciz();
+  ciz(); cevaplaninca(); uyar();
 });
 
 // ---- üst çubuk düğmesi ----
@@ -118,7 +155,8 @@ function pencereHtml() {
   const lead = musteri.lead;
   const ad = lead && lead.ad ? lead.ad : telYaz(c ? c.phone || c.label : bitti.kayit.phone);
   const altSatir = lead && lead.ad ? telYaz(c ? c.phone : bitti.kayit.phone) : (c && c.direction === 'inbound' ? 'Kayıtlı müşteri değil' : '');
-  const kart = lead ? `<a class="sn-ap-kart" href="/leads/${encodeURIComponent(lead.id)}" data-tp="kart">Müşteri kartı</a>` : '';
+  const numara = c ? c.phone : bitti.kayit.phone, yeniOlur = !lead && String(numara || '').length >= 10 && izin('lead.create');
+  const kart = yeniOlur ? '<button type="button" class="sn-ap-kart" data-tp="yeni-musteri">Müşteri olarak ekle</button>' : lead ? '<button type="button" class="sn-ap-kart" data-tp="kart">Müşteri kartı</button>' : '';
   if (!c) {
     const k = bitti.kayit;
     return `<section class="sn-ap" role="dialog" aria-label="Görüşme bitti"><header><span class="sn-ap-ikon bitti">${I.tel}</span><div><b>${esc(ad)}</b><small>${esc(altSatir)}</small></div>
@@ -165,7 +203,7 @@ setInterval(() => { const s = kok && kok.querySelector('[data-tp-sure]'), c = we
 
 // ---- olaylar ----
 document.addEventListener('click', async e => {
-  if (e.target.closest('[data-soa-telefon-dugme]')) { panelAcik = !panelAcik; panelForm = false; if (panelAcik && !ayar) await yukle(); ciz(); if (panelAcik) kok.querySelector('input')?.focus(); return; }
+  if (e.target.closest('[data-soa-telefon-dugme]')) { bildirimIzni(); panelAcik = !panelAcik; panelForm = false; if (panelAcik && !ayar) await yukle(); ciz(); if (panelAcik) kok.querySelector('input')?.focus(); return; }
   if (!kok || !kok.contains(e.target)) return;
   const t = e.target.closest('[data-tp], [data-tp-tus], [data-tp-dtmf]'); if (!t) return;
   if (t.dataset.tpTus) { const i = kok.querySelector('.sn-tp-cevir [name=numara]'); i.value += t.dataset.tpTus; i.focus(); return; }
@@ -181,7 +219,8 @@ document.addEventListener('click', async e => {
     case 'beklet': return webphone.toggleHold();
     case 'tuslar': tuslarAcik = !tuslarAcik; return ciz();
     case 'ozet-kapat': bitti = null; not = ''; anahtar = ''; return ciz();
-    case 'kart': bitti = null; anahtar = ''; setTimeout(ciz, 0); return;
+    case 'kart': return kartGoster({ lead: musteri.lead });
+    case 'yeni-musteri': return kartGoster({ tel: musteri.tel });
     case 'not-kaydet': {
       const k = bitti.kayit;
       try { await api('/santral/arama-kaydi', { method: 'POST', body: { ...k, not } }); bildir(musteri.lead ? 'Not müşteri kartına yazıldı.' : 'Not arama kaydına yazıldı.', 'iyi'); bitti = null; not = ''; anahtar = ''; ciz(); }
