@@ -41,6 +41,8 @@ module.exports = [
   ['GET', '/proje-sayfa/dosya/:id', uc(async ({ p, ok }) => { const f = dosyaAl(p.id); let b; try { b = await fs.promises.readFile(path.join(YER, f.id)); } catch { throw new Hata(404, 'Dosya sunucuda bulunamadı.'); } return ok({ ad: f.ad, tur: f.mime, veri: b.toString('base64') }); })],
   ['PUT', '/proje-sayfa/dosya/:id', yonet(({ p, b, ok }) => {
     const f = dosyaAl(p.id); if (typeof b.ic === 'boolean') D.calistir('UPDATE pj_dosya SET ic=? WHERE id=?', Number(b.ic), f.id);
+    // Yanlışlıkla belge olarak yüklenen görsel fotoğraflara taşınır
+    if (b.tur === 'foto') { if (!f.mime.startsWith('image/')) throw new Hata(422, 'Yalnız JPG ve PNG dosyaları fotoğraflara taşınabilir.'); D.calistir("UPDATE pj_dosya SET tur='foto', ic=0 WHERE id=?", f.id); return ok(tam(projeAl(f.proje))); }
     if (b.baslik != null || b.metin != null) D.calistir('UPDATE pj_dosya SET baslik=?, metin=? WHERE id=?', metin(b.baslik ?? f.baslik, 80), metin(b.metin ?? f.metin, 300), f.id);
     if (b.yon === -1 || b.yon === 1) { const l = dosyalar(f.proje).filter(x => x.tur === f.tur).map(x => x.id), i = l.indexOf(f.id), j = i + b.yon; if (l[j]) { [l[i], l[j]] = [l[j], l[i]]; D.islem(() => l.forEach((id, n) => D.calistir('UPDATE pj_dosya SET sira=? WHERE id=?', n + 1, id))); } }
     if (b.kapak) D.calistir('UPDATE pj_dosya SET sira=(SELECT MIN(sira)-1 FROM pj_dosya WHERE proje=?) WHERE id=?', f.proje, f.id); return ok(tam(projeAl(f.proje)));
