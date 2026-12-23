@@ -33,11 +33,11 @@ export default function Contacts({ onSend }) {
       <div className="split">
         <form className="card form" onSubmit={upload}>
           <h2>Dosyadan yükle</h2>
-          <label>Liste adı<input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Biga ilgilenenler" list="lists" /></label>
+          <label>Liste adı<input required pattern=".*\S.*" title="Listeye bir ad yazın" value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Biga ilgilenenler" list="lists" /></label>
           <datalist id="lists">{(lists.data || []).map((l) => <option key={l.id} value={l.name} />)}</datalist>
           <label>Excel (.xlsx) veya CSV<input required type="file" accept=".xlsx,.csv,.txt" onChange={(e) => setFile(e.target.files[0] || null)} /></label>
           {exists && <label className="check"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Bu listedeki eski kişileri çıkar, yalnızca bu dosya kalsın</label>}
-          <button className="primary" disabled={busy || !file || !name.trim()}>{busy ? 'Yükleniyor…' : 'Yükle'}</button>
+          <button className="primary" disabled={busy}>{busy ? 'Yükleniyor…' : 'Yükle'}</button>
           {result && (
             <div role="status">
               <p className="okmsg">{num(result.total)} kişi yüklendi: {num(result.added)} yeni, {num(result.updated)} zaten kayıtlıydı. “{result.list}” listesinde şu an {num(result.size)} kişi var.</p>
