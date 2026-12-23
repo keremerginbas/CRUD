@@ -5,13 +5,15 @@ import { api, html, durum } from './cekirdek.js';
 import { ikon } from './ikon.js';
 import { temaDegistir } from './kabuk-ortak.js';
 
-const VARSAYILAN = { renk: 'soa', fon: 'duz', yazi: 'arimo', boy: 'normal', yogunluk: 'sikisik' };
+const VARSAYILAN = { renk: 'soa', fon: 'duz', yazi: 'inter', boy: 'normal', yogunluk: 'sikisik' };
 const RENK = [['soa', 'SOA', '#075582', '#24252a'], ['okyanus', 'Okyanus', '#0a6b78', '#12303a'], ['orman', 'Orman', '#2a6a4b', '#1c3329'], ['mor', 'Mor', '#5b4a9c', '#2a2540'], ['bordo', 'Bordo', '#8f2540', '#33202a'], ['grafit', 'Grafit', '#47505e', '#2a2e35']];
 const FON = [['duz', 'Düz'], ['ag', 'Yumuşak ağ'], ['aurora', 'Aurora'], ['izgara', 'İnce ızgara'], ['gunbatimi', 'Gün batımı'], ['deniz', 'Derin deniz'], ['nebula', 'Nebula'], ['sis', 'Orman sisi'], ['bahar', 'Bahar'], ['kum', 'Kum'], ['celik', 'Çelik']];
-const YAZI = [['arimo', 'Arimo'], ['roboto', 'Roboto'], ['open', 'Open Sans']], BOY = [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']], YOGUNLUK = [['sikisik', 'Sıkışık'], ['rahat', 'Rahat']];
+const YAZI = [['inter', 'Inter'], ['arimo-g', 'Arimo'], ['roboto', 'Roboto'], ['open', 'Open Sans']], BOY = [['kucuk', 'Küçük'], ['normal', 'Normal'], ['buyuk', 'Büyük']], YOGUNLUK = [['sikisik', 'Sıkışık'], ['rahat', 'Rahat']];
 const ORAN = { kucuk: .93, normal: 1, buyuk: 1.12 }, kok = document.documentElement, DEPO = 'soa_gorunum', GORSEL = 'soa_fon_gorsel:';
 const oku = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-let t = { ...VARSAYILAN, ...oku(DEPO).t }, kim = oku(DEPO).kim || null, gorsel = '', zaman = 0;
+// Eski varsayılan yazı tipi (arimo) yenisine taşınır; Arimo isteyen onu panelden seçer
+const duzelt = v => ({ ...VARSAYILAN, ...v, ...(v?.yazi === 'arimo' ? { yazi: 'inter' } : {}) });
+let t = duzelt(oku(DEPO).t), kim = oku(DEPO).kim || null, gorsel = '', zaman = 0;
 
 // ---- yazı boyutu: uygulamanın stillerindeki piksel boyutlar bir çarpana bağlanır (yalnız yazı büyür, düzen değişmez) ----
 const olcekli = new WeakSet(); let olcekAcik = false;
@@ -25,9 +27,15 @@ function olcekle(kurallar) {
 function stil(s) { if (!s || olcekli.has(s)) return; let k; try { k = s.cssRules; } catch { return; } olcekli.add(s); olcekle(k); }
 document.addEventListener('load', e => { if (olcekAcik && e.target.tagName === 'LINK') stil(e.target.sheet); }, true);
 
+// Seçmeli yazı tipleri yalnız seçilince indirilir
+const AILE = { 'arimo-g': 'Arimo', roboto: 'Roboto', open: 'Open+Sans' };
+function yaziYukle(k) {
+  if (!AILE[k] || document.querySelector(`link[data-yazi="${k}"]`)) return; const l = document.createElement('link'); l.rel = 'stylesheet'; l.dataset.yazi = k;
+  l.href = `https://fonts.googleapis.com/css2?family=${AILE[k]}:wght@400;500;600;700&display=swap`; document.head.append(l);
+}
 function uygula() {
   const ver = (ad, v, yok) => v === yok ? delete kok.dataset[ad] : kok.dataset[ad] = v;
-  ver('renk', t.renk, 'soa'); ver('fon', t.fon === 'gorsel' && !gorsel ? 'duz' : t.fon, 'duz'); ver('yazi', t.yazi, 'arimo'); ver('yogunluk', t.yogunluk, 'sikisik');
+  ver('renk', t.renk, 'soa'); ver('fon', t.fon === 'gorsel' && !gorsel ? 'duz' : t.fon, 'duz'); ver('yazi', t.yazi, 'inter'); yaziYukle(t.yazi); ver('yogunluk', t.yogunluk, 'sikisik');
   gorsel ? kok.style.setProperty('--fon-gorsel', `url("${gorsel}")`) : kok.style.removeProperty('--fon-gorsel');
   if (t.boy !== 'normal' && !olcekAcik) { olcekAcik = true; [...document.styleSheets].forEach(stil); }
   kok.style.setProperty('--yazi-oran', ORAN[t.boy]); dispatchEvent(new Event('resize'));
@@ -89,7 +97,7 @@ let sorulan = null;
 async function kullaniciBak() {
   const id = durum.kullanici?.id ?? null; if (id === sorulan) return; sorulan = id; if (id === null) { if (perde) kapat(); return; }
   if (kim !== id) { clearTimeout(zaman); kim = id; t = { ...VARSAYILAN }; } gorselOku(); uygula();
-  const once = t; try { const s = await api('/gorunum-tercihi'); if (sorulan === id && t === once) { t = { ...VARSAYILAN, ...s }; uygula(); sakla(); } } catch { /* tarayıcıdaki tercih kalır */ }
+  const once = t; try { const s = await api('/gorunum-tercihi'); if (sorulan === id && t === once) { t = duzelt(s); uygula(); sakla(); } } catch { /* tarayıcıdaki tercih kalır */ }
 }
 function yerlestir() {
   kullaniciBak(); const b = document.querySelector('.ust-sag [data-kabuk="tema"]'); if (!b || document.querySelector('[data-gorunum]')) return;

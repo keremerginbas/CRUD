@@ -91,6 +91,6 @@ export async function musteriAra(dugme, leadId, gsm) {
 // Stil inmeden çizilirse sayfa bir an dağınık görünür; bu yüzden (en çok 2 sn) beklenir.
 export function stilBekle(...adlar) {
   return Promise.all(adlar.map(ad => document.querySelector(`link[data-stil="${ad}"]`) ? null : new Promise(tamam => {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `${BASE}/css/${ad}.css`; l.dataset.stil = ad; l.onload = l.onerror = tamam; setTimeout(tamam, 2000); document.head.append(l);
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL(`../css/${ad}.css`, import.meta.url).href; l.dataset.stil = ad; l.onload = l.onerror = tamam; setTimeout(tamam, 2000); document.head.append(l);
   })));
 }

@@ -8,13 +8,14 @@ const oynat = (e, kareler, sure) => e.animate(kareler, { duration: sakin() ? 0 :
 
 // birak(veri, aşama): kart bırakıldığında çağrılır. bitti(): taşıma sona erdi (bırakıldı ya da vazgeçildi).
 export function surukle(kok, { birak, bitti }) {
-  let t = null;
+  let t = null; const secme = e => e.preventDefault();
   const basla = e => {
     const r = t.kart.getBoundingClientRect(), g = t.kart.cloneNode(true);
     t.tutus = { x: t.x - r.left, y: t.y - r.top }; t.boy = r.height; t.pano = kok.querySelector('.pn-pano');
     // Kopya .pn içinde durur ki kart stilleri geçerli kalsın
     g.classList.add('pn-ucan'); g.setAttribute('aria-hidden', 'true'); g.style.width = r.width + 'px'; g.style.height = r.height + 'px'; g.style.setProperty('--r', getComputedStyle(t.kart).getPropertyValue('--r'));
-    kok.querySelector('.pn').append(g); t.g = g; t.basladi = true; t.kart.classList.add('tasiniyor'); document.documentElement.classList.add('pn-tasiyor');
+    kok.querySelector('.pn').append(g); t.g = g; t.basladi = true; t.kart.classList.add('tasiniyor'); document.documentElement.classList.add('pn-tasiyor'); addEventListener('selectstart', secme, true);
+    try { t.kart.setPointerCapture(t.id); } catch { /* imleç biçimi değişmez, taşıma çalışır */ }
     const c = document.createElement('div'); c.className = 'pn-birak';
     c.innerHTML = String(html`${ASAMALAR.filter(a => a.temel === 'LOST' && a.k !== t.kart.dataset.sutun).map(a => html`<div data-birak="${a.k}" style="--r:${a.renk};--y:${yaziRengi(a.renk)}">${a.ad}</div>`)}`);
     if (c.children.length) { document.body.append(c); t.cubuk = c; }
@@ -44,7 +45,8 @@ export function surukle(kok, { birak, bitti }) {
     const s = t; if (!s) return;
     removeEventListener('pointermove', tasin); removeEventListener('pointerup', kalk); removeEventListener('pointercancel', vazgec); removeEventListener('keydown', tus, true);
     if (!s.basladi) { t = null; return; }
-    cancelAnimationFrame(s.kare); s.basladi = false; document.documentElement.classList.remove('pn-tasiyor'); s.cubuk?.classList.add('kapan'); setTimeout(() => s.cubuk?.remove(), 200);
+    try { s.kart.releasePointerCapture(s.id); } catch { /* zaten bırakıldı */ } // yoksa Esc'ten sonra parmak kalkınca kart açılır
+    cancelAnimationFrame(s.kare); s.basladi = false; document.documentElement.classList.remove('pn-tasiyor'); removeEventListener('selectstart', secme, true); s.cubuk?.classList.add('kapan'); setTimeout(() => s.cubuk?.remove(), 200);
     // Sürükleme bitince tarayıcının gönderdiği tıklama kartı açmasın
     const yut = e => { e.stopPropagation(); e.preventDefault(); }; addEventListener('click', yut, { capture: true, once: true }); setTimeout(() => removeEventListener('click', yut, true), 50);
     const h = iptal ? null : s.hedef, k = h?.dataset.sutun || h?.dataset.birak, a = ASAMALAR.find(x => x.k === k), olur = a && k !== s.kart.dataset.sutun;

@@ -113,6 +113,40 @@ function dogrula(b, eski) {
   return y;
 }
 
+async function sutunOku(u, q) {
+  const limit = Math.min(200, Math.max(1, Number(q.get('limit')) || 20)), offset = Math.max(0, Number(q.get('offset')) || 0), { st, s, yer } = suzgec(q);
+  s.set('limit', String(limit)); s.set('offset', String(offset));
+  if (!yer.size) return (st && st.id !== st.temel ? { items: [], total: 0, limit, offset } : await leadler(u, s));
+  const items = []; let n = 0;
+  // Eklenmiş aşamalara konmuş müşteriler ayrıca okunur: onların sütunu budur, sistem aşamasının sütunu ise kalanlardır
+  const tum = new URLSearchParams(q); tum.delete('statu');
+  const konmus = yer.size <= AZ && q.get('sort_by') === 'son_temas' && q.get('sort_dir') !== 'asc' ? await secilenler(u, (tum.set('journey_stage', st.temel), tum), [...yer.keys()]) : null;
+  if (konmus && st.id !== st.temel) {
+    const l = konmus.filter(x => yer.get(String(x.id)) === st.id).sort((a, b) => sonTemas(a) < sonTemas(b) ? 1 : -1);
+    return ({ items: l.slice(offset, offset + limit), total: l.length, limit, offset });
+  }
+  if (konmus) {
+    for await (const x of sutunLeadleri(u, q, 100)) { if (n++ >= offset) items.push(x); if (items.length >= limit) break; }
+    return ({ items, total: (await leadler(u, s)).total - konmus.length, limit, offset });
+  }
+  for await (const x of sutunLeadleri(u, q)) { if (n >= offset && items.length < limit) items.push(x); n++; }
+  return ({ items, total: n, limit, offset });
+}
+const tutarlilar = () => { const m = new Map(); for (const r of D.hepsi('SELECT lead_id, veri FROM musteri_karti_ek')) { const v = JSON.parse(r.veri); if (v.tutar > 0) m.set(r.lead_id, v); } return m; };
+async function toplamOku(u, q, tutarli = tutarlilar()) {
+  const ek = new Map(tutarli), o = {}, az = ek.size && ek.size <= AZ ? await secilenler(u, q, [...ek.keys()]) : null;
+  for await (const x of !ek.size ? [] : az || sutunLeadleri(u, q)) { const v = ek.get(String(x.id)); if (v) { o[v.para || 'TRY'] = (o[v.para || 'TRY'] || 0) + v.tutar; ek.delete(String(x.id)); if (!ek.size) break; } }
+  return o;
+}
+// gorur: müşteriler zaten kullanıcının gördüğü listeden geldiyse yeniden sorulmaz
+async function topluOku(u, ids, gorur = false) {
+  const o = {}; if (!ids.length) return o;
+  const yer = ids.map(() => '?').join(','), st = new Map(D.hepsi(`SELECT lead_id, statu FROM musteri_karti_statu WHERE lead_id IN (${yer})`, ...ids).map(r => [r.lead_id, r.statu]));
+  const ek = new Map(D.hepsi(`SELECT lead_id, veri FROM musteri_karti_ek WHERE lead_id IN (${yer})`, ...ids).map(r => [r.lead_id, JSON.parse(r.veri)]));
+  for (const id of ids) { const v = ek.get(id) || {}, f = v.tur === 'firma' && v.firma ? v.firma.unvan : ''; if ((v.tutar || f || st.has(id)) && (gorur || await gorebilir(id, u))) o[id] = { tutar: v.tutar, para: v.para || 'TRY', firma: f, statu: st.get(id) || '' }; }
+  return o;
+}
+
 const yonet = fn => async x => {
   if (!YONETICI.includes(x.u.role)) return x.hata(403, 'Aşamaları yalnız yönetici değiştirebilir.');
   try { return await fn(x); } catch (e) { if (e instanceof Gecersiz) return x.hata(422, e.message); throw e; }
@@ -135,25 +169,7 @@ module.exports = [
     D.calistir('DELETE FROM musteri_karti_statu WHERE statu=?', s.id); D.kvKoy(STATU, l.filter(x => x !== s)); return ok({ ok: true });
   })],
   // Bir sütunun müşterileri (/leads ile aynı biçimde)
-  ['GET', '/musteri-karti/sutun', async ({ u, q, ok }) => {
-    const limit = Math.min(200, Math.max(1, Number(q.get('limit')) || 20)), offset = Math.max(0, Number(q.get('offset')) || 0), { st, s, yer } = suzgec(q);
-    s.set('limit', String(limit)); s.set('offset', String(offset));
-    if (!yer.size) return ok(st && st.id !== st.temel ? { items: [], total: 0, limit, offset } : await leadler(u, s));
-    const items = []; let n = 0;
-    // Eklenmiş aşamalara konmuş müşteriler ayrıca okunur: onların sütunu budur, sistem aşamasının sütunu ise kalanlardır
-    const tum = new URLSearchParams(q); tum.delete('statu');
-    const konmus = yer.size <= AZ && q.get('sort_by') === 'son_temas' && q.get('sort_dir') !== 'asc' ? await secilenler(u, (tum.set('journey_stage', st.temel), tum), [...yer.keys()]) : null;
-    if (konmus && st.id !== st.temel) {
-      const l = konmus.filter(x => yer.get(String(x.id)) === st.id).sort((a, b) => sonTemas(a) < sonTemas(b) ? 1 : -1);
-      return ok({ items: l.slice(offset, offset + limit), total: l.length, limit, offset });
-    }
-    if (konmus) {
-      for await (const x of sutunLeadleri(u, q, 100)) { if (n++ >= offset) items.push(x); if (items.length >= limit) break; }
-      return ok({ items, total: (await leadler(u, s)).total - konmus.length, limit, offset });
-    }
-    for await (const x of sutunLeadleri(u, q)) { if (n >= offset && items.length < limit) items.push(x); n++; }
-    return ok({ items, total: n, limit, offset });
-  }],
+  ['GET', '/musteri-karti/sutun', async ({ u, q, ok }) => ok(await sutunOku(u, q))],
   ['POST', '/musteri-karti/:id/statu', async ({ p, u, b, ok, hata }) => {
     const l = statuler(), s = l.find(x => x.id === b.statu); if (!s) return hata(422, 'Aşama bulunamadı. Sayfayı yenileyin.');
     const r = await sor('/leads/' + encodeURIComponent(p.id), u), lead = (r.code || 200) === 200 ? r.data : null; if (!lead) return hata(404, 'Müşteri bulunamadı.');
@@ -184,19 +200,19 @@ module.exports = [
   }],
   // Pano kartlarında gösterilecek tutarlar
   ['POST', '/musteri-karti/toplu', async ({ u, b, ok }) => {
-    const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(String))].slice(0, 200), o = {};
-    if (!ids.length) return ok({});
-    const yer = ids.map(() => '?').join(','), st = new Map(D.hepsi(`SELECT lead_id, statu FROM musteri_karti_statu WHERE lead_id IN (${yer})`, ...ids).map(r => [r.lead_id, r.statu]));
-    const ek = new Map(D.hepsi(`SELECT lead_id, veri FROM musteri_karti_ek WHERE lead_id IN (${yer})`, ...ids).map(r => [r.lead_id, JSON.parse(r.veri)]));
-    for (const id of ids) { const v = ek.get(id) || {}, f = v.tur === 'firma' && v.firma ? v.firma.unvan : ''; if ((v.tutar || f || st.has(id)) && await gorebilir(id, u)) o[id] = { tutar: v.tutar, para: v.para || 'TRY', firma: f, statu: st.get(id) || '' }; }
-    return ok(o);
+    return ok(await topluOku(u, [...new Set((Array.isArray(b.ids) ? b.ids : []).map(String))].slice(0, 200)));
   }],
   // Bir sütunun tutar toplamı, para birimine göre
-  ['GET', '/musteri-karti/toplam', async ({ u, q, ok }) => {
-    const ek = new Map(), o = {};
-    for (const r of D.hepsi('SELECT lead_id, veri FROM musteri_karti_ek')) { const v = JSON.parse(r.veri); if (v.tutar > 0) ek.set(r.lead_id, v); }
-    const az = ek.size && ek.size <= AZ ? await secilenler(u, q, [...ek.keys()]) : null;
-    for await (const x of !ek.size ? [] : az || sutunLeadleri(u, q)) { const v = ek.get(String(x.id)); if (v) { o[v.para || 'TRY'] = (o[v.para || 'TRY'] || 0) + v.tutar; ek.delete(String(x.id)); if (!ek.size) break; } }
+  ['GET', '/musteri-karti/toplam', async ({ u, q, ok }) => ok(await toplamOku(u, q))],
+  // Panonun istenen bütün sütunları tek istekte: müşteriler, sayılar, tutar toplamları ve kart ekleri
+  ['POST', '/musteri-karti/pano', async ({ u, b, ok }) => {
+    const l = (Array.isArray(b.sutunlar) ? b.sutunlar : []).slice(0, 45), o = {}, tutarli = tutarlilar();
+    for (const s of l) {
+      const q = new URLSearchParams(Object.entries(s.sorgu || {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v)).map(([k, v]) => [k, String(v)]));
+      try { const r = await sutunOku(u, q), t = new URLSearchParams(q); t.delete('limit'); t.delete('offset'); o[s.k] = { ...r, ek: await topluOku(u, r.items.map(x => String(x.id)), true), tutar: await toplamOku(u, t, tutarli) }; }
+      catch (e) { console.error(e); o[s.k] = { hata: 'Sütun okunamadı' }; }
+      await new Promise(setImmediate); // başka kullanıcıların istekleri araya girebilsin
+    }
     return ok(o);
   }],
   ['GET', '/musteri-karti/:id', async ({ p, u, ok, hata }) => await gorebilir(p.id, u) ? ok({ ...ekAl(p.id), statu: statuAl(p.id) }) : hata(404, 'Müşteri bulunamadı.')],

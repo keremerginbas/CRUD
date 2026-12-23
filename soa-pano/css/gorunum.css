@@ -19,21 +19,18 @@ html:root[data-fon="bahar"] { --fon: radial-gradient(circle at 80% 15%, #ffd1e8 
 html:root[data-fon="kum"] { --fon: radial-gradient(ellipse at 70% 0%, #fff3d6 0%, transparent 55%), linear-gradient(165deg, #f1d9a7 0%, #dcb777 50%, #b98a4e 100%); }
 html:root[data-fon="celik"] { --fon: repeating-linear-gradient(115deg, rgba(255,255,255,.07) 0 2px, transparent 2px 46px), linear-gradient(150deg, #8fa3b8 0%, #5b6f86 45%, #2f3e52 100%); }
 html:root[data-fon="gorsel"] { --fon: var(--fon-gorsel, none); }
-html[data-fon] body:has(.kabuk)::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--fon) center / var(--fon-boy, cover); }
-html.dark[data-fon] body:has(.kabuk)::before { filter: brightness(.55) saturate(.85); } html.dark[data-fon="izgara"] body:has(.kabuk)::before { filter: none; }
+html[data-fon] .kabuk::before { content: ''; position: fixed; inset: 0; z-index: -1; background: var(--fon) center / var(--fon-boy, cover); }
+html.dark[data-fon] .kabuk::before { filter: brightness(.55) saturate(.85); } html.dark[data-fon="izgara"] .kabuk::before { filter: none; }
 html[data-fon] .durum-cubugu { background: var(--background); }
 /* Fonun üstündeki yazılar okunaklı kalsın: satış ekranında araçlar ve toplamlar kendi zeminini alır, öbür sayfalar yarı örtülür */
-html[data-fon] .icerik:not(:has(.pn)) { flex: 1 0 auto; background: color-mix(in srgb, var(--background) 88%, transparent); }
-html[data-fon] .pn-ust { padding: 9px 12px; border-radius: 8px; background: color-mix(in srgb, var(--card) 94%, transparent); }
-html[data-fon] .pn-gor, html[data-fon] .pn .pn-kit, html[data-fon] .pn-top span, html[data-fon] .pn .pn-top button, html[data-fon] .pn-sayfa, html[data-fon] .pn-ay { background: color-mix(in srgb, var(--card) 92%, transparent); }
-html[data-fon] .pn .pn-kit { padding: 4px 10px; border-radius: 6px; } html[data-fon] .pn-sayfa, html[data-fon] .pn-ay { padding: 6px 12px; border-radius: 8px; } html[data-fon] .pn-sayfa { margin-right: 64px; }
-html[data-fon] .pn .pn-top button { width: auto; min-width: 60%; color: var(--text); } html[data-fon] .pn .pn-daha, html[data-fon] .pn-sutun .pn-bos { border-radius: 4px; background: color-mix(in srgb, var(--card) 92%, transparent); }
-html[data-fon] .pn-sutun.uzerinde { background: color-mix(in srgb, var(--r) 28%, transparent); } html[data-fon] .pn-sutun + .pn-sutun { border-left-color: color-mix(in srgb, var(--card) 55%, transparent); }
+html[data-fon] .icerik:not(.pano-sayfa) { flex: 1 0 auto; background: color-mix(in srgb, var(--background) 92%, transparent); }
+html[data-fon] :is(.pn-ust, .pn-sayfa, .pn-ay) { padding: 8px 12px; border-radius: 8px; background: var(--card); } html[data-fon] .pn .pn-kit { padding: 4px 10px; border-radius: 6px; background: var(--card); } html[data-fon] .pn-sayfa { margin-right: 64px; }
+html[data-fon] .pn-sutun:not(.uzerinde) { background: color-mix(in srgb, var(--background) 82%, transparent); }
 
 /* Yazı tipi */
-html:root[data-yazi="roboto"] { --font-sans: Roboto, Arial, sans-serif; } html:root[data-yazi="open"] { --font-sans: 'Open Sans', Arial, sans-serif; }
+html:root[data-yazi="arimo-g"] { --font-sans: Arimo, Arial, sans-serif; } html:root[data-yazi="roboto"] { --font-sans: Roboto, Arial, sans-serif; } html:root[data-yazi="open"] { --font-sans: 'Open Sans', Arial, sans-serif; }
 /* Rahat yoğunluk */
-html[data-yogunluk="rahat"] .pn-kart { padding: 14px 8px 14px 14px; } html[data-yogunluk="rahat"] .pn-govde { gap: 11px; } html[data-yogunluk="rahat"] .pn-kart dt { margin-top: 10px; } html[data-yogunluk="rahat"] .pn-pano { grid-auto-columns: minmax(236px, 1fr); }
+html[data-yogunluk="rahat"] .pn-kart { padding: 14px 14px 10px; } html[data-yogunluk="rahat"] .pn-govde { gap: 10px; } html[data-yogunluk="rahat"] .pn-kart dl { row-gap: 6px; } html[data-yogunluk="rahat"] .pn-pano { grid-auto-columns: minmax(264px, 1fr); }
 html[data-yogunluk="rahat"] :is(.pn-tablo, .icerik table) td { padding-block: 15px; } html[data-yogunluk="rahat"] .menu .menu-oge { padding-block: 12px; }
 
 /* Panel */

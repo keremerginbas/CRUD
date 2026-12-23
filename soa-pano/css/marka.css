@@ -1,29 +1,39 @@
-/* SOA Holding kurumsal kimliği: logo ve renk paleti. index.html'de öbür stillerden sonra yüklenir; yalnız renkleri değiştirir.
-   Mavi #075582 düğme ve bağlantı, yeşil #15584E olumlu durum, bordo #A31337 uyarı, antrasit #24252A menü ve başlık, #F3F5F7 zemin, beyaz kart. */
-@import url('https://fonts.googleapis.com/css2?family=Arimo:wght@400;500;600;700&family=Open+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&display=swap');
+/* SOA CRM tasarım katmanı: ölçüler, renkler ve ortak parçalar. index.html'de öbür stillerden sonra yüklenir.
+   Ölçüler büyük CRM'lerin yayımladığı tasarım değerlerinden uyarlandı (Twenty, Salesforce Lightning, Atlassian): 4 px aralık adımı,
+   4/6/8/12 px köşe, 13-14 px yazı, gölge yalnız açılan pencerelerde. Renkler SOA Holding: mavi #075582, yeşil #15584E, bordo #A31337, antrasit #24252A.
+   Hız kuralı: bulanıklık (backdrop-filter), sürekli dönen animasyon ve dışarıdan yüklenen yazı tipi kullanılmaz. */
 @import url('gorunum.css');
+@font-face { font-family: 'Inter SOA'; src: url('../fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+2215; }
+@font-face { font-family: 'Inter SOA'; src: url('../fonts/inter-tr.woff2') format('woff2'); font-weight: 100 900; font-display: swap; unicode-range: U+0100-0101, U+011E-011F, U+012A-012B, U+0130, U+015E-015F, U+0218-021B, U+20BA, U+2190-2193; }
 html:root {
-  --font-sans: Arimo, Arial, 'Helvetica Neue', sans-serif; --font-display: var(--font-sans);
+  --font-sans: 'Inter SOA', 'Segoe UI', system-ui, -apple-system, Arial, sans-serif; --font-display: var(--font-sans); --font-mono: ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+  --k4: 4px; --k6: 6px; --k8: 8px; --k12: 12px; --radius: 6px;
+  --golge: 0 1px 2px rgba(23,32,45,.06), 0 10px 28px rgba(23,32,45,.14);
   --mavi: #075582; --mavi-k: #2b7aa8; --mavi-b: #8fc4e4; --menu: #24252a; --menu-k: #10141a; --hero-koyu: color-mix(in srgb, var(--hero) 88%, #fff); --yesil: #15584e; --bordo: #a31337;
-  --background: #f3f5f7; --surface: #fff; --card: #fff; --card-foreground: #373c45; --popover: #fff; --foreground: #373c45; --text: #373c45;
-  --border: #dfe3e8; --input: #cfd5dc; --muted: #e9edf1; --surface-muted: #e9edf1; --accent: #e9edf1; --accent-foreground: #373c45; --secondary: #e3e8ed; --secondary-foreground: #373c45;
-  --text-muted: #656c78; --muted-foreground: #656c78; --muted-faint: #656c78;
+  --background: #f5f6f8; --surface: #fff; --card: #fff; --card-foreground: #1f2733; --popover: #fff; --foreground: #1f2733; --text: #1f2733;
+  --border: #e3e6eb; --input: #d2d7de; --muted: #edf0f3; --surface-muted: #edf0f3; --accent: #eef1f5; --accent-foreground: #1f2733; --secondary: #edf0f3; --secondary-foreground: #1f2733;
+  --text-muted: #5b6473; --muted-foreground: #5b6473; --muted-faint: #5b6473; --cubuk: #c3c9d2; --oluk: #ebeef2;
   --primary: var(--mavi); --primary-foreground: #fff; --hero: var(--mavi); --hero-foreground: #fff; --ring: var(--mavi); --info: var(--mavi); --baglanti: var(--mavi);
   --danger: var(--bordo); --hot: var(--bordo); --success: var(--yesil); --warning: #8a5a00;
-  --sidebar: var(--menu); --sidebar-foreground: #f3f5f7; --sidebar-muted: #a3a8b1; --sidebar-section: #a3a8b1; --sidebar-border: rgba(255,255,255,.1); --sidebar-accent: rgba(255,255,255,.07); --sidebar-active: var(--mavi); --sidebar-active-foreground: #fff;
+  --sidebar: var(--menu); --sidebar-foreground: #f3f5f7; --sidebar-muted: #a3a8b1; --sidebar-section: #a3a8b1; --sidebar-border: rgba(255,255,255,.09); --sidebar-accent: rgba(255,255,255,.07); --sidebar-active: var(--mavi); --sidebar-active-foreground: #fff;
 }
-/* Koyu görünüm: aynı renklerin koyu zeminde okunan tonları */
 html.dark {
-  --background: #151a21; --sayfa-zemin: #151a21; --surface: #1e252e; --card: #1e252e; --card-foreground: #d5dbe3; --popover: #222a34; --foreground: #d5dbe3; --text: #d5dbe3;
-  --border: #2d3642; --input: #3a4553; --muted: #29323d; --surface-muted: #29323d; --accent: #29323d; --accent-foreground: #d5dbe3; --secondary: #29323d; --secondary-foreground: #d5dbe3;
-  --text-muted: #94a0af; --muted-foreground: #94a0af; --muted-faint: #94a0af;
+  --golge: 0 0 0 1px rgba(255,255,255,.04), 0 12px 32px rgba(0,0,0,.45);
+  --background: #13171d; --sayfa-zemin: #13171d; --surface: #1b2129; --card: #1b2129; --card-foreground: #dde2e9; --popover: #20272f; --foreground: #dde2e9; --text: #dde2e9;
+  --border: #2a323c; --input: #38424e; --muted: #262e38; --surface-muted: #262e38; --accent: #262e38; --accent-foreground: #dde2e9; --secondary: #262e38; --secondary-foreground: #dde2e9;
+  --text-muted: #97a2b0; --muted-foreground: #97a2b0; --muted-faint: #97a2b0; --cubuk: #3d4754; --oluk: #171c23;
   --primary: var(--mavi-k); --hero: var(--mavi-k); --ring: var(--mavi-b); --info: var(--mavi-b); --baglanti: var(--mavi-b); --danger: #ec8fa2; --hot: #ec8fa2; --success: #6dc0ab; --warning: #dcb36a;
-  --sidebar: var(--menu-k); --sidebar-foreground: #d5dbe3; --sidebar-muted: #8b96a5; --sidebar-section: #8b96a5;
+  --sidebar: var(--menu-k); --sidebar-foreground: #dde2e9; --sidebar-muted: #8b96a5; --sidebar-section: #8b96a5;
 }
 html.dark :is(.menu-oge.aktif, .bg-kit-orta i em) { background: var(--mavi-k); }
 
+/* ---- temel ---- */
+html { scrollbar-color: var(--cubuk) transparent; } * { scrollbar-width: thin; }
+html body { font-size: 14px; line-height: 1.45; letter-spacing: -.006em; }
+html .tablo, html .dc-say, html .menu-marka { font-variant-numeric: tabular-nums; }
+
 /* ---- logo (sol menü) ---- */
-html .menu-marka .menu-logo { width: 126px; height: 43px; background: url('../img/marka/logo-acik.png') left center / contain no-repeat; }
+html .menu-marka .menu-logo { width: 112px; height: 38px; background: url('../img/marka/logo-acik.png') left center / contain no-repeat; }
 html .menu-marka .menu-logo > *, html .menu-marka .menu-marka-ad { display: none; }
 html .kabuk.dar .menu-marka .menu-logo { width: 34px; height: 34px; background: url('../img/marka/simge.png') center / contain no-repeat; }
 
@@ -49,8 +59,36 @@ html .ml-gorunum { background: var(--muted); border-color: var(--border); } html
 html.dark .kart.kart-yuksek { background: var(--card); }
 html .bg-kit { background: var(--menu); box-shadow: none; }
 
-/* İnce kaydırma çubukları (bütün uygulama) */
-html * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--text) 26%, transparent) transparent; }
-
-/* Yumuşak yazı: kalınlıklar bir kademe iner */
+/* ---- çerçeve: sol menü, üst çubuk, durum çubuğu ---- */
+html .menu nav.menu-gezinme { padding: 12px 10px; gap: 2px; } html .menu-alt { padding: 0 10px 10px; gap: 2px; }
+html .menu-oge { height: 34px; padding: 0 10px; gap: 11px; border-radius: var(--k6); font-size: 13.5px; transition: none; }
+html :is(.menu-daralt, .menu-kbd, .ikon-dugme, .ust-kisi, .kbd, .menu .kbd) { border-radius: var(--k6); }
+html .ust { height: 56px; padding: 0 20px; background: var(--card); backdrop-filter: none; -webkit-backdrop-filter: none; } html .menu-marka { height: 56px; }
+html .ust-ara { height: 36px; border-radius: var(--k8); background: var(--background); font-size: 13.5px; } html .ust-ara .kbd { font-size: 11.5px; }
+html .ust-kisi { height: 40px; } html .ust-kisi b { font-size: 13.5px; line-height: 18px; }
+html .durum-cubugu { background: var(--card); padding: 0 20px; font-size: 12.5px; }
+html .dc-nokta::before { animation: none; display: none; } html .dc-nokta { width: 7px; height: 7px; }
+html .icerik { padding: 16px 20px 28px; }
 html :is(.menu-oge.aktif, .ust-kisi b, .menu-kisi b) { font-weight: 500; }
+
+/* ---- ortak parçalar (bütün sayfalar) ---- */
+html .sayfa-baslik { align-items: center; margin: 0 0 14px; } html .sayfa-baslik h1 { font-size: 20px; font-weight: 600; letter-spacing: -.017em; line-height: 28px; } html .sayfa-baslik .alt { font-size: 13px; }
+html .kart { border-radius: var(--k8); background: var(--card); } html .kart-baslik { padding: 12px 16px; font-size: 14px; }
+html .dugme { height: 34px; padding: 0 13px; border-radius: var(--k6); font-size: 13.5px; } html .dugme.kucuk { height: 28px; padding: 0 10px; font-size: 13px; } html .dugme.mini { height: 24px; padding: 0 8px; font-size: 12px; }
+html .dugme:is(.birincil, .hero):hover { filter: none; background: var(--hero-koyu); border-color: var(--hero-koyu); }
+html :is(input, select, textarea).alan { border-radius: var(--k6); font-size: 13.5px; } html :is(input, select).alan { height: 34px; }
+html :is(.dugme, .alan, .sekme, .ikon-dugme):focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+html .sekmeler { gap: 4px; } html .sekme { padding: 8px 10px; font-size: 13.5px; }
+html :is(.etiket, .cip, .ml-surec, .ml-etiket) { border-radius: var(--k4); } html .ml-gorunum { border-radius: var(--k8); } html .ml-gorunum a { border-radius: var(--k6); }
+html .tablo-kart { border-radius: var(--k8); }
+html table.tablo { font-size: 13.5px; } html .tablo th { font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; padding: 9px 12px; } html .tablo td { padding: 9px 12px; vertical-align: middle; }
+html .tablo tbody tr:last-child td { border-bottom: 0; }
+html :is(.modal, .kp) { border-radius: var(--k12); border-color: var(--border); background: var(--popover); box-shadow: var(--golge); } html .modal-bas b { font-size: 16px; }
+html :is(.acilir, .kabuk-acilir) { border-radius: var(--k8); box-shadow: var(--golge); } html :is(.acilir-oge, .kp-oge) { border-radius: var(--k6); } html .kp-ara { border-radius: var(--k8); }
+html .perde, html .perde.bulanik, html .kp-perde { background: rgba(17,22,30,.45); backdrop-filter: none; -webkit-backdrop-filter: none; }
+html .bant { border-radius: var(--k8); }
+/* Müşteri listesi: satır yüksekliği yarıya yakın iner, bir ekranda daha çok müşteri görünür */
+html .ml-tablo .tablo td { padding-block: 7px; border-bottom-color: var(--border); } html .ml-ad small { font-size: 12.5px; }
+@media (min-width: 768px) { html .ml-ad > div { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 1px 8px; } html .ml-ad > div > small { flex: 1 0 100%; } html .ml-etiketler { margin: 0; } html .ml-etiket { height: 18px; padding: 0 6px; font-size: 11.5px; line-height: 16px; } html .ml-tablo { padding-top: 0; } }
+html .ml-ara input { border-radius: var(--k6); border-color: var(--input); font-size: 13.5px; } html .ml-cip-bas { font-size: 12.5px; letter-spacing: 0; text-transform: none; }
+html .ml-tablo td:last-child .ikon-dugme svg.ikon { width: 16px; height: 16px; color: var(--text-muted); }
