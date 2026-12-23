@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useData, phone, time, num, STATUS, TYPES } from './api';
+import { Icon, Avatar } from './icons';
 
 function Detail({ id }) {
   const { data } = useData(`/sends/${id}`, 10000);
@@ -7,7 +8,7 @@ function Detail({ id }) {
   return (
     <div className="scroll"><table>
       <thead><tr><th>Ad</th><th>Telefon</th><th>Durum</th></tr></thead>
-      <tbody>{data.map((m) => <tr key={m.id}><td>{m.name}</td><td className="nowrap">{phone(m.phone)}</td>
+      <tbody>{data.map((m) => <tr key={m.id}><td><div className="person"><Avatar name={m.name} />{m.name || <span className="muted">(ad yok)</span>}</div></td><td className="nowrap">{phone(m.phone)}</td>
         <td><span className={`tag ${m.status}`}>{STATUS[m.status]}</span> <span className="muted">{m.error}</span></td></tr>)}</tbody>
     </table>{data.length === 500 && <p className="muted">İlk 500 kayıt gösteriliyor, iletilmeyenler başta.</p>}</div>
   );
@@ -19,18 +20,23 @@ export default function Reports() {
   return (
     <>
       <h1>Raporlar</h1>
-      {data && !data.length && <p className="card muted">Henüz gönderim yok.</p>}
+      {data && !data.length && <p className="card muted">Henüz gönderim yok. İlk SMS’inizi Yeni Gönderim’den gönderin.</p>}
       {data?.map((s) => (
         <section key={s.id} className="card report">
-          <div className="row wrap"><b>{s.label}</b><span className="muted">{TYPES[s.type]} · {time(s.created)} · {s.user}</span>
-            <button className="link push" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? 'Kapat' : 'Kişileri göster'}</button></div>
+          <div className="report-top">
+            <div><h2>{/^\d+$/.test(s.label) ? phone(s.label) : s.label}</h2><p className="muted small">{TYPES[s.type]}, {time(s.created)}, {s.user}</p></div>
+            <p className="rate"><b>%{s.total ? Math.floor((s.delivered / s.total) * 100) : 0}</b><span className="muted small">iletildi</span></p>
+          </div>
           <p className="body">{s.body}</p>
-          <div className="row wrap">
+          <div className="bar" role="img" aria-label={`${s.total} kişiden ${s.delivered} iletildi`}>
+            {['delivered', 'waiting', 'unknown', 'failed'].map((k) => s[k] > 0 && <i key={k} className={k} style={{ flexGrow: s[k] }} />)}</div>
+          <div className="row wrap legend">
             <span>{num(s.total)} kişi</span>
-            <span className="tag delivered">{num(s.delivered)} iletildi</span>
-            {s.waiting > 0 && <span className="tag">{num(s.waiting)} bekliyor</span>}
-            {s.failed > 0 && <span className="tag failed">{num(s.failed)} iletilmedi</span>}
-            {s.unknown > 0 && <span className="tag unknown">{num(s.unknown)} belirsiz: Netgsm panelinden kontrol edin</span>}
+            <span className="key delivered">{num(s.delivered)} iletildi</span>
+            {s.waiting > 0 && <span className="key waiting">{num(s.waiting)} bekliyor</span>}
+            {s.failed > 0 && <span className="key failed">{num(s.failed)} iletilmedi</span>}
+            {s.unknown > 0 && <span className="key unknown">{num(s.unknown)} belirsiz: Netgsm panelinden kontrol edin</span>}
+            <button className="link push" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? 'Kapat' : 'Kişileri göster'}<Icon name="chevron" /></button>
           </div>
           {open === s.id && <Detail id={s.id} />}
         </section>

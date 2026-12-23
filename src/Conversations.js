@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, useData, phone, time, STATUS } from './api';
+import { Icon, Avatar } from './icons';
 
 function Chat({ number, onRead, onBack }) {
   const { data, reload } = useData(`/conversations/${encodeURIComponent(number)}`, 10000);
@@ -12,7 +13,7 @@ function Chat({ number, onRead, onBack }) {
   if (!data) return <p className="muted center">Yükleniyor…</p>;
   return (
     <>
-      <header className="row"><button className="back" onClick={onBack}>‹ Geri</button><div><b>{data.contact?.name || phone(number)}</b><div className="muted small">{phone(number)}</div></div>
+      <header className="row"><button className="back" onClick={onBack}>‹ Geri</button><Avatar name={data.contact?.name} /><div><b>{data.contact?.name || phone(number)}</b><div className="muted small">{phone(number)}</div></div>
         {data.canSend && <button className="link push" onClick={async () => { await api('POST', '/blocked', { phone: number, blocked: !data.blocked }); reload(); }}>{data.blocked ? 'Engeli kaldır' : 'Engelle'}</button>}</header>
       <div className="msgs">
         {data.messages.map((m) => (
@@ -60,10 +61,10 @@ export default function Conversations({ onRead }) {
       <h1>Konuşmalar</h1>
       <div className={`chats card ${open ? 'open' : ''}`}>
         <aside>
-          <input aria-label="Ara" placeholder="Ad veya numara ara" value={q} onChange={(e) => setQ(e.target.value)} />
+          <span className="find"><Icon name="search" /><input aria-label="Ara" placeholder="Ad veya numara ara" value={q} onChange={(e) => setQ(e.target.value)} /></span>
           {data?.map((c) => (
             <button key={c.phone} className={`chat ${open === c.phone ? 'on' : ''}`} onClick={() => setOpen(c.phone)}>
-              <b>{c.name || phone(c.phone)}</b>{c.unread > 0 && <span className="count">{c.unread}</span>}
+              <Avatar name={c.name} /><b className="ellipsis">{c.name || phone(c.phone)}</b>{c.unread > 0 ? <span className="count">{c.unread}</span> : <span className="muted small">{time(c.created)}</span>}
               <span className="muted small ellipsis">{c.dir === 'out' ? 'Siz: ' : ''}{c.body}</span>
             </button>
           ))}

@@ -1,5 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, useData, TYPES, num } from './api';
+import { Avatar } from './icons';
+
+const HINTS = {
+  info: 'Randevu, işlem veya yanıt. Tanıtım içermez.',
+  campaign: 'Tanıtım ve fırsatlar. İYS onayı kontrol edilir.',
+  campaign_merchant: 'Tacir ve esnafa tanıtım.',
+};
 
 const newKey = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
@@ -52,43 +59,53 @@ export default function Compose({ me, listId, setListId, onSent }) {
   return (
     <>
       <h1>Yeni Gönderim</h1>
-      <div className="split">
-        <section className="card form">
-          <div className="seg" role="group" aria-label="Alıcı">
-            <button className={!single ? 'on' : ''} onClick={() => setSingle(false)}>Liste</button>
-            <button className={single ? 'on' : ''} onClick={() => setSingle(true)}>Tek numara</button>
-          </div>
-          {single
-            ? <label>Cep numarası<input inputMode="tel" placeholder="05xx xxx xx xx" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-            : <label>Liste<select value={listId} onChange={(e) => setListId(e.target.value)}>
-              <option value="">{lists.length ? 'Liste seçin' : 'Önce Kişiler’den liste yükleyin'}</option>
-              {lists.map((l) => <option key={l.id} value={l.id}>{l.name} ({num(l.count)} kişi)</option>)}
-            </select></label>}
-          <label>Hazır şablon<select value="" onChange={(e) => {
-            const t = (templates.data || []).find((x) => String(x.id) === e.target.value);
-            if (t) { setBody(t.body); setType(t.type); }
-          }}>
-            <option value="">Şablon seçin (isteğe bağlı)</option>
-            {(templates.data || []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select></label>
-          <label>Mesaj türü<select value={type} onChange={(e) => setType(e.target.value)}>
-            <option value="">Tür seçin</option>
-            {Object.entries(TYPES).map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-          </select></label>
-          <label>Mesaj<textarea rows="6" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Merhaba {ad}, …" /></label>
-          <p className="muted small">{'{ad}'} kişinin adıyla değişir. Yüklediğiniz dosyadaki diğer sütunları da aynı şekilde yazabilirsiniz, örneğin {'{ilçe}'}.</p>
-          {type && body.trim() && <button className="link" onClick={saveTemplate}>Şablon olarak kaydet</button>}
-        </section>
-        <section className="card">
-          <h2>Önizleme</h2>
-          <div className="bubble out">{preview ? preview.sample : body || 'Mesajınız burada görünecek.'}</div>
+      <div className="compose">
+        <div>
+          <section className="card form">
+            <h2>Kime</h2>
+            <div className="seg" role="group" aria-label="Alıcı">
+              <button className={!single ? 'on' : ''} aria-pressed={!single} onClick={() => setSingle(false)}>Liste</button>
+              <button className={single ? 'on' : ''} aria-pressed={single} onClick={() => setSingle(true)}>Tek numara</button>
+            </div>
+            {single
+              ? <label>Cep numarası<input inputMode="tel" placeholder="05xx xxx xx xx" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+              : <label>Liste<select value={listId} onChange={(e) => setListId(e.target.value)}>
+                <option value="">{lists.length ? 'Liste seçin' : 'Önce Kişiler’den liste yükleyin'}</option>
+                {lists.map((l) => <option key={l.id} value={l.id}>{l.name} ({num(l.count)} kişi)</option>)}
+              </select></label>}
+          </section>
+          <section className="card form">
+            <h2>Mesaj</h2>
+            <label>Hazır şablon<select value="" onChange={(e) => {
+              const t = (templates.data || []).find((x) => String(x.id) === e.target.value);
+              if (t) { setBody(t.body); setType(t.type); }
+            }}>
+              <option value="">Şablon seçin (isteğe bağlı)</option>
+              {(templates.data || []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select></label>
+            <fieldset className="types"><legend>Mesaj türü</legend>
+              {Object.entries(TYPES).map(([k, t]) => (
+                <label key={k} className={type === k ? 'on' : ''}><input type="radio" name="type" value={k} checked={type === k} onChange={() => setType(k)} />
+                  <span><b>{t}</b><small>{HINTS[k]}</small></span></label>
+              ))}
+            </fieldset>
+            <div>
+              <label>Mesaj metni<textarea rows="6" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Merhaba {ad}, …" /></label>
+              <div className="under"><span className="muted small">{'{ad}'} kişinin adıyla değişir. Dosyanızdaki diğer sütunları da yazabilirsiniz, örneğin {'{ilçe}'}.</span>
+                <span className="muted small nowrap">{num(body.length)} karakter</span></div>
+            </div>
+            {type && body.trim() && <button className="link" onClick={saveTemplate}>Şablon olarak kaydet</button>}
+          </section>
+        </div>
+        <section className="card side" aria-label="Önizleme">
+          <div className="phone"><div className="phone-top"><Avatar name={me.header} /><b>{me.header}</b></div>
+            <div className="phone-body"><p className={preview || body ? 'sms' : 'sms empty'}>{preview ? preview.sample : body || 'Mesajınız alıcının telefonunda böyle görünecek.'}</p></div></div>
           {preview && (
             <dl className="facts">
               <dt>Alıcı</dt><dd>{num(preview.recipients)} kişi</dd>
               {preview.blocked > 0 && <><dt>Engelli, gönderilmeyecek</dt><dd>{num(preview.blocked)}</dd></>}
               <dt>Kişi başı</dt><dd>en çok {preview.max} SMS</dd>
               <dt>Toplam (yaklaşık)</dt><dd><b>{num(preview.segments)} SMS</b></dd>
-              <dt>Başlık</dt><dd>{me.header}</dd>
             </dl>
           )}
           {preview?.warnings.map((w) => <p key={w} className="warn">{w}</p>)}
@@ -96,13 +113,14 @@ export default function Compose({ me, listId, setListId, onSent }) {
           <button className="primary big" disabled={!preview || !preview.recipients} onClick={() => setConfirm(true)}>
             {preview ? `${num(preview.recipients)} kişiye gönder` : 'Gönder'}
           </button>
+          {!ready && <p className="muted small hint">{!(single ? to : listId) ? 'Önce alıcıyı seçin.' : !type ? 'Mesaj türünü seçin.' : !body.trim() ? 'Mesaj metnini yazın.' : 'Numarayı tamamlayın.'}</p>}
         </section>
       </div>
       {confirm && preview && (
         <dialog ref={dialog} onClose={() => setConfirm(false)}>
           <h2>{num(preview.recipients)} kişiye gönderilsin mi?</h2>
           <p><b>{preview.label}</b> · {TYPES[type]} · yaklaşık {num(preview.segments)} SMS</p>
-          <div className="bubble out">{preview.sample}</div>
+          <div className="sms">{preview.sample}</div>
           {preview.warnings.map((w) => <p key={w} className="warn">{w}</p>)}
           <p className="muted">{me.mode === 'test' ? 'Test modu: gerçek SMS gitmez.' : 'Gönderilen SMS geri alınamaz ve bakiyenizden düşer.'}</p>
           <div className="row end">

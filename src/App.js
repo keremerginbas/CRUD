@@ -6,6 +6,7 @@ import Compose from './Compose';
 import Reports from './Reports';
 import Settings from './Settings';
 import Login from './Login';
+import { Icon, Avatar } from './icons';
 import logo from './soa-logo.png';
 
 const TABS = [['send', 'Yeni Gönderim'], ['chats', 'Konuşmalar'], ['contacts', 'Kişiler'], ['reports', 'Raporlar'], ['settings', 'Ayarlar']];
@@ -20,12 +21,14 @@ function Panel({ onLogout }) {
     <div className="shell">
       <nav>
         <img className="logo" src={logo} width="574" height="197" alt="SOA Holding" />
-        {TABS.map(([k, t]) => (
-          <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
-            {t}{k === 'chats' && me.unread > 0 && <span className="count">{num(me.unread)}</span>}
-          </button>
-        ))}
-        <div className="who"><span>{me.user.name}</span><button onClick={onLogout}>Çıkış</button></div>
+        <div className="tabs">
+          {TABS.map(([k, t]) => (
+            <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => { setTab(k); window.scrollTo(0, 0); }}>
+              <Icon name={k} /><span>{t}</span>{k === 'chats' && me.unread > 0 && <span className="count">{num(me.unread)}</span>}
+            </button>
+          ))}
+        </div>
+        <div className="who"><Avatar name={me.user.name} /><span className="ellipsis">{me.user.name}</span><button className="link" onClick={onLogout}>Çıkış</button></div>
       </nav>
       <main>
         {me.mode === 'test' && <p className="banner">Test modu: gönderimler kaydedilir, <b>gerçek SMS gitmez</b>.</p>}
