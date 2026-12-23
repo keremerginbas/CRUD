@@ -486,5 +486,5 @@ module.exports = [
     const h = hedef(b, u), r = await motor('POST', '/chat/whatsappNumbers/' + y(h.hat.id), { numbers: [h.tel] }), x = Array.isArray(r) ? r[0] : null; return ok({ var: !!x?.exists, ad: x?.name || '' });
   })],
 ];
-module.exports.wa = { Hata, uc, yonet, hatlar, hatAl, sohbetAl, gonder, degisti, musteriler, adYaz, gelenDinle, KLASOR, TUR_AD };
+module.exports.wa = { benimHatlar, Hata, uc, yonet, hatlar, hatAl, sohbetAl, gonder, degisti, musteriler, adYaz, gelenDinle, KLASOR, TUR_AD };
 module.exports._test = { olay, kontrol, mesajYaz, fotoAl };

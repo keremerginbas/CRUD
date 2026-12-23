@@ -28,7 +28,7 @@ export function surukle(kok, { birak, bitti }) {
     if (!hedef) return; hedef.classList.add('uzerinde');
     if (!hedef.dataset.sutun || hedef.dataset.sutun === t.kart.dataset.sutun) return;
     const a = ASAMALAR.find(x => x.k === hedef.dataset.sutun), gv = hedef.querySelector('.pn-govde'), y = document.createElement('div');
-    y.className = 'pn-yer' + (a?.hedef ? '' : ' yasak'); if (!a?.hedef) y.textContent = 'Satış, Satış sayfasından tamamlanır'; y.style.height = '0px';
+    y.className = 'pn-yer' + (a?.hedef ? '' : ' yasak'); if (!a?.hedef) y.textContent = window.soaSatis ? 'Satış, sözleşme onaylanınca tamamlanır' : 'Satış, Satış sayfasından tamamlanır'; y.style.height = '0px';
     gv.prepend(y); gv.scrollTop = 0; t.yer = y; requestAnimationFrame(() => { y.style.height = (a?.hedef ? t.boy : 56) + 'px'; });
   };
   const git = e => {

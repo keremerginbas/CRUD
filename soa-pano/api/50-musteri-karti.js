@@ -228,3 +228,4 @@ module.exports = [
     return ok({ ...y, statu: statuAl(p.id) });
   }],
 ];
+module.exports.sistemAsamalari = SISTEM;

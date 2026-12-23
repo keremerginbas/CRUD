@@ -1,0 +1,54 @@
+// Sözleşme ve ödemeler bağlantısı (sol menü), sohbet penceresindeki CRM asistanı ve Kampanyalar sayfasındaki Facebook şeridi.
+// Uygulamanın dosyalarına dokunmaz; sayfa her çizildiğinde kendi parçalarını yerleştirir.
+import { html, ham, api, durum, yolAl, rota, BASE } from './cekirdek.js';
+import { musteri } from './satis-dosya.js';
+
+rota('/sozlesmeler', () => import('./sayfalar/satis-dosyalari.js')); rota('/facebook-formlari', () => import('./sayfalar/facebook.js')); rota('/projeler', () => import('./sayfalar/projeler.js')); rota('/projeler/:id', () => import('./sayfalar/projeler.js')); rota('/otomasyonlar', () => import('./sayfalar/otomasyon.js'));
+window.soaSatis = { musteri };
+const svg = d => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IMZA = svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>'), PARLA = svg('<path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16v4M17 18h4"/>');
+const MENU = [['/projeler', 'Projeler', svg('<path d="M3 21h18M5 21V5l8-2v18M13 9h6v12M8.5 8h1M8.5 12h1M8.5 16h1M16 13h.01M16 17h.01"/>')], ['/sozlesmeler', 'Sözleşmeler', IMZA], ['/otomasyonlar', 'Otomasyonlar', svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'), true]];
+let O = null, kim = null, soran = 0;
+async function ozet() { const no = ++soran; try { const r = await api('/satis-dosya/ozet', { sessiz: true }); if (no === soran) { O = r; yerlestir(); } } catch { /* sonraki turda */ } }
+setInterval(() => { if (!document.hidden && durum.kullanici) ozet(); }, 60e3); addEventListener('soa-satis', ozet);
+
+// ---------- asistan ----------
+let A = { m: [], bekliyor: false };
+const ORNEK = ['Bugün kaç müşteri geldi?', 'Bu hafta hangi randevular var?', 'Danışmanlara göre müşteri sayısı', 'Kimler 7 gündür aranmadı?'];
+// Cevaptaki kalın yazı, liste ve müşteri bağlantısı; geri kalan her şey düz yazıdır
+function satirIci(t) { const o = []; let son = 0; for (const m of t.matchAll(/\*\*([^*]+)\*\*|\[([^\]]+)\]\(musteri:([\w-]+)\)/g)) { o.push(t.slice(son, m.index), m[1] ? html`<b>${satirIci(m[1])}</b>` : html`<a href="/leads/${m[3]}">${m[2]}</a>`); son = m.index + m[0].length; } o.push(t.slice(son)); return o; }
+function bicim(t) { const o = []; let l = null; for (const s of String(t).split('\n')) { const m = /^\s*(?:[-•*]|\d+[.)])\s+(.*)/.exec(s); if (m) { (l ||= []).push(html`<li>${satirIci(m[1])}</li>`); continue; } if (l) { o.push(html`<ul>${l}</ul>`); l = null; } if (s.trim()) o.push(html`<p>${satirIci(s)}</p>`); } if (l) o.push(html`<ul>${l}</ul>`); return o; }
+function asistanCiz(e) {
+  const a = e.querySelector('.sta-akis'); a.innerHTML = String(html`${A.m.length ? A.m.map(m => html`<div class="sta-m ${m.ben ? 'ben' : ''} ${m.hata ? 'hata' : ''}">${m.ben || m.hata ? html`<p>${m.metin}</p>` : bicim(m.metin)}</div>`) : html`<div class="sta-ilk"><p>CRM’deki müşteriler, randevular, aramalar, sözleşmeler ve ödemeler hakkında sorun.</p>${ORNEK.map(o => html`<button type="button" data-ca-ornek>${o}</button>`)}</div>`}${A.bekliyor ? html`<div class="sta-m"><p class="sta-bek">Kayıtlara bakıyorum…</p></div>` : ''}`); a.scrollTop = a.scrollHeight; e.querySelector('.sta-yaz button').disabled = A.bekliyor;
+}
+async function sorun(e, metin) {
+  if (!metin || A.bekliyor) return; const S = A; S.m = S.m.filter(x => !x.hata); S.m.push({ ben: true, metin }); S.bekliyor = true; hepsiniCiz();
+  try { const r = await api('/crm-asistan', { method: 'POST', body: { mesajlar: S.m.map(({ ben, metin }) => ({ ben, metin })) } }); S.m.push({ metin: r.cevap }); } catch (x) { S.m.pop(); S.m.push({ hata: true, metin: x.message }); const t = e.querySelector('textarea'); if (t && !t.value) t.value = metin; }
+  S.bekliyor = false; if (S === A) hepsiniCiz();
+}
+const hepsiniCiz = () => document.querySelectorAll('.sta').forEach(asistanCiz);
+function asistanAc(sh) {
+  if (sh.querySelector('.sta')) return; const e = document.createElement('div'); e.className = 'sta';
+  e.innerHTML = String(html`<header><button type="button" class="sta-geri">Listeye dön</button><b>CRM Asistanı</b><button type="button" class="sta-yeni">Yeni soru</button></header><div class="sta-akis" role="log" aria-live="polite"></div><form class="sta-yaz"><textarea rows="1" maxlength="4000" placeholder="CRM hakkında sorun" aria-label="Asistana soru"></textarea><button class="dugme birincil">Sor</button></form>`);
+  const f = e.querySelector('form'), t = f.querySelector('textarea'); e.addEventListener('click', x => { if (x.target.closest('.sta-geri')) e.remove(); if (x.target.closest('.sta-yeni')) { A = { m: [], bekliyor: false }; hepsiniCiz(); t.focus(); } const o = x.target.closest('[data-ca-ornek]'); if (o) sorun(e, o.textContent); });
+  f.addEventListener('submit', x => { x.preventDefault(); const m = t.value.trim(); if (A.bekliyor || !m) return; t.value = ''; sorun(e, m); }); t.addEventListener('keydown', x => { if (x.key === 'Enter' && !x.shiftKey && !x.isComposing) { x.preventDefault(); f.requestSubmit(); } });
+  sh.append(e); asistanCiz(e); t.focus();
+}
+
+// ---------- yerleştirme ----------
+function yerlestir() {
+  const u = durum.kullanici?.id || null; if (u !== kim) { kim = u; O = null; A = { m: [], bekliyor: false }; document.querySelectorAll('.sta').forEach(e => e.remove()); if (u) ozet(); } if (!u) return;
+  const nav = document.querySelector('.menu-gezinme');
+  if (nav) {
+    const y = yolAl(), n = O ? O.bekleyen.sozlesme + O.bekleyen.dekont : 0; let once = nav.querySelector('a[href*="/inventory"], a[href*="/sales"]') || nav.querySelector('[data-wa-menu]') || nav.querySelector('a[href*="/leads"]');
+    for (const [yol, ad, ikon, yalniz] of MENU) {
+      let a = nav.querySelector(`[data-sts-menu="${yol}"]`); if (yalniz && !O?.yonetici) { a?.remove(); continue; }
+      if (!a) { a = document.createElement('a'); a.className = 'menu-oge'; a.href = yol; a.dataset.stsMenu = yol; a.dataset.ipucu = ad; a.innerHTML = String(html`${ham(ikon)}<span>${ad}</span><em class="sts-rozeti" hidden></em>`); once ? once.after(a) : nav.append(a); } once = a;
+      const acik = y === yol || y.startsWith(yol + '/'), r = a.lastElementChild, k = yol === '/sozlesmeler' ? n : 0; if (a.classList.contains('aktif') !== acik) a.classList.toggle('aktif', acik); if (r.textContent !== String(k)) { r.textContent = k; r.setAttribute('aria-label', k + ' onay bekliyor'); } if (r.hidden !== !k) r.hidden = !k;
+    }
+  }
+  for (const l of document.querySelectorAll('.sh-dock .sh-govde, .sh-sayfa .sh-liste')) if (!l.querySelector('.sta-satir') && !l.querySelector('.sh-konusma') && l.childElementCount) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sh-satir sta-satir'; b.innerHTML = String(html`<span class="sh-ikon">${ham(PARLA)}</span><span class="sh-satir-metin"><span class="sh-satir-ust"><b>CRM Asistanı</b></span><small>Müşteriler, randevular, ödemeler hakkında sorun</small></span>`); b.onclick = () => asistanAc(b.closest('.sh')); l.prepend(b); }
+  if (O?.yonetici && yolAl() === '/campaigns') { const k = document.getElementById('icerik'); if (k && k.childElementCount && !k.querySelector('.yukleniyor') && !k.querySelector('.stf-serit')) { const s = document.createElement('a'); s.className = 'stf-serit'; s.href = '/facebook-formlari'; s.innerHTML = '<b>Facebook formları</b><span>Reklam formunu dolduranlar kendiliğinden müşteri olsun</span><em>Aç</em>'; k.prepend(s); } }
+}
+for (const ad of ['satis-ek', 'proje-gezi']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `${BASE}/css/${ad}.css`; l.dataset.stil = ad; document.head.append(l); }
+let bek = 0; new MutationObserver(() => { if (!bek) bek = requestAnimationFrame(() => { bek = 0; yerlestir(); }); }).observe(document.body, { childList: true, subtree: true }); yerlestir();

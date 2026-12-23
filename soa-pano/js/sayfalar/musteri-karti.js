@@ -137,8 +137,10 @@ function plan(V) {
 function planOku(f) { const s = v => paraOku(v) ?? 0; return { bedel: s(f.bedel.value), pesinat: s(f.pesinat.value), taksit: Number(f.taksit.value || 0), oran: Number(String(f.oran.value || 0).replace(',', '.')), baslangic: f.baslangic.value, para: f.para.value }; }
 
 // ---------- kart ----------
-const SEKME = [['akis', 'Akış'], ['daire', 'Daireler'], ['plan', 'Ödeme planı']];
-const sagIc = V => V.sekme === 'daire' ? daireler(V) : V.sekme === 'plan' ? plan(V) : html`${yazici(V)}<section>${yapilacak(V)}</section><section class="mk2-gecmis-alan">${gecmisHtml(V)}</section>`;
+const SEKME = [['akis', 'Akış'], ['daire', 'Daireler'], ['plan', 'Ödeme planı'], ['sozlesme', 'Sözleşme']];
+// Sözleşme bölümü (soa-satis) kuruluysa görünür
+const sekmeler = () => SEKME.filter(([s]) => s !== 'sozlesme' || window.soaSatis);
+const sagIc = V => V.sekme === 'daire' ? daireler(V) : V.sekme === 'plan' ? plan(V) : V.sekme === 'sozlesme' && window.soaSatis ? html`<div data-sozlesme></div>` : html`${yazici(V)}<section>${yapilacak(V)}</section><section class="mk2-gecmis-alan">${gecmisHtml(V)}</section>`;
 function kartHtml(V, sayfa) {
   const l = V.lead, k = kimlik(l.contact), g = gercekTel(l.contact?.gsm_normalized), duz = V.yeni ? izin('lead.create') : izin('lead.update');
   return html`<header class="mk2-ust"><div class="mk2-ad"><div><h2 id="mk2-baslik">${V.yeni ? 'Yeni müşteri' : k.ad}</h2>${V.yeni ? '' : html`<p>${[k.alt, projeAdi(l.project_id), V.ek.tur === 'firma' ? V.ek.firma?.unvan : '', V.ek.tutar ? paraYaz(V.ek.tutar, V.ek.para) : ''].filter(Boolean).join('  ·  ')}</p>`}</div>
@@ -146,7 +148,7 @@ function kartHtml(V, sayfa) {
       ${sayfa ? html`<a class="mk2-dugme" href="/satis-motoru">Panoya dön</a>` : html`<button type="button" class="mk2-kapat" data-mk="kapat" aria-label="Kartı kapat">${ikon('kapat')}</button>`}</div>
     ${V.yeni ? '' : html`<div class="mk2-serit" role="group" aria-label="Aşama">${ASAMALAR.map(a => html`<button type="button" data-mk="asama" data-k="${a.k}" title="${a.aciklama}" ${a.k === simdiki(V)?.k ? 'aria-current="step"' : ''} style="--r:${a.renk}" ${duz ? '' : 'disabled'}>${a.ad}</button>`)}</div>`}</header>
   <div class="mk2-govde ${V.yeni ? 'tek' : ''}"><div class="mk2-sol"><div class="mk2-kay">${form(V)}</div>${duz ? html`<footer class="mk2-kaydet"><p class="mk2-hata" role="alert"></p><button type="button" class="mk2-ana" data-mk="kaydet">${V.yeni ? 'Müşteriyi oluştur' : 'Değişiklikleri kaydet'}</button></footer>` : ''}</div>
-    ${V.yeni ? '' : html`<div class="mk2-sag"><div class="mk2-sekmeler" role="tablist">${SEKME.map(([s, ad]) => html`<button type="button" role="tab" aria-selected="${V.sekme === s}" data-mk="sekme" data-k="${s}">${ad}${s === 'daire' && V.ilgiler.length ? ` (${V.ilgiler.length})` : ''}</button>`)}</div><div class="mk2-ic">${sagIc(V)}</div></div>`}</div>`;
+    ${V.yeni ? '' : html`<div class="mk2-sag"><div class="mk2-sekmeler" role="tablist">${sekmeler().map(([s, ad]) => html`<button type="button" role="tab" aria-selected="${V.sekme === s}" data-mk="sekme" data-k="${s}">${ad}${s === 'daire' && V.ilgiler.length ? ` (${V.ilgiler.length})` : ''}</button>`)}</div><div class="mk2-ic">${sagIc(V)}</div></div>`}</div>`;
 }
 
 // Kartı verilen kutuya kurar. ayar: { id | yeni, sayfa, kapat, degisti }
@@ -155,12 +157,13 @@ async function kur(kutu, ayar) {
   await statuYukle();
   const yukleCiz = async () => {
     const eski = V, kay = kutu.querySelector('.mk2-kay')?.scrollTop || 0;
-    V = { ...(ayar.id ? await yukle(ayar.id) : bosVeri(dizi(await sessiz(api('/musteri-karti/alanlar'), [])), ayar.yeni)), sekme: eski?.sekme || 'akis', yaz: eski?.yaz, suz: eski?.suz, adet: eski?.adet };
+    V = { ...(ayar.id ? await yukle(ayar.id) : bosVeri(dizi(await sessiz(api('/musteri-karti/alanlar'), [])), ayar.yeni)), sekme: eski?.sekme || (ayar.sayfa && location.hash === '#sozlesme' ? 'sozlesme' : 'akis'), yaz: eski?.yaz, suz: eski?.suz, adet: eski?.adet };
     if (!kutu.isConnected && eski) return;
-    kirli = false; kutu.innerHTML = String(kartHtml(V, ayar.sayfa)); const y = kutu.querySelector('.mk2-kay'); if (y && !eski?.yeni) y.scrollTop = kay;
+    kirli = false; kutu.innerHTML = String(kartHtml(V, ayar.sayfa)); const y = kutu.querySelector('.mk2-kay'); if (y && !eski?.yeni) y.scrollTop = kay; sozlesmeKur();
   };
   const $ = s => kutu.querySelector(s), id = () => V.lead.id;
-  const sag = () => { const e = $('.mk2-ic'); if (e) e.innerHTML = String(sagIc(V)); };
+  const sag = () => { const e = $('.mk2-ic'); if (e) e.innerHTML = String(sagIc(V)); sozlesmeKur(); };
+  const sozlesmeKur = () => { const e = $('[data-sozlesme]'); if (e) window.soaSatis.musteri(e, { lead: V.lead, plan: V.ek.plan, daire: V.ilgiler[0]?.label || '', degisti: () => { ayar.degisti?.(); if (!kirli) yukleCiz(); } }); };
   // Sağ taraf yenilenirken soldaki kaydedilmemiş yazılar korunur
   const sagTazele = async () => { const y = await yukle(ayar.id); Object.assign(V, y); sag(); $('.mk2-sekmeler [data-k="daire"]').textContent = 'Daireler' + (V.ilgiler.length ? ` (${V.ilgiler.length})` : ''); ayar.degisti?.(); };
   const hata = (m, girdi) => { const h = $('.mk2-hata'); if (h) h.textContent = m; if (girdi) { girdi.setAttribute('aria-invalid', 'true'); girdi.focus(); girdi.scrollIntoView({ block: 'center' }); } };
@@ -210,7 +213,7 @@ async function kur(kutu, ayar) {
   };
   const asamaYap = async k => {
     const a = asama(k), l = V.lead; if (k === simdiki(V)?.k) return;
-    if (!a.hedef) return bildir('Satış, Satış sayfasından tamamlanır.', { kotu: true });
+    if (!a.hedef) return bildir(window.soaSatis ? 'Satış aşamasına, sözleşme yönetici tarafından onaylanınca geçilir. Sözleşme sekmesinden onaya gönderin.' : 'Satış, Satış sayfasından tamamlanır.', { kotu: true });
     if (kirli) return bildir('Önce soldaki değişiklikleri kaydedin.', { kotu: true });
     try { if (randevuGerekir(a, l.journey_stage)) { if (!await randevuylaTasi(id(), a, { ad: kimlik(l.contact || {}).ad, kisi: l.sales_assigned_user_id })) return; } else await asamaVer(id(), a, l.journey_stage); bildir(`Aşama “${a.ad}” oldu.`); await yukleCiz(); ayar.degisti?.(); } catch (e) { bildir(e.message, { kotu: true }); if (randevuGerekir(a, l.journey_stage)) await sagTazele(); }
   };

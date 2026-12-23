@@ -1,0 +1,13 @@
+# SOA satış eki
+
+SOA CRM v2'ye eklenir; uygulamanın dosyalarından yalnız `index.html`'e bir satır yazar. Kurulum: depo kökündeki `soa-kur.sh` (hepsi) ya da `kur.sh` (yalnız bu parça), geri alma: `kur.sh --kaldir`.
+
+| Bölüm | Dosya | Not |
+|---|---|---|
+| Sözleşme, ödeme planı, dekont | `api/63-sozlesme.js`, `js/satis-dosya.js` | Müşteri kartındaki Sözleşme sekmesi. Yönetici onayı olmadan Satış aşamasına geçilemez (`api/04-satis-kapi.js`). Tutarlar kuruş olarak tutulur. |
+| Facebook formları | `api/64-facebook.js` | Bağlı formlar dakikada bir okunur; dışarıya adres açılmaz. Anahtar veri klasöründe `facebook.json`. |
+| Projeler ve gezinti | `api/65-proje.js`, `js/proje-gezi.js` | Fotoğraf, bilgi, sunum. Gezinti kodu bağımsızdır; tek dosyalık sayfa olarak da indirilir. Bilgiler WhatsApp asistanının bilgi tabanına girer. |
+| Otomasyonlar | `api/66-otomasyon.js` | Aşamaya gelince görev, WhatsApp mesajı ya da sorumlu atama. 30'dan çok müşteri aynı anda gelirse (toplu aktarım) çalışmaz. |
+| CRM asistanı | `api/62-crm-asistan.js`, `api/asistan/isci.js` | Sohbet penceresinde. Yalnız kullanıcının görebildiği kayıtların bellekteki kopyasında SELECT çalıştırır. OpenAI anahtarı WhatsApp > AI Asistan bölümünden girilir. |
+
+CSS sınıfları `sts-`, `stp-`, `sto-`, `sta-`, `stf-`, `gzt-` önekiyle başlar (uygulamada `.sd` gibi kısa adlar kullanılıyor).
