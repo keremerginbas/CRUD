@@ -11,7 +11,7 @@ curl -fsSL https://raw.githubusercontent.com/keremerginbas/CRUD/claude/vibrant-j
 
 Yeni bir konteyner (`sms-panel`) açılır, mevcut makinelere dokunulmaz. Panel yalnızca yerel ağdan `http://<konteyner IP>:4000` ile açılır ve **test modunda** başlar. `<no>` konteyner numarasıdır:
 
-- Gerçek gönderim: `pct exec <no> -- sms-mod live`, geri dönüş: `sms-mod test`
+- Gerçek gönderim: `pct exec <no> -- /usr/local/bin/sms-mod live`, geri dönüş: `pct exec <no> -- /usr/local/bin/sms-mod test`
 - Güncelleme: `pct exec <no> -- bash /root/kur.sh` (ayarlar ve veriler korunur)
 - Günlük: `pct exec <no> -- journalctl -u sms-panel -n 50`
 

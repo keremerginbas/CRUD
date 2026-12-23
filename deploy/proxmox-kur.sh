@@ -29,5 +29,5 @@ echo "Ağ bekleniyor..."
 for i in $(seq 40); do pct exec "$ID" -- getent hosts deb.debian.org >/dev/null 2>&1 && break; [ "$i" = 40 ] && die "Konteyner internete çıkamadı (numara $ID)."; sleep 2; done
 pct exec "$ID" -- bash -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq curl ca-certificates >/dev/null && curl -fsSL $RAW/deploy/kur.sh -o /root/kur.sh"
 pct exec "$ID" -- bash /root/kur.sh || die "Kurulum yarım kaldı. Yeniden denemek için: pct exec $ID -- bash /root/kur.sh"
-echo "Gerçek SMS'i açmak için:  pct exec $ID -- sms-mod live"
-echo "Test moduna dönmek için:  pct exec $ID -- sms-mod test"
+echo "Gerçek SMS'i açmak için:  pct exec $ID -- /usr/local/bin/sms-mod live"
+echo "Test moduna dönmek için:  pct exec $ID -- /usr/local/bin/sms-mod test"
