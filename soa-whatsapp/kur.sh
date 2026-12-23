@@ -8,7 +8,7 @@ MOTOR="${MOTOR:-/opt/soa-whatsapp}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/soa-whatsapp}"
 SERVIS="${SERVIS-anahtar-crm-v2}"
 DINLE=4192
-DOSYA="api/60-whatsapp.js js/whatsapp-bildirim.js js/sayfalar/whatsapp.js css/whatsapp.css motor/docker-compose.yml"
+DOSYA="api/60-whatsapp.js js/whatsapp-bildirim.js js/whatsapp-ortak.js js/sayfalar/whatsapp.js js/sayfalar/whatsapp-yonetim.js css/whatsapp.css motor/docker-compose.yml"
 SAYFA="$HEDEF/public/index.html"
 hata() { echo "HATA: $*"; exit 1; }
 yer() { case "$1" in api/*) echo "$HEDEF/$1";; *) echo "$HEDEF/public/$1";; esac; }

@@ -9,9 +9,13 @@ rota('/whatsapp', () => import('./sayfalar/whatsapp.js'));
 document.addEventListener('click', e => { const a = e.target.closest?.('a[href*="sekme=konusma"]'), m = a && window.soaWhatsapp && /^\/leads\/([^/?]+)\?/.exec(a.getAttribute('href')); if (m) a.setAttribute('href', '/whatsapp?musteri=' + m[1]); }, true);
 let sonId = null, dongu = 0, baslik = '';
 
-function yerlestir() {
+// Oturum açan kişi değişince eski kişinin bilgisi silinir
+function kimBak() {
   const u = durum.kullanici?.id || null;
   if (u !== W.kim) { W.kim = u; W.durum = null; W.okunmamis = 0; sonId = null; dongu++; window.soaWhatsapp = false; if (u) baslat(dongu); }
+}
+function yerlestir() {
+  kimBak();
   const nav = document.querySelector('.menu-gezinme'); if (!nav) return;
   let a = nav.querySelector('[data-wa-menu]'); const d = W.durum;
   if (!d?.kurulu || !(d.yonetici || d.hatlar.length)) return a?.remove();
@@ -23,7 +27,7 @@ function yerlestir() {
   if (acik) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   const r = a.lastElementChild, t = W.okunmamis > 99 ? '99+' : String(W.okunmamis); if (r.textContent !== t) { r.textContent = t; r.setAttribute('aria-label', t + ' okunmamış sohbet'); } if (r.hidden !== !W.okunmamis) r.hidden = !W.okunmamis;
 }
-export async function durumOku() { const d = await api('/whatsapp/durum', { sessiz: true }); W.durum = d; W.okunmamis = d.okunmamis; window.soaWhatsapp = d.kurulu && (d.yonetici || d.hatlar.length > 0); yerlestir(); return d; }
+export async function durumOku() { const d = await api('/whatsapp/durum', { sessiz: true }); kimBak(); W.durum = d; W.okunmamis = d.okunmamis; window.soaWhatsapp = d.kurulu && (d.yonetici || d.hatlar.length > 0); yerlestir(); return d; }
 
 const uyu = ms => new Promise(r => setTimeout(r, ms));
 async function baslat(no) {

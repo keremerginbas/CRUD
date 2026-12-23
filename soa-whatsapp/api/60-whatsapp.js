@@ -13,7 +13,14 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS wa_hat (id TEXT PRIMARY KEY, ad TEXT NOT N
   CREATE INDEX IF NOT EXISTS wa_sohbet_zaman ON wa_sohbet(hat, son_zaman);
   CREATE TABLE IF NOT EXISTS wa_mesaj (hat TEXT NOT NULL, id TEXT NOT NULL, sohbet TEXT NOT NULL, yon TEXT NOT NULL, tur TEXT NOT NULL, metin TEXT DEFAULT '', durum TEXT DEFAULT '', gonderen TEXT DEFAULT '', ilk INTEGER DEFAULT 0, zaman INTEGER NOT NULL, jid TEXT DEFAULT '', veri TEXT DEFAULT '{}', PRIMARY KEY (hat, id));
   CREATE INDEX IF NOT EXISTS wa_mesaj_sohbet ON wa_mesaj(sohbet, zaman);
-  CREATE TABLE IF NOT EXISTS wa_gizli (hat TEXT, lid TEXT, tel TEXT, PRIMARY KEY (hat, lid));`);
+  CREATE TABLE IF NOT EXISTS wa_gizli (hat TEXT, lid TEXT, tel TEXT, PRIMARY KEY (hat, lid));
+  CREATE INDEX IF NOT EXISTS wa_mesaj_hat ON wa_mesaj(hat, zaman);
+  CREATE TABLE IF NOT EXISTS wa_foto (sohbet TEXT PRIMARY KEY, dosya TEXT DEFAULT '', zaman INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS wa_hazir (id TEXT PRIMARY KEY, ad TEXT NOT NULL, metin TEXT NOT NULL);`);
+// Sonradan eklenen sütunlar. herkes=1: hattı bütün ekip görür; 0: yalnız seçilen kişiler ve yöneticiler
+const sutun = D.hepsi('PRAGMA table_info(wa_hat)').map(x => x.name);
+if (!sutun.includes('herkes')) D.db.exec("ALTER TABLE wa_hat ADD COLUMN herkes INTEGER DEFAULT 1; UPDATE wa_hat SET herkes = (kisiler = '[]')");
+if (!sutun.includes('baglandi')) D.db.exec('ALTER TABLE wa_hat ADD COLUMN baglandi INTEGER DEFAULT 0');
 
 const KLASOR = path.dirname(D.DB_PATH || process.env.SOA_DB || path.join(__dirname, '..', '..', 'data', 'soa.db'));
 const AYAR_DOSYA = process.env.WA_AYAR || path.join(KLASOR, 'whatsapp.json'), MEDYA = path.join(KLASOR, 'whatsapp-medya');
@@ -50,8 +57,7 @@ function degisti() { surum++; for (const f of [...bekleyen]) f(); }
 // ---------- hat ve yetki ----------
 const hatlar = () => D.hepsi('SELECT * FROM wa_hat ORDER BY olustu').map(h => ({ ...h, kisiler: JSON.parse(h.kisiler || '[]') }));
 const hatAl = id => hatlar().find(h => h.id === id);
-// Kişi seçilmemiş hattı herkes görür; seçilmişse yalnız o kişiler ve yöneticiler
-const gorur = (h, u) => yonetici(u) || !h.kisiler.length || h.kisiler.includes(u.id);
+const gorur = (h, u) => yonetici(u) || !!h.herkes || h.kisiler.includes(u.id);
 const benimHatlar = u => hatlar().filter(h => gorur(h, u));
 function sohbetAl(id, u) { const s = D.bir('SELECT * FROM wa_sohbet WHERE id=?', String(id)), h = s && hatAl(s.hat); if (!h || !gorur(h, u)) throw new Hata(404, 'Sohbet bulunamadı.'); return s; }
 const okunmamis = u => { const l = benimHatlar(u).map(h => h.id); return l.length ? D.bir(`SELECT COUNT(*) n FROM wa_sohbet WHERE okunmamis>0 AND hat IN (${l.map(() => '?')})`, ...l).n : 0; };
@@ -175,7 +181,7 @@ const qr = new Map(); // hat -> { resim, an }
 function durumKoy(hat, durum, ek = {}) {
   const h = hatAl(hat); if (!h) return;
   D.calistir('UPDATE wa_hat SET durum=?, numara=?, profil=? WHERE id=?', durum, ek.numara || h.numara, ek.profil || h.profil, hat);
-  if (durum === 'acik') qr.delete(hat); if (durum !== h.durum) degisti();
+  if (durum === 'acik') { qr.delete(hat); if (h.durum !== 'acik') D.calistir('UPDATE wa_hat SET baglandi=? WHERE id=?', Date.now(), hat); } if (durum !== h.durum) degisti();
 }
 const durumCevir = s => ({ open: 'acik', connecting: 'baglaniyor' }[s] || 'kapali');
 function olay(g) {
@@ -262,7 +268,7 @@ function ilkMi(h) {
   return 1;
 }
 async function gonder(b, u, { tur, metin, medya = null, yol, govde }) {
-  const h = hedef(b, u); if (h.hat.durum === 'kapali') throw new Hata(409, 'Bu WhatsApp hattı bağlı değil. Yönetici, Hatlar bölümünden yeniden bağlamalı.');
+  const h = hedef(b, u); if (h.hat.durum === 'kapali') throw new Hata(409, 'Bu WhatsApp hattı bağlı değil. Yönetici, Bağlantılar bölümünden yeniden bağlamalı.');
   const ilk = ilkMi(h), al = b.alinti && mesajAl(h.hat.id, b.alinti), alinti = al && al.sohbet === h.sohbet ? al : null;
   if (alinti) govde.quoted = { key: { id: alinti.id, remoteJid: alinti.jid, fromMe: alinti.yon === 'giden' }, message: { conversation: alinti.metin || TUR_AD[alinti.tur] || '' } };
   const r = await siraya(h.hat.id, () => motor('POST', `/message/${yol}/${y(h.hat.id)}`, { number: h.gizli ? h.tel + '@lid' : h.tel, ...govde }, 60e3));
@@ -285,10 +291,10 @@ const mesajYanit = m => { const v = JSON.parse(m.veri); return { id: m.id, yon: 
 function sohbetYanit(l) {
   const mus = musteriler(l.filter(s => !s.gizli).map(s => s.tel)), kisi = new Map();
   const sorumlu = id => { if (!id) return ''; if (!kisi.has(id)) kisi.set(id, adYaz(D.al('users', id))); return kisi.get(id); };
-  return l.map(s => { const m = mus.get(s.tel); return { id: s.id, hat: s.hat, tel: s.gizli ? '' : s.tel, ad: (m && adYaz(m.contact)) || s.ad, son: { zaman: s.son_zaman, metin: s.son_metin, yon: s.son_yon }, okunmamis: s.okunmamis,
+  return l.map(s => { const m = mus.get(s.tel); return { id: s.id, hat: s.hat, tel: s.gizli ? '' : s.tel, ad: (m && adYaz(m.contact)) || s.ad, son: { zaman: s.son_zaman, metin: s.son_metin, yon: s.son_yon, durum: s.son_yon === 'giden' ? D.bir('SELECT durum FROM wa_mesaj WHERE sohbet=? ORDER BY zaman DESC, rowid DESC LIMIT 1', s.id)?.durum || '' : '' }, okunmamis: s.okunmamis,
     musteri: m ? { id: m.id, asama: m.journey_stage || '', sorumlu: sorumlu(m.sales_assigned_user_id || m.current_assignee_user_id), proje: m.project_id || '' } : null }; });
 }
-const hatYanit = (h, u) => ({ id: h.id, ad: h.ad, numara: h.numara, profil: h.profil, durum: h.durum, ...(yonetici(u) ? { kisiler: h.kisiler } : {}) });
+const hatYanit = (h, u) => ({ id: h.id, ad: h.ad, numara: h.numara, profil: h.profil, durum: h.durum, ...(yonetici(u) ? { kisiler: h.kisiler, herkes: !!h.herkes } : {}) });
 const MUS = "SELECT 1 FROM leads l WHERE l.gsm IN ('+'||s.tel, s.tel)";
 
 // Hata sınıfı kullanıcıya olduğu gibi gösterilir; beklenmeyen hata uygulamanın kendi hata yoluna gider
@@ -297,6 +303,59 @@ const yonet = fn => uc(c => { if (!yonetici(c.u)) throw new Hata(403, 'WhatsApp 
 const hatBul = p => { const h = hatAl(p.id); if (!h) throw new Hata(404, 'Hat bulunamadı.'); return h; };
 const adOku = b => { const ad = String(b.ad || '').trim().slice(0, 40); if (!ad) throw new Hata(422, 'Hatta bir ad verin (ör. Satış).'); return ad; };
 const kisiOku = b => [...new Set((Array.isArray(b.kisiler) ? b.kisiler : []).map(String))].filter(id => D.al('users', id)).slice(0, 200);
+
+// ---------- profil fotoğrafı ----------
+// WhatsApp'tan bir kez alınır ve saklanır; haftada bir (fotoğrafı olmayan için günde bir) yenilenir. Hat yorulmasın diye tek tek sorulur.
+let fotoSira = Promise.resolve(), fotoBekleyen = 0; const fotoIs = new Map();
+async function fotoAl(s) {
+  const r = await motor('POST', '/chat/fetchProfilePictureUrl/' + y(s.hat), { number: s.gizli ? s.tel + '@lid' : s.tel }, 15e3); let dosya = '';
+  if (r?.profilePictureUrl) {
+    const u = new URL(r.profilePictureUrl); if (u.protocol !== 'https:' || !u.hostname.endsWith('.whatsapp.net')) throw new Error('beklenmeyen adres');
+    const c = await fetch(u, { signal: AbortSignal.timeout(15e3), redirect: 'error' }); if (!c.ok || Number(c.headers.get('content-length')) > 3e6) throw new Error('fotoğraf inmedi (' + c.status + ')');
+    const b = Buffer.from(await c.arrayBuffer()); if (b.length > 3e6 || b[0] !== 0xff || b[1] !== 0xd8) throw new Error('beklenmeyen dosya'); dosya = medyaYaz(b, 'image/jpeg', 'profil.jpg').id;
+  }
+  const eski = D.bir('SELECT dosya FROM wa_foto WHERE sohbet=?', s.id)?.dosya; D.calistir('INSERT INTO wa_foto (sohbet, dosya, zaman) VALUES (?,?,?) ON CONFLICT(sohbet) DO UPDATE SET dosya=excluded.dosya, zaman=excluded.zaman', s.id, dosya, Date.now());
+  if (eski) fs.rmSync(path.join(MEDYA, eski), { force: true }); return dosya;
+}
+function fotoSor(s) {
+  if (fotoIs.has(s.id)) return fotoIs.get(s.id); if (fotoBekleyen >= 60 || hatAl(s.hat)?.durum !== 'acik') return Promise.resolve('');
+  fotoBekleyen++; const p = fotoSira.then(() => fotoAl(s)).catch(e => { if (!(e instanceof Hata)) uyari('profil fotoğrafı', e); return ''; });
+  fotoSira = p.then(() => new Promise(r => setTimeout(r, 300))); p.finally(() => { fotoBekleyen--; fotoIs.delete(s.id); }); fotoIs.set(s.id, p); return p;
+}
+
+// ---------- hat ve personel sayıları ----------
+const gunBasi = (once = 0) => new Date(new Date(Date.now() + 3 * 3600e3 - once * GUN).toISOString().slice(0, 10) + 'T00:00:00+03:00').getTime();
+const HEDEF_SURE = 15 * 60e3; // yanıt hedefi
+const calisanlar = () => D.hepsi('SELECT veri FROM users').map(r => JSON.parse(r.veri)).filter(x => x.is_active !== false);
+function hatSayilari() {
+  const bugun = gunBasi(), g = new Map(D.hepsi("SELECT hat, SUM(yon='gelen') gelen, SUM(yon='giden') giden FROM wa_mesaj WHERE zaman>=? GROUP BY hat", bugun).map(x => [x.hat, x]));
+  const s = new Map(D.hepsi("SELECT hat, COUNT(*) n, SUM(son_yon='gelen') bekleyen, SUM(okunmamis>0) okunmamis, MAX(son_zaman) son FROM wa_sohbet WHERE son_zaman>0 GROUP BY hat").map(x => [x.hat, x]));
+  return h => ({ baglandi: h.baglandi || 0, gelen: g.get(h.id)?.gelen || 0, giden: g.get(h.id)?.giden || 0, sohbet: s.get(h.id)?.n || 0, bekleyen: s.get(h.id)?.bekleyen || 0, okunmamis: s.get(h.id)?.okunmamis || 0, son: s.get(h.id)?.son || 0 });
+}
+const orta = l => l.length ? l.reduce((a, b) => a + b, 0) / l.length : null, medyan = l => { if (!l.length) return null; const s = [...l].sort((a, b) => a - b), i = s.length >> 1; return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+const perfBellek = new Map();
+/** Yanıt süresi: müşterinin cevapsız ilk mesajından ekibin ilk cevabına kadar geçen süre. */
+function performans(gun, ids) {
+  const an = gun + '|' + ids, b = perfBellek.get(an); if (b && Date.now() - b.t < 30e3) return b.v;
+  const bas = gunBasi(gun - 1), iyi = ids.map(() => '?'), gunluk = Array.from({ length: gun }, (_, i) => ({ gun: new Date(gunBasi(gun - 1 - i) + 3 * 3600e3).toISOString().slice(0, 10), gelen: 0, giden: 0 })), saat = Array(24).fill(0);
+  const yeni = () => ({ gelen: 0, giden: 0, sure: [] }), hat = new Map(ids.map(i => [i, yeni()])), kisi = new Map(), sure = []; let son = '', acik = 0;
+  for (const m of D.hepsi(`SELECT hat, sohbet, yon, zaman, gonderen FROM wa_mesaj WHERE hat IN (${iyi}) AND zaman>=? ORDER BY sohbet, zaman`, ...ids, bas)) {
+    if (m.sohbet !== son) { son = m.sohbet; acik = 0; }
+    const g = gunluk[Math.floor((m.zaman - bas) / GUN)], h = hat.get(m.hat); if (g) g[m.yon]++; h[m.yon]++;
+    if (m.yon === 'gelen') { saat[new Date(m.zaman + 3 * 3600e3).getUTCHours()]++; acik ||= m.zaman; continue; }
+    let k = null; if (m.gonderen) { k = kisi.get(m.gonderen); if (!k) kisi.set(m.gonderen, k = { ...yeni(), sohbet: new Set() }); k.giden++; k.sohbet.add(m.sohbet); }
+    if (acik) { const d = m.zaman - acik; sure.push(d); h.sure.push(d); k?.sure.push(d); acik = 0; }
+  }
+  const say = (sql, ...a) => new Map(D.hepsi(sql, ...a).map(x => [x.hat, x]));
+  const bek = say(`SELECT hat, COUNT(*) n, SUM(son_zaman<?) geciken FROM wa_sohbet WHERE hat IN (${iyi}) AND son_yon='gelen' GROUP BY hat`, Date.now() - HEDEF_SURE, ...ids);
+  const yk = say(`SELECT s.hat hat, COUNT(*) n FROM wa_sohbet s WHERE s.hat IN (${iyi}) AND s.son_zaman>=? AND NOT EXISTS (SELECT 1 FROM wa_mesaj m WHERE m.sohbet=s.id AND m.zaman<?) GROUP BY s.hat`, ...ids, bas, bas);
+  const top = (m, k) => [...m.values()].reduce((a, x) => a + (x[k] || 0), 0);
+  const v = { gunluk, saat, hedef: HEDEF_SURE, toplam: { gelen: top(hat, 'gelen'), giden: top(hat, 'giden'), yeni: top(yk, 'n'), ortalama: orta(sure), medyan: medyan(sure), bekleyen: top(bek, 'n'), geciken: top(bek, 'geciken') },
+    hatlar: ids.map(i => { const x = hat.get(i); return { id: i, gelen: x.gelen, giden: x.giden, yeni: yk.get(i)?.n || 0, ortalama: orta(x.sure), medyan: medyan(x.sure), bekleyen: bek.get(i)?.n || 0 }; }).sort((a, b) => b.gelen - a.gelen),
+    kisiler: [...kisi].map(([ad, x]) => ({ ad, giden: x.giden, sohbet: x.sohbet.size, yanit: x.sure.length, ortalama: orta(x.sure), medyan: medyan(x.sure) })).sort((a, b) => b.giden - a.giden) };
+  if (perfBellek.size > 50) perfBellek.clear(); perfBellek.set(an, { t: Date.now(), v }); return v;
+}
+const mesajBul = (b, u) => { const h = hatAl(String(b.hat || '')), m = h && gorur(h, u) && mesajAl(h.id, b.id); if (!m || JSON.parse(m.veri).silindi) throw new Hata(404, 'Mesaj bulunamadı.'); if (h.durum === 'kapali') throw new Hata(409, 'Bu WhatsApp hattı bağlı değil.'); return m; };
 
 module.exports = [
   ['GET', '/whatsapp/durum', uc(({ u, ok }) => ok({ kurulu: !!ayar, motor: motorVar !== false, yonetici: yonetici(u), hatlar: benimHatlar(u).map(h => hatYanit(h, u)), okunmamis: okunmamis(u), surum: surumAl() }))],
@@ -307,12 +366,30 @@ module.exports = [
     return ok({ surum: surumAl(), okunmamis: okunmamis(u), son });
   })],
   ['POST', '/whatsapp/hatlar', yonet(async ({ b, u, ok }) => {
-    const ad = adOku(b), id = 'soa-' + crypto.randomBytes(5).toString('hex'); if (hatlar().length >= 20) throw new Hata(422, 'En çok 20 hat eklenebilir.');
+    const ad = adOku(b), id = 'soa-' + crypto.randomBytes(5).toString('hex'); if (hatlar().length >= 50) throw new Hata(422, 'En çok 50 hat eklenebilir.');
     const r = await motor('POST', '/instance/create', { instanceName: id, integration: 'WHATSAPP-BAILEYS', qrcode: true, groupsIgnore: true, alwaysOnline: false, readMessages: false, webhook: kanca() }, 45e3);
-    D.calistir('INSERT INTO wa_hat (id, ad, kisiler, durum, olustu) VALUES (?,?,?,?,?)', id, ad, JSON.stringify(kisiOku(b)), 'baglaniyor', D.iso());
+    D.calistir('INSERT INTO wa_hat (id, ad, kisiler, herkes, durum, olustu) VALUES (?,?,?,?,?,?)', id, ad, JSON.stringify(kisiOku(b)), b.herkes === false ? 0 : 1, 'baglaniyor', D.iso());
     if (r?.qrcode?.base64) qr.set(id, { resim: r.qrcode.base64, an: Date.now() }); degisti(); return ok(hatYanit(hatAl(id), u));
   })],
-  ['PATCH', '/whatsapp/hatlar/:id', yonet(({ p, b, u, ok }) => { const h = hatBul(p); D.calistir('UPDATE wa_hat SET ad=?, kisiler=? WHERE id=?', 'ad' in b ? adOku(b) : h.ad, JSON.stringify('kisiler' in b ? kisiOku(b) : h.kisiler), h.id); degisti(); return ok(hatYanit(hatAl(h.id), u)); })],
+  ['GET', '/whatsapp/hatlar', yonet(({ u, ok }) => { const f = hatSayilari(); return ok({ items: hatlar().map(h => ({ ...hatYanit(h, u), ...f(h) })) }); })],
+  // Bir kişinin göreceği hatlar. Herkese açık hattan biri çıkarılırsa hat, kalan ekibe tek tek açılmış olur
+  ['PATCH', '/whatsapp/personel/:id', yonet(({ p, b, ok }) => {
+    const k = D.al('users', p.id); if (!k) throw new Hata(404, 'Personel bulunamadı.'); if (yonetici(k)) throw new Hata(422, 'Yöneticiler bütün hatları görür.'); const ist = new Set((Array.isArray(b.hatlar) ? b.hatlar : []).map(String));
+    D.islem(() => { for (const h of hatlar()) {
+      const var_ = !!h.herkes || h.kisiler.includes(k.id), olsun = ist.has(h.id); if (var_ === olsun) continue;
+      const l = olsun ? [...h.kisiler, k.id] : (h.herkes ? calisanlar().filter(x => !yonetici(x)).map(x => x.id) : h.kisiler).filter(x => x !== k.id); D.calistir('UPDATE wa_hat SET kisiler=?, herkes=0 WHERE id=?', JSON.stringify(l), h.id);
+    } }); degisti(); return ok({ ok: true });
+  })],
+  ['GET', '/whatsapp/performans', yonet(({ u, q, ok }) => {
+    const gun = [1, 7, 30, 90].includes(+q.get('gun')) ? +q.get('gun') : 7, ids = hatlar().map(h => h.id).filter(i => !q.get('hat') || i === q.get('hat')); if (!ids.length) throw new Hata(404, 'Hat bulunamadı.'); return ok(performans(gun, ids));
+  })],
+  ['GET', '/whatsapp/hazir', uc(({ ok }) => ok({ items: D.hepsi('SELECT * FROM wa_hazir ORDER BY ad') }))],
+  ['POST', '/whatsapp/hazir', yonet(({ b, ok }) => {
+    const ad = String(b.ad || '').trim().slice(0, 60), metin = String(b.metin || '').trim().slice(0, 4096); if (!ad || !metin) throw new Hata(422, 'Başlık ve metin yazın.'); if (D.bir('SELECT COUNT(*) n FROM wa_hazir').n >= 200) throw new Hata(422, 'En çok 200 hazır cevap eklenebilir.');
+    const id = b.id && D.bir('SELECT id FROM wa_hazir WHERE id=?', String(b.id))?.id || crypto.randomBytes(6).toString('hex'); D.calistir('INSERT INTO wa_hazir (id, ad, metin) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET ad=excluded.ad, metin=excluded.metin', id, ad, metin); return ok({ id });
+  })],
+  ['DELETE', '/whatsapp/hazir/:id', yonet(({ p, ok }) => { D.calistir('DELETE FROM wa_hazir WHERE id=?', p.id); return ok({ ok: true }); })],
+  ['PATCH', '/whatsapp/hatlar/:id', yonet(({ p, b, u, ok }) => { const h = hatBul(p); D.calistir('UPDATE wa_hat SET ad=?, kisiler=?, herkes=? WHERE id=?', 'ad' in b ? adOku(b) : h.ad, JSON.stringify('kisiler' in b ? kisiOku(b) : h.kisiler), 'herkes' in b ? (b.herkes ? 1 : 0) : h.herkes, h.id); degisti(); return ok(hatYanit(hatAl(h.id), u)); })],
   // Bağlama kodu: motorun verdiği son kod, eskidiyse yenisi istenir
   ['GET', '/whatsapp/hatlar/:id/qr', yonet(async ({ p, ok }) => {
     const h = hatBul(p); let k = qr.get(h.id);
@@ -352,6 +429,26 @@ module.exports = [
     const s = sohbetAl(p.id, u), n = Math.min(1000, Math.max(50, Number(q.get('adet')) || 0)), l = D.hepsi('SELECT * FROM wa_mesaj WHERE sohbet=? ORDER BY zaman DESC, rowid DESC LIMIT ?', s.id, n + 1);
     return ok({ sohbet: sohbetYanit([s])[0], mesajlar: l.slice(0, n).reverse().map(mesajYanit), daha: l.length > n });
   })],
+  // Yazışma içinde arama: Türkçe büyük/küçük harf ayrımı gözetmez, son 5000 mesaja bakar
+  ['GET', '/whatsapp/sohbetler/:id/ara', uc(({ p, u, q, ok }) => {
+    const s = sohbetAl(p.id, u), a = String(q.get('q') || '').trim().toLocaleLowerCase('tr').slice(0, 80); if (a.length < 2) return ok({ items: [] }); const o = []; let sira = 0;
+    for (const m of D.hepsi("SELECT id, yon, metin, zaman, veri FROM wa_mesaj WHERE sohbet=? ORDER BY zaman DESC, rowid DESC LIMIT 5000", s.id)) { sira++; const v = JSON.parse(m.veri), t = v.silindi ? '' : [m.metin, v.medya?.ad].filter(Boolean).join(' '); if (t.toLocaleLowerCase('tr').includes(a)) o.push({ id: m.id, yon: m.yon, metin: t.slice(0, 300), zaman: m.zaman, sira }); if (o.length >= 60) break; }
+    return ok({ items: o });
+  })],
+  ['GET', '/whatsapp/sohbetler/:id/foto', uc(async ({ p, u, ok }) => {
+    const s = sohbetAl(p.id, u), k = D.bir('SELECT * FROM wa_foto WHERE sohbet=?', s.id), taze = k && Date.now() - k.zaman < (k.dosya ? 7 * GUN : GUN), oku = d => { try { return d ? fs.readFileSync(path.join(MEDYA, d)).toString('base64') : null; } catch { return null; } };
+    const eldeki = k && oku(k.dosya); if (eldeki) { if (!taze) fotoSor(s); return ok({ veri: eldeki }); } if (taze && !k.dosya) return ok({ veri: null }); return ok({ veri: oku(await fotoSor(s)) });
+  })],
+  ['POST', '/whatsapp/tepki', uc(async ({ b, u, ok }) => {
+    const m = mesajBul(b, u), t = String(b.tepki || ''); if (t && (t.length > 16 || !/\p{Extended_Pictographic}/u.test(t))) throw new Hata(422, 'Geçerli bir tepki seçin.');
+    await siraya(m.hat, () => motor('POST', '/message/sendReaction/' + y(m.hat), { key: { id: m.id, remoteJid: m.jid, fromMe: m.yon === 'giden' }, reaction: t }, 30e3)); veriYaz(m.hat, m.id, v => { v.tepki = { ...v.tepki, ben: t || undefined }; }); degisti(); return ok({ ok: true });
+  })],
+  // Herkesten silme: yalnız bizim gönderdiğimiz, son iki gündeki mesaj; yazan kişi ya da yönetici silebilir
+  ['POST', '/whatsapp/sil', uc(async ({ b, u, ok }) => {
+    const m = mesajBul(b, u); if (m.yon !== 'giden') throw new Hata(422, 'Yalnız sizin gönderdiğiniz mesajlar herkesten silinebilir.'); if (!yonetici(u) && m.gonderen !== [u.first_name, u.last_name].filter(Boolean).join(' ')) throw new Hata(403, 'Bu mesajı yalnız gönderen kişi ya da yönetici silebilir.');
+    if (Date.now() - m.zaman > 2 * GUN) throw new Hata(422, 'WhatsApp iki günden eski mesajları herkesten silmeye izin vermiyor.');
+    await motor('DELETE', '/chat/deleteMessageForEveryone/' + y(m.hat), { id: m.id, remoteJid: m.jid, fromMe: true }, 30e3); veriYaz(m.hat, m.id, v => { v.silindi = true; }); ozetle(m.sohbet); degisti(); return ok({ ok: true });
+  })],
   ['POST', '/whatsapp/sohbetler/:id/okundu', uc(({ p, u, ok }) => {
     const s = sohbetAl(p.id, u); if (!s.okunmamis) return ok({ ok: true });
     const l = D.hepsi("SELECT id, jid FROM wa_mesaj WHERE sohbet=? AND yon='gelen' ORDER BY zaman DESC, rowid DESC LIMIT ?", s.id, Math.min(50, s.okunmamis));
@@ -384,4 +481,4 @@ module.exports = [
     const h = hedef(b, u), r = await motor('POST', '/chat/whatsappNumbers/' + y(h.hat.id), { numbers: [h.tel] }), x = Array.isArray(r) ? r[0] : null; return ok({ var: !!x?.exists, ad: x?.name || '' });
   })],
 ];
-module.exports._test = { olay, kontrol, mesajYaz };
+module.exports._test = { olay, kontrol, mesajYaz, fotoAl };
