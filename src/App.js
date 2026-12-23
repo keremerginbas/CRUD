@@ -5,24 +5,7 @@ import Contacts from './Contacts';
 import Compose from './Compose';
 import Reports from './Reports';
 import Settings from './Settings';
-
-function Login({ onDone }) {
-  const [f, set] = useState({ username: '', password: '' });
-  const [err, setErr] = useState('');
-  const submit = async (e) => {
-    e.preventDefault();
-    try { await api('POST', '/login', f); onDone(); } catch (x) { setErr(x.message); }
-  };
-  return (
-    <form className="login card" onSubmit={submit}>
-      <h1>SMS Paneli</h1>
-      <label>Kullanıcı adı<input autoFocus autoComplete="username" value={f.username} onChange={(e) => set({ ...f, username: e.target.value })} /></label>
-      <label>Şifre<input type="password" autoComplete="current-password" value={f.password} onChange={(e) => set({ ...f, password: e.target.value })} /></label>
-      {err && <p className="err" role="alert">{err}</p>}
-      <button className="primary">Giriş yap</button>
-    </form>
-  );
-}
+import Login from './Login';
 
 const TABS = [['send', 'Yeni Gönderim'], ['chats', 'Konuşmalar'], ['contacts', 'Kişiler'], ['reports', 'Raporlar'], ['settings', 'Ayarlar']];
 

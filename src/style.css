@@ -9,7 +9,6 @@ button:disabled{opacity:.5;cursor:not-allowed}:focus-visible{outline:3px solid #
 .big{width:100%;padding:13px;font-size:17px;margin-top:12px}.link{border:0;background:none;color:var(--blue);padding:4px 6px}.link:hover{text-decoration:underline}.danger{color:var(--red)}
 label{display:block;font-weight:600;font-size:14px}label input,label select,label textarea{display:block;margin-top:4px;font-weight:400;font-size:15px}
 .card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:16px}.form{display:flex;flex-direction:column;gap:14px;align-items:stretch}.form>button{align-self:flex-start}.form h2,.form p{margin:0}
-.login{max-width:360px;margin:12vh auto;display:grid;gap:14px}.login h1,.login p{margin:0}
 .shell{display:grid;grid-template-columns:210px 1fr;min-height:100vh}
 nav{background:var(--ink);color:#fff;padding:20px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
 nav button{background:none;border:0;color:#d5dde4;text-align:left;display:flex;justify-content:space-between;align-items:center;padding:10px 12px}nav button:hover{background:#263440}nav button.on{background:var(--blue);color:#fff;font-weight:600}
