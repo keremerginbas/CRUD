@@ -1,11 +1,13 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { fold } = require('./text');
 const { DatabaseSync } = require('node:sqlite');
 
 function openDb(file) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
+  db.function('fold', { deterministic: true }, (s) => fold(s ?? ''));
   db.exec(`
   PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
   CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, name TEXT NOT NULL,
@@ -19,7 +21,7 @@ function openDb(file) {
   CREATE TABLE IF NOT EXISTS blocked(phone TEXT PRIMARY KEY, reason TEXT NOT NULL, created INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS templates(id INTEGER PRIMARY KEY, name TEXT UNIQUE NOT NULL, body TEXT NOT NULL, type TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
-  CREATE TABLE IF NOT EXISTS sends(id INTEGER PRIMARY KEY, client_key TEXT UNIQUE NOT NULL, type TEXT NOT NULL, body TEXT NOT NULL,
+  CREATE TABLE IF NOT EXISTS sends(id INTEGER PRIMARY KEY, client_key TEXT UNIQUE NOT NULL, hash TEXT NOT NULL, type TEXT NOT NULL, body TEXT NOT NULL,
     label TEXT NOT NULL, user_id INTEGER NOT NULL REFERENCES users(id), created INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS messages(id INTEGER PRIMARY KEY, send_id INTEGER REFERENCES sends(id), dir TEXT NOT NULL, phone TEXT NOT NULL,
     body TEXT NOT NULL, status TEXT NOT NULL, error TEXT, jobid TEXT, netgsm_id TEXT UNIQUE, created INTEGER NOT NULL,

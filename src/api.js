@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export async function api(method, path, body) {
   const raw = body instanceof Blob;
@@ -18,17 +18,21 @@ export async function api(method, path, body) {
 /** Veriyi çeker; every verilirse belirli aralıkla yeniler. */
 export function useData(path, every) {
   const [state, set] = useState({ path: null, data: null, error: null });
+  const current = useRef(path);
+  current.current = path;
+  // Her zaman güncel adresi yükler; geç gelen eski cevapları yok sayar.
   const load = useCallback(async () => {
-    if (!path) return;
-    try { const data = await api('GET', path); set({ path, data, error: null }); } catch (e) { set((s) => ({ ...s, error: e.message })); }
-  }, [path]);
+    const p = current.current;
+    if (!p) return;
+    try { const data = await api('GET', p); if (p === current.current) set({ path: p, data, error: null }); } catch (e) { if (p === current.current) set((s) => ({ ...s, error: e.message })); }
+  }, []);
   useEffect(() => {
     let live = true;
     const run = () => live && load();
     run();
     const t = every && setInterval(run, every);
     return () => { live = false; clearInterval(t); };
-  }, [load, every]);
+  }, [load, every, path]);
   return { data: state.path === path ? state.data : null, error: state.error, reload: load };
 }
 

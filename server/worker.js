@@ -2,32 +2,41 @@
 const { tx } = require('./db');
 const { STATUS } = require('./netgsm');
 const { normalizePhone, isOptOut, smsInfo } = require('./text');
-const BATCH = 100, REPORT_GAP = 65000, REPORT_MAX_AGE = 3 * 864e5;
+const BATCH = 100, REPORT_GAP = 65000, REPORT_MAX_AGE = 4 * 864e5;
+// Hesap/sınır sorunları: mesajlar sırada kalır, düzelince devam eder.
+const RETRY_CODES = new Set(['30', '40', '80', '100', '101']);
 
-function createWorker(db, client, { reportGap = REPORT_GAP } = {}) {
+function createWorker(db, client, { reportGap = REPORT_GAP, pauseMs = 60000 } = {}) {
   const asked = new Map();
-  const state = { lastError: null, lastInbox: null };
+  const state = { lastError: null, sendError: null, lastInbox: null };
+  let stopping = false, pausedUntil = 0;
   // Sunucu gönderim ortasında kapandıysa sonucu bilemeyiz; tekrar göndermeyiz.
   db.prepare("UPDATE messages SET status='unknown', error='Sunucu gönderim sırasında kapandı' WHERE status='sending'").run();
 
   async function sendQueued() {
-    for (;;) {
-      const first = db.prepare(`SELECT m.send_id, s.type FROM messages m JOIN sends s ON s.id=m.send_id WHERE m.status='queued' ORDER BY m.id LIMIT 1`).get();
-      if (!first) return;
+    while (!stopping && Date.now() >= pausedUntil) {
+      db.prepare("UPDATE messages SET status='failed', error='Alıcı engelli' WHERE status='queued' AND phone IN (SELECT phone FROM blocked)").run();
+      const first = db.prepare("SELECT m.send_id, s.type FROM messages m JOIN sends s ON s.id=m.send_id WHERE m.status='queued' ORDER BY m.id LIMIT 1").get();
+      if (!first) { state.sendError = null; return; }
       const rows = db.prepare("SELECT id, phone, body FROM messages WHERE send_id=? AND status='queued' ORDER BY id LIMIT ?").all(first.send_id, BATCH);
       const mark = (status, error, jobid) => tx(db, () => {
         const q = db.prepare('UPDATE messages SET status=?, error=?, jobid=? WHERE id=?');
         for (const r of rows) q.run(status, error ?? null, jobid ?? null, r.id);
       });
+      const pause = (ms, message) => { pausedUntil = Date.now() + ms; state.sendError = `Gönderim beklemede: ${message}`; };
       mark('sending');
+      let jobid;
       try {
-        const jobid = await client.send(first.type, rows, rows.some((r) => smsInfo(r.body).turkish));
-        mark('pending', null, jobid);
+        jobid = await client.send(first.type, rows, rows.some((r) => smsInfo(r.body).turkish));
       } catch (e) {
-        state.lastError = e.message;
-        if (e.code === '80') { mark('queued'); return; }
-        mark(e.code ? 'failed' : 'unknown', e.message);
-        if (!e.code) return;
+        if (e.notSent || RETRY_CODES.has(e.code)) { mark('queued'); pause(pauseMs, e.message); return; }
+        if (e.code) { mark('failed', e.message); continue; }
+        // Sonuç bilinmiyor: bu grup tekrar gönderilmez, kalanlar bekletilir.
+        mark('unknown', e.message); pause(pauseMs, e.message); return;
+      }
+      try { mark('pending', null, jobid); } catch (e) {
+        console.error(`İş ${jobid} gönderildi ama kaydedilemedi:`, e.message);
+        pause(Infinity, 'veritabanına yazılamıyor, sunucu diskini kontrol edin'); return;
       }
     }
   }
@@ -51,6 +60,7 @@ function createWorker(db, client, { reportGap = REPORT_GAP } = {}) {
         });
       } catch (e) { if (e.code !== '80') state.lastError = e.message; }
     }
+    db.prepare("UPDATE messages SET status='unknown', error='Netgsm sonucu alınamadı' WHERE status='pending' AND created<?").run(Date.now() - REPORT_MAX_AGE);
   }
 
   async function pollInbox() {
@@ -78,7 +88,8 @@ function createWorker(db, client, { reportGap = REPORT_GAP } = {}) {
     const t = [setInterval(() => api.sendQueued().catch(log), 3000), setInterval(() => api.pollReports().catch(log), 10000),
       setInterval(() => api.pollInbox().catch(log), 60000)];
     api.pollInbox().catch(log);
-    return () => t.forEach(clearInterval);
+    // Kapanırken süren gönderimin işlem numarası kaydedilene kadar bekler.
+    return async () => { stopping = true; t.forEach(clearInterval); await api.sendQueued().catch(log); };
   };
   return api;
 }

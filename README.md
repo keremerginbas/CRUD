@@ -2,30 +2,31 @@
 
 Netgsm üzerinden SMS göndermek, kişi listesi yüklemek, gelen mesajları ve iletim durumunu görmek için panel.
 
-## Kurulum
-Node.js 22.13 veya üstü gerekir.
+## Proxmox'a kurulum
+Proxmox ana makinesinin komut isteminde (root):
 
 ```bash
-npm install
-npm run build
-npm run user:add
-npm start
+curl -fsSL https://raw.githubusercontent.com/keremerginbas/CRUD/claude/vibrant-johnson-eldnb5/deploy/proxmox-kur.sh -o /root/sms-kur.sh && bash /root/sms-kur.sh
 ```
 
-`user:add` ilk yöneticiyi ekler. Panel http://localhost:4000 adresinde açılır ve **test modunda** başlar: gerçek SMS gitmez.
+Yeni bir konteyner (`sms-panel`) açılır, mevcut makinelere dokunulmaz. Panel yalnızca yerel ağdan `http://<konteyner IP>:4000` ile açılır ve **test modunda** başlar. `<no>` konteyner numarasıdır:
 
-## Gerçek gönderime geçiş
-1. `.env.example` dosyasını `.env` adıyla kopyalayın.
-2. `NETGSM_USERNAME` (abone numarası), `NETGSM_PASSWORD` (API alt kullanıcısının şifresi) ve `NETGSM_HEADER` (onaylı mesaj başlığı) alanlarını doldurun. Şifrede `#` veya boşluk varsa değeri tırnak içine alın.
-3. `NETGSM_MODE=live` yapıp paneli yeniden başlatın.
+- Gerçek gönderim: `pct exec <no> -- sms-mod live`, geri dönüş: `sms-mod test`
+- Güncelleme: `pct exec <no> -- bash /root/kur.sh` (ayarlar ve veriler korunur)
+- Günlük: `pct exec <no> -- journalctl -u sms-panel -n 50`
 
-`.env` ve `data/` klasörü (müşteri verisi) depoya eklenmez. `data/` klasörünü düzenli yedekleyin.
+Başka bir Debian/Ubuntu makinede doğrudan `deploy/kur.sh` çalıştırılabilir.
+
+## Yedek
+Her gece `/opt/sms-panel/data/yedek` içine alınır, 14 gün saklanır. Aynı diskte olduğu için konteyneri Proxmox yedeklemesine de ekleyin (engelli numara listesi de buradadır).
+
+Geri yükleme: `systemctl stop sms-panel`; `data/sms.db`, `sms.db-wal` ve `sms.db-shm` dosyalarını başka yere taşıyın; yedeği `data/sms.db` olarak kopyalayıp sahibini `smspanel` yapın; `systemctl start sms-panel`.
 
 ## İnternete açarken
-Paneli HTTPS sağlayan bir ters vekil (nginx, Caddy) arkasında çalıştırın; `COOKIE_SECURE=1` ve `TRUST_PROXY=1` yapın.
+Yönlendiricide port açmayın. HTTPS sağlayan bir ters vekil arkasına alın ve `.env` içinde `COOKIE_SECURE=1`, `TRUST_PROXY=1` yapın.
 
 ## Kampanya mesajları
 "Kampanya" türünde Netgsm İYS onayını kontrol eder. Netgsm aboneliğinde ticari gönderim yetkisi ve İYS marka kaydı gerekir. Ayarlar'dan kampanya alt metnini (firma bilgisi, MERSİS no, ret yolu) doldurun.
 
 ## Geliştirme
-`npm test` sunucu testlerini, `npm run dev` ekranı geliştirme modunda çalıştırır (`npm start` ayrıca açık olmalı). Tasarım: `docs/superpowers/specs/`.
+Node.js 22.13+ gerekir. `npm install`, `npm run build`, `npm run user:add`, `npm start` ile test modunda http://localhost:4000 adresinde açılır. `npm test` sunucu testlerini çalıştırır. Ayar örneği `.env.example`, tasarım `docs/superpowers/specs/` içindedir.

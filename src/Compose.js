@@ -14,7 +14,7 @@ export default function Compose({ me, listId, setListId, onSent }) {
   const [msg, setMsg] = useState(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const key = useRef(newKey());
+  const key = useRef({ payload: null, id: null });
   const dialog = useRef(null);
 
   const target = single ? { phone: to } : { listId };
@@ -33,12 +33,13 @@ export default function Compose({ me, listId, setListId, onSent }) {
 
   const send = async () => {
     setBusy(true);
+    if (key.current.payload !== payload) key.current = { payload, id: newKey() };
     try {
-      await api('POST', '/sends', { ...JSON.parse(payload), clientKey: key.current, expected: preview.recipients, expectedSegments: preview.segments });
+      await api('POST', '/sends', { ...JSON.parse(payload), clientKey: key.current.id, expected: preview.recipients, expectedSegments: preview.segments });
       onSent();
     } catch (e) {
       // Aynı anahtar korunur: tekrar basılırsa ikinci kez gönderilmez.
-      setMsg({ bad: true, text: e.message }); setConfirm(false);
+      setMsg({ bad: true, text: !e.status || e.status >= 500 ? `${e.message} Gönderim başlamış olabilir: tekrar göndermeden önce Raporlar’ı kontrol edin.` : e.message }); setConfirm(false);
       if (e.status === 409) api('POST', '/preview', JSON.parse(payload)).then(setPreview, () => {});
     } finally { setBusy(false); }
   };
@@ -102,6 +103,7 @@ export default function Compose({ me, listId, setListId, onSent }) {
           <h2>{num(preview.recipients)} kişiye gönderilsin mi?</h2>
           <p><b>{preview.label}</b> · {TYPES[type]} · yaklaşık {num(preview.segments)} SMS</p>
           <div className="bubble out">{preview.sample}</div>
+          {preview.warnings.map((w) => <p key={w} className="warn">{w}</p>)}
           <p className="muted">{me.mode === 'test' ? 'Test modu: gerçek SMS gitmez.' : 'Gönderilen SMS geri alınamaz ve bakiyenizden düşer.'}</p>
           <div className="row end">
             <button autoFocus onClick={() => setConfirm(false)}>Vazgeç</button>

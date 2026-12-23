@@ -45,7 +45,7 @@ function Panel({ onLogout }) {
       </nav>
       <main>
         {me.mode === 'test' && <p className="banner">Test modu: gönderimler kaydedilir, <b>gerçek SMS gitmez</b>.</p>}
-        {me.lastError && <p className="banner bad">Netgsm: {me.lastError}</p>}
+        {(me.sendError || me.lastError) && <p className="banner bad">{me.sendError || `Netgsm: ${me.lastError}`}</p>}
         {tab === 'send' && <Compose me={me} listId={listId} setListId={setListId} onSent={() => setTab('reports')} />}
         {tab === 'chats' && <Conversations onRead={reload} />}
         {tab === 'contacts' && <Contacts onSend={(id) => go('send', id)} />}

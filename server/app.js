@@ -3,8 +3,9 @@ const path = require('node:path');
 const fs = require('node:fs');
 const express = require('express');
 const { tx } = require('./db');
-const { authRoutes, adminOnly, saveUser } = require('./auth');
-const { parseContacts } = require('./import');
+const crypto = require('node:crypto');
+const { authRoutes, adminOnly, saveUser, setPassword } = require('./auth');
+const { parseInWorker } = require('./import');
 const T = require('./text');
 const TYPES = ['info', 'campaign', 'campaign_merchant'];
 
@@ -17,11 +18,15 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
   app.use((req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' });
     // Başka sitelerden gelen istekleri engeller.
-    if (req.path.startsWith('/api') && req.method !== 'GET' && req.get('X-Panel') !== '1') return res.status(403).json({ error: 'Geçersiz istek.' });
+    if (!['GET', 'HEAD'].includes(req.method) && req.get('X-Panel') !== '1') return res.status(403).json({ error: 'Geçersiz istek.' });
     next();
   });
-  app.use(express.json({ limit: '2mb' }));
   authRoutes(app, db, { secure });
+  // Ad için harf duyarsız, numara için 0/90 önekini yok sayan arama kalıpları.
+  const search = (v) => {
+    const q = String(v || '').slice(0, 100).replace(/[%_]/g, ''), d = q.replace(/\D/g, '').replace(/^(0090|90|0)(?=5)/, '');
+    return [`%${T.fold(q)}%`, !q || (d && !/[a-zçğıöşü]/i.test(q)) ? `%${d}%` : '-'];
+  };
   const setting = (k) => db.prepare('SELECT value FROM settings WHERE key=?').get(k)?.value || '';
   const ok = (res) => res.json({ ok: true });
   const phoneOf = (v) => T.normalizePhone(v) || (() => { throw new Bad('Geçerli bir cep numarası yazın.'); })();
@@ -35,9 +40,9 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
   app.get('/api/lists', (_q, res) => res.json(db.prepare('SELECT l.id,l.name,COUNT(m.contact_id) count FROM lists l LEFT JOIN members m ON m.list_id=l.id GROUP BY l.id ORDER BY l.name').all()));
   app.delete('/api/lists/:id', (req, res) => { db.prepare('DELETE FROM lists WHERE id=?').run(Number(req.params.id)); ok(res); });
   app.get('/api/contacts', (req, res) => {
-    const list = Number(req.query.list) || 0, q = `%${String(req.query.q || '').replace(/[%_]/g, '')}%`, page = Math.max(0, Number(req.query.page) || 0);
-    const where = `WHERE (?=0 OR c.id IN (SELECT contact_id FROM members WHERE list_id=?)) AND (c.name LIKE ? OR c.phone LIKE ?)`;
-    const args = [list, list, q, q];
+    const list = Number(req.query.list) || 0, page = Math.max(0, Number(req.query.page) || 0);
+    const where = `WHERE (?=0 OR c.id IN (SELECT contact_id FROM members WHERE list_id=?)) AND (fold(c.name) LIKE ? OR c.phone LIKE ?)`;
+    const args = [list, list, ...search(req.query.q)];
     res.json({
       total: db.prepare(`SELECT COUNT(*) n FROM contacts c ${where}`).get(...args).n,
       rows: db.prepare(`SELECT c.id,c.phone,c.name,c.extra,b.reason blocked FROM contacts c LEFT JOIN blocked b ON b.phone=c.phone ${where} ORDER BY c.name,c.id LIMIT 50 OFFSET ?`).all(...args, page * 50)
@@ -68,9 +73,14 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
       if (!list) throw new Bad('Liste adı yazın.');
       if (!Buffer.isBuffer(req.body) || !req.body.length) throw new Bad('Dosya boş.');
       let p;
-      try { p = await parseContacts(req.body); } catch (e) { throw new Bad(e.message); }
-      const added = tx(db, () => { const id = listByName(list); return p.contacts.filter((c) => upsert(c, id)).length; });
-      res.json({ total: p.contacts.length, added, updated: p.contacts.length - added, duplicates: p.duplicates, invalidCount: p.invalid.length, invalid: p.invalid.slice(0, 50) });
+      try { p = await parseInWorker(req.body); } catch (e) { throw new Bad(e.message); }
+      const { added, size } = tx(db, () => {
+        const id = listByName(list);
+        if (req.query.replace === '1') db.prepare('DELETE FROM members WHERE list_id=?').run(id);
+        const n = p.contacts.filter((c) => upsert(c, id)).length;
+        return { added: n, size: db.prepare('SELECT COUNT(*) n FROM members WHERE list_id=?').get(id).n };
+      });
+      res.json({ list, size, total: p.contacts.length, noName: p.contacts.filter((c) => !c.name).length, added, updated: p.contacts.length - added, duplicates: p.duplicates, invalidCount: p.invalid.length, invalid: p.invalid.slice(0, 50) });
     } catch (e) { next(e); }
   });
   app.post('/api/blocked', (req, res) => {
@@ -87,6 +97,9 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
     if (!TYPES.includes(b.type)) throw new Bad('Mesaj türünü seçin.');
     let body = T.cleanText(b.body);
     if (!body) throw new Bad('Mesaj yazın.');
+    if (body.length > 1000) throw new Bad('Mesaj çok uzun (en fazla 6 SMS).');
+    const badChars = T.smsInfo(body).unsupported;
+    if (badChars.length) throw new Bad(`SMS ile gönderilemeyen karakter var: ${badChars.slice(0, 5).join(' ')}`);
     const footer = b.type === 'info' ? '' : setting('campaignFooter');
     if (footer) body += `\n${footer}`;
     let people, label;
@@ -108,16 +121,20 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
     let segments = 0, max = 0;
     const messages = recipients.map((p) => {
       const text = T.cleanText(T.render(body, p)), i = T.smsInfo(text);
-      if (i.unsupported.length) throw new Bad(`SMS ile gönderilemeyen karakter var: ${i.unsupported.slice(0, 5).join(' ')}`);
+      if (i.unsupported.length) throw new Bad(`${p.name || p.phone} kişisinin bilgisinde SMS ile gönderilemeyen karakter var: ${i.unsupported.slice(0, 5).join(' ')}`);
+      if (i.segments > 6) throw new Bad('Mesaj çok uzun (en fazla 6 SMS).');
       segments += i.segments; max = Math.max(max, i.segments);
       return { phone: p.phone, body: text };
     });
-    if (max > 6) throw new Bad('Mesaj çok uzun (en fazla 6 SMS).');
     const warnings = [];
     if (b.type === 'info' && T.looksCommercial(body)) warnings.push('Metin kampanya/tanıtım içeriyor gibi görünüyor. Öyleyse türü "Kampanya" seçin; bilgilendirme türünde İYS onayı kontrol edilmez.');
     if (b.type !== 'info' && !footer) warnings.push('Kampanya alt metni boş. Ticari SMS’te firma bilgisi ve ret (çıkış) yolu bulunmalı; Ayarlar’dan ekleyin.');
-    const noName = T.placeholders(body).includes('ad') ? recipients.filter((p) => !p.name).length : 0;
-    if (noName) warnings.push(`${noName} kişinin adı yok; mesajda ad boş çıkacak.`);
+    for (const field of new Set(T.placeholders(body))) {
+      const n = recipients.filter((p) => !(field === 'ad' ? p.name : Object.entries(p.extra).find(([k]) => T.key(k) === field)?.[1])).length;
+      if (n) warnings.push(`${n} kişide {${field}} boş; mesajda boş çıkacak.`);
+    }
+    const again = db.prepare('SELECT created FROM sends WHERE type=? AND body=? AND label=? AND created>? ORDER BY id DESC').get(b.type, body, label, Date.now() - 864e5);
+    if (again) warnings.push(`DİKKAT: Aynı mesaj "${label}" için son 24 saatte zaten gönderildi. Raporlar'ı kontrol edin.`);
     return { body, label, messages, segments, max, warnings, blocked: people.length - recipients.length };
   }
   app.post('/api/preview', (req, res) => {
@@ -127,14 +144,16 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
   app.post('/api/sends', (req, res) => {
     const clientKey = String(req.body.clientKey || '');
     if (!/^[\w-]{16,64}$/.test(clientKey)) throw new Bad('Geçersiz gönderim anahtarı.');
-    const same = db.prepare('SELECT id FROM sends WHERE client_key=?').get(clientKey);
+    const hash = crypto.createHash('sha256').update(JSON.stringify([req.body.type, req.body.body, req.body.listId || null, req.body.phone || null])).digest('hex');
+    const same = db.prepare('SELECT id,hash FROM sends WHERE client_key=?').get(clientKey);
+    if (same && same.hash !== hash) throw new Bad('Önceki gönderim alınmış. Raporlar’ı kontrol edip sayfayı yenileyin.', 409);
     if (same) return res.json({ id: same.id, repeated: true });
     const p = prepare(req.body);
     if (!p.messages.length) throw new Bad('Gönderilecek kişi yok.');
     if (req.body.expected !== p.messages.length || req.body.expectedSegments !== p.segments) throw new Bad('Liste veya metin değişti. Önizlemeyi yenileyip tekrar onaylayın.', 409);
     const now = Date.now();
     const id = tx(db, () => {
-      const sid = Number(db.prepare('INSERT INTO sends(client_key,type,body,label,user_id,created) VALUES(?,?,?,?,?,?)').run(clientKey, req.body.type, p.body, p.label, req.user.id, now).lastInsertRowid);
+      const sid = Number(db.prepare('INSERT INTO sends(client_key,hash,type,body,label,user_id,created) VALUES(?,?,?,?,?,?,?)').run(clientKey, hash, req.body.type, p.body, p.label, req.user.id, now).lastInsertRowid);
       const ins = db.prepare("INSERT INTO messages(send_id,dir,phone,body,status,created) VALUES(?,'out',?,?,'queued',?)");
       for (const m of p.messages) ins.run(sid, m.phone, m.body, now);
       return sid;
@@ -146,14 +165,13 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
     SUM(m.status='delivered') delivered, SUM(m.status='failed') failed, SUM(m.status='unknown') unknown, SUM(m.status IN('queued','sending','pending')) waiting
     FROM sends s JOIN users u ON u.id=s.user_id JOIN messages m ON m.send_id=s.id GROUP BY s.id ORDER BY s.id DESC LIMIT 100`).all()));
   app.get('/api/sends/:id', (req, res) => res.json(db.prepare(`SELECT m.id,m.phone,c.name,m.body,m.status,m.error,m.delivered FROM messages m LEFT JOIN contacts c ON c.phone=m.phone
-    WHERE m.send_id=? ORDER BY m.status='delivered', m.id LIMIT 500`).all(Number(req.params.id))));
+    WHERE m.send_id=? ORDER BY CASE WHEN m.status IN('failed','unknown') THEN 0 WHEN m.status='delivered' THEN 2 ELSE 1 END, m.id LIMIT 500`).all(Number(req.params.id))));
 
   // --- Konuşmalar
   app.get('/api/conversations', (req, res) => {
-    const q = `%${String(req.query.q || '').replace(/[%_]/g, '')}%`;
     res.json(db.prepare(`SELECT m.phone,c.name,m.body,m.dir,m.status,m.created,(SELECT COUNT(*) FROM messages x WHERE x.phone=m.phone AND x.dir='in' AND x.read=0) unread
       FROM (SELECT MAX(id) id FROM messages GROUP BY phone) t JOIN messages m ON m.id=t.id LEFT JOIN contacts c ON c.phone=m.phone
-      WHERE m.phone LIKE ? OR c.name LIKE ? ORDER BY m.id DESC LIMIT 200`).all(q, q));
+      WHERE fold(c.name) LIKE ? OR m.phone LIKE ? OR (?='' AND 1) ORDER BY unread>0 DESC, m.id DESC LIMIT 200`).all(...search(req.query.q), String(req.query.q || '')));
   });
   app.get('/api/conversations/:phone', (req, res) => res.json({
     messages: db.prepare(`SELECT * FROM (SELECT m.id,m.dir,m.body,m.status,m.error,m.created,u.name user FROM messages m LEFT JOIN sends s ON s.id=m.send_id LEFT JOIN users u ON u.id=s.user_id
@@ -177,6 +195,9 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
   app.get('/api/users', adminOnly, (_q, res) => res.json(db.prepare('SELECT id,username,name,role,active FROM users ORDER BY name').all()));
   app.post('/api/users', adminOnly, (req, res) => {
     try { saveUser(db, req.body); } catch (e) { throw new Bad(/UNIQUE/.test(e.message) ? 'Bu kullanıcı adı var.' : e.message); } ok(res);
+  });
+  app.put('/api/users/:id/password', adminOnly, (req, res) => {
+    try { setPassword(db, Number(req.params.id), req.body.password); } catch (e) { throw new Bad(e.message); } ok(res);
   });
   app.put('/api/users/:id/active', adminOnly, (req, res) => {
     const id = Number(req.params.id);

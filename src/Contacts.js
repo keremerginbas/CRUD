@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { api, useData, phone, num } from './api';
 
 export default function Contacts({ onSend }) {
@@ -8,6 +8,9 @@ export default function Contacts({ onSend }) {
   const [page, setPage] = useState(0);
   const people = useData(`/contacts?list=${list}&q=${encodeURIComponent(q)}&page=${page}`);
   const [name, setName] = useState('');
+  const [replace, setReplace] = useState(false);
+  const lastPage = people.data ? Math.max(0, Math.ceil(people.data.total / 50) - 1) : null;
+  useEffect(() => { if (lastPage !== null && page > lastPage) setPage(lastPage); }, [lastPage, page]);
   const [file, setFile] = useState(null);
   const [one, setOne] = useState({ name: '', phone: '' });
   const [result, setResult] = useState(null);
@@ -19,9 +22,10 @@ export default function Contacts({ onSend }) {
 
   const upload = (e) => {
     e.preventDefault(); const form = e.target;
-    run(async () => { setResult(null); setResult(await api('POST', `/import?list=${encodeURIComponent(name)}`, file)); setFile(null); form.reset(); });
+    run(async () => { setResult(null); setResult(await api('POST', `/import?list=${encodeURIComponent(name.trim())}${exists && replace ? '&replace=1' : ''}`, file)); setFile(null); setReplace(false); form.reset(); });
   };
   const current = (lists.data || []).find((l) => String(l.id) === list);
+  const exists = (lists.data || []).some((l) => l.name === name.trim());
   const d = people.data;
   return (
     <>
@@ -32,10 +36,12 @@ export default function Contacts({ onSend }) {
           <label>Liste adı<input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Örn. Biga ilgilenenler" list="lists" /></label>
           <datalist id="lists">{(lists.data || []).map((l) => <option key={l.id} value={l.name} />)}</datalist>
           <label>Excel (.xlsx) veya CSV<input required type="file" accept=".xlsx,.csv,.txt" onChange={(e) => setFile(e.target.files[0] || null)} /></label>
+          {exists && <label className="check"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Bu listedeki eski kişileri çıkar, yalnızca bu dosya kalsın</label>}
           <button className="primary" disabled={busy || !file || !name.trim()}>{busy ? 'Yükleniyor…' : 'Yükle'}</button>
           {result && (
             <div role="status">
-              <p className="okmsg">{num(result.total)} kişi listede: {num(result.added)} yeni, {num(result.updated)} zaten kayıtlıydı.</p>
+              <p className="okmsg">{num(result.total)} kişi yüklendi: {num(result.added)} yeni, {num(result.updated)} zaten kayıtlıydı. “{result.list}” listesinde şu an {num(result.size)} kişi var.</p>
+              {result.noName > 0 && <p className="warn">{num(result.noName)} kişinin adı bulunamadı. Dosyada “Ad Soyad” başlıklı bir sütun olmalı.</p>}
               {result.duplicates > 0 && <p className="muted">{num(result.duplicates)} tekrar eden satır atlandı.</p>}
               {result.invalidCount > 0 && <details><summary>{num(result.invalidCount)} satırda geçerli cep numarası yok</summary>
                 <ul>{result.invalid.map((i) => <li key={i.row}>Satır {i.row}: {i.value}</li>)}</ul></details>}
@@ -68,7 +74,7 @@ export default function Contacts({ onSend }) {
             <tbody>{d.rows.map((c) => (
               <tr key={c.id}>
                 <td>{c.name || <span className="muted">(ad yok)</span>}</td><td className="nowrap">{phone(c.phone)}</td>
-                <td className="muted">{c.blocked ? <span className="tag failed">Engelli: {c.blocked}</span> : Object.entries(c.extra).map(([k, v]) => `${k}: ${v}`).join(' · ')}</td>
+                <td className="muted">{c.blocked ? <span className="tag failed">Engelli: {c.blocked}</span> : Object.entries(c.extra).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ')}</td>
                 <td className="nowrap right">
                   <button className="link" onClick={() => run(() => api('POST', '/blocked', { phone: c.phone, blocked: !c.blocked }))}>{c.blocked ? 'Engeli kaldır' : 'Engelle'}</button>
                   <button className="link danger" onClick={() => window.confirm(`${c.name || phone(c.phone)} silinsin mi?`) && run(() => api('DELETE', `/contacts/${c.id}`))}>Sil</button>

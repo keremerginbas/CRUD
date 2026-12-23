@@ -6,14 +6,15 @@ const GSM_EXT = '^{}\\[~]|€';
 /** Türkiye cep numarasını 5XXXXXXXXX biçimine çevirir; geçersizse null. */
 function normalizePhone(value) {
   let d = String(value ?? '').replace(/\D/g, '');
-  if (d.startsWith('0090')) d = d.slice(4);
-  else if (d.length === 12 && d.startsWith('90')) d = d.slice(2);
-  else if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
+  d = d.replace(/^00/, '');
+  if (d.length >= 12 && d.startsWith('90')) d = d.slice(2);
+  if (d.length === 11 && d.startsWith('0')) d = d.slice(1);
   return /^5\d{9}$/.test(d) ? d : null;
 }
 
 function cleanText(s) {
-  return String(s ?? '').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-')
+  return String(s ?? '').normalize('NFC').replace(/[âîûÂÎÛ]/g, (c) => 'aiuAIU'['âîûÂÎÛ'.indexOf(c)])
+    .replace(/[\u200b-\u200d\u2060\ufeff]/g, '').replace(/\t/g, ' ').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-')
     .replace(/…/g, '...').replace(/\u00a0/g, ' ').replace(/\r\n?/g, '\n').trim();
 }
 
@@ -42,7 +43,9 @@ function render(body, contact) {
     .replace(/ +([,.!?])/g, '$1').replace(/ {2,}/g, ' ').trim();
 }
 
-const isOptOut = (s) => /^(ret|red|iptal|stop|dur)[.! ]*$/.test(key(s).replace(/i̇/g, 'i').replace(/ı/g, 'i'));
-const looksCommercial = (s) => /kampanya|fırsat|firsat|indirim|satılık|satilik|taksit|getirili|son gün|\bTL\b|₺/i.test(s);
+/** Büyük/küçük harf ve ı/i farkını yok sayan karşılaştırma biçimi. */
+const fold = (s) => key(s).replace(/i̇/g, 'i').replace(/ı/g, 'i');
+const isOptOut = (s) => /^(ret|red|iptal|stop|dur)[.! ]*$/.test(fold(s));
+const looksCommercial = (s) => /kampanya|f[iı]rsat|indirim|satilik|taksit|getirili|son gün|\btl\b|₺/.test(fold(s));
 
-module.exports = { normalizePhone, cleanText, smsInfo, placeholders, render, isOptOut, looksCommercial, key };
+module.exports = { normalizePhone, cleanText, smsInfo, placeholders, render, isOptOut, looksCommercial, key, fold };

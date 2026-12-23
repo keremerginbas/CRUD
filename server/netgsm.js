@@ -32,7 +32,12 @@ function liveClient({ username, password, header, fetchImpl = fetch }) {
         body: body && JSON.stringify(body), signal: AbortSignal.timeout(30000),
       });
       data = await res.json();
-    } catch (e) { throw new NetgsmError('Netgsm’den cevap alınamadı: ' + e.message); }
+    } catch (e) {
+      const err = new NetgsmError('Netgsm’den cevap alınamadı: ' + e.message);
+      // Bağlantı hiç kurulamadıysa mesaj kesin gitmemiştir; güvenle yeniden denenebilir.
+      err.notSent = ['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'ENETUNREACH', 'EHOSTUNREACH', 'UND_ERR_CONNECT_TIMEOUT'].includes(e.cause?.code);
+      throw err;
+    }
     if (!data || data.code === undefined) throw new NetgsmError('Netgsm’den beklenmeyen cevap');
     return data;
   }
