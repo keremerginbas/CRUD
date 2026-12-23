@@ -6,6 +6,7 @@ import Compose from './Compose';
 import Reports from './Reports';
 import Settings from './Settings';
 import Login from './Login';
+import logo from './soa-logo.png';
 
 const TABS = [['send', 'Yeni Gönderim'], ['chats', 'Konuşmalar'], ['contacts', 'Kişiler'], ['reports', 'Raporlar'], ['settings', 'Ayarlar']];
 
@@ -18,7 +19,7 @@ function Panel({ onLogout }) {
   return (
     <div className="shell">
       <nav>
-        <strong className="brand">SMS Paneli</strong>
+        <img className="logo" src={logo} width="574" height="197" alt="SOA Holding" />
         {TABS.map(([k, t]) => (
           <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
             {t}{k === 'chats' && me.unread > 0 && <span className="count">{num(me.unread)}</span>}

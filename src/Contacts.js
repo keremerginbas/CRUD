@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { api, useData, phone, num } from './api';
 
+// Meta reklam dosyalarındaki teknik sütunlar kayıtlı kalır, listede gösterilmez.
+const TECHNICAL = /^(id|created_time|(ad|adset|campaign|form)_(id|name)|is_organic|platform|lead_status)$/i;
+
 export default function Contacts({ onSend }) {
   const lists = useData('/lists');
   const [list, setList] = useState('');
@@ -74,7 +77,7 @@ export default function Contacts({ onSend }) {
             <tbody>{d.rows.map((c) => (
               <tr key={c.id}>
                 <td>{c.name || <span className="muted">(ad yok)</span>}</td><td className="nowrap">{phone(c.phone)}</td>
-                <td className="muted">{c.blocked ? <span className="tag failed">Engelli: {c.blocked}</span> : Object.entries(c.extra).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ')}</td>
+                <td className="muted">{c.blocked ? <span className="tag failed">Engelli: {c.blocked}</span> : Object.entries(c.extra).filter(([k, v]) => v && !TECHNICAL.test(k)).map(([k, v]) => `${k.replace(/_+/g, ' ').trim()}: ${v}`).join(' · ')}</td>
                 <td className="nowrap right">
                   <button className="link" onClick={() => run(() => api('POST', '/blocked', { phone: c.phone, blocked: !c.blocked }))}>{c.blocked ? 'Engeli kaldır' : 'Engelle'}</button>
                   <button className="link danger" onClick={() => window.confirm(`${c.name || phone(c.phone)} silinsin mi?`) && run(() => api('DELETE', `/contacts/${c.id}`))}>Sil</button>
