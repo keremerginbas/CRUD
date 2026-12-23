@@ -16,6 +16,7 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS wa_hat (id TEXT PRIMARY KEY, ad TEXT NOT N
   CREATE TABLE IF NOT EXISTS wa_gizli (hat TEXT, lid TEXT, tel TEXT, PRIMARY KEY (hat, lid));
   CREATE INDEX IF NOT EXISTS wa_mesaj_hat ON wa_mesaj(hat, zaman);
   CREATE TABLE IF NOT EXISTS wa_foto (sohbet TEXT PRIMARY KEY, dosya TEXT DEFAULT '', zaman INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS wa_ai_sohbet (sohbet TEXT PRIMARY KEY, durum TEXT NOT NULL, an INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS wa_hazir (id TEXT PRIMARY KEY, ad TEXT NOT NULL, metin TEXT NOT NULL);`);
 // Sonradan eklenen sütunlar. herkes=1: hattı bütün ekip görür; 0: yalnız seçilen kişiler ve yöneticiler
 const sutun = D.hepsi('PRAGMA table_info(wa_hat)').map(x => x.name);
@@ -50,6 +51,7 @@ const kanca = () => ({ enabled: true, url: ayar.kanca, byEvents: false, base64: 
 const y = encodeURIComponent;
 
 // ---------- değişiklik bildirimi: açık ekranlar bekler, yeni bir şey olunca hemen yanıt alır ----------
+const gelenDinle = new Set(); // yeni müşteri mesajını bekleyenler (AI asistan)
 let surum = 0; const ACILIS = crypto.randomBytes(3).toString('hex'), bekleyen = new Set(); let sonGelen = null;
 const surumAl = () => ACILIS + '-' + surum;
 function degisti() { surum++; for (const f of [...bekleyen]) f(); }
@@ -101,6 +103,8 @@ function sohbetAc(hat, tel, gizli = 0, ad = '') {
   return id;
 }
 const TUR_AD = { resim: '📷 Fotoğraf', video: '🎬 Video', ses: '🎤 Ses', belge: '📄 Belge', cikartma: 'Çıkartma' };
+// Asistanın temsilciye devrettiği sohbete ekipten biri yazınca bekleme biter
+const temsilciYazdi = id => D.calistir("UPDATE wa_ai_sohbet SET durum='insan', an=? WHERE sohbet=? AND durum='devir'", Date.now(), id);
 function ozetle(id) {
   const m = D.bir('SELECT * FROM wa_mesaj WHERE sohbet=? ORDER BY zaman DESC, rowid DESC LIMIT 1', id); if (!m) return;
   const v = JSON.parse(m.veri), metin = v.silindi ? 'Bu mesaj silindi' : m.metin || (m.tur === 'belge' && v.medya?.ad ? '📄 ' + v.medya.ad : TUR_AD[m.tur]) || '';
@@ -161,7 +165,8 @@ function mesajYaz(hat, d, { gecmis = false } = {}) {
   D.calistir('INSERT INTO wa_mesaj (hat, id, sohbet, yon, tur, metin, durum, zaman, jid, veri) VALUES (?,?,?,?,?,?,?,?,?,?)', hat, k.id, s, yon, tur, metinAl(m).slice(0, 20000), durum, zaman, jid, JSON.stringify(veri));
   // Telefondan yanıtlanan sohbet okunmuş sayılır
   if (!gecmis) D.calistir(yon === 'gelen' ? 'UPDATE wa_sohbet SET okunmamis=okunmamis+1 WHERE id=?' : 'UPDATE wa_sohbet SET okunmamis=0 WHERE id=?', s);
-  ozetle(s);
+  ozetle(s); if (!gecmis && yon === 'giden') temsilciYazdi(s);
+  if (!gecmis && yon === 'gelen' && Date.now() - zaman < 10 * 60e3) for (const f of gelenDinle) setImmediate(f, s);
   if (!gecmis) { if (yon === 'gelen' && Date.now() - zaman < 10 * 60e3) sonGelen = { hat, sohbet: s, id: k.id }; kartaYaz(tel, yon, zaman); }
   return true;
 }
@@ -267,21 +272,21 @@ function ilkMi(h) {
   if (D.bir('SELECT COUNT(*) n FROM wa_mesaj WHERE hat=? AND ilk=1 AND zaman>=?', h.hat.id, bas).n >= GUNLUK) throw new Hata(429, `Bu hattan bugün ${GUNLUK} yeni kişiye yazıldı. WhatsApp numarayı kısıtlamasın diye yarın devam edin.`);
   return 1;
 }
-async function gonder(b, u, { tur, metin, medya = null, yol, govde }) {
+async function gonder(b, u, { tur, metin, medya = null, yol, govde, ai = false }) {
   const h = hedef(b, u); if (h.hat.durum === 'kapali') throw new Hata(409, 'Bu WhatsApp hattı bağlı değil. Yönetici, Bağlantılar bölümünden yeniden bağlamalı.');
   const ilk = ilkMi(h), al = b.alinti && mesajAl(h.hat.id, b.alinti), alinti = al && al.sohbet === h.sohbet ? al : null;
   if (alinti) govde.quoted = { key: { id: alinti.id, remoteJid: alinti.jid, fromMe: alinti.yon === 'giden' }, message: { conversation: alinti.metin || TUR_AD[alinti.tur] || '' } };
   const r = await siraya(h.hat.id, () => motor('POST', `/message/${yol}/${y(h.hat.id)}`, { number: h.gizli ? h.tel + '@lid' : h.tel, ...govde }, 60e3));
   const id = r?.key?.id; if (!id) throw new Hata(502, 'WhatsApp mesajı aldığını doğrulamadı. Yeniden göndermeden önce telefondan kontrol edin.');
   const jid = String(r.key.remoteJid || ''), lid = jid.endsWith('@lid') ? rakam(jid.split('@')[0]) : '';
-  const kim = [u.first_name, u.last_name].filter(Boolean).join(' '), veri = { ...(medya ? { medya } : {}), ...(alinti ? { alinti: { id: alinti.id, metin: (alinti.metin || TUR_AD[alinti.tur] || '').slice(0, 200) } } : {}) }, zaman = zamanMs(r.messageTimestamp);
+  const kim = [u.first_name, u.last_name].filter(Boolean).join(' '), veri = { ...(ai ? { ai: true } : {}), ...(medya ? { medya } : {}), ...(alinti ? { alinti: { id: alinti.id, metin: (alinti.metin || TUR_AD[alinti.tur] || '').slice(0, 200) } } : {}) }, zaman = zamanMs(r.messageTimestamp);
   D.islem(() => {
     if (lid && !h.gizli) gizliEsle(h.hat.id, lid, h.tel);
     sohbetAc(h.hat.id, h.tel, h.gizli);
     // Motorun kendi bildirimi yanıttan önce gelmiş olabilir: o kayıt tamamlanır
     D.calistir(`INSERT INTO wa_mesaj (hat, id, sohbet, yon, tur, metin, durum, gonderen, ilk, zaman, jid, veri) VALUES (?,?,?,'giden',?,?,?,?,?,?,?,?)
       ON CONFLICT(hat, id) DO UPDATE SET sohbet=excluded.sohbet, gonderen=excluded.gonderen, ilk=excluded.ilk, veri=excluded.veri`, h.hat.id, id, h.sohbet, tur, metin, erken.get(h.hat.id + id) || 'gonderildi', kim, ilk, zaman, jid, JSON.stringify(veri));
-    erken.delete(h.hat.id + id); D.calistir('UPDATE wa_sohbet SET okunmamis=0 WHERE id=?', h.sohbet); ozetle(h.sohbet); kartaYaz(h.tel, 'giden', zaman, u);
+    erken.delete(h.hat.id + id); D.calistir('UPDATE wa_sohbet SET okunmamis=0 WHERE id=?', h.sohbet); ozetle(h.sohbet); if (!ai) temsilciYazdi(h.sohbet); kartaYaz(h.tel, 'giden', zaman, ai ? null : u);
   });
   degisti(); return { sohbet: h.sohbet, mesaj: mesajYanit(mesajAl(h.hat.id, id)) };
 }
@@ -291,7 +296,7 @@ const mesajYanit = m => { const v = JSON.parse(m.veri); return { id: m.id, yon: 
 function sohbetYanit(l) {
   const mus = musteriler(l.filter(s => !s.gizli).map(s => s.tel)), kisi = new Map();
   const sorumlu = id => { if (!id) return ''; if (!kisi.has(id)) kisi.set(id, adYaz(D.al('users', id))); return kisi.get(id); };
-  return l.map(s => { const m = mus.get(s.tel); return { id: s.id, hat: s.hat, tel: s.gizli ? '' : s.tel, ad: (m && adYaz(m.contact)) || s.ad, son: { zaman: s.son_zaman, metin: s.son_metin, yon: s.son_yon, durum: s.son_yon === 'giden' ? D.bir('SELECT durum FROM wa_mesaj WHERE sohbet=? ORDER BY zaman DESC, rowid DESC LIMIT 1', s.id)?.durum || '' : '' }, okunmamis: s.okunmamis,
+  return l.map(s => { const m = mus.get(s.tel); return { id: s.id, hat: s.hat, tel: s.gizli ? '' : s.tel, ad: (m && adYaz(m.contact)) || s.ad, son: { zaman: s.son_zaman, metin: s.son_metin, yon: s.son_yon, durum: s.son_yon === 'giden' ? D.bir('SELECT durum FROM wa_mesaj WHERE sohbet=? ORDER BY zaman DESC, rowid DESC LIMIT 1', s.id)?.durum || '' : '' }, okunmamis: s.okunmamis, devir: D.bir('SELECT durum FROM wa_ai_sohbet WHERE sohbet=?', s.id)?.durum === 'devir',
     musteri: m ? { id: m.id, asama: m.journey_stage || '', sorumlu: sorumlu(m.sales_assigned_user_id || m.current_assignee_user_id), proje: m.project_id || '' } : null }; });
 }
 const hatYanit = (h, u) => ({ id: h.id, ad: h.ad, numara: h.numara, profil: h.profil, durum: h.durum, ...(yonetici(u) ? { kisiler: h.kisiler, herkes: !!h.herkes } : {}) });
@@ -408,7 +413,7 @@ module.exports = [
   ['GET', '/whatsapp/sohbetler', uc(({ u, q, ok }) => {
     const l = benimHatlar(u).map(h => h.id).filter(id => !q.get('hat') || id === q.get('hat')); if (!l.length) return ok({ items: [], toplam: 0 });
     const k = [`s.hat IN (${l.map(() => '?')})`, 's.son_zaman>0'], a = [...l], suz = q.get('suz'), ara = String(q.get('q') || '').trim().slice(0, 80);
-    if (suz === 'okunmamis') k.push('s.okunmamis>0'); if (suz === 'bekleyen') k.push("s.son_yon='gelen'"); if (suz === 'kayitsiz') k.push(`NOT EXISTS (${MUS})`);
+    if (suz === 'okunmamis') k.push('s.okunmamis>0'); if (suz === 'bekleyen') k.push("(s.son_yon='gelen' OR EXISTS (SELECT 1 FROM wa_ai_sohbet a WHERE a.sohbet=s.id AND a.durum='devir'))"); if (suz === 'kayitsiz') k.push(`NOT EXISTS (${MUS})`);
     if (suz === 'benim') { k.push(`EXISTS (${MUS} AND (l.sales_user=? OR l.assignee=?))`); a.push(u.id, u.id); }
     if (ara) {
       const t = '%' + ara.replace(/[\\%_]/g, '\\$&') + '%', r = rakam(ara).replace(/^0+/, ''), p = ["s.ad LIKE ? ESCAPE '\\'", "s.son_metin LIKE ? ESCAPE '\\'"]; a.push(t, t); if (r.length >= 3) { p.push('s.tel LIKE ?'); a.push('%' + r + '%'); }
@@ -481,4 +486,5 @@ module.exports = [
     const h = hedef(b, u), r = await motor('POST', '/chat/whatsappNumbers/' + y(h.hat.id), { numbers: [h.tel] }), x = Array.isArray(r) ? r[0] : null; return ok({ var: !!x?.exists, ad: x?.name || '' });
   })],
 ];
+module.exports.wa = { Hata, uc, yonet, hatlar, hatAl, sohbetAl, gonder, degisti, musteriler, adYaz, gelenDinle, KLASOR, TUR_AD };
 module.exports._test = { olay, kontrol, mesajYaz, fotoAl };

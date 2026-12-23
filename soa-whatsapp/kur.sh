@@ -8,13 +8,13 @@ MOTOR="${MOTOR:-/opt/soa-whatsapp}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/soa-whatsapp}"
 SERVIS="${SERVIS-anahtar-crm-v2}"
 DINLE=4192
-DOSYA="api/60-whatsapp.js js/whatsapp-bildirim.js js/whatsapp-ortak.js js/sayfalar/whatsapp.js js/sayfalar/whatsapp-yonetim.js css/whatsapp.css motor/docker-compose.yml"
+DOSYA="api/60-whatsapp.js api/61-wa-asistan.js js/whatsapp-bildirim.js js/whatsapp-ortak.js js/sayfalar/whatsapp.js js/sayfalar/whatsapp-yonetim.js js/sayfalar/whatsapp-asistan.js css/whatsapp.css motor/docker-compose.yml"
 SAYFA="$HEDEF/public/index.html"
 hata() { echo "HATA: $*"; exit 1; }
 yer() { case "$1" in api/*) echo "$HEDEF/$1";; *) echo "$HEDEF/public/$1";; esac; }
 baslat() { [ -z "$SERVIS" ] && return 0; systemctl restart "$SERVIS" || return 1; for _ in 1 2 3; do sleep 2; systemctl is-active --quiet "$SERVIS" || return 1; done; }
 compose() { docker compose --project-directory "$MOTOR" -f "$MOTOR/docker-compose.yml" --env-file "$MOTOR/.env" "$@"; }
-sok() { sed -i '/js\/whatsapp-bildirim\.js/d' "$SAYFA"; rm -f "$HEDEF/api/60-whatsapp.js"; }
+sok() { sed -i '/js\/whatsapp-bildirim\.js/d' "$SAYFA"; rm -f "$HEDEF/api/60-whatsapp.js" "$HEDEF/api/61-wa-asistan.js"; }
 
 [ -f "$HEDEF/server.js" ] && [ -f "$HEDEF/public/js/cekirdek.js" ] && grep -q '</head>' "$SAYFA" 2>/dev/null || hata "$HEDEF bir SOA CRM v2 klasörü değil (Hostinger sunucusunda mısınız?). Hiçbir şey değiştirilmedi."
 if [ "${1:-}" = "--kaldir" ]; then
@@ -28,7 +28,7 @@ grep -q 'export function rota' "$HEDEF/public/js/cekirdek.js" || hata "uygulaman
 echo "1/5 Dosyalar indiriliyor..."
 GECICI=$(mktemp -d); trap 'rm -rf "$GECICI"' EXIT
 for d in $DOSYA; do mkdir -p "$GECICI/$(dirname "$d")"; if [ -d "$KAYNAK" ]; then cp "$KAYNAK/$d" "$GECICI/$d"; else curl -fsSL --retry 3 "$KAYNAK/$d" -o "$GECICI/$d"; fi; done
-node --check "$GECICI/api/60-whatsapp.js"
+for d in 60-whatsapp 61-wa-asistan; do node --check "$GECICI/api/$d.js"; done
 
 echo "2/5 WhatsApp motoru hazırlanıyor (ilk kurulumda birkaç dakika sürebilir)..."
 if [ ! -f "$MOTOR/.env" ]; then

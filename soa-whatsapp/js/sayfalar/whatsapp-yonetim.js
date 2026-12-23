@@ -2,6 +2,7 @@
 import { html, ham, api, durum } from '../cekirdek.js';
 import { modal } from '../bilesen.js';
 import { durumOku } from '../whatsapp-bildirim.js';
+import { asistanCiz } from './whatsapp-asistan.js';
 import { I, telYaz, bildir, sureYaz, gecen } from '../whatsapp-ortak.js';
 
 const DURUM = { acik: 'Bağlı', baglaniyor: 'Kod bekliyor', kapali: 'Bağlı değil' };
@@ -14,13 +15,13 @@ const gorenler = h => h.herkes ? ['Bütün ekip'] : [...h.kisiler.map(id => duru
 let B = null; // açık bölüm
 
 export function bolumCiz(bolum, kok, ek) {
-  B = { bolum, kok, ...ek, hatlar: null, no: 0 }; kok.innerHTML = '<p class="wa-bos">Yükleniyor</p>';
+  B = { bolum, kok, ...ek, hatlar: null, no: 0 }; kok.innerHTML = '<p class="wa-bos">Yükleniyor</p>'; if (bolum === 'asistan') return asistanCiz(kok);
   kok.addEventListener('click', tikla); kok.addEventListener('input', e => { if (e.target.matches('[data-hq]')) { S.q = e.target.value; hatListe(); } if (e.target.matches('[data-kq]')) { S.kq = e.target.value; kisiListe(); } });
   kok.addEventListener('change', e => { if (e.target.matches('[data-ph]')) { S.hat = e.target.value; perfYukle(); } }); return yukle();
 }
 let zaman = 0;
 /** Yeni mesaj ya da hat değişikliği gelince sayılar yenilenir (en çok 4 saniyede bir). */
-export function bolumTazele(hemen = false) { if (!B?.kok.isConnected || B.bolum === 'performans') return; clearTimeout(zaman); zaman = setTimeout(() => B?.kok.isConnected && yukle(true), hemen ? 0 : 4000); }
+export function bolumTazele(hemen = false) { if (!B?.kok.isConnected || ['performans', 'asistan'].includes(B.bolum)) return; clearTimeout(zaman); zaman = setTimeout(() => B?.kok.isConnected && yukle(true), hemen ? 0 : 4000); }
 async function yukle(sessiz) {
   if (B.bolum === 'performans') return perfYukle(); const b = B, no = ++b.no;
   try { const r = await api('/whatsapp/hatlar'); if (B !== b || no !== b.no || !b.kok.isConnected) return; b.hatlar = r.items; } catch (e) { if (B === b && !b.hatlar) b.kok.innerHTML = String(html`<p class="wa-bos">${e.message}</p>`); return; }
