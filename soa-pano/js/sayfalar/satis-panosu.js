@@ -3,6 +3,7 @@
 import { html, ham, api, durum, git, sayi, adSoyad, basHarf } from '../cekirdek.js';
 import { ikon } from '../ikon.js';
 import { ASAMALAR, asama, asamaBul, asamaVer, ozelAsamaVar, statuYukle, yaziRengi, gercekTel, kimlik, projeAdi, paraYaz, gunAnahtar, sure, bildir, musteriAra, stilBekle } from '../pano-ortak.js';
+import { randevuylaTasi, randevuGerekir, randevuSonuc } from '../pano-randevu.js';
 import { kartAc } from './musteri-karti.js';
 import { surukle } from '../pano-surukle.js';
 import { statuDuzenle } from '../pano-statu.js';
@@ -143,10 +144,10 @@ function liste() {
 // ---- etkinlikler ----
 function etkinlik() {
   const e = V.etkinlik; if (!e) return html`<p class="pn-bos genis">Yükleniyor</p>`; if (e.hata) return html`<p class="pn-bos genis">Etkinlikler yüklenemedi. Sayfayı yenileyin.</p>`;
-  const bg = gunAnahtar(Date.now()), l = [...e.isler.map(t => ({ t: t.due_at, ad: t.title, lead: t.lead_id, is: t.id })), ...e.randevular.map(r => ({ t: r.scheduled_at, ad: `Randevu: ${kimlik(r.contact || null, adSoyad(r.contact)).ad}`, lead: r.lead_id, kisi: r.assigned_user_id }))].sort((a, b) => String(a.t || '9').localeCompare(String(b.t || '9')));
+  const bg = gunAnahtar(Date.now()), l = [...e.isler.map(t => ({ t: t.due_at, ad: t.title, lead: t.lead_id, is: t.id })), ...e.randevular.map(r => ({ t: r.scheduled_at, ad: `Randevu: ${kimlik(r.contact || null, adSoyad(r.contact)).ad}`, lead: r.lead_id, kisi: r.assigned_user_id, rnd: r.id }))].sort((a, b) => String(a.t || '9').localeCompare(String(b.t || '9')));
   const g = [['Geciken', l.filter(x => x.t && gunAnahtar(x.t) < bg)], ['Bugün', l.filter(x => x.t && gunAnahtar(x.t) === bg)], ['Sonraki günler', l.filter(x => !x.t || gunAnahtar(x.t) > bg)]];
   const kisi = id => adSoyad(durum.kullanicilar.find(u => u.id === id));
-  return html`<div class="pn-etk"><div>${g.map(([ad, x]) => html`<section class="pn-kutu"><h2>${ad} <span>${x.length}</span></h2>${x.length ? x.map(i => html`<div class="pn-satir" ${i.lead ? html`data-id="${i.lead}"` : ''}>${i.is ? html`<button type="button" class="pn-tik" data-pn="bitir" data-is="${i.is}" title="Tamamlandı" aria-label="Tamamlandı: ${i.ad}">${ikon('onay')}</button>` : ikon('takvim')}${i.lead ? html`<button type="button" class="pn-ad" data-pn="ac">${i.ad}</button>` : html`<b>${i.ad}</b>`}<span>${i.kisi ? kisi(i.kisi) : ''}</span><time>${i.t ? `${gunYaz(i.t)} ${saatYaz(i.t)}` : 'Tarihsiz'}</time></div>`) : html`<p class="pn-bos">${ad === 'Geciken' ? 'Geciken iş yok' : 'Planlı iş yok'}</p>`}</section>`)}</div>
+  return html`<div class="pn-etk"><div>${g.map(([ad, x]) => html`<section class="pn-kutu"><h2>${ad} <span>${x.length}</span></h2>${x.length ? x.map(i => html`<div class="pn-satir" ${i.lead ? html`data-id="${i.lead}"` : ''}>${ikon(i.is ? 'saat' : 'takvim')}${i.lead ? html`<button type="button" class="pn-ad" data-pn="ac">${i.ad}</button>` : html`<b>${i.ad}</b>`}<span>${i.kisi ? kisi(i.kisi) : ''}</span><time>${i.t ? `${gunYaz(i.t)} ${saatYaz(i.t)}` : 'Tarihsiz'}</time><span class="mk2-is-dg">${i.is ? html`<button type="button" class="tamam" data-pn="bitir" data-is="${i.is}" aria-label="Tamamlandı: ${i.ad}">${ikon('onay')} Tamamlandı</button>` : html`<button type="button" class="tamam" data-pn="geldi" data-rnd="${i.rnd}">${ikon('onay')} Geldi</button><button type="button" data-pn="gelmedi" data-rnd="${i.rnd}">Gelmedi</button>`}</span></div>`) : html`<p class="pn-bos">${ad === 'Geciken' ? 'Geciken iş yok' : 'Planlı iş yok'}</p>`}</section>`)}</div>
     <div><section class="pn-kutu"><h2>İlgilenilmeyi bekleyenler</h2>${e.ekip.length ? e.ekip.map(k => html`<h3>${k.name || 'Sahipsiz'} <span>${k.count}</span></h3>${(k.leads || []).map(x => html`<div class="pn-satir" data-id="${x.lead_id}"><button type="button" class="pn-ad" data-pn="ac">${kimlik(null, x.name).ad}</button><span>${(x.needs || []).join(', ')}</span><time>${sure(x.since)}</time></div>`)}${k.count > (k.leads || []).length ? html`<p class="pn-bos">${k.count - (k.leads || []).length} müşteri daha</p>` : ''}`) : html`<p class="pn-bos">Bekleyen yok</p>`}</section></div></div>`;
 }
 
@@ -187,6 +188,8 @@ export default {
       if (a.k === eskiSutun) return; if (!a.hedef) return bildir('Satış, Satış sayfasından tamamlanır.', { kotu: true });
       const e = V.sutun[eskiSutun], h = V.sutun[a.k], es = asama(eskiSutun), i = (e?.liste || []).findIndex(x => String(x.id) === id), l = e?.liste[i], ad = l ? kimlik(l.contact || {}).ad : 'Müşteri';
       const tazele = () => Promise.all([eskiSutun, a.k].map(async k => { await Promise.all([sutunYukle(k), toplamYukle(k)]); cizSutun(k); }));
+      const sorulur = randevuGerekir(a, es.temel);
+      if (sorulur) { try { if (!await randevuylaTasi(id, a, { ad, kisi: l?.sales_assigned_user_id })) return; bildir(`${ad}: ${a.ad}`); } catch (x) { bildir(x.message, { kotu: true }); } return tazele(); }
       // Kart hemen yeni sütununda görünür; sunucu kabul etmezse yerine döner
       if (l && h?.liste) { e.liste.splice(i, 1); if (e.toplam) e.toplam--; h.liste.unshift({ ...l, pipeline_stage: a.temel === es.temel ? l.pipeline_stage : a.hedef, last_event_at: new Date().toISOString() }); h.toplam = (h.toplam || 0) + 1; cizSutun(eskiSutun); cizSutun(a.k); const y = $(`.pn-sutun[data-sutun="${a.k}"] .pn-kart[data-id="${id}"]`); y?.classList.add('geldi'); }
       try {
@@ -222,6 +225,7 @@ export default {
         case 'sayfa': S.sayfa += Number(b.dataset.y); await yenile(); return;
         case 'ay': { const [y, a] = S.ay.split('-').map(Number), d = new Date(Date.UTC(y, a - 1 + Number(b.dataset.y), 1)); S.ay = d.toISOString().slice(0, 7); return yenile(); }
         case 'bitir': b.disabled = true; try { await api(`/todos/${b.dataset.is}/complete`, { method: 'POST' }); bildir('Tamamlandı.'); yenile(false); } catch (x) { b.disabled = false; bildir(x.message, { kotu: true }); } return;
+        case 'geldi': case 'gelmedi': b.disabled = true; try { if (await randevuSonuc(id, b.dataset.rnd, b.dataset.pn === 'geldi')) yenile(false); } catch (x) { bildir(x.message, { kotu: true }); } b.disabled = false; return;
         case 'ara': { const l = (V.sutun[b.closest('.pn-kart').dataset.sutun]?.liste || []).find(x => String(x.id) === id); return musteriAra(b, id, l?.contact?.gsm_normalized); }
         case 'tasi': return menu(b);
       }

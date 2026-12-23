@@ -4,6 +4,7 @@
 import { html, api, durum, git, adSoyad, basHarf, tarih, stil, izin } from '../cekirdek.js';
 import { ikon } from '../ikon.js';
 import { ASAMALAR, asama, asamaBul, asamaVer, statuYukle, rakam, gercekTel, telOku, kimlik, projeAdi, paraYaz, paraOku, PARALAR, yerel, yerelIso, bildir, musteriAra, stilBekle } from '../pano-ortak.js';
+import { randevuSor, randevuylaTasi, randevuGerekir, randevuSonuc } from '../pano-randevu.js';
 import { planHesapla } from '../odeme-plani.js';
 
 const dizi = v => Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : [];
@@ -19,14 +20,14 @@ async function yukle(id) {
   const lead = await api('/leads/' + id), g = (yol, sorgu, y = []) => sessiz(api(yol, sorgu ? { sorgu } : {}), y);
   const [ek, ozel, notlar, olaylar, ilgiler, teklifler, randevular, isler, satislar, odemeler, konusmalar] = await Promise.all([
     api('/musteri-karti/' + id), g('/musteri-karti/alanlar'), g(`/leads/${id}/notes`), g(`/leads/${id}/events`), g(`/leads/${id}/interests`), g(`/leads/${id}/offers`),
-    g('/appointments', { lead_id: id, limit: 50, sort_by: 'scheduled_at', sort_dir: 'desc' }), g('/todos', { lead_id: id, status: 'OPEN', limit: 50, sort_by: 'due_at', sort_dir: 'asc' }),
+    g('/appointments', { lead_id: id, limit: 50, sort_by: 'scheduled_at', sort_dir: 'desc' }), Promise.all([g('/todos', { lead_id: id, status: 'OPEN', limit: 50, sort_by: 'due_at', sort_dir: 'asc' }), g('/todos', { lead_id: id, limit: 100, sort_by: 'due_at', sort_dir: 'desc' })]),
     g('/sales', { lead_id: id, limit: 50 }), g('/payments', { lead_id: id, limit: 500, sort_by: 'due_at', sort_dir: 'asc' }), lead.contact_id ? g('/conversations', { contact_id: lead.contact_id, limit: 3, sort_by: 'last_message_at' }) : []]);
   const mesajlar = (await Promise.all(dizi(konusmalar).map(k => g(`/conversations/${k.id}/messages`, { limit: 100 })))).flatMap(dizi);
   const planli = dizi(randevular).filter(a => a.status === 'PLANNED').sort((a, b) => a.scheduled_at < b.scheduled_at ? -1 : 1);
-  return { lead, ek: ek || {}, ozel: dizi(ozel), notlar: dizi(notlar), olaylar: dizi(olaylar), ilgiler: dizi(ilgiler), teklifler: dizi(teklifler), randevular: dizi(randevular), isler: dizi(isler), satislar: dizi(satislar), odemeler: dizi(odemeler), mesajlar,
+  return { lead, ek: ek || {}, ozel: dizi(ozel), notlar: dizi(notlar), olaylar: dizi(olaylar), ilgiler: dizi(ilgiler), teklifler: dizi(teklifler), randevular: dizi(randevular), isler: dizi(isler[0]), biten: dizi(isler[1]).filter(t => /^(DONE|COMPLETED)$/.test(t.status)), satislar: dizi(satislar), odemeler: dizi(odemeler), mesajlar,
     randevu: planli.find(a => new Date(a.scheduled_at) >= Date.now()) || planli[planli.length - 1] || null };
 }
-const bosVeri = (ozel, on) => ({ yeni: true, lead: { contact: {}, journey_stage: 'NEW_LEAD', sales_assigned_user_id: durum.kullanici.id, project_id: durum.projeler.length === 1 ? durum.projeler[0].id : null, ...on }, ek: {}, ozel, notlar: [], olaylar: [], ilgiler: [], teklifler: [], randevular: [], isler: [], satislar: [], odemeler: [], mesajlar: [], randevu: null });
+const bosVeri = (ozel, on) => ({ yeni: true, lead: { contact: {}, journey_stage: 'NEW_LEAD', sales_assigned_user_id: durum.kullanici.id, project_id: durum.projeler.length === 1 ? durum.projeler[0].id : null, ...on }, ek: {}, ozel, notlar: [], olaylar: [], ilgiler: [], teklifler: [], randevular: [], isler: [], biten: [], satislar: [], odemeler: [], mesajlar: [], randevu: null });
 
 // Yeni kayıtta kabul edilen ülke kodları (uygulamanın "Yeni" formundaki liste)
 const ULKE_KODU = ['90', '44', '49', '31', '33', '32', '43', '41', '46', '357', '7', '380', '994', '98', '964', '966', '971', '1'];
@@ -58,7 +59,7 @@ function form(V) {
       ${alan('Proje', html`<select name="project_id"><option value="">Proje seçin</option>${sec(durum.projeler.filter(p => p.is_active !== false || p.id === l.project_id).map(p => [p.id, p.name]), l.project_id)}</select>`, { z: V.yeni })}
       ${alan('Sorumlu kişi', html`<select name="sorumlu"><option value="">Atanmamış</option>${sec(kisiler(l.sales_assigned_user_id).map(u => [u.id, adSoyad(u)]), l.sales_assigned_user_id)}</select>`)}
       ${alan('Kapanış tarihi', html`<input type="date" name="kapanis" value="${e.kapanis || ''}">`)}
-      ${alan('Randevu tarihi ve saati', html`<input type="datetime-local" name="randevu" value="${yerel(V.randevu?.scheduled_at)}">`, { yardim: V.randevu ? 'İptal ve sonuç işlemleri Takvim’den yapılır.' : '' })}</fieldset>
+      ${alan('Randevu tarihi ve saati', html`<input type="datetime-local" name="randevu" value="${yerel(V.randevu?.scheduled_at)}">`, { yardim: V.randevu ? 'Geldi, gelmedi ve iptal sağdaki Yapılacaklar’dan işaretlenir.' : 'Aşama Randevu olacaksa zorunludur.' })}</fieldset>
     <fieldset><legend>Adres</legend>
       ${alan('Şehir', html`<input name="city" value="${c.city || ''}">`, { tam: false })}${alan('Ülke', html`<input name="ulke" list="mk2-ulkeler" value="${e.ulke || ''}"><datalist id="mk2-ulkeler">${['Türkiye', 'KKTC', 'Almanya', 'İngiltere', 'Hollanda', 'Fransa', 'Rusya', 'Azerbaycan', 'İran', 'Irak'].map(u => html`<option value="${u}">`)}</datalist>`, { tam: false })}</fieldset>
     <fieldset><legend>Kalıcı açıklama</legend>${alan('Herkesin görmesi gereken bilgi', html`<textarea name="aciklama" rows="4">${e.aciklama || ''}</textarea>`)}</fieldset>
@@ -81,6 +82,8 @@ function gecmis(V) {
     const metin = /stage_changed/i.test(e.event_type) && p.to ? `${PIPE[p.from] || 'Önceki aşama'} → ${PIPE[p.to] || p.to}` : p.scheduled_at ? zaman(p.scheduled_at) : e.summary && e.summary !== ad ? e.summary : p.body || p.notes || '';
     o.push({ t: e.occurred_at || e.created_at, tur: /^CALL/.test(e.event_type) ? 'arama' : 'sistem', ic: /^CALL/.test(e.event_type) ? 'telefon' : /^APPOINT/.test(e.event_type) ? 'takvim' : 'bilgi', bas: ad, kim, metin });
   }
+  // Uygulama tamamlanan işi olaylara yazıyorsa ikinci kez gösterilmez
+  if (!V.olaylar.some(e => /TODO.*(DONE|COMPLET)/i.test(e.event_type))) for (const t of V.biten) o.push({ t: t.completed_at || t.updated_at || (t.due_at && new Date(t.due_at) < Date.now() ? t.due_at : t.created_at), tur: 'sistem', ic: 'onay', bas: 'Tamamlandı', metin: t.title });
   for (const m of V.mesajlar) o.push({ t: m.created_at, tur: 'mesaj', ic: 'mesaj', bas: String(m.direction).toLowerCase() === 'inbound' ? 'Müşteri yazdı' : 'Mesaj gönderildi', metin: m.body || (m.message_type && m.message_type !== 'text' ? 'Görsel, ses ya da belge' : '') });
   return o.filter(x => x.t).sort((a, b) => new Date(b.t) - new Date(a.t));
 }
@@ -90,15 +93,16 @@ function gecmisHtml(V) {
     ${l.length ? html`<ol class="mk2-gecmis">${l.slice(0, n).map(x => html`<li class="${x.tur}">${ikon(x.ic)}<div><p><b>${x.bas}</b>${x.kim ? html` <span>${x.kim}</span>` : ''}<time>${zaman(x.t)}</time></p>${x.metin ? html`<div class="mk2-metin">${x.metin}</div>` : ''}</div></li>`)}</ol>${l.length > n ? html`<button type="button" class="mk2-link" data-mk="daha">${l.length - n} kayıt daha göster</button>` : ''}` : html`<p class="mk2-bos">Henüz kayıt yok. İlk yorumu yukarıdan yazın.</p>`}`;
 }
 function yapilacak(V) {
-  const l = [...V.isler.map(t => ({ t: t.due_at, ad: t.title, id: t.id })), ...V.randevular.filter(a => a.status === 'PLANNED').map(a => ({ t: a.scheduled_at, ad: a.appointment_type === 'ONLINE' ? 'Online randevu' : 'Ofis randevusu' }))].sort((a, b) => String(a.t || '9').localeCompare(String(b.t || '9')));
-  return html`<div class="mk2-bas"><h3>Yapılacaklar</h3></div>${l.length ? html`<ul class="mk2-isler">${l.map(x => html`<li>${x.id ? html`<button type="button" data-mk="bitir" data-id="${x.id}" aria-label="Tamamlandı: ${x.ad}" title="Tamamlandı">${ikon('onay')}</button>` : ikon('takvim')}<b>${x.ad}</b><time class="${x.t && new Date(x.t) < Date.now() ? 'gec' : ''}">${x.t ? zaman(x.t) : 'Tarihsiz'}</time></li>`)}</ul>` : html`<p class="mk2-bos">Planlı bir iş yok. Etkinlik sekmesinden ekleyin.</p>`}`;
+  const l = [...V.isler.map(t => ({ t: t.due_at, ad: t.title, id: t.id })), ...V.randevular.filter(a => a.status === 'PLANNED').map(a => ({ t: a.scheduled_at, ad: a.appointment_type === 'ONLINE' ? 'Online randevu' : 'Ofis randevusu', not: a.notes, rnd: a.id }))].sort((a, b) => String(a.t || '9').localeCompare(String(b.t || '9')));
+  return html`<div class="mk2-bas"><h3>Yapılacaklar</h3></div>${l.length ? html`<ul class="mk2-isler">${l.map(x => html`<li>${ikon(x.rnd ? 'takvim' : 'saat')}<div><b>${x.ad}</b><time class="${x.t && new Date(x.t) < Date.now() ? 'gec' : ''}">${x.t ? zaman(x.t) : 'Tarihsiz'}</time>${x.not ? html`<small>${x.not}</small>` : ''}</div>
+    <span class="mk2-is-dg">${x.rnd ? html`<button type="button" class="tamam" data-mk="geldi" data-id="${x.rnd}">${ikon('onay')} Geldi</button><button type="button" data-mk="gelmedi" data-id="${x.rnd}">Gelmedi</button><button type="button" data-mk="ertele" data-id="${x.rnd}">Ertele</button>` : html`<button type="button" class="tamam" data-mk="bitir" data-id="${x.id}" aria-label="Tamamlandı: ${x.ad}">${ikon('onay')} Tamamlandı</button>`}</span></li>`)}</ul>` : html`<p class="mk2-bos">Planlı bir iş yok. Etkinlik sekmesinden ekleyin.</p>`}`;
 }
 const YAZ = { yorum: 'Yorum', etkinlik: 'Etkinlik', eposta: 'E-posta' };
 function yazici(V) {
   const m = V.yaz || 'yorum', c = V.lead.contact || {};
   return html`<form class="mk2-yaz" data-mk-form="${m}"><div class="mk2-sek" role="tablist">${Object.entries(YAZ).map(([k, ad]) => html`<button type="button" role="tab" aria-selected="${m === k}" data-mk="yaz" data-k="${k}">${ad}</button>`)}</div>
     ${m === 'yorum' ? html`<textarea name="metin" rows="3" placeholder="Görüşmede ne konuşuldu?" aria-label="Yorum" required></textarea><footer><span>Yalnız ekibiniz görür</span><button class="mk2-ana">Kaydet</button></footer>`
-    : m === 'etkinlik' ? html`<div class="mk2-uclu"><select name="tur" aria-label="Etkinlik türü">${sec([['Ara', 'Arama'], ['Toplantı', 'Toplantı'], ['Görev', 'Görev'], ['randevu', 'Ofis randevusu']], 'Ara')}</select><input type="datetime-local" name="tarih" aria-label="Tarih ve saat" required value="${yerel(Date.now() + 86400e3).slice(0, 11)}11:00"></div><input name="metin" placeholder="Kısa açıklama" aria-label="Açıklama"><footer><span>Yapılacaklara eklenir</span><button class="mk2-ana">Kaydet</button></footer>`
+    : m === 'etkinlik' ? html`<div class="mk2-uclu"><select name="tur" aria-label="Etkinlik türü">${sec([['Ara', 'Arama'], ['Toplantı', 'Toplantı'], ['Görev', 'Görev'], ['randevu', 'Ofis randevusu']], 'Ara')}</select><input type="datetime-local" name="tarih" aria-label="Tarih ve saat" required value="${yerel(Date.now() + 86400e3).slice(0, 11)}11:00"></div><input name="metin" placeholder="Ne yapılacak? (zorunlu)" aria-label="Açıklama" required maxlength="200"><footer><span>Yapılacaklara eklenir</span><button class="mk2-ana">Kaydet</button></footer>`
     : c.email ? html`<input name="konu" placeholder="Konu" aria-label="Konu" required><textarea name="metin" rows="4" placeholder="Mesajınız" aria-label="Mesaj" required></textarea><footer><span>Alıcı: ${c.email}. E-posta programınızda açılır, karta da yazılır.</span><button class="mk2-ana">Hazırla</button></footer>`
     : html`<p class="mk2-bos">Bu müşterinin e-posta adresi yok. Soldaki E-posta alanına yazıp kaydedin.</p>`}</form>`;
 }
@@ -172,6 +176,7 @@ async function kur(kutu, ayar) {
     if (firma && !v.f_unvan.trim()) return hata('Firma unvanını yazın.', f.f_unvan);
     if (V.yeni && !v.project_id) return hata('Proje seçin.', f.project_id);
     if (v.tutar.trim() && paraOku(v.tutar) == null) return hata('Tutarı rakamla yazın.', f.tutar);
+    if (randevuGerekir(asama(v.asama), V.yeni ? 'NEW_LEAD' : l.journey_stage) && !(v.randevu && new Date(yerelIso(v.randevu)) > Date.now())) return hata(v.randevu ? 'Randevu tarihi geçmiş. İleri bir tarih ve saat seçin.' : `“${asama(v.asama).ad}” aşaması için randevu tarihini ve saatini seçin.`, f.randevu);
     const ek = { tutar: paraOku(v.tutar), para: v.para, kapanis: v.kapanis, ulke: v.ulke, aciklama: v.aciklama, tur: v.tur, ozel: Object.fromEntries(V.ozel.map(a => [a.id, v['ozel_' + a.id]])),
       firma: { unvan: v.f_unvan, vergi_no: v.f_vergi_no.replace(/\s/g, ''), vergi_dairesi: v.f_vergi_dairesi, gorev: v.f_gorev, adres: v.f_adres } };
     if (firma && ek.firma.vergi_no && !/^\d{10,11}$/.test(ek.firma.vergi_no)) return hata('Vergi numarası 10 ya da 11 haneli olmalı.', f.f_vergi_no);
@@ -207,12 +212,13 @@ async function kur(kutu, ayar) {
     const a = asama(k), l = V.lead; if (k === simdiki(V)?.k) return;
     if (!a.hedef) return bildir('Satış, Satış sayfasından tamamlanır.', { kotu: true });
     if (kirli) return bildir('Önce soldaki değişiklikleri kaydedin.', { kotu: true });
-    try { await asamaVer(id(), a, l.journey_stage); bildir(`Aşama “${a.ad}” oldu.`); await yukleCiz(); ayar.degisti?.(); } catch (e) { bildir(e.message, { kotu: true }); }
+    try { if (randevuGerekir(a, l.journey_stage)) { if (!await randevuylaTasi(id(), a, { ad: kimlik(l.contact || {}).ad, kisi: l.sales_assigned_user_id })) return; } else await asamaVer(id(), a, l.journey_stage); bildir(`Aşama “${a.ad}” oldu.`); await yukleCiz(); ayar.degisti?.(); } catch (e) { bildir(e.message, { kotu: true }); if (randevuGerekir(a, l.journey_stage)) await sagTazele(); }
   };
   const gonder = async (f, tur) => {
     const v = Object.fromEntries(new FormData(f)), b = f.querySelector('.mk2-ana'), not = body => api(`/leads/${id()}/notes`, { method: 'POST', body: { body, note_type: 'manual', visibility: 'shared' } });
     if (tur === 'plan') { const g = planOku(f), r = planHesapla(g); if (r.hata) return bildir(r.hata, { kotu: true }); b.disabled = true; try { V.ek = await api('/musteri-karti/' + id(), { method: 'PUT', body: { plan: g } }); bildir('Ödeme planı kaydedildi.'); } catch (e) { bildir(e.message, { kotu: true }); } b.disabled = false; return; }
-    if (tur !== 'etkinlik' && !v.metin.trim()) return;
+    if (!v.metin.trim()) return tur === 'etkinlik' ? bildir('Ne yapılacağını yazın.', { kotu: true }) : undefined;
+    if (v.tur === 'randevu' && new Date(yerelIso(v.tarih)) <= Date.now()) return bildir('Bu tarih ve saat geçti. İleri bir saat seçin.', { kotu: true });
     b.disabled = true;
     try {
       if (tur === 'yorum') await not(v.metin.trim());
@@ -248,6 +254,10 @@ async function kur(kutu, ayar) {
       case 'suz': V.suz = b.dataset.k; V.adet = 0; $('.mk2-gecmis-alan').innerHTML = String(gecmisHtml(V)); return;
       case 'daha': V.adet = (V.adet || 30) + 50; $('.mk2-gecmis-alan').innerHTML = String(gecmisHtml(V)); return;
       case 'bitir': b.disabled = true; try { await api(`/todos/${b.dataset.id}/complete`, { method: 'POST' }); bildir('Tamamlandı.'); await sagTazele(); } catch (x) { b.disabled = false; bildir(x.message, { kotu: true }); } return;
+      case 'geldi': case 'gelmedi': case 'ertele': {
+        const a = V.randevular.find(x => x.id === b.dataset.id); b.disabled = true;
+        try { if (b.dataset.mk === 'ertele' ? await randevuSor(id(), { mevcut: a, ad: kimlik(V.lead.contact || {}).ad, baslik: 'Randevuyu ertele' }) : await randevuSonuc(id(), a.id, b.dataset.mk === 'geldi')) { if (kirli) await sagTazele(); else { await yukleCiz(); ayar.degisti?.(); } } } catch (x) { bildir(x.message, { kotu: true }); } b.disabled = false; return;
+      }
       case 'daire': return daireEkle();
       case 'daire-sil': b.disabled = true; try { await api(`/leads/${id()}/interests/${b.dataset.id}`, { method: 'DELETE' }); await sagTazele(); } catch (x) { b.disabled = false; bildir(x.message, { kotu: true }); } return;
       case 'teklif': return teklif(b);
