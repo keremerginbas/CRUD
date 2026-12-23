@@ -3,7 +3,7 @@
 import { html, ham, api, durum, yolAl, rota, BASE } from './cekirdek.js';
 import { musteri } from './satis-dosya.js';
 
-rota('/sozlesmeler', () => import('./sayfalar/satis-dosyalari.js')); rota('/facebook-formlari', () => import('./sayfalar/facebook.js')); rota('/projeler', () => import('./sayfalar/projeler.js')); rota('/projeler/:id', () => import('./sayfalar/projeler.js')); rota('/otomasyonlar', () => import('./sayfalar/otomasyon.js'));
+rota('/sozlesmeler', () => import('./sayfalar/satis-dosyalari.js')); rota('/facebook-formlari', () => import('./sayfalar/facebook.js')); rota('/projeler', () => import('./sayfalar/proje-sayfalari.js')); rota('/projeler/:id', () => import('./sayfalar/proje-sayfalari.js')); rota('/otomasyonlar', () => import('./sayfalar/otomasyon.js'));
 window.soaSatis = { musteri };
 const svg = d => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMZA = svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>'), PARLA = svg('<path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16v4M17 18h4"/>');

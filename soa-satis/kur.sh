@@ -8,7 +8,7 @@ KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wi
 SERVIS="${SERVIS-anahtar-crm-v2}"
 SAYFA="$HEDEF/public/index.html"
 API="04-satis-kapi 62-crm-asistan 63-sozlesme 64-facebook 65-proje 66-otomasyon"
-DOSYA="api/asistan/isci.js js/satis-ek.js js/satis-dosya.js js/proje-gezi.js js/sayfalar/satis-dosyalari.js js/sayfalar/facebook.js js/sayfalar/projeler.js js/sayfalar/otomasyon.js css/satis-ek.css css/proje-gezi.css"
+DOSYA="api/asistan/isci.js js/satis-ek.js js/satis-dosya.js js/proje-gezi.js js/sayfalar/satis-dosyalari.js js/sayfalar/facebook.js js/sayfalar/proje-sayfalari.js js/sayfalar/otomasyon.js css/satis-ek.css css/proje-gezi.css"
 for a in $API; do DOSYA="$DOSYA api/$a.js"; done
 hata() { echo "HATA: $*"; exit 1; }
 yer() { case "$1" in api/*) echo "$HEDEF/$1";; *) echo "$HEDEF/public/$1";; esac; }
@@ -26,6 +26,9 @@ for d in $DOSYA; do mkdir -p "$GECICI/$(dirname "$d")"; if [ -d "$KAYNAK" ]; the
 for d in $DOSYA; do case "$d" in api/*) node --check "$GECICI/$d";; esac; done
 echo "2/2 Yerleştiriliyor..."
 SAHIP=$(stat -c '%U:%G' "$HEDEF/server.js"); mkdir -p "$HEDEF/api/asistan"; chown "$SAHIP" "$HEDEF/api/asistan"
+# İlk sürüm uygulamanın projeler.js dosyasının üstüne yazıyordu; bizim dosyamız oradaysa eski adres yeni sayfayı açsın
+ESKI="$HEDEF/public/js/sayfalar/projeler.js"
+if grep -q "proje-sayfa/dosya" "$ESKI" 2>/dev/null; then echo "export { default } from './proje-sayfalari.js';" > "$ESKI"; fi
 for d in $DOSYA; do install -m 644 "$GECICI/$d" "$(yer "$d")"; chown "$SAHIP" "$(yer "$d")"; done
 if ! baslat; then sok; baslat || true; hata "servis yeni dosyayla açılmadı, eski haline alındı. Şu çıktıyı gönderin: journalctl -u $SERVIS -n 30"; fi
 grep -q 'js/satis-ek\.js' "$SAYFA" || sed -i 's#</head>#<script type="module" src="js/satis-ek.js"></script>\n</head>#' "$SAYFA"
