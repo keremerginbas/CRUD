@@ -8,6 +8,7 @@ const { Hata, yonet, cagir, metin, KLASOR } = require('./63-sozlesme').ortak;
 D.db.exec(`CREATE TABLE IF NOT EXISTS sms_is (id INTEGER PRIMARY KEY AUTOINCREMENT, anahtar TEXT UNIQUE, tur TEXT NOT NULL, lead_id TEXT NOT NULL DEFAULT '', tel TEXT NOT NULL, metin TEXT NOT NULL, durum TEXT NOT NULL, mesaj TEXT NOT NULL DEFAULT '', zaman INTEGER NOT NULL, olustu INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS sms_son (k TEXT PRIMARY KEY, d TEXT);`);
 try { D.db.exec('ALTER TABLE sms_is ADD COLUMN son INTEGER'); } catch { /* sütun zaten var */ }
+try { D.db.exec('ALTER TABLE sms_is ADD COLUMN ref TEXT'); } catch { /* sütun zaten var */ } // açılan görevin kimliği: iş bitince kapatılabilsin
 const DOSYA = path.join(KLASOR, 'sms.json'), ADRES = process.env.SMS_ADRES || 'https://api.netgsm.com.tr', ARA = Number(process.env.SMS_ARA) || 60e3, TOPLU = 30, EN = 480;
 // kanal 'gorev' olanlar SMS göndermez, ilgili satışçıya görev açar. gun: vadeye göre gün sayısı (yon 'once' ya da 'sonra')
 const SABLON = {
@@ -17,6 +18,9 @@ const SABLON = {
   randevu24: { grup: 'Randevu', ad: 'Randevudan 24 saat önce', metin: 'Sayın {ad}, yarın saat {saat} randevunuzu hatırlatırız. {firma}' },
   randevu2: { grup: 'Randevu', ad: 'Randevudan 2 saat önce', metin: 'Sayın {ad}, bugün saat {saat} randevunuz var. Sizi bekliyoruz. {firma}' },
   gelmedi: { grup: 'Randevu', ad: 'Randevuya gelinmediğinde', metin: 'Sayın {ad}, bugünkü randevumuzda görüşemedik. Size uygun yeni bir zaman için bizi arayabilirsiniz. {firma}' },
+  randevuTeyit: { grup: 'Randevu', kanal: 'gorev', ad: 'Randevu teyidi görevi', aciklama: 'Randevudan 24 saat önce danışmana teyit görevi açar; randevu daha yakınsa hemen. Teyit kaydedilince ya da randevu değişince görev kapanır. 12 saat kala hâlâ teyitsizse yöneticilere bildirim gider.', metin: '{ad}: {tarih} saat {saat} randevusunu teyit edin.' },
+  katilim: { grup: 'Randevu', kanal: 'bildirim', ad: 'Randevuya geldi mi sorusu', aciklama: 'Randevu saatinden 15 dakika sonra “geldi” ya da “gelmedi” girilmediyse danışmana, 30 dakikada yöneticilere bildirim gider. Müşteriye mesaj gitmez.' },
+  gelmediGorev: { grup: 'Randevu', kanal: 'gorev', ad: 'Gelmeyen müşteri için görev', aciklama: '“Gelmedi” işaretlendikten 2 saat sonra, yeni randevu alınmadıysa danışmana yeniden planlama görevi açar.', metin: '{ad}: randevuya gelmedi. Yeni randevu için arayın.' },
   opsiyon: { grup: 'Satış', ad: 'Opsiyon verildiğinde', metin: 'Sayın {ad}, {proje} {daire} adınıza {tarih} tarihine kadar opsiyonlanmıştır. {firma}' },
   satis: { grup: 'Satış', ad: 'Satış onaylandığında', metin: 'Sayın {ad}, {proje} {daire} için satış işleminiz onaylanmıştır. {firma}' },
   hatirlat: { grup: 'Ödeme', ad: 'Taksit vadesi yaklaşınca', gun: 3, yon: 'once', metin: 'Sayın {ad}, {tutar} tutarındaki ödemenizin vadesi {tarih}. {firma}' },
@@ -90,7 +94,12 @@ async function gorevAc(anahtar, tur, x) {
   if (D.bir('SELECT 1 FROM sms_is WHERE anahtar=?', anahtar)) return; const u = patron(), an = Date.now(), kim = D.al('users', x.satisci || '-') || u; if (!u || !x.lead) return;
   D.calistir("INSERT OR IGNORE INTO sms_is (anahtar, tur, lead_id, tel, metin, durum, mesaj, zaman, olustu) VALUES (?,?,?,'',?,'calisiyor','',?,?)", anahtar, tur, String(x.lead.id), x.yazi, an, an);
   let r; try { r = await cagir('POST', '/todos', { title: x.yazi.slice(0, 200), due_at: new Date(an + 24 * 3600e3).toISOString(), lead_id: x.lead.id, assigned_user_id: kim.id }, u); } catch { r = { code: 500 }; }
-  const iyi = (r.code || 200) < 300; D.calistir('UPDATE sms_is SET durum=?, mesaj=? WHERE anahtar=?', iyi ? 'gitti' : 'hata', iyi ? `Görev açıldı: ${isim(kim)}` : 'Görev açılamadı.', anahtar);
+  const iyi = (r.code || 200) < 300; D.calistir('UPDATE sms_is SET durum=?, mesaj=?, ref=? WHERE anahtar=?', iyi ? 'gitti' : 'hata', iyi ? `Görev açıldı: ${isim(kim)}` : 'Görev açılamadı.', iyi ? r.data?.id || null : null, anahtar);
+}
+/** Otomasyonun açtığı görevi kapatır (iş başka yoldan tamamlandıysa); yalnız bir kez */
+async function gorevKapat(anahtar, neden) {
+  const i = D.bir('SELECT ref FROM sms_is WHERE anahtar=? AND ref IS NOT NULL', anahtar); if (!i) return; D.calistir('UPDATE sms_is SET ref=NULL, mesaj=? WHERE anahtar=?', `Görev kapatıldı: ${neden}`, anahtar);
+  const t = D.al('todos', i.ref); if (!t || t.status !== 'OPEN') return; try { await cagir('POST', `/todos/${encodeURIComponent(i.ref)}/complete`, {}, patron()); } catch { /* görev elle kapatılır */ }
 }
 function olaylar(S) {
   const eksik = Object.keys(AILE).filter(a => !(ayar().aile || []).includes(a));
@@ -141,6 +150,7 @@ async function yolla() {
   if (!hazir()) return; const s = yerel(Date.now()).getUTCHours(); if (!process.env.SMS_GECE && (s < 9 || s >= 20)) return; // gece mesaj gitmez, sabahı bekler
   for (const i of D.hepsi("SELECT * FROM sms_is WHERE durum='bekliyor' ORDER BY id LIMIT 20")) {
     if (i.son && Date.now() > i.son) { D.calistir("UPDATE sms_is SET durum='atlandi', mesaj='Zamanı geçti.' WHERE id=?", i.id); continue; }
+    if (/^randevu(24|2):/.test(i.anahtar || '')) { const [, rid, ...z] = i.anahtar.split(':'), r = D.al('appointments', rid); if (!r || r.status !== 'PLANNED' || r.scheduled_at !== z.join(':')) { D.calistir("UPDATE sms_is SET durum='atlandi', mesaj='Randevu değişti ya da iptal edildi.' WHERE id=?", i.id); continue; } } // ertelenen randevunun eski hatırlatması gitmez
     D.calistir("UPDATE sms_is SET durum='calisiyor' WHERE id=?", i.id); // yarıda kesilirse iki kez gitmez
     let r; try { r = await netgsm('/sms/rest/v2/send', { msgheader: ayar().baslik, encoding: 'TR', messages: [{ msg: i.metin, no: i.tel }] }); } catch (e) { D.calistir("UPDATE sms_is SET durum='hata', mesaj=?, zaman=? WHERE id=?", e.message, Date.now(), i.id); continue; }
     r.kod === '00' ? D.calistir("UPDATE sms_is SET durum='gitti', zaman=? WHERE id=?", Date.now(), i.id) : D.calistir("UPDATE sms_is SET durum='hata', mesaj=?, zaman=? WHERE id=?", HATA[r.kod] || `Netgsm mesajı kabul etmedi (kod ${r.kod || r.http}).`, Date.now(), i.id);
@@ -185,4 +195,4 @@ module.exports = [
 ];
 module.exports.sms = { hazir, gonder, telYap };
 module.exports._test = { tur, tara, taban };
-module.exports._kit = { sablonlar, doldur, gorevAc, gonder, hazir, patron, yerel, gun, isim };
+module.exports._kit = { sablonlar, doldur, gorevAc, gorevKapat, gonder, hazir, patron, yerel, gun, isim };

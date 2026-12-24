@@ -83,6 +83,32 @@ const IS = {
       const l = JSON.parse(r.veri), u = etkin(l.sales_assigned_user_id) || etkin(l.current_assignee_user_id); bildir(`soguk:${l.id}:${l.last_event_at || l.created_at}`, 'soguk', u ? [u] : yoneticiler(), 'Soğuyan müşteri', `${yerine(a.metin, l)} (${a.sayi} gün)`, '/leads/' + l.id, l.id);
     }
   },
+  // ---- randevu ----
+  async randevuTeyit(a, an) {
+    const teyitli = r => r.confirmation_status === 'confirmed';
+    for (const row of D.hepsi("SELECT veri FROM appointments WHERE status='PLANNED' AND scheduled_at>? AND scheduled_at<=?", new Date(an).toISOString(), new Date(an + 24 * SAAT).toISOString())) {
+      const r = JSON.parse(row.veri), l = D.al('leads', r.lead_id); if (!l || teyitli(r)) continue; const x = K().doldur(a.metin, { lead: l, r });
+      await K().gorevAc(`randevuTeyit:${r.id}:${r.scheduled_at}`, 'randevuTeyit', { lead: l, satisci: r.assigned_user_id || l.sales_assigned_user_id, yazi: x.yazi });
+      if (Date.parse(r.scheduled_at) - an <= 12 * SAAT) bildir(`randevuTeyit12:${r.id}:${r.scheduled_at}`, 'randevuTeyit', yoneticiler(), 'Randevu hâlâ teyit edilmedi', `${ad(l.contact)}: ${K().doldur('{tarih} saat {saat}', { lead: l, r }).yazi}, danışman ${K().isim(etkin(r.assigned_user_id) || etkin(l.sales_assigned_user_id)) || 'yok'}.`, '/leads/' + l.id, l.id);
+    }
+    // teyit geldiyse, randevu ertelendiyse ya da iptal edildiyse açık teyit görevi kapanır
+    for (const i of D.hepsi("SELECT anahtar FROM sms_is WHERE tur='randevuTeyit' AND ref IS NOT NULL AND olustu>?", an - 3 * GUN)) { const [, rid, ...z] = i.anahtar.split(':'), r = D.al('appointments', rid); if (!r || r.status !== 'PLANNED' || r.scheduled_at !== z.join(':')) await K().gorevKapat(i.anahtar, 'randevu değişti'); else if (teyitli(r)) await K().gorevKapat(i.anahtar, 'teyit alındı'); }
+  },
+  katilim(a, an) {
+    for (const row of D.hepsi("SELECT veri FROM appointments WHERE status='PLANNED' AND scheduled_at>=? AND scheduled_at<=?", new Date(an - 3 * SAAT).toISOString(), new Date(an - 15 * 60e3).toISOString())) {
+      const r = JSON.parse(row.veri), l = D.al('leads', r.lead_id); if (!l) continue; const dk = (an - Date.parse(r.scheduled_at)) / 60e3, kim = etkin(r.assigned_user_id) || etkin(l.sales_assigned_user_id), ne = `${ad(l.contact)}: ${K().doldur('saat {saat}', { lead: l, r }).yazi} randevusu için “Geldi” ya da “Gelmedi” girilmedi.`;
+      if (kim) bildir(`katilim:${r.id}:${r.scheduled_at}:15`, 'katilim', [kim], 'Müşteri randevuya geldi mi?', ne, '/leads/' + l.id, l.id);
+      if (dk >= 30) bildir(`katilim:${r.id}:${r.scheduled_at}:30`, 'katilim', yoneticiler(), 'Randevu sonucu girilmedi', `${ne} Danışman ${K().isim(kim) || 'yok'}.`, '/leads/' + l.id, l.id);
+    }
+  },
+  async gelmediGorev(a, an) {
+    for (const row of D.hepsi("SELECT veri FROM appointments WHERE status='NO_SHOW' AND scheduled_at>=?", new Date(an - GUN).toISOString())) {
+      const r = JSON.parse(row.veri), k = 'gz:' + r.id, ilk = D.bir('SELECT d FROM sms_son WHERE k=?', k); if (!ilk) { D.calistir('INSERT OR REPLACE INTO sms_son (k, d) VALUES (?,?)', k, String(an)); continue; } // "gelmedi" işaretinin görüldüğü an
+      const anahtar = `gelmediGorev:${r.id}`; if (an - Number(ilk.d) < 2 * SAAT || yapildi(anahtar)) continue; const l = D.al('leads', r.lead_id); if (!l) continue;
+      if (D.bir("SELECT 1 FROM appointments WHERE lead_id=? AND status='PLANNED' AND scheduled_at>?", r.lead_id, new Date(an).toISOString())) { kayit(anahtar, 'gelmediGorev', l.id, ad(l.contact), 'Yeni randevu alınmış; görev açılmadı.', 'atlandi'); continue; }
+      await gorev(anahtar, 'gelmediGorev', l, r.assigned_user_id || l.sales_assigned_user_id, yerine(a.metin, l));
+    }
+  },
   // ---- satış sonrası ----
   gecikmeKademe(a, an, y) {
     if (y.getUTCHours() < 10) return; const bugun = gunStr(an);
