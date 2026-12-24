@@ -7,7 +7,7 @@ HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/soa-satis}"
 SERVIS="${SERVIS-anahtar-crm-v2}"
 SAYFA="$HEDEF/public/index.html"
-API="00-00-satis-kural 62-crm-asistan 63-sozlesme 64-facebook 65-proje 66-otomasyon 67-sms"
+API="00-00-satis-kural 62-crm-asistan 63-sozlesme 64-facebook 65-proje 66-otomasyon 67-sms 68-alacak"
 DOSYA="api/asistan/isci.js js/satis-ek.js js/satis-dosya.js js/satis-ozet.js js/proje-gezi.js js/sayfalar/satis-dosyalari.js js/sayfalar/facebook.js js/sayfalar/proje-sayfalari.js js/sayfalar/otomasyon.js css/satis-ek.css css/proje-gezi.css"
 for a in $API; do DOSYA="$DOSYA api/$a.js"; done
 hata() { echo "HATA: $*"; exit 1; }
