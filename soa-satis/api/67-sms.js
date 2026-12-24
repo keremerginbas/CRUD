@@ -30,6 +30,9 @@ const SABLON = {
   odeme: { grup: 'Ödeme', ad: 'Ödeme onaylandığında', metin: 'Sayın {ad}, {tutar} tutarındaki ödemeniz alınmıştır. Teşekkür ederiz. {firma}' },
   gorevGecikti: { grup: 'Ekibe görev', kanal: 'gorev', ad: 'Ödeme gecikince satışçıya görev', gun: 1, yon: 'sonra', metin: '{ad}: {tarih} vadeli {tutar} ödeme gecikti. Müşteriyi arayın.' },
   gorevOpsiyon: { grup: 'Ekibe görev', kanal: 'gorev', ad: 'Opsiyon bitmeden bir gün önce görev', metin: '{ad}: {daire} opsiyonu {tarih} tarihinde bitiyor. Müşteriyle görüşün.' },
+  // Aramalar: 72-arama-analiz.js çalıştırır
+  aramaRapor: { grup: 'Aramalar', kanal: 'sistem', ad: 'Görüşme süresi ve ses kaydını santralden al', aciklama: 'Birkaç dakikada bir Netgsm’in görüşme raporunu okur: CRM’den yapılan aramaların gerçek süresini ve ses kaydını işler; masa telefonundan yapılan ya da gelen aramaları da müşteri kartına yazar. Ses kayıtları sunucunuzda saklanır.' },
+  aramaAnaliz: { grup: 'Aramalar', kanal: 'sistem', ad: 'Görüşmeleri yapay zekâyla özetle', aciklama: 'Ses kaydı yazıya dökülür; özet, müşterinin ilgisi, itirazlar ve önerilen sonraki adım müşteri kartına not olarak düşer. Ses kaydı ve yazısı OpenAI’a gönderilir; müşteriye görüşmenin kaydedildiği bildirilmiş olmalı. Aşağıya kendi değerlendirme ölçütlerinizi yazabilirsiniz.', metin: 'Danışman kendini ve firmayı tanıttı mı? Müşterinin bütçesi, istediği daire tipi ve ne zaman almayı düşündüğü soruldu mu? Görüşme randevu ya da ofis davetiyle bitti mi?', uzun: 1500, p: [{ k: 'sayi', tur: 'sec', ad: 'En kısa görüşme', sec: [20, 30, 60, 120], v: 30, ek: ' saniye' }] },
   // Aşağıdakileri 69-takip.js çalıştırır. p: ayar alanları (kisi: danışman listesi, sec: seçenekli sayı, tel: telefon)
   dagitGunluk: { grup: 'Lead dağıtımı', kanal: 'sistem', ad: 'Günlük otomatik dağıtım', aciklama: 'Her sabah 09.00’da sorumlusu olmayan müşterileri seçtiğiniz danışmanlara sırayla dağıtır (en yeni önce).', p: [{ k: 'kisiler', tur: 'kisi', ad: 'Hangi danışmanlara?' }, { k: 'sayi', tur: 'sec', ad: 'Danışman başına günde en çok', sec: [5, 10, 20, 30, 50], v: 20, ek: ' müşteri' }] },
   dagitDoldur: { grup: 'Lead dağıtımı', kanal: 'sistem', ad: 'Gün içinde biten listeyi doldur', aciklama: 'Danışmanın Yeni gelen aşamasındaki müşterisi azalınca, sorumlusu olmayan yeni müşterilerden verir. 09.00 ile 18.00 arasında, günde en çok 5 kez.', p: [{ k: 'kisiler', tur: 'kisi', ad: 'Hangi danışmanlara?' }, { k: 'sayi', tur: 'sec', ad: 'Listede şu kadar kalınca', sec: [0, 3, 5, 10], v: 5, ek: ' müşteri' }, { k: 'sayi2', tur: 'sec', ad: 'Her seferinde verilecek', sec: [5, 10, 20], v: 10, ek: ' müşteri' }] },
@@ -53,7 +56,7 @@ const retli = (lead, tur) => { const R = ret(); return !!(R && lead && R.SATIS_S
 let bellek = null;
 const ayar = () => { if (!bellek) { try { bellek = JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch { bellek = {}; } } return bellek; };
 const yaz = a => { fs.mkdirSync(KLASOR, { recursive: true }); fs.writeFileSync(DOSYA, JSON.stringify(a), { mode: 0o600 }); bellek = a; };
-const sablonlar = () => Object.fromEntries(Object.entries(SABLON).map(([k, v]) => [k, { ...Object.fromEntries((v.p || []).map(a => [a.k, a.tur === 'kisi' ? [] : a.tur === 'tel' ? '' : a.v])), ...v, ...(ayar().sablon?.[k] || {}), ad: v.ad, grup: v.grup, kanal: v.kanal || 'sms', yon: v.yon || '', aciklama: v.aciklama || '', p: v.p || [] }]));
+const sablonlar = () => Object.fromEntries(Object.entries(SABLON).map(([k, v]) => [k, { ...Object.fromEntries((v.p || []).map(a => [a.k, a.tur === 'kisi' ? [] : a.tur === 'tel' ? '' : a.v])), ...v, ...(ayar().sablon?.[k] || {}), ad: v.ad, grup: v.grup, kanal: v.kanal || 'sms', yon: v.yon || '', aciklama: v.aciklama || '', p: v.p || [], uzun: v.uzun || 0 }]));
 const hazir = () => !!(ayar().kullanici && ayar().sifre && ayar().baslik);
 /** Yalnız Türkiye cep numarası: 905XXXXXXXXX */
 const telYap = t => { const d = String(t || '').replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=5\d{9}$)/, '90').replace(/^(?=5\d{9}$)/, '90'); return /^905\d{9}$/.test(d) ? d : ''; };
@@ -185,7 +188,7 @@ module.exports = [
   ['DELETE', '/sms/hesap', yonet(({ ok }) => { const { kullanici, sifre, ...a } = ayar(); yaz(a); D.calistir("UPDATE sms_is SET durum='atlandi', mesaj='SMS hesabı kaldırıldı.' WHERE durum='bekliyor'"); return ok(yanit()); })],
   ['PUT', '/sms/sablon/:tur', yonet(({ p, b, ok }) => {
     const T = SABLON[p.tur]; if (!T) throw new Hata(404, 'Otomasyon bulunamadı.'); const hepsi = sablonlar(), e = hepsi[p.tur], smsMi = (T.kanal || 'sms') === 'sms', y = { acik: typeof b.acik === 'boolean' ? b.acik : e.acik };
-    if (T.metin) { y.metin = b.metin == null ? e.metin : metin(b.metin, smsMi ? EN : 200); if (!y.metin) throw new Hata(422, 'Metni yazın.'); }
+    if (T.metin) { y.metin = b.metin == null ? e.metin : metin(b.metin, T.uzun || (smsMi ? EN : 200)); if (!y.metin) throw new Hata(422, 'Metni yazın.'); }
     if (T.yon) y.gun = Math.min(30, Math.max(1, Math.round(Number(b.gun ?? e.gun)) || T.gun));
     for (const a of T.p || []) {
       const v = b[a.k] ?? e[a.k];

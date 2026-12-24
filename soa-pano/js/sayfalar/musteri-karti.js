@@ -154,10 +154,10 @@ function planYazdir(g, V) {
 }
 
 // ---------- kart ----------
-const SEKME = [['akis', 'Akış'], ['daire', 'Daireler'], ['plan', 'Ödeme planı'], ['sozlesme', 'Sözleşme']];
+const SEKME = [['akis', 'Akış'], ['daire', 'Daireler'], ['plan', 'Ödeme planı'], ['sozlesme', 'Sözleşme'], ['arama', 'Aramalar']];
 // Sözleşme bölümü (soa-satis) kuruluysa görünür
-const sekmeler = () => SEKME.filter(([s]) => s !== 'sozlesme' || window.soaSatis);
-const sagIc = V => V.sekme === 'daire' ? daireler(V) : V.sekme === 'plan' ? plan(V) : V.sekme === 'sozlesme' && window.soaSatis ? html`<div data-sozlesme></div>` : html`${yazici(V)}<section>${yapilacak(V)}</section><section class="mk2-gecmis-alan">${gecmisHtml(V)}</section>`;
+const sekmeler = () => SEKME.filter(([s]) => (s !== 'sozlesme' || window.soaSatis) && (s !== 'arama' || window.soaSatis?.aramalar));
+const sagIc = V => V.sekme === 'daire' ? daireler(V) : V.sekme === 'plan' ? plan(V) : V.sekme === 'sozlesme' && window.soaSatis ? html`<div data-sozlesme></div>` : V.sekme === 'arama' && window.soaSatis?.aramalar ? html`<div data-aramalar></div>` : html`${yazici(V)}<section>${yapilacak(V)}</section><section class="mk2-gecmis-alan">${gecmisHtml(V)}</section>`;
 function kartHtml(V, sayfa) {
   const l = V.lead, k = kimlik(l.contact), g = gercekTel(l.contact?.gsm_normalized), duz = V.yeni ? izin('lead.create') : izin('lead.update');
   return html`<header class="mk2-ust"><div class="mk2-ad"><div><h2 id="mk2-baslik">${V.yeni ? 'Yeni müşteri' : k.ad}</h2>${V.yeni ? '' : html`<p>${[k.alt, projeAdi(l.project_id), V.ek.tur === 'firma' ? V.ek.firma?.unvan : '', V.ek.tutar ? paraYaz(V.ek.tutar, V.ek.para) : ''].filter(Boolean).join('  ·  ')}</p>`}</div>
@@ -186,7 +186,7 @@ async function kur(kutu, ayar) {
   };
   const $ = s => kutu.querySelector(s), id = () => V.lead.id;
   const sag = () => { const e = $('.mk2-ic'); if (e) e.innerHTML = String(sagIc(V)); sozlesmeKur(); };
-  const sozlesmeKur = () => { const e = $('[data-sozlesme]'); if (e) window.soaSatis.musteri(e, { lead: V.lead, plan: V.ek.plan, daire: V.ilgiler[0]?.label || '', degisti: () => { ayar.degisti?.(); if (!kirli) yukleCiz(); } }); };
+  const sozlesmeKur = () => { const r = $('[data-aramalar]'); if (r) window.soaSatis.aramalar(r, { lead: V.lead }); const e = $('[data-sozlesme]'); if (e) window.soaSatis.musteri(e, { lead: V.lead, plan: V.ek.plan, daire: V.ilgiler[0]?.label || '', degisti: () => { ayar.degisti?.(); if (!kirli) yukleCiz(); } }); };
   // Sağ taraf yenilenirken soldaki kaydedilmemiş yazılar korunur
   const sagTazele = async () => { const y = await yukle(ayar.id); Object.assign(V, y); sag(); $('.mk2-sekmeler [data-k="daire"]').textContent = 'Daireler' + (V.ilgiler.length ? ` (${V.ilgiler.length})` : ''); ayar.degisti?.(); };
   const hata = (m, girdi) => { const h = $('.mk2-hata'); if (h) h.textContent = m; if (girdi) { girdi.setAttribute('aria-invalid', 'true'); girdi.focus(); girdi.scrollIntoView({ block: 'center' }); } };
