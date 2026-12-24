@@ -79,3 +79,8 @@
   .mk2-kaydet { position: sticky; bottom: 0; background: var(--card); padding-inline: 16px; } .mk2 :is(input:not([type=radio]), select, textarea) { font-size: 16px; min-height: 44px; }
   .mk2-izg { grid-template-columns: 1fr 1fr; } .mk2-ozet dd { font-size: 15px; } .mk2-ic footer { flex-wrap: wrap; } .mk2 .mk2-dugme, .mk2 .mk2-ana { height: 44px; }
 }
+/* ödeme planı: ara ödemeler ve aylık sınır kontrolü */
+.mk2-aralar { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; justify-items: start; } .mk2-aralar legend { padding: 0; font-size: 13px; color: var(--text-muted); } .mk2-aralar [data-aralar] { display: grid; gap: 6px; } .mk2-aralar [data-aralar]:empty { display: none; } .mk2-ara { display: flex; align-items: center; gap: 8px; } .mk2-ara input { width: 160px; }
+.mk2-kapasite { display: grid; gap: 6px; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r8); background: color-mix(in srgb, var(--warning) 12%, var(--card)); font-size: 14px; } .mk2-kapasite.iyi { background: color-mix(in srgb, var(--success) 11%, var(--card)); } .mk2-kapasite ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } .mk2-kapasite li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.mk2-tablo tr.asim td { background: color-mix(in srgb, var(--warning) 10%, transparent); } .mk2-tablo tfoot td { font-weight: 600; border-top: 2px solid var(--border); }
+.mk2-aralar { display: block; } .mk2-aralar [data-aralar] { margin-bottom: 8px; }

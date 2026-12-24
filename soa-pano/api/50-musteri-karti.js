@@ -104,9 +104,13 @@ function dogrula(b, eski) {
       const p = { bedel: sayi(b.plan.bedel, 'Satış bedeli', 1e12, 0), pesinat: sayi(b.plan.pesinat, 'Peşinat', 1e12, 0), taksit: sayi(b.plan.taksit, 'Taksit sayısı', 240, 0), oran: sayi(b.plan.oran, 'Vade farkı', 20, 0), baslangic: tarih(b.plan.baslangic, 'Başlangıç tarihi'), para: b.plan.para };
       if (!(p.bedel > 0)) throw new Gecersiz('Satış bedeli sıfırdan büyük olmalı.');
       if (p.pesinat > p.bedel) throw new Gecersiz('Peşinat satış bedelinden büyük olamaz.');
-      if (!Number.isInteger(p.taksit) || (p.taksit === 0 && p.pesinat !== p.bedel)) throw new Gecersiz('Taksit sayısı girin ya da peşinatı satış bedeline eşitleyin.');
+      if (!Number.isInteger(p.taksit)) throw new Gecersiz('Taksit sayısı tam sayı olmalı.');
       if (!p.baslangic) throw new Gecersiz('Başlangıç tarihi girin.');
       if (!PARA.includes(p.para)) throw new Gecersiz('Para birimi geçerli değil.');
+      // İsteğe bağlı: ilk taksit tarihi, aylık ödeme üst sınırı ve tarihli ara ödemeler
+      if (b.plan.ilkTaksit) { p.ilkTaksit = tarih(b.plan.ilkTaksit, 'İlk taksit tarihi'); if (p.ilkTaksit < p.baslangic) throw new Gecersiz('İlk taksit tarihi satış tarihinden önce olamaz.'); }
+      if (b.plan.sinir) p.sinir = sayi(b.plan.sinir, 'Aylık ödeme üst sınırı', 1e12, 0);
+      if (Array.isArray(b.plan.ara) && b.plan.ara.length) { if (b.plan.ara.length > 24) throw new Gecersiz('En çok 24 ara ödeme yazılabilir.'); p.ara = b.plan.ara.map(a => ({ tarih: tarih(a && a.tarih, 'Ara ödeme tarihi'), tutar: sayi(a && a.tutar, 'Ara ödeme tutarı', 1e12, 0) })); if (p.ara.some(a => !a.tarih || !(a.tutar > 0) || a.tarih < p.baslangic)) throw new Gecersiz('Her ara ödemenin tarihini ve tutarını yazın; tarih satış tarihinden önce olamaz.'); if (p.ara.reduce((t, a) => t + a.tutar, 0) > p.bedel - p.pesinat + (p.bedel - p.pesinat) * p.oran / 100 * p.taksit) throw new Gecersiz('Ara ödemelerin toplamı peşinat sonrası tutarı aşıyor.'); }
       y.plan = p;
     }
   }
