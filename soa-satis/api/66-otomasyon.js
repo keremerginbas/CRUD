@@ -10,12 +10,13 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS ot_kural (id TEXT PRIMARY KEY, veri TEXT N
   CREATE INDEX IF NOT EXISTS ot_is_bekleyen ON ot_is(durum, zaman); CREATE INDEX IF NOT EXISTS ot_is_kural ON ot_is(kural, lead_id);
   CREATE TABLE IF NOT EXISTS musteri_karti_statu (lead_id TEXT PRIMARY KEY, statu TEXT NOT NULL);`);
 D.calistir("UPDATE ot_is SET durum='hata', mesaj='Sunucu yeniden başlarken yarıda kaldı.' WHERE durum='calisiyor'");
-const ARA = Number(process.env.OT_ARA) || 30e3, TOPLU = 30, TUR = { gorev: 'Görev aç', whatsapp: 'WhatsApp mesajı gönder', sms: 'SMS gönder', sorumlu: 'Sorumlu ata' }, GECIKME = [0, 10, 60, 180, 1440, 2880, 4320, 8640, 10080, 18720, 41760];
+const ARA = Number(process.env.OT_ARA) || 30e3, TOPLU = 30, TUR = { gorev: 'Görev aç', whatsapp: 'WhatsApp mesajı gönder', sms: 'SMS gönder', sorumlu: 'Sorumlu ata' }, GECIKME = [0, 10, 60, 180, 1440, 2880, 4320, 7200, 8640, 10080, 18720, 41760];
 // Hazır kural paketleri: Dorsera'daki takip adımlarının karşılığı. Kurulduktan sonra Kurallar sekmesinde tek tek düzenlenir.
 const PAKET = {
   // Altı deneme: ilk arama (danışman), 3 saat sonra, 2, 4, 7 ve 14. gün (ilk arama günü 1. gün). 30. gün yalnız iç değerlendirme; müşteri aranmaz.
   ulasilamayan: { asama: 'UNREACHED', ad: 'Ulaşılamayan müşteri takibi', kurallar: [['sms', 0, 'Sayın {ad}, size ulaşmaya çalıştık ancak görüşemedik. Uygun olduğunuzda bizi arayabilirsiniz. {danışman}'], ['gorev', 180, 'Ulaşılamadı: 2. deneme, yeniden arayın'], ['gorev', 1440, 'Ulaşılamadı: 3. deneme (2. gün)'], ['gorev', 4320, 'Ulaşılamadı: 4. deneme (4. gün)'], ['gorev', 8640, 'Ulaşılamadı: 5. deneme (7. gün)'], ['gorev', 18720, 'Ulaşılamadı: 6. ve son deneme (14. gün)'], ['gorev', 41760, 'İç değerlendirme (30. gün): müşteri aranmaz, kaydı gözden geçirin']] },
-  teklif: { asama: 'OFFER_MADE', ad: 'Teklif takibi', kurallar: [['gorev', 1440, 'Teklif gönderildi: müşteriyi arayın'], ['gorev', 4320, 'Teklif 3. gün: müşteriyi arayın'], ['sms', 4320, 'Sayın {ad}, size ilettiğimiz teklifle ilgili sorularınız için bize ulaşabilirsiniz. {danışman}'], ['gorev', 8640, 'Teklif 6. gün: müşteriyi arayın'], ['sms', 8640, 'Sayın {ad}, teklifimizin geçerlilik süresi dolmak üzere. Görüşmek için bizi arayabilirsiniz. {danışman}']] },
+  // Tek plan: danışman 1. gün inceleme, 3. gün itiraz, 5. gün alternatif; 7. gün yönetici sonucu kontrol eder (yoneticiye: görev yöneticiye açılır)
+  teklif: { asama: 'OFFER_MADE', ad: 'Teklif takibi', kurallar: [['gorev', 1440, 'Teklif 1. gün: müşteri inceledi mi, arayın'], ['gorev', 4320, 'Teklif 3. gün: itirazları konuşun'], ['sms', 4320, 'Sayın {ad}, size ilettiğimiz teklifle ilgili sorularınız için bize ulaşabilirsiniz. {danışman}'], ['gorev', 7200, 'Teklif 5. gün: alternatif önerin'], ['gorev', 10080, 'Teklif 7. gün: sonucu kontrol edin', 'yonetici']] },
 };
 const asamalar = () => { let s = []; try { s = require('./50-musteri-karti').sistemAsamalari || []; } catch { /* pano kurulu değil */ } return (D.kvAl('musteri-karti/statuler') || s).map(a => ({ id: a.id, ad: a.ad, renk: a.renk, temel: a.temel })); };
 const kurallar = () => D.hepsi('SELECT * FROM ot_kural').map(r => ({ id: r.id, ...JSON.parse(r.veri) })).sort((a, b) => a.olustu - b.olustu);
@@ -45,6 +46,20 @@ function tara() {
     }
   });
 }
+// Temas sınırları: müşteri başına günde en çok 1 otomatik satış mesajı ve 2 otomatik arama görevi (arası en az 3 saat).
+// Görevler 09.00 ile 18.00 dışına düşerse sonraki sabaha kayar; aynı saate kayan ikinci görev birleştirilir.
+const SAAT = 3600e3, gunBasi = t => { const y = new Date(t + 3 * SAAT); return Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate()) - 3 * SAAT; }, sabah = (t, gun = 0) => gunBasi(t) + gun * 24 * SAAT + 9 * SAAT;
+const turu = i => kurallar().find(x => x.id === i.kural)?.tur, mesajMi = t => t === 'sms' || t === 'whatsapp';
+/** Dönen: 0 (şimdi çalışsın), yeni zaman ya da 'birles' */
+function sinir(i, k, an) {
+  const bugun = D.hepsi("SELECT * FROM ot_is WHERE lead_id=? AND durum='tamam' AND zaman>=? AND id<>?", i.lead_id, gunBasi(an), i.id);
+  if (mesajMi(k.tur)) { let sms = 0; try { sms = D.bir("SELECT COUNT(*) n FROM sms_is WHERE lead_id=? AND durum='gitti' AND tur IN ('karsilama','danisman','gelmedi') AND zaman>=?", i.lead_id, gunBasi(an)).n; } catch { /* SMS bölümü yok */ } return sms + bugun.filter(x => mesajMi(turu(x))).length >= 1 ? sabah(an, 1) : 0; }
+  if (k.tur !== 'gorev') return 0;
+  const s = new Date(an + 3 * SAAT).getUTCHours(), g = bugun.filter(x => turu(x) === 'gorev'), son = Math.max(0, ...g.map(x => x.zaman)); let t = 0;
+  if (!process.env.OT_GECE && s < 9) t = sabah(an); else if (!process.env.OT_GECE && s >= 18) t = sabah(an, 1); else if (g.length >= 2) t = sabah(an, 1); else if (son && an - son < 3 * SAAT) { t = son + 3 * SAAT; if (!process.env.OT_GECE && new Date(t + 3 * SAAT).getUTCHours() >= 18) t = sabah(an, 1); }
+  if (t && D.hepsi("SELECT * FROM ot_is WHERE lead_id=? AND durum='bekliyor' AND id<>? AND zaman=?", i.lead_id, i.id, t).some(x => turu(x) === 'gorev')) return 'birles';
+  return t;
+}
 /** WhatsApp mesajı gece gitmez: 09.00 ile 20.00 dışında sabahı bekler (İstanbul saati) */
 function gece(t) { const y = new Date(t + 3 * 3600e3), s = y.getUTCHours(); if (s >= 9 && s < 20) return 0; const g = Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate() + (s >= 20 ? 1 : 0), 9); return g - 3 * 3600e3; }
 async function yap(i, k, lead) {
@@ -73,6 +88,7 @@ async function calistir() {
     if (retli(i.lead_id)) { bitir('atlandi', 'Müşteri satış iletişimi istemiyor.'); continue; }
     if (['sms', 'whatsapp'].includes(k.tur) && yazdiMi(lead, i.olustu)) { bitir('atlandi', 'Müşteri bu arada WhatsApp’tan yazdı; mesaj gönderilmedi.'); continue; }
     const g = ['whatsapp', 'sms'].includes(k.tur) && !process.env.OT_GECE ? gece(Date.now()) : 0; if (g) { D.calistir('UPDATE ot_is SET zaman=? WHERE id=?', g, i.id); continue; }
+    const e = sinir(i, k, Date.now()); if (e === 'birles') { bitir('atlandi', 'Aynı saate düşen görevle birleştirildi.'); continue; } if (e) { D.calistir('UPDATE ot_is SET zaman=? WHERE id=?', e, i.id); continue; }
     D.calistir("UPDATE ot_is SET durum='calisiyor' WHERE id=?", i.id); // yarıda kesilirse iki kez yapılmaz
     try { const r = await yap(i, k, lead); Array.isArray(r) ? bitir(...r) : bitir('tamam', r); } catch (e) { if (!e.kod) console.warn('Otomasyon:', e); bitir('hata', e.kod ? e.message : 'Beklenmeyen bir sorun oldu.'); }
   }
@@ -100,7 +116,7 @@ module.exports = [
   ['PUT', '/otomasyon/:id', yonet(({ p, b, ok }) => { const e = kurallar().find(k => k.id === p.id); if (!e) throw new Hata(404, 'Kural bulunamadı.'); const y = Object.keys(b).length === 1 && typeof b.acik === 'boolean' ? { ...e, acik: b.acik } : { ...oku(b), id: e.id, acik: e.acik, sira: e.sira, olustu: e.olustu }; degis(() => koy(y)); return ok(yanit()); })],
   ['POST', '/otomasyon/paket/:ad', yonet(({ p, ok }) => {
     const P = PAKET[p.ad], var_ = kurallar(); if (!P) throw new Hata(404, 'Paket bulunamadı.'); if (!asamalar().some(a => a.id === P.asama)) throw new Hata(422, 'Bu paketin aşaması panoda yok.'); let n = 0, atla = 0;
-    degis(() => { for (const [tur, gecikme, m] of P.kurallar) { if (var_.some(k => k.asama === P.asama && k.tur === tur && k.gecikme === gecikme)) continue; if (tur === 'sms' && !sms()?.hazir()) { atla++; continue; } koy({ id: D.uuid(), asama: P.asama, tur, gecikme, metin: m, ...(tur === 'gorev' ? { kisi: '', sure: 24 } : {}), acik: true, sira: 0, olustu: Date.now() + n }); n++; } });
+    degis(() => { for (const [tur, gecikme, m, kime] of P.kurallar) { if (var_.some(k => k.asama === P.asama && k.tur === tur && k.gecikme === gecikme)) continue; if (tur === 'sms' && !sms()?.hazir()) { atla++; continue; } koy({ id: D.uuid(), asama: P.asama, tur, gecikme, metin: m, ...(tur === 'gorev' ? { kisi: kime === 'yonetici' ? patron().id : '', sure: 24 } : {}), acik: true, sira: 0, olustu: Date.now() + n }); n++; } });
     return ok({ ...yanit(), paket: { eklenen: n, smsAtlandi: atla } });
   })],
   ['DELETE', '/otomasyon/:id', yonet(({ p, ok }) => { D.calistir('DELETE FROM ot_kural WHERE id=?', p.id); return ok(yanit()); })],

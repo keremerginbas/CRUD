@@ -32,6 +32,9 @@ const HAVUZ = "SELECT veri FROM leads WHERE COALESCE(is_active,1)<>0" + RETSIZ +
 const HAVUZ_YENI = HAVUZ.replace("NOT IN ('LOST','SALE_COMPLETED','UNREACHED')", "='NEW_LEAD'"); // gün içi doldurma yalnız hiç aranmamışları verir
 const yerine = (m, lead) => K().doldur(m, { lead }).yazi;
 
+const sonIslem = lead => { const r = D.bir('SELECT veri FROM events WHERE lead_id=? ORDER BY created_at DESC LIMIT 1', String(lead)); if (!r) return 'kayıt yok'; const e = JSON.parse(r.veri); return `${String(e.summary || e.event_type || '').slice(0, 80)} (${K().gun(e.created_at).split('-').reverse().join('.')})`; };
+const durumYaz = (k, d) => { const e = D.bir('SELECT d FROM sms_son WHERE k=?', k)?.d; if (e !== d) D.calistir('INSERT OR REPLACE INTO sms_son (k, d) VALUES (?,?)', k, d); return e; };
+
 const IS = {
   // ---- lead dağıtımı ----
   async dagitGunluk(a, an, y) {
@@ -112,11 +115,11 @@ const IS = {
   // ---- satış sonrası ----
   gecikmeKademe(a, an, y) {
     if (y.getUTCHours() < 10) return; const bugun = gunStr(an);
-    for (const [n, baslik, yol] of [[7, 'Ödeme 7 gündür gecikmiş', null], [15, 'Ödeme 15 gündür gecikmiş', null], [a.sayi, `Ödeme ${a.sayi} gündür gecikmiş: hukuka devredin`, '/hukuk']]) {
+    for (const [n, baslik, yol] of [[1, 'Ödeme 1 gündür gecikmiş', null], [3, 'Ödeme 3 gündür gecikmiş', null], [7, 'Ödeme 7 gündür gecikmiş', null], [a.sayi, `Ödeme ${a.sayi} gündür gecikmiş: hukuka devredin`, '/hukuk']]) {
       const hedef = gunStr(an, -n);
       for (const r of D.hepsi("SELECT veri FROM payments WHERE status IN ('PENDING','OVERDUE') AND sale_id IS NOT NULL AND due_at>=? AND due_at<?", gunStr(Date.parse(hedef), -2), gunStr(Date.parse(hedef), 2))) {
         const o = JSON.parse(r.veri); if (K().gun(o.due_at) !== hedef) continue; const s = D.al('sales', o.sale_id); if (!s || (s.approval_status && s.approval_status !== 'APPROVED') || s.payment_status === 'REFUNDED') continue;
-        bildir(`gecikmeKademe:${o.id}:${n}`, 'gecikmeKademe', yoneticiler(), baslik, `${ad({ first_name: s.customer_first_name, last_name: s.customer_last_name })}, ${s.flat_identity_no || ''}: ${Number(o.amount).toLocaleString('tr-TR')} ${o.currency || 'TRY'}, vade ${hedef.split('-').reverse().join('.')}`, yol || '/sales/' + s.id, s.lead_id);
+        bildir(`gecikmeKademe:${o.id}:${n}`, 'gecikmeKademe', yoneticiler(), baslik, `${ad({ first_name: s.customer_first_name, last_name: s.customer_last_name })}, ${s.flat_identity_no || ''}: ${Number(o.amount).toLocaleString('tr-TR')} ${o.currency || 'TRY'}, vade ${hedef.split('-').reverse().join('.')}. Son işlem: ${sonIslem(s.lead_id)}`, yol || '/sales/' + s.id, s.lead_id);
       }
     } void bugun;
   },
@@ -139,6 +142,14 @@ const IS = {
     for (const r of D.hepsi("SELECT veri FROM complaints WHERE status NOT IN ('CLOSED','RESOLVED','CANCELLED') AND created_at<? AND created_at>?", new Date(an - a.sayi * SAAT).toISOString(), new Date(an - 30 * GUN).toISOString())) {
       const x = JSON.parse(r.veri); if (x.first_response_at) continue; bildir(`sikayet:${x.id}`, 'sikayet', yoneticiler(), 'Şikâyete yanıt verilmedi', `${x.customer_name || 'Müşteri'}: ${x.subject || 'Şikâyet'} (${a.sayi} saati geçti)`, '/sikayetler', x.lead_id);
     }
+  },
+  // ---- kanallar ----
+  kanal(a, an) {
+    const son = D.hepsi("SELECT durum, mesaj FROM sms_is WHERE tel<>'' AND durum IN ('gitti','hata') AND zaman>? ORDER BY id DESC LIMIT 3", an - SAAT), bozuk = son.length === 3 && son.every(x => x.durum === 'hata'), once = durumYaz('kanal:sms', bozuk ? 'bozuk' : son.length && son[0].durum === 'gitti' ? 'iyi' : (D.bir("SELECT d FROM sms_son WHERE k='kanal:sms'")?.d || 'iyi'));
+    if (bozuk && once !== 'bozuk') bildir(`kanal:sms:${an}`, 'kanal', yoneticiler(), 'SMS gönderilemiyor', `Son 3 SMS gönderilemedi. Son hata: ${son[0].mesaj}`, '/otomasyonlar');
+    if (!bozuk && once === 'bozuk' && son[0]?.durum === 'gitti') bildir(`kanal:sms:${an}`, 'kanal', yoneticiler(), 'SMS yeniden çalışıyor', 'Gönderim düzeldi. Gönderilemeyen mesajlar Otomasyonlar sayfasındaki listede görünür.', '/otomasyonlar');
+    let hatlar = []; try { hatlar = D.hepsi("SELECT id, ad, numara, durum FROM wa_hat WHERE COALESCE(numara,'')<>''"); } catch { /* WhatsApp bölümü yok */ }
+    for (const h of hatlar) { const d = h.durum === 'acik' ? 'iyi' : 'bozuk', e = durumYaz('kanal:wa:' + h.id, d); if (d === 'bozuk' && e === 'iyi') bildir(`kanal:wa:${h.id}:${an}`, 'kanal', yoneticiler(), 'WhatsApp hattı koptu', `${h.ad || h.numara} hattı bağlı değil. WhatsApp bölümünden yeniden bağlayın.`, '/whatsapp'); if (d === 'iyi' && e === 'bozuk') bildir(`kanal:wa:${h.id}:${an}`, 'kanal', yoneticiler(), 'WhatsApp hattı yeniden bağlı', `${h.ad || h.numara} hattı çalışıyor.`, '/whatsapp'); }
   },
   // ---- raporlar ----
   async gunlukRapor(a, an, y) {
