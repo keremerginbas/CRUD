@@ -8,6 +8,23 @@ const { Hata, uc, yonet, yonetici, cagir, metin, KLASOR } = require('./63-sozles
 D.db.exec(`CREATE TABLE IF NOT EXISTS pj_bilgi (proje TEXT PRIMARY KEY, veri TEXT NOT NULL, guncel TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS pj_dosya (id TEXT PRIMARY KEY, proje TEXT NOT NULL, tur TEXT NOT NULL, ad TEXT NOT NULL, baslik TEXT NOT NULL DEFAULT '', metin TEXT NOT NULL DEFAULT '', mime TEXT NOT NULL, boy INTEGER NOT NULL, ic INTEGER NOT NULL DEFAULT 0, sira INTEGER NOT NULL, olustu TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS pj_dosya_proje ON pj_dosya(proje, sira);`);
+// Proje bazlı finansal koşullar: yalnız şirket sahibi değiştirir; her değişiklik geçmişe yazılır. Var olan satışlar etkilenmez (satış kendi tutarlarını saklar).
+D.db.exec(`CREATE TABLE IF NOT EXISTS pj_finans (proje TEXT PRIMARY KEY, veri TEXT NOT NULL, guncel INTEGER NOT NULL);
+  CREATE TABLE IF NOT EXISTS pj_finans_gecmis (id INTEGER PRIMARY KEY AUTOINCREMENT, proje TEXT NOT NULL, veri TEXT NOT NULL, kim TEXT NOT NULL, zaman INTEGER NOT NULL);`);
+const FINANS = [['maxVade', 'En uzun vade', 'ay', 240], ['minPesinatOran', 'En düşük peşinat', '%', 100], ['minPesinatTutar', 'En düşük peşinat tutarı', 'TL', 1e12], ['vadeFarki', 'Aylık vade farkı', '%', 20], ['maxIndirim', 'En yüksek indirim', '%', 100], ['minTaksit', 'En düşük taksit tutarı', 'TL', 1e12], ['rezervasyonSaat', 'Rezervasyon süresi', 'saat', 8760], ['kapora', 'Kapora tutarı', 'TL', 1e12]];
+const finans = id => { const r = D.bir('SELECT veri FROM pj_finans WHERE proje=?', String(id)); return r ? JSON.parse(r.veri) : {}; };
+const tl = v => Number(v).toLocaleString('tr-TR', { maximumFractionDigits: 2 });
+/** Satış ya da plan proje koşullarının dışındaysa nedenleri döner (boş dizi: uygun). Tanımlanmamış koşul denetlenmez. */
+function finansKontrol(id, { bedel = 0, liste = 0, pesinat = 0, taksit = 0, taksitTutari = 0, oran = null }) {
+  const k = finans(id), o = []; if (!bedel) return o;
+  if (k.maxVade && taksit > k.maxVade) o.push(`Vade ${taksit} ay; bu projede en çok ${k.maxVade} ay.`);
+  if (k.minPesinatOran && pesinat < bedel * k.minPesinatOran / 100 - 0.5) o.push(`Peşinat satış bedelinin %${tl(pesinat / bedel * 100)} kadarı; en az %${tl(k.minPesinatOran)} olmalı (${tl(bedel * k.minPesinatOran / 100)}).`);
+  if (k.minPesinatTutar && pesinat < k.minPesinatTutar) o.push(`Peşinat ${tl(pesinat)}; en az ${tl(k.minPesinatTutar)} olmalı.`);
+  if (k.maxIndirim != null && k.maxIndirim !== '' && liste > 0 && bedel < liste * (1 - k.maxIndirim / 100) - 0.5) o.push(`İndirim %${tl((liste - bedel) / liste * 100)}; bu projede en çok %${tl(k.maxIndirim)}.`);
+  if (k.minTaksit && taksit > 0 && taksitTutari > 0 && taksitTutari < k.minTaksit) o.push(`Taksit ${tl(taksitTutari)}; en az ${tl(k.minTaksit)} olmalı.`);
+  if (k.vadeFarki && oran != null && taksit > 0 && oran < k.vadeFarki - 1e-9) o.push(`Vade farkı aylık %${tl(oran)}; bu projede %${tl(k.vadeFarki)}.`);
+  return o;
+}
 const YER = path.join(KLASOR, 'proje-dosya'), EN = 40 * 1048576, DURUM = ['Satışta', 'Yakında', 'Tamamlandı', 'Satışa kapalı'];
 const ALAN = [['durum', 'Durum', 40], ['konum', 'Konum', 200], ['teslim', 'Teslim', 120], ['tapu', 'Tapu', 120], ['tipler', 'Daire tipleri', 500], ['fiyat', 'Fiyat ve ödeme', 1000], ['ozellik', 'Özellikler', 2000], ['mesafe', 'Mesafeler', 1000], ['aciklama', 'Tanıtım', 4000], ['slogan', 'Slogan', 200], ['tel', 'Telefon', 30], ['wa', 'WhatsApp', 20], ['harita', 'Konum bağlantısı', 300]];
 const bos = { durum: '', konum: '', teslim: '', tapu: '', tipler: '', fiyat: '', ozellik: '', mesafe: '', aciklama: '', slogan: '', tel: '', wa: '', harita: '' };
@@ -19,7 +36,7 @@ const dosyalar = id => D.hepsi('SELECT * FROM pj_dosya WHERE proje=? ORDER BY si
 // Daire sayıları uygulamanın envanterinden; tanınmayan durumlar yalnız toplama girer
 function daireler(id) { const o = { toplam: 0, musait: 0, opsiyon: 0, satildi: 0 }; for (const r of D.hepsi('SELECT status s, COUNT(*) n FROM units WHERE project_id=? GROUP BY status', String(id))) { o.toplam += r.n; const k = /^(AVAILABLE|FOR_SALE|OPEN)$/i.test(r.s) ? 'musait' : /RESERV|OPTION|HOLD/i.test(r.s) ? 'opsiyon' : /SOLD/i.test(r.s) ? 'satildi' : ''; if (k) o[k] += r.n; } return o; }
 const ozet = p => { const b = bilgi(p.id), d = dosyalar(p.id), f = d.filter(x => x.tur === 'foto'); return { id: p.id, ad: p.name, aktif: p.is_active !== false, durum: b.durum, konum: b.konum, kapak: f[0]?.id || null, foto: f.length, dosya: d.length - f.length, daire: daireler(p.id) }; };
-const tam = p => ({ ...ozet(p), bilgi: bilgi(p.id), dosyalar: dosyalar(p.id) });
+const tam = p => ({ ...ozet(p), bilgi: bilgi(p.id), dosyalar: dosyalar(p.id), finans: finans(p.id), finansAlan: FINANS.map(([k, ad, birim]) => ({ k, ad, birim })), finansNot: finans(p.id).not || '' });
 
 const IMZA = [['application/pdf', [0x25, 0x50, 0x44, 0x46], 'pdf'], ['image/jpeg', [0xff, 0xd8, 0xff], 'jpg'], ['image/png', [0x89, 0x50, 0x4e, 0x47], 'png']];
 // Büyük sunumlar parça parça gelir; yarım kalanlar bir saat sonra silinir
@@ -56,6 +73,15 @@ module.exports = [
     try { await W.gonder({ hat: String(b.hat || ''), tel }, u, { tur: resim ? 'resim' : 'belge', metin: not, medya: { mime: f.mime, ad: f.ad, boy: f.boy }, yol: 'sendMedia', govde: { mediatype: resim ? 'image' : 'document', mimetype: f.mime, caption: not, media: v.toString('base64'), fileName: f.ad } }); } catch (e) { if (e.kod) throw new Hata(e.kod, e.message); throw e; }
     return ok({ ok: true });
   })],
+  ['PUT', '/proje-sayfa/:id/finans', uc(({ p, b, u, ok }) => {
+    if (u.role !== 'OWNER') throw new Hata(403, 'Finansal koşulları yalnız şirket sahibi değiştirebilir.'); const pr = projeAl(p.id), v = {};
+    for (const [k, ad, , en] of FINANS) { const h = String(b[k] ?? '').trim().replace(/\./g, '').replace(',', '.'); if (h === '') continue; const n = Number(h); if (!Number.isFinite(n) || n < 0 || n > en) throw new Hata(422, `${ad} için geçerli bir sayı yazın.`); v[k] = n; }
+    v.not = metin(b.not, 1000); const eski = finans(pr.id);
+    if (JSON.stringify(eski) !== JSON.stringify(v)) { D.calistir('INSERT INTO pj_finans (proje, veri, guncel) VALUES (?,?,?) ON CONFLICT(proje) DO UPDATE SET veri=excluded.veri, guncel=excluded.guncel', String(pr.id), JSON.stringify(v), Date.now()); D.calistir('INSERT INTO pj_finans_gecmis (proje, veri, kim, zaman) VALUES (?,?,?,?)', String(pr.id), JSON.stringify(v), [u.first_name, u.last_name].filter(Boolean).join(' '), Date.now()); }
+    return ok(tam(pr));
+  })],
+  ['GET', '/proje-sayfa/:id/finans-gecmis', uc(({ p, u, ok }) => { if (!yonetici(u)) throw new Hata(403, 'Bu bilgiyi yalnız yönetici görebilir.'); return ok({ items: D.hepsi('SELECT veri, kim, zaman FROM pj_finans_gecmis WHERE proje=? ORDER BY id DESC LIMIT 50', String(projeAl(p.id).id)).map(r => ({ ...r, veri: JSON.parse(r.veri) })) }); })],
+  ['POST', '/proje-sayfa/:id/finans-kontrol', uc(({ p, b, ok }) => ok({ ihlaller: finansKontrol(projeAl(p.id).id, { bedel: Number(b.bedel) || 0, liste: Number(b.liste) || 0, pesinat: Number(b.pesinat) || 0, taksit: Number(b.taksit) || 0, taksitTutari: Number(b.taksitTutari) || 0, oran: b.oran == null ? null : Number(b.oran) }), kosul: finans(p.id) }))],
   ['GET', '/proje-sayfa/:id', uc(({ p, u, ok }) => ok({ yonetici: yonetici(u), durumlar: DURUM, ...tam(projeAl(p.id)) }))],
   ['PUT', '/proje-sayfa/:id', yonet(({ p, b, ok }) => {
     const pr = projeAl(p.id), v = Object.fromEntries(ALAN.map(([k, , en]) => [k, metin(b[k], en)])); if (v.durum && !DURUM.includes(v.durum)) throw new Hata(422, 'Durum geçerli değil.');
@@ -71,3 +97,4 @@ module.exports = [
 ];
 module.exports.tanitim = tanitim;
 module.exports.bilgi = bilgi;
+module.exports.finans = finans; module.exports.finansKontrol = finansKontrol;

@@ -7,8 +7,8 @@ HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/soa-satis}"
 SERVIS="${SERVIS-anahtar-crm-v2}"
 SAYFA="$HEDEF/public/index.html"
-API="00-00-satis-kural 62-crm-asistan 63-sozlesme 64-facebook 65-proje 66-otomasyon 65-ret 67-sms 68-alacak 69-takip 70-dagitim 71-plan-aktar 72-arama-analiz"
-DOSYA="api/asistan/isci.js js/satis-ek.js js/satis-dosya.js js/satis-ozet.js js/arama-ozet.js js/proje-gezi.js js/sayfalar/satis-dosyalari.js js/sayfalar/facebook.js js/sayfalar/proje-sayfalari.js js/sayfalar/otomasyon.js js/sayfalar/dagitim.js css/satis-ek.css css/proje-gezi.css"
+API="00-00-satis-kural 62-crm-asistan 63-sozlesme 64-facebook 65-proje 66-otomasyon 65-ret 67-sms 68-alacak 69-takip 70-dagitim 71-plan-aktar 72-arama-analiz 73-rapor"
+DOSYA="api/asistan/isci.js js/satis-ek.js js/satis-dosya.js js/satis-ozet.js js/arama-ozet.js js/proje-gezi.js js/sayfalar/satis-dosyalari.js js/sayfalar/facebook.js js/sayfalar/proje-sayfalari.js js/sayfalar/otomasyon.js js/sayfalar/dagitim.js js/sayfalar/yonetim-raporu.js css/satis-ek.css css/proje-gezi.css"
 for a in $API; do DOSYA="$DOSYA api/$a.js"; done
 hata() { echo "HATA: $*"; exit 1; }
 yer() { case "$1" in api/*) echo "$HEDEF/$1";; *) echo "$HEDEF/public/$1";; esac; }
@@ -32,6 +32,13 @@ if grep -q "proje-sayfa/dosya" "$ESKI" 2>/dev/null; then echo "export { default 
 rm -f "$HEDEF/api/04-satis-kapi.js" # yeni adı 00-00-satis-kural: uygulamanın bütün uçlarından önce çalışmalı
 for d in $DOSYA; do install -m 644 "$GECICI/$d" "$(yer "$d")"; chown "$SAHIP" "$(yer "$d")"; done
 if ! baslat; then sok; baslat || true; hata "servis yeni dosyayla açılmadı, eski haline alındı. Şu çıktıyı gönderin: journalctl -u $SERVIS -n 30"; fi
+# Günlük yedek: her gece 03.30'da (Türkiye saati) veritabanının denetlenmiş kopyası alınır, 14 gün saklanır
+mkdir -p "$HEDEF/araclar"; if [ -d "$KAYNAK" ]; then cp "$KAYNAK/yedek.js" "$HEDEF/araclar/soa-yedek.js"; else curl -fsSL --retry 3 "$KAYNAK/yedek.js" -o "$HEDEF/araclar/soa-yedek.js"; fi
+if [ -n "$SERVIS" ] && [ -d /etc/cron.d ]; then
+  VT=$(systemctl show "$SERVIS" -p Environment 2>/dev/null | tr ' ' '\n' | sed -n 's/^\(Environment=\)\?SOA_DB=//p' | head -1); VT="${VT:-/opt/anahtar-crm/data/soa.db}"
+  printf 'SHELL=/bin/bash\nPATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n30 0 * * * root SOA_DB=%s node --no-warnings %s/araclar/soa-yedek.js >> /var/log/soa-yedek.log 2>&1\n' "$VT" "$HEDEF" > /etc/cron.d/soa-yedek; chmod 644 /etc/cron.d/soa-yedek
+  if SOA_DB="$VT" node --no-warnings "$HEDEF/araclar/soa-yedek.js" >> /var/log/soa-yedek.log 2>&1; then echo "YEDEK: ilk yedek alındı ve denetlendi ($(dirname "$(dirname "$VT")")/yedek). Her gece yenilenir."; else echo "NOT: yedek alınamadı. Şu çıktıyı gönderin: tail -5 /var/log/soa-yedek.log"; fi
+fi
 grep -q 'js/satis-ek\.js' "$SAYFA" || sed -i 's#</head>#<script type="module" src="js/satis-ek.js"></script>\n</head>#' "$SAYFA"
 ILK=$(ls "$HEDEF/api" | grep '\.js$' | LC_ALL=C sort | head -1); [ "$ILK" = 00-00-satis-kural.js ] || echo "NOT: api klasöründe $ILK dosyası kurallardan önce çalışıyor; dekont ve onay kuralı etkisiz kalabilir. Bu satırı gönderin."
 IZ=$(grep -lE "daily_auto_distribute_enabled|unreached_cadence_enabled|first_response_sla_enabled" "$HEDEF"/*.js "$HEDEF"/api/*.js 2>/dev/null | xargs -r grep -lE "setInterval|setTimeout" 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ' || true); echo "BİLGİ: uygulamanın kendi otomasyon motoru: ${IZ:-görünmüyor}"

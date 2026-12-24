@@ -53,6 +53,7 @@ async function musteriAc(form, k) {
     const l = D.bir('SELECT id FROM leads WHERE gsm IN (?,?) ORDER BY created_at DESC LIMIT 1', t.tam, '+' + t.tam); if (!l) { if (r.code >= 500) throw new Hata(502, 'Müşteri kaydedilemedi.'); return yaz('sorun', null, 'Kaydedilemedi: ' + (r.data?.error?.message || r.code)); } id = l.id; eski = true;
   } else if (sorumlu) formKoy({ ...form, sira: ((form.sira || 0) + 1) % 1e6 });
   yaz(eski ? 'kayitli' : 'yeni', id, ''); // önce işlendi yazılır: not eklenemezse aynı kişi yeniden açılmaz
+  if (eski) { const l = D.al('leads', id), kim = l && D.al('users', l.sales_assigned_user_id || l.current_assignee_user_id || '-'); if (kim && kim.is_active !== false) D.koy('notifications', { id: D.uuid(), created_at: D.iso(), user_id: kim.id, kind: 'AUTOMATION', title: 'Müşteriniz yeniden başvurdu', body: `${ad || 'Müşteri'}, ${form.ad} formunu doldurdu.`, link_path: '/leads/' + id, is_read: false }); } // mevcut müşteri kendi danışmanında kalır
   await cagir('POST', `/leads/${id}/notes`, { body: (eski ? 'Yeniden form doldurdu. ' : '') + not, note_type: 'manual', visibility: 'shared' }, u).catch(e => console.warn('Facebook notu yazılamadı:', e.message));
 }
 

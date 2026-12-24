@@ -56,8 +56,8 @@ const SABLON = {
   anket: { grup: 'Satış sonrası', kanal: 'gorev', ad: 'Memnuniyet anketi görevi', aciklama: 'Satıştan 30 ve 90 gün sonra satışçıya anket görevi açar.', metin: '{ad}: satışın üzerinden zaman geçti, memnuniyet anketini doldurun.' },
   hukuk: { grup: 'Satış sonrası', kanal: 'bildirim', ad: 'Hukuki süre hatırlatması', aciklama: 'Hukuk sayfasındaki açık sürelerde, kayıttaki hatırlatma gününde ve son gün yöneticilere bildirim gider.' },
   sikayet: { grup: 'Satış sonrası', kanal: 'bildirim', ad: 'Şikâyet süresi uyarısı', aciklama: 'Açık bir şikâyete bu sürede yanıt verilmediyse yöneticilere bildirim gider.', p: [{ k: 'sayi', tur: 'sec', ad: 'Yanıt süresi', sec: [2, 4, 24, 48, 72], v: 24, ek: ' saat' }] },
-  gunlukRapor: { grup: 'Raporlar', kanal: 'bildirim', ad: 'Günlük performans özeti', aciklama: 'Her gün seçtiğiniz saatte yöneticilere danışman bazında arama, yeni müşteri, randevu ve satış sayıları bildirim olarak gider. Telefon yazarsanız kısa özet SMS olarak da gelir.', p: [{ k: 'sayi', tur: 'sec', ad: 'Saat', sec: [17, 18, 19, 20], v: 18, ek: '.00' }, { k: 'tel', tur: 'tel', ad: 'SMS gidecek telefon (isteğe bağlı)' }] },
-  onayBildirim: { grup: 'Raporlar', kanal: 'bildirim', ad: 'Onay ve rezervasyon bildirimleri', aciklama: 'Onay bekleyen yeni satış ve ödeme şirket sahibine; yeni rezervasyon satış yöneticisine ve şirket sahibine bildirim olarak gider.' },
+  gunlukRapor: { grup: 'Raporlar', kanal: 'bildirim', ad: 'Günlük performans özeti', aciklama: 'Her gün seçtiğiniz saatte yöneticilere danışman bazında arama, yeni müşteri, randevu ve satış sayıları bildirim olarak gider. Telefon yazarsanız kısa özet SMS olarak da gelir.', p: [{ k: 'sayi', tur: 'sec', ad: 'Saat', sec: [17, 18, 18.5, 19, 20], v: 18.5, etiket: { 17: '17.00', 18: '18.00', 18.5: '18.30', 19: '19.00', 20: '20.00' } }, { k: 'tel', tur: 'tel', ad: 'SMS gidecek telefon (isteğe bağlı)' }] },
+  onayBildirim: { grup: 'Raporlar', kanal: 'bildirim', ad: 'Onay ve rezervasyon bildirimleri', aciklama: 'Onay bekleyen yeni satış ve ödeme şirket sahibine; yeni rezervasyon satış yöneticisine ve şirket sahibine bildirim olarak gider. Telefon yazarsanız onay bekleyen satış ve ödemeler SMS olarak da gelir.', p: [{ k: 'tel', tur: 'tel', ad: 'Onay SMS’i gidecek telefon (isteğe bağlı)' }] },
   kanal: { grup: 'Raporlar', kanal: 'bildirim', ad: 'Kanal kesintisi uyarısı', aciklama: 'SMS art arda gönderilemiyorsa ya da bağlı bir WhatsApp hattı koparsa yöneticilere bildirim gider; düzelince ayrıca haber verir.' },
   karne: { grup: 'Raporlar', kanal: 'bildirim', ad: 'Aylık danışman karnesi', aciklama: 'Her ayın ilk günü danışmanlara geçen ayın randevu ve satış sayıları, yöneticilere ekip özeti bildirim olarak gider.' },
 };
@@ -204,7 +204,7 @@ setInterval(tur, ARA).unref();
 setInterval(() => D.calistir('DELETE FROM sms_is WHERE olustu<?', Date.now() - 180 * 864e5), 864e5).unref();
 
 const maske = t => (t ? t.slice(0, 5) + '•••' + t.slice(-2) : '');
-const yanit = () => { const a = ayar(); return { bagli: hazir(), kullanici: a.kullanici || '', baslik: a.baslik || '', firma: a.firma || '', tel: a.tel || '', konum: a.konum || '', satisYoneticisi: a.satisYoneticisi || [], sablon: sablonlar(), en: EN,
+const yanit = () => { const a = ayar(); return { bagli: hazir(), kullanici: a.kullanici || '', baslik: a.baslik || '', firma: a.firma || '', tel: a.tel || '', konum: a.konum || '', satisYoneticisi: a.satisYoneticisi || [], sablon: sablonlar(), en: EN, tuketim: (() => { const y = yerel(Date.now()), gb = Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate()) - 3 * 3600e3, ab = Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), 1) - 3 * 3600e3, say = t => D.bir("SELECT COUNT(*) n, COALESCE(SUM((LENGTH(metin) + 149) / 150), 0) k FROM sms_is WHERE durum='gitti' AND tel<>'' AND zaman>=?", t), hata = D.bir("SELECT COUNT(*) n FROM sms_is WHERE durum='hata' AND tel<>'' AND zaman>=?", ab).n; return { bugun: say(gb), ay: say(ab), hata }; })(),
   gecmis: D.hepsi('SELECT * FROM sms_is ORDER BY id DESC LIMIT 60').map(i => { const l = i.lead_id && D.al('leads', i.lead_id); return { id: i.id, tur: i.tur, tel: maske(i.tel), metin: i.metin, durum: i.durum === 'calisiyor' ? 'bekliyor' : i.durum, mesaj: i.mesaj, zaman: i.zaman, lead_id: i.lead_id, musteri: l ? [l.contact?.first_name, l.contact?.last_name].filter(Boolean).join(' ') : '' }; }) }; };
 
 module.exports = [
@@ -234,6 +234,8 @@ module.exports = [
   })],
   // Satış yöneticisi: dağıtım masasını kullanır, ekip uyarılarını alır. Onay yetkisi vermez; o yetki uygulamanın izinlerinden gelir.
   ['PUT', '/sms/yonetim', yonet(({ b, ok }) => { const l = [...new Set((Array.isArray(b.satisYoneticisi) ? b.satisYoneticisi : []).map(String))].filter(id => { const u = D.al('users', id); return u && u.is_active !== false; }).slice(0, 5); yaz({ ...ayar(), satisYoneticisi: l }); return ok(yanit()); })],
+  // Müşteriye giden SMS'ler (kartta gösterilir); müşteriyi görebilen herkes görür
+  ['GET', '/sms/musteri/:lead', async ({ p, u, ok, hata }) => { const r = await cagir('GET', '/leads/' + encodeURIComponent(p.lead), {}, u); if ((r.code || 200) !== 200) return hata(r.code || 404, 'Müşteri bulunamadı.'); return ok({ items: D.hepsi("SELECT * FROM sms_is WHERE lead_id=? AND tel<>'' ORDER BY id DESC LIMIT 100", p.lead).map(i => ({ id: i.id, tur: SABLON[i.tur]?.ad || ({ otomasyon: 'Kural', elle: 'Elle gönderildi' })[i.tur] || i.tur, metin: i.metin, durum: i.durum === 'calisiyor' ? 'bekliyor' : i.durum, mesaj: i.mesaj, zaman: i.zaman })) }); }],
   ['POST', '/sms/dene', yonet(async ({ b, ok }) => { await gonder(b.tel, `${ayar().firma || 'CRM'} deneme mesajı. SMS bağlantınız çalışıyor.`, { tur: 'deneme' }); return ok(yanit()); })],
 ];
 module.exports.sms = { hazir, gonder, telYap };

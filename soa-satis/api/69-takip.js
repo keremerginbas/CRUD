@@ -163,38 +163,43 @@ const IS = {
     }
   },
   // ---- yöneticiye: onay bekleyenler ve yeni rezervasyon (yalnız son yarım saatte oluşanlar; eski kayıtlar için bildirim yağmaz) ----
-  onayBildirim(a, an) {
-    const yeni = new Date(an - 30 * 60e3).toISOString(), tl = (v, c) => `${Number(v || 0).toLocaleString('tr-TR')} ${c || 'TRY'}`;
+  async onayBildirim(a, an) {
+    const smsler = [], yeni = new Date(an - 30 * 60e3).toISOString(), tl = (v, c) => `${Number(v || 0).toLocaleString('tr-TR')} ${c || 'TRY'}`;
     for (const r of D.hepsi('SELECT veri FROM sales WHERE created_at>=?', yeni)) {
       const s = JSON.parse(r.veri), kim = `${ad({ first_name: s.customer_first_name, last_name: s.customer_last_name })}, ${s.flat_identity_no || 'daire atanmadı'}`;
-      if (s.approval_status === 'PENDING') bildir(`onayB:s:${s.id}`, 'onayBildirim', sahipler(), 'Yeni satış onayı bekliyor', `${kim}. Satış: ${tl(s.sale_price, s.sale_price_currency)}${s.deposit_amount ? ', kapora: ' + tl(s.deposit_amount, s.deposit_currency) : ''}. Sözleşmeler sayfasından inceleyin.`, '/sozlesmeler', s.lead_id);
+      if (s.approval_status === 'PENDING' && bildir(`onayB:s:${s.id}`, 'onayBildirim', sahipler(), 'Yeni satış onayı bekliyor', `${kim}. Satış: ${tl(s.sale_price, s.sale_price_currency)}${s.deposit_amount ? ', kapora: ' + tl(s.deposit_amount, s.deposit_currency) : ''}. Sözleşmeler sayfasından inceleyin.`, '/sozlesmeler', s.lead_id) && a.tel && K().hazir()) smsler.push(`Yeni satış onayı bekliyor. Proje: ${D.al('projects', s.project_id || '-')?.name || ''} Daire: ${s.flat_identity_no || ''} Satış: ${tl(s.sale_price, s.sale_price_currency)}${s.deposit_amount ? ' Kapora: ' + tl(s.deposit_amount, s.deposit_currency) : ''}. CRM üzerinden inceleyebilirsiniz.`);
       if (s.stage === 'OPTIONED') bildir(`onayB:r:${s.id}`, 'onayBildirim', [...satisYon(), ...sahipler()], 'Yeni rezervasyon', `${kim}${s.hold_expires_at ? ', bitiş ' + K().gun(s.hold_expires_at).split('-').reverse().join('.') : ''}.`, '/sales/' + s.id, s.lead_id);
     }
     for (const r of D.hepsi("SELECT veri FROM payments WHERE status='PENDING_APPROVAL'")) {
       const o = JSON.parse(r.veri); if (!(o.confirm_requested_at >= yeni)) continue; const s = D.al('sales', o.sale_id || '-');
-      bildir(`onayB:p:${o.id}:${o.confirm_requested_at}`, 'onayBildirim', sahipler(), 'Yeni ödeme onayı bekliyor', `${s ? ad({ first_name: s.customer_first_name, last_name: s.customer_last_name }) + ', ' + (s.flat_identity_no || '') + ': ' : ''}${tl(o.amount, o.currency)}. Dekont yüklendi; Sözleşmeler sayfasından inceleyin.`, '/sozlesmeler', o.lead_id);
+      if (bildir(`onayB:p:${o.id}:${o.confirm_requested_at}`, 'onayBildirim', sahipler(), 'Yeni ödeme onayı bekliyor', `${s ? ad({ first_name: s.customer_first_name, last_name: s.customer_last_name }) + ', ' + (s.flat_identity_no || '') + ': ' : ''}${tl(o.amount, o.currency)}. Dekont yüklendi; Sözleşmeler sayfasından inceleyin.`, '/sozlesmeler', o.lead_id) && a.tel && K().hazir()) smsler.push(`Yeni ödeme onayı bekliyor. Proje: ${D.al('projects', s?.project_id || '-')?.name || ''} Daire: ${s?.flat_identity_no || ''} Tutar: ${tl(o.amount, o.currency)}. Dekont CRM’e yüklenmiştir.`);
     }
+    for (const m of smsler.slice(0, 10)) try { await K().gonder(a.tel, m, { tur: 'onayBildirim' }); } catch { /* kayda yazıldı */ }
   },
   // ---- kanallar ----
   kanal(a, an) {
     const son = D.hepsi("SELECT durum, mesaj FROM sms_is WHERE tel<>'' AND durum IN ('gitti','hata') AND zaman>? ORDER BY id DESC LIMIT 3", an - SAAT), bozuk = son.length === 3 && son.every(x => x.durum === 'hata'), once = durumYaz('kanal:sms', bozuk ? 'bozuk' : son.length && son[0].durum === 'gitti' ? 'iyi' : (D.bir("SELECT d FROM sms_son WHERE k='kanal:sms'")?.d || 'iyi'));
     if (bozuk && once !== 'bozuk') bildir(`kanal:sms:${an}`, 'kanal', yoneticiler(), 'SMS gönderilemiyor', `Son 3 SMS gönderilemedi. Son hata: ${son[0].mesaj}`, '/otomasyonlar');
     if (!bozuk && once === 'bozuk' && son[0]?.durum === 'gitti') bildir(`kanal:sms:${an}`, 'kanal', yoneticiler(), 'SMS yeniden çalışıyor', 'Gönderim düzeldi. Gönderilemeyen mesajlar Otomasyonlar sayfasındaki listede görünür.', '/otomasyonlar');
+    // günlük yedek: alınamadıysa ya da 36 saattir yenilenmediyse günde bir kez uyarı
+    try { const y = JSON.parse(require('node:fs').readFileSync(require('node:path').join(require('node:path').dirname(D.DB_PATH), 'son-yedek.json'), 'utf8')), eski = an - Date.parse(y.zaman) > 36 * SAAT; if (!y.tamam || eski) bildir(`kanal:yedek:${gunStr(an)}`, 'kanal', yoneticiler(), 'Günlük yedek alınamadı', y.tamam ? 'Son yedek 36 saatten eski.' : `Hata: ${y.hata || 'bilinmiyor'}`, '/otomasyonlar'); } catch { /* yedekleme henüz kurulmamış */ }
     let hatlar = []; try { hatlar = D.hepsi("SELECT id, ad, numara, durum FROM wa_hat WHERE COALESCE(numara,'')<>''"); } catch { /* WhatsApp bölümü yok */ }
     for (const h of hatlar) { const d = h.durum === 'acik' ? 'iyi' : 'bozuk', e = durumYaz('kanal:wa:' + h.id, d); if (d === 'bozuk' && e === 'iyi') bildir(`kanal:wa:${h.id}:${an}`, 'kanal', yoneticiler(), 'WhatsApp hattı koptu', `${h.ad || h.numara} hattı bağlı değil. WhatsApp bölümünden yeniden bağlayın.`, '/whatsapp'); if (d === 'iyi' && e === 'bozuk') bildir(`kanal:wa:${h.id}:${an}`, 'kanal', yoneticiler(), 'WhatsApp hattı yeniden bağlı', `${h.ad || h.numara} hattı çalışıyor.`, '/whatsapp'); }
   },
   // ---- raporlar ----
   async gunlukRapor(a, an, y) {
-    const g = gunStr(an), anahtar = `gunlukRapor:${g}`; if (y.getUTCHours() < a.sayi || yapildi(anahtar)) return; const [b, s] = aralik(g), say = (q, ...p) => D.bir(q, ...p).n;
+    const g = gunStr(an), anahtar = `gunlukRapor:${g}`; if (y.getUTCHours() + y.getUTCMinutes() / 60 < a.sayi || yapildi(anahtar)) return; const [b, s] = aralik(g), say = (q, ...p) => D.bir(q, ...p).n;
     const kisiler = D.hepsi("SELECT veri FROM users WHERE COALESCE(is_active,1)<>0").map(r => JSON.parse(r.veri)), satir = [];
     for (const u of kisiler) {
       const arama = say("SELECT COUNT(*) n FROM events WHERE actor=? AND event_type LIKE 'CALL%' AND created_at>=? AND created_at<?", u.id, b, s), yeni = say('SELECT COUNT(*) n FROM leads WHERE sales_user=? AND created_at>=? AND created_at<?', u.id, b, s), rnd = say("SELECT COUNT(*) n FROM appointments WHERE user_id=? AND json_extract(veri,'$.created_at')>=? AND json_extract(veri,'$.created_at')<?", u.id, b, s), satis = say('SELECT COUNT(*) n FROM sales WHERE user_id=? AND created_at>=? AND created_at<?', u.id, b, s);
       if (arama + yeni + rnd + satis) satir.push(`${K().isim(u)}: ${arama} arama, ${yeni} yeni müşteri, ${rnd} randevu, ${satis} satış`);
     }
     const top = { yeni: say('SELECT COUNT(*) n FROM leads WHERE created_at>=? AND created_at<?', b, s), arama: say("SELECT COUNT(*) n FROM events WHERE event_type LIKE 'CALL%' AND created_at>=? AND created_at<?", b, s), rnd: say("SELECT COUNT(*) n FROM appointments WHERE json_extract(veri,'$.created_at')>=? AND json_extract(veri,'$.created_at')<?", b, s), satis: say('SELECT COUNT(*) n FROM sales WHERE created_at>=? AND created_at<?', b, s), odeme: say("SELECT COUNT(*) n FROM payments WHERE status='CONFIRMED' AND paid_at>=? AND paid_at<?", g, gunStr(an, 1)) };
-    const ozet = `${g.split('-').reverse().join('.')}: ${top.yeni} yeni müşteri, ${top.arama} arama, ${top.rnd} randevu, ${top.satis} satış, ${top.odeme} ödeme onayı`;
-    bildir(anahtar, 'gunlukRapor', [...satisYon(), ...sahipler()], 'Günlük performans özeti', [ozet, ...satir].join('\n'), '/reports');
-    if (a.tel && K().hazir()) try { await K().gonder(a.tel, `Günlük özet ${ozet}`, { tur: 'gunlukRapor' }); } catch { /* kayda yazıldı */ }
+    let R = null; try { R = require('./73-rapor').rapor(g, g); } catch { /* rapor modülü yok */ } const pr = m => Object.entries(m || {}).map(([c, v]) => `${Number(v).toLocaleString('tr-TR')} ${c === 'TRY' ? 'TL' : c}`).join(' + ') || '0 TL';
+    const ozet = R ? `${g.split('-').reverse().join('.')} Günlük Özet | Yeni müşteri: ${R.musteri.yeni} | Randevu: ${R.musteri.randevuAcilan} | Ziyaret: ${R.musteri.randevuGerceklesen} | Satış: ${R.musteri.satis} | Ciro: ${pr(R.musteri.ciro)} | Tahsilat: ${pr(R.finans.tahsilat)} | Gecikmiş alacak: ${pr(R.finans.gecikmis)}` : `${g.split('-').reverse().join('.')}: ${top.yeni} yeni müşteri, ${top.arama} arama, ${top.rnd} randevu, ${top.satis} satış, ${top.odeme} ödeme onayı`;
+    if (R) satir.unshift(`Aranan ${R.musteri.aranan}, aranmayan ${R.musteri.aranmayan}, ulaşılamayan ${R.musteri.ulasilamayan}. Onay bekleyen ${R.finans.onaySatis} satış, ${R.finans.onayOdeme} ödeme. Ayrıntı: Yönetici raporu sayfası.`);
+    bildir(anahtar, 'gunlukRapor', [...satisYon(), ...sahipler()], 'Günlük performans özeti', [ozet, ...satir].join('\n'), '/yonetim-raporu');
+    if (a.tel && K().hazir()) try { await K().gonder(a.tel, R ? ozet : `Günlük özet ${ozet}`, { tur: 'gunlukRapor' }); } catch { /* kayda yazıldı */ }
   },
   karne(a, an, y) {
     if (y.getUTCDate() !== 1 || y.getUTCHours() < 9) return; const ay = gunStr(an).slice(0, 7), once = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth() - 1, 1)), b = new Date(once.getTime() - 3 * SAAT).toISOString(), s = aralik(ay + '-01')[0], adAy = once.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' }), say = (q, ...p) => D.bir(q, ...p).n, hepsi = [];
