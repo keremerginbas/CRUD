@@ -26,9 +26,10 @@ function icerik() {
 }
 export default {
   baslik: 'Sözleşmeler',
-  async ciz() { await yukle(); const kapali = localStorage.getItem('soa.sd.yardim') === '0'; return html`<div class="sts sts-sayfa"><header class="sts-sayfa-bas"><div><h1>Sözleşmeler</h1><p>Her satış ve her ödeme yönetici onayından geçer.</p></div><a class="dugme birincil" href="/inventory">Daire seç</a></header><details class="sts-kart sts-yardim" ${kapali ? '' : 'open'}><summary>Satış nasıl onaya gelir?</summary><ol>${ADIM.map(([a, b]) => html`<li><b>${a}</b><p>${b}</p></li>`)}</ol></details><div data-ic>${icerik()}</div></div>`; },
+  async ciz() { await yukle(); const kapali = localStorage.getItem('soa.sd.yardim') === '0'; return html`<div class="sts sts-sayfa"><header class="sts-sayfa-bas"><div><h1>Sözleşmeler</h1><p>Her satış ve her ödeme yönetici onayından geçer.</p></div><span class="sts-dg">${V.d.yonetici ? html`<button type="button" class="dugme ikincil" data-sd="sablonlar">Sözleşme şablonları</button>` : ''}<a class="dugme birincil" href="/inventory">Daire seç</a></span></header><details class="sts-kart sts-yardim" ${kapali ? '' : 'open'}><summary>Satış nasıl onaya gelir?</summary><ol>${ADIM.map(([a, b]) => html`<li><b>${a}</b><p>${b}</p></li>`)}</ol></details><div data-ic>${icerik()}</div></div>`; },
   sonra(kok) {
     const ic = kok.querySelector('[data-ic]'), ciz = () => { ic.innerHTML = String(icerik()); }, tazele = async () => { try { await yukle(); if (ic.isConnected) ciz(); dispatchEvent(new CustomEvent('soa-satis')); } catch (e) { bildir(e.message, true); } };
+    kok.querySelector('[data-sd=sablonlar]')?.addEventListener('click', async () => (await import('../sozlesme-uret.js')).sablonlar());
     kok.querySelector('details').addEventListener('toggle', e => localStorage.setItem('soa.sd.yardim', e.target.open ? '1' : '0'));
     ic.addEventListener('input', e => { if (e.target.type !== 'search') return; V.ara = e.target.value; const b = e.target.selectionStart; ciz(); const g = ic.querySelector('[type=search]'); g.focus(); g.setSelectionRange(b, b); });
     ic.addEventListener('click', async e => {
