@@ -3,12 +3,12 @@
 import { html, ham, api, durum, yolAl, rota, BASE } from './cekirdek.js';
 import { musteri } from './satis-dosya.js';
 
-rota('/sozlesmeler', () => import('./sayfalar/satis-dosyalari.js')); rota('/facebook-formlari', () => import('./sayfalar/facebook.js')); rota('/projeler', () => import('./sayfalar/proje-sayfalari.js')); rota('/projeler/:id', () => import('./sayfalar/proje-sayfalari.js')); rota('/otomasyonlar', () => import('./sayfalar/otomasyon.js'));
+rota('/sozlesmeler', () => import('./sayfalar/satis-dosyalari.js')); rota('/facebook-formlari', () => import('./sayfalar/facebook.js')); rota('/projeler', () => import('./sayfalar/proje-sayfalari.js')); rota('/projeler/:id', () => import('./sayfalar/proje-sayfalari.js')); rota('/otomasyonlar', () => import('./sayfalar/otomasyon.js')); rota('/dagitim', () => import('./sayfalar/dagitim.js'));
 rota('/asistan', () => Promise.resolve({ default: { baslik: 'Asistan', ciz: () => html`<div class="sts sts-sayfa"><header class="sts-sayfa-bas"><div><h1>Asistan</h1><p>CRM’inize sorun: müşteriler, randevular, aramalar, satışlar ve ödemeler. Yalnız sizin görebildiğiniz kayıtlara bakar.</p></div></header><div class="sta-sayfa"></div></div>`, sonra: kok => asistanAc(kok.querySelector('.sta-sayfa')) } }));
 window.soaSatis = { musteri };
 const svg = d => `<svg class="ikon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IMZA = svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="m9 15 2 2 4-4"/>'), PARLA = svg('<path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16v4M17 18h4"/>');
-const MENU = [['/projeler', 'Projeler', svg('<path d="M3 21h18M5 21V5l8-2v18M13 9h6v12M8.5 8h1M8.5 12h1M8.5 16h1M16 13h.01M16 17h.01"/>')], ['/sozlesmeler', 'Sözleşmeler', IMZA], ['/otomasyonlar', 'Otomasyonlar', svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'), true], ['/asistan', 'Asistan', PARLA],
+const MENU = [['/projeler', 'Projeler', svg('<path d="M3 21h18M5 21V5l8-2v18M13 9h6v12M8.5 8h1M8.5 12h1M8.5 16h1M16 13h.01M16 17h.01"/>')], ['/sozlesmeler', 'Sözleşmeler', IMZA], ['/otomasyonlar', 'Otomasyonlar', svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'), true], ['/dagitim', 'Dağıtım', svg('<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'), true], ['/asistan', 'Asistan', PARLA],
   ['/users', 'Çalışanlar ve izinler', svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>'), true], ['/audit-logs', 'İşlem günlüğü', svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>'), true]];
 let O = null, kim = null, soran = 0;
 async function ozet() { const no = ++soran; try { const r = await api('/satis-dosya/ozet', { sessiz: true }); if (no === soran) { O = r; yerlestir(); } } catch { /* sonraki turda */ } }

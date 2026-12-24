@@ -84,3 +84,4 @@
 .mk2-kapasite { display: grid; gap: 6px; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--r8); background: color-mix(in srgb, var(--warning) 12%, var(--card)); font-size: 14px; } .mk2-kapasite.iyi { background: color-mix(in srgb, var(--success) 11%, var(--card)); } .mk2-kapasite ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } .mk2-kapasite li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .mk2-tablo tr.asim td { background: color-mix(in srgb, var(--warning) 10%, transparent); } .mk2-tablo tfoot td { font-weight: 600; border-top: 2px solid var(--border); }
 .mk2-aralar { display: block; } .mk2-aralar [data-aralar] { margin-bottom: 8px; }
+.mk2-ret { margin: 10px 0 0; padding: 9px 12px; border-radius: var(--r8); background: color-mix(in srgb, var(--danger) 10%, var(--card)); font-size: 14px; }

@@ -176,7 +176,13 @@ async function kur(kutu, ayar) {
     const eski = V, kay = kutu.querySelector('.mk2-kay')?.scrollTop || 0;
     V = { ...(ayar.id ? await yukle(ayar.id) : bosVeri(dizi(await sessiz(api('/musteri-karti/alanlar'), [])), ayar.yeni)), sekme: eski?.sekme || (ayar.sayfa && location.hash === '#sozlesme' ? 'sozlesme' : 'akis'), yaz: eski?.yaz, suz: eski?.suz, adet: eski?.adet };
     if (!kutu.isConnected && eski) return;
-    kirli = false; kutu.innerHTML = String(kartHtml(V, ayar.sayfa)); const y = kutu.querySelector('.mk2-kay'); if (y && !eski?.yeni) y.scrollTop = kay; sozlesmeKur();
+    kirli = false; kutu.innerHTML = String(kartHtml(V, ayar.sayfa)); const y = kutu.querySelector('.mk2-kay'); if (y && !eski?.yeni) y.scrollTop = kay; sozlesmeKur(); retCiz();
+  };
+  // İletişim reddi (satış eki kuruluysa): işaretli müşteriye otomatik satış mesajı ve arama görevi gitmez
+  const retCiz = async () => {
+    if (!window.soaSatis || !ayar.id) return; const r = await sessiz(api('/iletisim-ret/' + ayar.id, { sessiz: true }), null), e = $('.mk2-eylem'); if (!r || !e) return; V.ret = r; e.querySelector('[data-mk=ret]')?.remove(); $('.mk2-ret')?.remove();
+    e.insertAdjacentHTML('beforeend', String(html`<button type="button" class="mk2-dugme" data-mk="ret">${r.ret ? 'İletişim reddini kaldır' : 'İletişim istemiyor'}</button>`));
+    if (r.ret) $('.mk2-ust').insertAdjacentHTML('beforeend', String(html`<p class="mk2-ret" role="status"><b>Bu müşteri satış amaçlı aranmak ve mesaj almak istemiyor.</b> Otomatik satış mesajı ve arama görevi gönderilmez; ödeme ve randevu bildirimleri sürer.${r.neden ? ' Neden: ' + r.neden + '.' : ''} ${[r.kim, r.zaman ? tarih(r.zaman) : ''].filter(Boolean).join(', ')}</p>`));
   };
   const $ = s => kutu.querySelector(s), id = () => V.lead.id;
   const sag = () => { const e = $('.mk2-ic'); if (e) e.innerHTML = String(sagIc(V)); sozlesmeKur(); };
@@ -281,6 +287,8 @@ async function kur(kutu, ayar) {
       case 'daire': return daireEkle();
       case 'daire-sil': b.disabled = true; try { await api(`/leads/${id()}/interests/${b.dataset.id}`, { method: 'DELETE' }); await sagTazele(); } catch (x) { b.disabled = false; bildir(x.message, { kotu: true }); } return;
       case 'teklif': return teklif(b);
+      case 'ret': { let neden = ''; if (V.ret?.ret) { if (!confirm('İletişim reddi kaldırılsın mı? Müşteri yeniden otomatik mesaj ve arama görevi alabilir.')) return; } else { neden = prompt('Müşteri “satış iletişimi istemiyor” olarak işaretlenecek: otomatik satış mesajı ve arama görevi gitmeyecek. İsterseniz nedenini yazın.', ''); if (neden === null) return; }
+        b.disabled = true; try { await api('/iletisim-ret/' + id(), { method: 'PUT', body: { ret: !V.ret?.ret, neden } }); bildir(V.ret?.ret ? 'İletişim reddi kaldırıldı.' : 'İşaretlendi. Bu müşteriye otomatik satış mesajı gitmeyecek.'); await retCiz(); await sagTazele(); } catch (x) { bildir(x.message, { kotu: true }); b.disabled = false; } return; }
       case 'plan-yazdir': return planYazdir(planOku(b.form), V);
       case 'ara-ekle': { const k = b.form.querySelector('[data-aralar]'); if (k.children.length >= 24) return bildir('En çok 24 ara ödeme yazılabilir.', { kotu: true }); k.insertAdjacentHTML('beforeend', String(araSatir())); k.lastElementChild.querySelector('input').focus(); return; }
       case 'ara-sil': { const f = b.form; b.closest('.mk2-ara').remove(); f.querySelector('[data-plan]').innerHTML = String(planSonuc(planOku(f))); return; }

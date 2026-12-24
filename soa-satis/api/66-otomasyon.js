@@ -20,6 +20,9 @@ const asamalar = () => { let s = []; try { s = require('./50-musteri-karti').sis
 const kurallar = () => D.hepsi('SELECT * FROM ot_kural').map(r => ({ id: r.id, ...JSON.parse(r.veri) })).sort((a, b) => a.olustu - b.olustu);
 const koy = ({ id, ...v }) => D.calistir('INSERT INTO ot_kural (id, veri) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET veri=excluded.veri', id, JSON.stringify(v));
 const sms = () => { try { return require('./67-sms').sms || null; } catch { return null; } };
+const retli = id => { try { return require('./65-ret').ret.retMi(id); } catch { return false; } };
+// Kural sıraya girdikten sonra müşteri WhatsApp'tan yazdıysa otomatik mesaj gereksizdir
+const yazdiMi = (lead, sonra) => { const t = String(lead.contact?.gsm_normalized || '').replace(/\D/g, '').slice(-10); if (t.length < 10) return false; try { return !!D.bir("SELECT 1 FROM wa_mesaj m JOIN wa_sohbet s ON s.id=m.sohbet AND s.hat=m.hat WHERE s.tel LIKE ? AND m.yon='gelen' AND m.zaman>?", '%' + t, sonra); } catch { return false; } };
 const wa = () => { try { return require('./60-whatsapp').wa || null; } catch { return null; } };
 const patron = () => { const r = D.bir("SELECT veri FROM users WHERE role IN ('OWNER','ADMIN') AND COALESCE(is_active,1)<>0 ORDER BY role='OWNER' DESC LIMIT 1"); if (!r) throw new Hata(500, 'Yönetici hesabı bulunamadı.'); return JSON.parse(r.veri); };
 const etkin = id => { const x = id && D.al('users', id); return x && x.is_active !== false ? x : null; };
@@ -66,6 +69,8 @@ async function calistir() {
     const bitir = (durum, mesaj) => D.calistir('UPDATE ot_is SET durum=?, mesaj=?, zaman=? WHERE id=?', durum, metin(mesaj, 300), Date.now(), i.id), k = kurallar().find(x => x.id === i.kural), lead = D.al('leads', i.lead_id);
     if (!k || !k.acik) { bitir('atlandi', 'Kural kapatıldı.'); continue; } if (!lead) { bitir('atlandi', 'Müşteri silinmiş.'); continue; }
     if (D.bir('SELECT asama FROM ot_son WHERE lead_id=?', i.lead_id)?.asama !== i.asama) { bitir('atlandi', 'Müşteri bu aşamadan çıktı.'); continue; }
+    if (retli(i.lead_id)) { bitir('atlandi', 'Müşteri satış iletişimi istemiyor.'); continue; }
+    if (['sms', 'whatsapp'].includes(k.tur) && yazdiMi(lead, i.olustu)) { bitir('atlandi', 'Müşteri bu arada WhatsApp’tan yazdı; mesaj gönderilmedi.'); continue; }
     const g = ['whatsapp', 'sms'].includes(k.tur) && !process.env.OT_GECE ? gece(Date.now()) : 0; if (g) { D.calistir('UPDATE ot_is SET zaman=? WHERE id=?', g, i.id); continue; }
     D.calistir("UPDATE ot_is SET durum='calisiyor' WHERE id=?", i.id); // yarıda kesilirse iki kez yapılmaz
     try { const r = await yap(i, k, lead); Array.isArray(r) ? bitir(...r) : bitir('tamam', r); } catch (e) { if (!e.kod) console.warn('Otomasyon:', e); bitir('hata', e.kod ? e.message : 'Beklenmeyen bir sorun oldu.'); }

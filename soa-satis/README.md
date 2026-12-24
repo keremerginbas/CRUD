@@ -9,6 +9,8 @@ SOA CRM v2'ye eklenir; uygulamanın dosyalarından yalnız `index.html`'e bir sa
 | Vadesi geçmiş alacaklar | `api/68-alacak.js` | Sözleşmeler sayfasındaki sekme ve CSV dökümü. Yalnız okur. |
 | Zamana bağlı otomasyonlar | `api/69-takip.js` | Lead dağıtımı, ilk arama/sıcak/soğuk uyarıları, kademeli gecikme, anket, hukuki süre, şikâyet, günlük özet ve aylık karne. Ayarları `67-sms.js` tutar. Atama ve görev uygulamanın uçlarıyla, bildirim `notifications` tablosuna eklenerek yapılır. |
 | Hazır kural paketleri | `api/66-otomasyon.js` | Ulaşılamayan ve teklif takibi: aşama kuralları olarak kurulur. |
+| İletişim reddi | `api/65-ret.js` | Müşteri kartından işaretlenir. Otomatik satış mesajı, arama görevi, dağıtım ve havuz bu müşteriyi atlar; ödeme ve randevu bildirimleri sürer. |
+| Dağıtım masası | `api/70-dagitim.js`, `js/sayfalar/dagitim.js` | Sorumlusu olmayanlar, aynı telefonla daha önce kayıtlı olanlar ve atanıp aranmayanlar. Atamayı yönetici yapar; sistem yalnız eşit dağıtım önerir. |
 | Asistan sayfası, yönetim kısayolları | `js/satis-ek.js` | `/asistan` tam sayfa; Çalışanlar ve izinler (`/users`) ile İşlem günlüğü (`/audit-logs`) uygulamanın kendi sayfalarına menü kısayoludur. |
 | Sözleşme dosyaları (eski yöntem) | `api/63-sozlesme.js`, `js/satis-dosya.js` | Satış modülü olan kurulumda yeni dosya açılmaz, var olanlar görünür. Yönetici onayı olmadan Satış aşamasına geçilemez (`api/04-satis-kapi.js`). Tutarlar kuruş olarak tutulur. |
 | Facebook formları | `api/64-facebook.js` | Bağlı formlar dakikada bir okunur; dışarıya adres açılmaz. Anahtar veri klasöründe `facebook.json`. |
