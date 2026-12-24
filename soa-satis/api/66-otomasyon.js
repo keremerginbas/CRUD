@@ -10,11 +10,11 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS ot_kural (id TEXT PRIMARY KEY, veri TEXT N
   CREATE INDEX IF NOT EXISTS ot_is_bekleyen ON ot_is(durum, zaman); CREATE INDEX IF NOT EXISTS ot_is_kural ON ot_is(kural, lead_id);
   CREATE TABLE IF NOT EXISTS musteri_karti_statu (lead_id TEXT PRIMARY KEY, statu TEXT NOT NULL);`);
 D.calistir("UPDATE ot_is SET durum='hata', mesaj='Sunucu yeniden başlarken yarıda kaldı.' WHERE durum='calisiyor'");
-const ARA = Number(process.env.OT_ARA) || 30e3, TOPLU = 30, TUR = { gorev: 'Görev aç', whatsapp: 'WhatsApp mesajı gönder', sms: 'SMS gönder', sorumlu: 'Sorumlu ata' }, GECIKME = [0, 10, 60, 180, 1440, 2880, 4320, 7200, 8640, 10080, 18720, 41760];
+const ARA = Number(process.env.OT_ARA) || 30e3, TOPLU = 30, TUR = { gorev: 'Görev aç', whatsapp: 'WhatsApp mesajı gönder', sms: 'SMS gönder', sorumlu: 'Sorumlu ata' }, GECIKME = [0, 10, 60, 120, 180, 1440, 2880, 4320, 7200, 8640, 10080, 18720, 20160, 41760];
 // Hazır kural paketleri: Dorsera'daki takip adımlarının karşılığı. Kurulduktan sonra Kurallar sekmesinde tek tek düzenlenir.
 const PAKET = {
-  // Altı deneme: ilk arama (danışman), 3 saat sonra, 2, 4, 7 ve 14. gün (ilk arama günü 1. gün). 30. gün yalnız iç değerlendirme; müşteri aranmaz.
-  ulasilamayan: { asama: 'UNREACHED', ad: 'Ulaşılamayan müşteri takibi', kurallar: [['sms', 0, 'Sayın {ad}, size ulaşmaya çalıştık ancak görüşemedik. Uygun olduğunuzda bizi arayabilirsiniz. {danışman}'], ['gorev', 180, 'Ulaşılamadı: 2. deneme, yeniden arayın'], ['gorev', 1440, 'Ulaşılamadı: 3. deneme (2. gün)'], ['gorev', 4320, 'Ulaşılamadı: 4. deneme (4. gün)'], ['gorev', 8640, 'Ulaşılamadı: 5. deneme (7. gün)'], ['gorev', 18720, 'Ulaşılamadı: 6. ve son deneme (14. gün)'], ['gorev', 41760, 'İç değerlendirme (30. gün): müşteri aranmaz, kaydı gözden geçirin']] },
+  // Yönetimin planı: ilk aramada SMS; 2 saat sonra, ertesi gün, 3. gün, 7. gün ve 15. gün arama; sonra pasif müşteri havuzu.
+  ulasilamayan: { asama: 'UNREACHED', ad: 'Ulaşılamayan müşteri takibi', kurallar: [['sms', 0, 'Sayın {ad}, {proje} projemizle ilgili bilgi talebiniz üzerine sizi aradık ancak ulaşamadık. Size uygun bir zamanda {telefon} numarasından bizimle iletişime geçebilirsiniz. {firma}'], ['gorev', 120, 'Ulaşılamadı: 2. arama'], ['gorev', 1440, 'Ulaşılamadı: 3. arama (farklı saatte arayın)'], ['gorev', 2880, 'Ulaşılamadı: 4. arama (3. gün)'], ['gorev', 8640, 'Ulaşılamadı: 5. arama (7. gün)'], ['gorev', 20160, 'Ulaşılamadı: son takip araması (15. gün). Ulaşılamazsa müşteriyi pasife alın']] },
   // Tek plan: danışman 1. gün inceleme, 3. gün itiraz, 5. gün alternatif; 7. gün yönetici sonucu kontrol eder (yoneticiye: görev yöneticiye açılır)
   teklif: { asama: 'OFFER_MADE', ad: 'Teklif takibi', kurallar: [['gorev', 1440, 'Teklif 1. gün: müşteri inceledi mi, arayın'], ['gorev', 4320, 'Teklif 3. gün: itirazları konuşun'], ['sms', 4320, 'Sayın {ad}, size ilettiğimiz teklifle ilgili sorularınız için bize ulaşabilirsiniz. {danışman}'], ['gorev', 7200, 'Teklif 5. gün: alternatif önerin'], ['gorev', 10080, 'Teklif 7. gün: sonucu kontrol edin', 'yonetici']] },
 };
@@ -22,6 +22,8 @@ const asamalar = () => { let s = []; try { s = require('./50-musteri-karti').sis
 const kurallar = () => D.hepsi('SELECT * FROM ot_kural').map(r => ({ id: r.id, ...JSON.parse(r.veri) })).sort((a, b) => a.olustu - b.olustu);
 const koy = ({ id, ...v }) => D.calistir('INSERT INTO ot_kural (id, veri) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET veri=excluded.veri', id, JSON.stringify(v));
 const sms = () => { try { return require('./67-sms').sms || null; } catch { return null; } };
+// Firma adı ve telefonu SMS ayarından, proje telefonu proje sayfasından
+const genel = pid => { let a = {}, p = {}; try { a = require('./67-sms')._kit.ayar(); } catch { /* yok */ } try { p = pid ? require('./65-proje').bilgi(pid) : {}; } catch { /* yok */ } return { firma: a.firma || '', tel: p.tel || a.tel || '' }; };
 const retli = id => { try { return require('./65-ret').ret.retMi(id); } catch { return false; } };
 // Kural sıraya girdikten sonra müşteri WhatsApp'tan yazdıysa otomatik mesaj gereksizdir
 const yazdiMi = (lead, sonra) => { const t = String(lead.contact?.gsm_normalized || '').replace(/\D/g, '').slice(-10); if (t.length < 10) return false; try { return !!D.bir("SELECT 1 FROM wa_mesaj m JOIN wa_sohbet s ON s.id=m.sohbet AND s.hat=m.hat WHERE s.tel LIKE ? AND m.yon='gelen' AND m.zaman>?", '%' + t, sonra); } catch { return false; } };
@@ -76,7 +78,7 @@ async function yap(i, k, lead) {
   const W = wa(), S = sms(), tel = lead.contact?.gsm_normalized; if (k.tur === 'sms' ? !S?.hazir() : !W) throw new Hata(503, k.tur === 'sms' ? 'SMS hesabı bağlı değil.' : 'WhatsApp bölümü kurulu değil.'); if (!tel) return ['atlandi', 'Müşterinin telefonu yok.'];
   if (k.tur === 'sms' && !S.telYap(tel)) return ['atlandi', 'Müşterinin Türkiye cep telefonu yok.'];
   if (D.bir("SELECT 1 FROM ot_is WHERE kural=? AND lead_id=? AND durum='tamam'", k.id, i.lead_id)) return ['atlandi', 'Bu mesaj müşteriye daha önce gönderilmişti.'];
-  const m = k.metin.replace(/\{ad\}/gi, lead.contact.first_name || '').replace(/\{(danışman|danisman)\}/gi, isim(sorumlu)).replace(/\{proje\}/gi, D.al('projects', lead.project_id || '-')?.name || '').replace(/[ \t]+([,.!?])/g, '$1').replace(/[ \t]{2,}/g, ' ').trim();
+  const m = k.metin.replace(/\{ad\}/gi, lead.contact.first_name || '').replace(/\{(danışman|danisman)\}/gi, isim(sorumlu)).replace(/\{proje\}/gi, D.al('projects', lead.project_id || '-')?.name || '').replace(/\{firma\}/gi, genel().firma).replace(/\{telefon\}/gi, genel(lead.project_id).tel).replace(/[ \t]+([,.!?])/g, '$1').replace(/[ \t]{2,}/g, ' ').trim();
   if (k.tur === 'sms') { await S.gonder(tel, m, { lead: lead.id, tur: 'otomasyon' }); return 'SMS gönderildi.'; }
   await W.gonder({ hat: k.hat, tel }, { id: null, first_name: 'Otomasyon', last_name: '', role: 'OWNER' }, { tur: 'metin', metin: m, yol: 'sendText', govde: { text: m }, ai: true }); return 'WhatsApp mesajı gönderildi.';
 }

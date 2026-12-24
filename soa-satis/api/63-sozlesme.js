@@ -97,7 +97,7 @@ async function sutunaKoy(lead, u) {
 const say = q => { try { return D.bir(q).n; } catch { return 0; } };
 const bekleyen = () => ({ sozlesme: say("SELECT COUNT(*) n FROM sd_satis WHERE durum='onayda'") + say("SELECT COUNT(*) n FROM sales WHERE approval='PENDING'"), dekont: say("SELECT COUNT(*) n FROM sd_dekont WHERE durum='bekliyor'") + say("SELECT COUNT(*) n FROM payments WHERE status='PENDING_APPROVAL'") });
 module.exports = [
-  ['GET', '/satis-dosya/ozet', ({ u, ok }) => ok({ yonetici: yonetici(u), bekleyen: yonetici(u) ? bekleyen() : { sozlesme: 0, dekont: 0 } })],
+  ['GET', '/satis-dosya/ozet', ({ u, ok }) => ok({ yonetici: yonetici(u), dagitim: yonetici(u) || (() => { try { return require('./69-takip').arac.satisYon().some(x => x.id === u.id); } catch { return false; } })(), bekleyen: yonetici(u) ? bekleyen() : { sozlesme: 0, dekont: 0 } })],
   // Yönetici hepsini, ekip kendi hazırladıklarını görür
   ['GET', '/satis-dosya/liste', ({ u, ok }) => {
     const l = D.hepsi("SELECT * FROM sd_satis WHERE durum<>'iptal' ORDER BY guncel DESC LIMIT 2000").map(r => ({ ...r, veri: JSON.parse(r.veri) })).filter(s => yonetici(u) || s.veri.hazirlayan.id === u.id), var_ = new Map(l.map(s => [s.id, s]));

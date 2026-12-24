@@ -9,6 +9,13 @@ const ARA = Number(process.env.TK_ARA) || 60e3, SAAT = 3600e3, GUN = 864e5;
 const ad = c => [c?.first_name, c?.last_name].filter(Boolean).join(' ').trim() || 'Adsız';
 const etkin = id => { const u = id && D.al('users', id); return u && u.is_active !== false ? u : null; };
 const yoneticiler = () => D.hepsi("SELECT veri FROM users WHERE role IN ('OWNER','ADMIN') AND COALESCE(is_active,1)<>0").map(r => JSON.parse(r.veri));
+const sahipler = () => D.hepsi("SELECT veri FROM users WHERE role='OWNER' AND COALESCE(is_active,1)<>0").map(r => JSON.parse(r.veri));
+/** Satış yöneticisi (Hazır otomasyonlar sayfasında seçilir); seçilmediyse yöneticiler */
+const satisYon = () => { const l = (K().ayar().satisYoneticisi || []).map(etkin).filter(Boolean); return l.length ? l : yoneticiler(); };
+// İzinler: izinli danışmana müşteri verilmez. Tablo Dağıtım sayfasından yönetilir.
+D.db.exec("CREATE TABLE IF NOT EXISTS tk_izin (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, tur TEXT NOT NULL, bas TEXT NOT NULL, son TEXT NOT NULL, aciklama TEXT NOT NULL DEFAULT '', ekleyen TEXT NOT NULL DEFAULT '', olustu INTEGER NOT NULL)");
+const izinli = (id, an = Date.now()) => { const g = gunStr(an); return !!D.bir('SELECT 1 FROM tk_izin WHERE user_id=? AND bas<=? AND son>=?', String(id), g, g); };
+const musait = l => l.map(etkin).filter(u => u && !izinli(u.id));
 const yapildi = k => !!D.bir('SELECT 1 FROM sms_is WHERE anahtar=?', k);
 const kayit = (anahtar, tur, lead, yazi, mesaj, durum = 'gitti') => D.calistir("INSERT OR IGNORE INTO sms_is (anahtar, tur, lead_id, tel, metin, durum, mesaj, zaman, olustu) VALUES (?,?,?,'',?,?,?,?,?)", anahtar, tur, String(lead || ''), String(yazi).slice(0, 480), durum, mesaj, Date.now(), Date.now());
 const gunStr = (t, n = 0) => new Date(K().yerel(t).getTime() + n * GUN).toISOString().slice(0, 10);
@@ -37,15 +44,23 @@ const durumYaz = (k, d) => { const e = D.bir('SELECT d FROM sms_son WHERE k=?', 
 
 const IS = {
   // ---- lead dağıtımı ----
+  async dagitAninda(a, an) {
+    const kisiler = musait(a.kisiler); if (!kisiler.length) return; const g = gunStr(an), bugun = id => D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='dagitAninda' AND anahtar LIKE ? AND durum='gitti'", `dagitAninda:${g}:${id}:%`).n;
+    let sira = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='dagitAninda'").n;
+    for (const r of D.hepsi("SELECT veri FROM leads WHERE COALESCE(is_active,1)<>0" + RETSIZ + " AND COALESCE(sales_user,'')='' AND COALESCE(journey_stage,'NEW_LEAD')='NEW_LEAD' AND created_at>=? ORDER BY created_at LIMIT 100", new Date(an - GUN).toISOString())) {
+      const l = JSON.parse(r.veri), uygun = kisiler.filter(u => bugun(u.id) < a.sayi); if (!uygun.length) return; if (D.bir('SELECT 1 FROM sms_is WHERE lead_id=? AND tur=?', l.id, 'dagitAninda')) continue;
+      const u = uygun[sira++ % uygun.length]; if (await ata(l, u)) kayit(`dagitAninda:${g}:${u.id}:${l.id}`, 'dagitAninda', l.id, `${ad(l.contact)}: ${K().isim(u)} adlı danışmana verildi`, 'Otomatik dağıtım.');
+    }
+  },
   async dagitGunluk(a, an, y) {
-    const g = gunStr(an), anahtar = `dagitGunluk:${g}`; if (y.getUTCHours() < 9 || yapildi(anahtar)) return; const kisiler = a.kisiler.map(etkin).filter(Boolean); if (!kisiler.length) return;
+    const g = gunStr(an), anahtar = `dagitGunluk:${g}`; if (y.getUTCHours() < 9 || yapildi(anahtar)) return; const kisiler = musait(a.kisiler); if (!kisiler.length) return;
     kayit(anahtar, 'dagitGunluk', '', 'Günlük dağıtım', 'Başladı', 'calisiyor'); const havuz = D.hepsi(HAVUZ, Math.min(300, kisiler.length * a.sayi)).map(r => JSON.parse(r.veri)), say = new Map(kisiler.map(u => [u.id, 0])); let n = 0;
     for (let i = 0; i < havuz.length; i++) { const u = kisiler[i % kisiler.length]; if (await ata(havuz[i], u)) { say.set(u.id, say.get(u.id) + 1); n++; } }
     D.calistir("UPDATE sms_is SET durum='gitti', metin=?, mesaj=? WHERE anahtar=?", `${n} müşteri dağıtıldı`, n ? kisiler.map(u => `${K().isim(u)} ${say.get(u.id)}`).join(', ') : 'Havuzda sorumlusu olmayan müşteri yok.', anahtar);
   },
   async dagitDoldur(a, an, y) {
     const s = y.getUTCHours(); if (s < 9 || s >= 18) return; const g = gunStr(an);
-    for (const u of a.kisiler.map(etkin).filter(Boolean)) {
+    for (const u of musait(a.kisiler)) {
       if (D.bir("SELECT COUNT(*) n FROM leads WHERE sales_user=? AND COALESCE(is_active,1)<>0 AND journey_stage='NEW_LEAD'", u.id).n > a.sayi) continue;
       const tur = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='dagitDoldur' AND anahtar LIKE ?", `dagitDoldur:${u.id}:${g}:%`).n; if (tur >= 5) continue;
       const havuz = D.hepsi(HAVUZ_YENI, a.sayi2).map(r => JSON.parse(r.veri)); if (!havuz.length) return; let n = 0; for (const l of havuz) if (await ata(l, u)) n++;
@@ -53,7 +68,7 @@ const IS = {
     }
   },
   async havuzGeri(a, an, y, S) {
-    if (y.getUTCHours() < 9) return; const kisiler = a.kisiler.map(etkin).filter(Boolean), g = gunStr(an); if (!kisiler.length) return;
+    if (y.getUTCHours() < 9) return; const kisiler = musait(a.kisiler), g = gunStr(an); if (!kisiler.length) return;
     let kalan = 50 - D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='havuzGeri' AND olustu>=?", Date.parse(aralik(g)[0])).n, sira = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='havuzGeri'").n;
     for (const r of D.hepsi("SELECT veri FROM leads WHERE journey_stage='UNREACHED' AND COALESCE(is_active,1)<>0" + RETSIZ + ' ORDER BY updated_at LIMIT 2000')) {
       if (kalan <= 0) break; const l = JSON.parse(r.veri), t = Date.parse(l.pipeline_stage_updated_at || l.last_event_at || l.updated_at || l.created_at), anahtar = `havuzGeri:${l.id}:${l.pipeline_stage_updated_at || ''}`;
@@ -63,17 +78,21 @@ const IS = {
     }
   },
   // ---- arama ve takip ----
-  // Kademeli: 2 dk atanmadıysa yöneticiye; 10 dk danışmana, 15 ve 30 dk yöneticiye, 60 dk kritik. Arama kaydedilince durur; kendiliğinden devir yoktur.
-  ilkArama(a, an, y) {
-    const s = y.getUTCHours(); if (s < 9 || s >= 19) return; const dokuz = Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate(), 9) - 3 * SAAT, Y = yoneticiler();
+  // Süreler ayarlanır. Danışmana uyarı, satış yöneticisine bildirim, sonra otomatik yeniden dağıtım. Arama kaydedilince durur.
+  async ilkArama(a, an, y) {
+    const s = y.getUTCHours(); if (!process.env.TK_MESAISIZ && (s < 9 || s >= 18)) return; const dokuz = Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate(), 9) - 3 * SAAT, SY = satisYon(), havuz = musait(a.kisiler || []); let sira = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='ilkArama' AND anahtar LIKE '%:devir'").n;
     for (const r of D.hepsi("SELECT veri FROM leads WHERE journey_stage='NEW_LEAD' AND COALESCE(is_active,1)<>0" + RETSIZ + ' AND created_at>=? AND created_at<=?', new Date(an - GUN).toISOString(), new Date(an - 2 * 60e3).toISOString())) {
       const l = JSON.parse(r.veri); if (l.last_event_at && Date.parse(l.last_event_at) > Date.parse(l.created_at) + 60e3) continue; // arama ya da başka bir işlem kaydedilmiş
       const dk = (an - Math.max(Date.parse(l.created_at), dokuz)) / 60e3, kim = etkin(l.sales_assigned_user_id) || etkin(l.current_assignee_user_id), m = ad(l.contact), yol = '/leads/' + l.id, k = n => `ilkArama:${l.id}:${n}`; // mesai dışında gelen için süre 09.00'da başlar
-      if (!kim) { if (dk >= 2) bildir(k('atama'), 'ilkArama', Y, 'Yeni müşteri atanmadı', `${m} sorumlusuz bekliyor.`, '/dagitim', l.id); continue; }
-      if (dk >= 60) bildir(k(60), 'ilkArama', Y, 'Kritik: müşteri 1 saattir aranmadı', `${m}, danışman ${K().isim(kim)}.`, '/dagitim', l.id);
-      else if (dk >= 30) bildir(k(30), 'ilkArama', Y, 'Müşteri 30 dakikadır aranmadı', `${m}, danışman ${K().isim(kim)}. Dağıtım sayfasından başka danışmana verebilirsiniz.`, '/dagitim', l.id);
-      else if (dk >= 15) bildir(k(15), 'ilkArama', Y, 'Müşteri 15 dakikadır aranmadı', `${m}, danışman ${K().isim(kim)}.`, yol, l.id);
-      else if (dk >= 10) bildir(k(10), 'ilkArama', [kim], 'Yeni müşteriniz 10 dakikadır bekliyor', `${m} hâlâ aranmadı.`, yol, l.id);
+      if (!kim) { if (dk >= 2) bildir(k('atama'), 'ilkArama', SY, 'Yeni müşteri atanmadı', `${m} sorumlusuz bekliyor.`, '/dagitim', l.id); continue; }
+      if (dk >= a.sayi3) {
+        if (yapildi(k('devir'))) continue; const aday = havuz.filter(u => u.id !== kim.id);
+        if (!aday.length) { bildir(k('devir'), 'ilkArama', [...SY, ...sahipler()], `Müşteri ${a.sayi3} dakikadır aranmadı`, `${m}, danışman ${K().isim(kim)}. Aktarılacak başka danışman yok; Dağıtım sayfasından elle verebilirsiniz.`, '/dagitim', l.id); continue; }
+        const yeni = aday[sira++ % aday.length]; if (!(await ata(l, yeni))) continue;
+        kayit(k('devir'), 'ilkArama', l.id, `${m}: ${K().isim(kim)} aramadı, ${K().isim(yeni)} adlı danışmana aktarıldı`, `Otomatik yeniden dağıtım (${a.sayi3} dakika).`);
+        bildir(k('devirB'), 'ilkArama', [...SY, ...sahipler(), yeni], 'Müşteri başka danışmana aktarıldı', `${m}: ${K().isim(kim)} ${a.sayi3} dakikada aramadı, müşteri ${K().isim(yeni)} adlı danışmana verildi.`, yol, l.id);
+      } else if (dk >= a.sayi2) bildir(k('yonetici'), 'ilkArama', SY, `Müşteri ${a.sayi2} dakikadır aranmadı`, `${m}, danışman ${K().isim(kim)}.`, yol, l.id);
+      else if (dk >= a.sayi) bildir(k('danisman'), 'ilkArama', [kim], `Yeni müşteriniz ${a.sayi} dakikadır bekliyor`, `${m} hâlâ aranmadı.`, yol, l.id);
     }
   },
   async sicak(a, an) { // son işlem günü tam "sayi" gün önceye denk gelenler: her sessizlik döneminde bir kez
@@ -115,11 +134,11 @@ const IS = {
   // ---- satış sonrası ----
   gecikmeKademe(a, an, y) {
     if (y.getUTCHours() < 10) return; const bugun = gunStr(an);
-    for (const [n, baslik, yol] of [[1, 'Ödeme 1 gündür gecikmiş', null], [3, 'Ödeme 3 gündür gecikmiş', null], [7, 'Ödeme 7 gündür gecikmiş', null], [a.sayi, `Ödeme ${a.sayi} gündür gecikmiş: hukuka devredin`, '/hukuk']]) {
+    for (const [n, baslik, yol, kime] of [[7, 'Ödeme 7 gündür gecikmiş', null, satisYon()], [15, 'Ödeme 15 gündür gecikmiş', null, [...satisYon(), ...sahipler()]], [a.sayi, `Ödeme ${a.sayi} gündür gecikmiş: hukuka devredin`, '/hukuk', sahipler()]]) {
       const hedef = gunStr(an, -n);
       for (const r of D.hepsi("SELECT veri FROM payments WHERE status IN ('PENDING','OVERDUE') AND sale_id IS NOT NULL AND due_at>=? AND due_at<?", gunStr(Date.parse(hedef), -2), gunStr(Date.parse(hedef), 2))) {
         const o = JSON.parse(r.veri); if (K().gun(o.due_at) !== hedef) continue; const s = D.al('sales', o.sale_id); if (!s || (s.approval_status && s.approval_status !== 'APPROVED') || s.payment_status === 'REFUNDED') continue;
-        bildir(`gecikmeKademe:${o.id}:${n}`, 'gecikmeKademe', yoneticiler(), baslik, `${ad({ first_name: s.customer_first_name, last_name: s.customer_last_name })}, ${s.flat_identity_no || ''}: ${Number(o.amount).toLocaleString('tr-TR')} ${o.currency || 'TRY'}, vade ${hedef.split('-').reverse().join('.')}. Son işlem: ${sonIslem(s.lead_id)}`, yol || '/sales/' + s.id, s.lead_id);
+        bildir(`gecikmeKademe:${o.id}:${n}`, 'gecikmeKademe', kime, baslik, `${ad({ first_name: s.customer_first_name, last_name: s.customer_last_name })}, ${s.flat_identity_no || ''}: ${Number(o.amount).toLocaleString('tr-TR')} ${o.currency || 'TRY'}, vade ${hedef.split('-').reverse().join('.')}. Son işlem: ${sonIslem(s.lead_id)}`, yol || '/sales/' + s.id, s.lead_id);
       }
     } void bugun;
   },
@@ -143,6 +162,19 @@ const IS = {
       const x = JSON.parse(r.veri); if (x.first_response_at) continue; bildir(`sikayet:${x.id}`, 'sikayet', yoneticiler(), 'Şikâyete yanıt verilmedi', `${x.customer_name || 'Müşteri'}: ${x.subject || 'Şikâyet'} (${a.sayi} saati geçti)`, '/sikayetler', x.lead_id);
     }
   },
+  // ---- yöneticiye: onay bekleyenler ve yeni rezervasyon (yalnız son yarım saatte oluşanlar; eski kayıtlar için bildirim yağmaz) ----
+  onayBildirim(a, an) {
+    const yeni = new Date(an - 30 * 60e3).toISOString(), tl = (v, c) => `${Number(v || 0).toLocaleString('tr-TR')} ${c || 'TRY'}`;
+    for (const r of D.hepsi('SELECT veri FROM sales WHERE created_at>=?', yeni)) {
+      const s = JSON.parse(r.veri), kim = `${ad({ first_name: s.customer_first_name, last_name: s.customer_last_name })}, ${s.flat_identity_no || 'daire atanmadı'}`;
+      if (s.approval_status === 'PENDING') bildir(`onayB:s:${s.id}`, 'onayBildirim', sahipler(), 'Yeni satış onayı bekliyor', `${kim}. Satış: ${tl(s.sale_price, s.sale_price_currency)}${s.deposit_amount ? ', kapora: ' + tl(s.deposit_amount, s.deposit_currency) : ''}. Sözleşmeler sayfasından inceleyin.`, '/sozlesmeler', s.lead_id);
+      if (s.stage === 'OPTIONED') bildir(`onayB:r:${s.id}`, 'onayBildirim', [...satisYon(), ...sahipler()], 'Yeni rezervasyon', `${kim}${s.hold_expires_at ? ', bitiş ' + K().gun(s.hold_expires_at).split('-').reverse().join('.') : ''}.`, '/sales/' + s.id, s.lead_id);
+    }
+    for (const r of D.hepsi("SELECT veri FROM payments WHERE status='PENDING_APPROVAL'")) {
+      const o = JSON.parse(r.veri); if (!(o.confirm_requested_at >= yeni)) continue; const s = D.al('sales', o.sale_id || '-');
+      bildir(`onayB:p:${o.id}:${o.confirm_requested_at}`, 'onayBildirim', sahipler(), 'Yeni ödeme onayı bekliyor', `${s ? ad({ first_name: s.customer_first_name, last_name: s.customer_last_name }) + ', ' + (s.flat_identity_no || '') + ': ' : ''}${tl(o.amount, o.currency)}. Dekont yüklendi; Sözleşmeler sayfasından inceleyin.`, '/sozlesmeler', o.lead_id);
+    }
+  },
   // ---- kanallar ----
   kanal(a, an) {
     const son = D.hepsi("SELECT durum, mesaj FROM sms_is WHERE tel<>'' AND durum IN ('gitti','hata') AND zaman>? ORDER BY id DESC LIMIT 3", an - SAAT), bozuk = son.length === 3 && son.every(x => x.durum === 'hata'), once = durumYaz('kanal:sms', bozuk ? 'bozuk' : son.length && son[0].durum === 'gitti' ? 'iyi' : (D.bir("SELECT d FROM sms_son WHERE k='kanal:sms'")?.d || 'iyi'));
@@ -161,7 +193,7 @@ const IS = {
     }
     const top = { yeni: say('SELECT COUNT(*) n FROM leads WHERE created_at>=? AND created_at<?', b, s), arama: say("SELECT COUNT(*) n FROM events WHERE event_type LIKE 'CALL%' AND created_at>=? AND created_at<?", b, s), rnd: say("SELECT COUNT(*) n FROM appointments WHERE json_extract(veri,'$.created_at')>=? AND json_extract(veri,'$.created_at')<?", b, s), satis: say('SELECT COUNT(*) n FROM sales WHERE created_at>=? AND created_at<?', b, s), odeme: say("SELECT COUNT(*) n FROM payments WHERE status='CONFIRMED' AND paid_at>=? AND paid_at<?", g, gunStr(an, 1)) };
     const ozet = `${g.split('-').reverse().join('.')}: ${top.yeni} yeni müşteri, ${top.arama} arama, ${top.rnd} randevu, ${top.satis} satış, ${top.odeme} ödeme onayı`;
-    bildir(anahtar, 'gunlukRapor', yoneticiler(), 'Günlük performans özeti', [ozet, ...satir].join('\n'), '/reports');
+    bildir(anahtar, 'gunlukRapor', [...satisYon(), ...sahipler()], 'Günlük performans özeti', [ozet, ...satir].join('\n'), '/reports');
     if (a.tel && K().hazir()) try { await K().gonder(a.tel, `Günlük özet ${ozet}`, { tur: 'gunlukRapor' }); } catch { /* kayda yazıldı */ }
   },
   karne(a, an, y) {
@@ -181,4 +213,4 @@ async function tur() {
   finally { suren = false; }
 }
 setInterval(tur, ARA).unref();
-module.exports = []; module.exports._test = { tur }; module.exports.arac = { ata, etkin, kayit, RETSIZ };
+module.exports = []; module.exports._test = { tur }; module.exports.arac = { ata, etkin, kayit, RETSIZ, satisYon, izinli, gunStr };

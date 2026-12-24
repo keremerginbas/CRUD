@@ -44,7 +44,7 @@ function yerlestir() {
   if (nav) {
     const y = yolAl(), n = O ? O.bekleyen.sozlesme + O.bekleyen.dekont : 0; let once = nav.querySelector('a[href*="/inventory"], a[href*="/sales"]') || nav.querySelector('[data-wa-menu]') || nav.querySelector('a[href*="/leads"]');
     for (const [yol, ad, ikon, yalniz] of MENU) {
-      let a = nav.querySelector(`[data-sts-menu="${yol}"]`); if (yalniz && !O?.yonetici) { a?.remove(); continue; }
+      let a = nav.querySelector(`[data-sts-menu="${yol}"]`); if (yalniz && !(O?.yonetici || (yol === '/dagitim' && O?.dagitim))) { a?.remove(); continue; }
       if (!a) { a = document.createElement('a'); a.className = 'menu-oge'; a.href = yol; a.dataset.stsMenu = yol; a.dataset.ipucu = ad; a.innerHTML = String(html`${ham(ikon)}<span>${ad}</span><em class="sts-rozeti" hidden></em>`); once ? once.after(a) : nav.append(a); } once = a;
       const acik = y === yol || y.startsWith(yol + '/'), r = a.lastElementChild, k = yol === '/sozlesmeler' ? n : 0; if (a.classList.contains('aktif') !== acik) a.classList.toggle('aktif', acik); if (r.textContent !== String(k)) { r.textContent = k; r.setAttribute('aria-label', k + ' onay bekliyor'); } if (r.hidden !== !k) r.hidden = !k;
     }

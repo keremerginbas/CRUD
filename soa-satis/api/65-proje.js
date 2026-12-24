@@ -9,8 +9,8 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS pj_bilgi (proje TEXT PRIMARY KEY, veri TEX
   CREATE TABLE IF NOT EXISTS pj_dosya (id TEXT PRIMARY KEY, proje TEXT NOT NULL, tur TEXT NOT NULL, ad TEXT NOT NULL, baslik TEXT NOT NULL DEFAULT '', metin TEXT NOT NULL DEFAULT '', mime TEXT NOT NULL, boy INTEGER NOT NULL, ic INTEGER NOT NULL DEFAULT 0, sira INTEGER NOT NULL, olustu TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS pj_dosya_proje ON pj_dosya(proje, sira);`);
 const YER = path.join(KLASOR, 'proje-dosya'), EN = 40 * 1048576, DURUM = ['Satışta', 'Yakında', 'Tamamlandı', 'Satışa kapalı'];
-const ALAN = [['durum', 'Durum', 40], ['konum', 'Konum', 200], ['teslim', 'Teslim', 120], ['tapu', 'Tapu', 120], ['tipler', 'Daire tipleri', 500], ['fiyat', 'Fiyat ve ödeme', 1000], ['ozellik', 'Özellikler', 2000], ['mesafe', 'Mesafeler', 1000], ['aciklama', 'Tanıtım', 4000], ['slogan', 'Slogan', 200], ['tel', 'Telefon', 30], ['wa', 'WhatsApp', 20]];
-const bos = { durum: '', konum: '', teslim: '', tapu: '', tipler: '', fiyat: '', ozellik: '', mesafe: '', aciklama: '', slogan: '', tel: '', wa: '' };
+const ALAN = [['durum', 'Durum', 40], ['konum', 'Konum', 200], ['teslim', 'Teslim', 120], ['tapu', 'Tapu', 120], ['tipler', 'Daire tipleri', 500], ['fiyat', 'Fiyat ve ödeme', 1000], ['ozellik', 'Özellikler', 2000], ['mesafe', 'Mesafeler', 1000], ['aciklama', 'Tanıtım', 4000], ['slogan', 'Slogan', 200], ['tel', 'Telefon', 30], ['wa', 'WhatsApp', 20], ['harita', 'Konum bağlantısı', 300]];
+const bos = { durum: '', konum: '', teslim: '', tapu: '', tipler: '', fiyat: '', ozellik: '', mesafe: '', aciklama: '', slogan: '', tel: '', wa: '', harita: '' };
 const bilgi = id => { const r = D.bir('SELECT veri FROM pj_bilgi WHERE proje=?', String(id)); return { ...bos, ...(r ? JSON.parse(r.veri) : {}) }; };
 const projeAl = id => { const p = D.al('projects', id); if (!p) throw new Hata(404, 'Proje bulunamadı.'); return p; };
 const dosyaAl = id => { const f = D.bir('SELECT * FROM pj_dosya WHERE id=?', String(id)); if (!f) throw new Hata(404, 'Dosya bulunamadı.'); return f; };
