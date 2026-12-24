@@ -936,7 +936,7 @@ RAPOR_PROJELERI = [
     ("iz-royal", "İz Royal"), ("canakkale-biga", "Çanakkale Biga"), ("imas-iz-taspinar", "İz Taşpınar"),
     ("ankaport-hisse", "Ankaport Hisse"), ("efas-n-tepe", "Efas N-Tepe"), ("finest-yasamkent", "Finest Yaşamkent"),
     ("fortex-yasamkent", "Fortex Yaşamkent"), ("maximum-life", "Maximum Life"), ("motto-saraykent", "Motto Saraykent"),
-    ("natura-paryal", "Natura Paryal"),
+    ("natura-paryal", "Natura Paryal"), ("modaport", "ModaPort"), ("westpoint", "West Point"),
 ]
 
 
