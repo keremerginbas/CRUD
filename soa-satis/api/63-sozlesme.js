@@ -93,7 +93,9 @@ async function sutunaKoy(lead, u) {
   await cagir('POST', `/musteri-karti/${lead.id}/statu`, { statu: s.id }, u);
 }
 
-const bekleyen = () => ({ sozlesme: D.bir("SELECT COUNT(*) n FROM sd_satis WHERE durum='onayda'").n, dekont: D.bir("SELECT COUNT(*) n FROM sd_dekont WHERE durum='bekliyor'").n });
+// Uygulamanın kendi satış kayıtlarında onay bekleyenler de sayılır (tablolar yoksa sıfır)
+const say = q => { try { return D.bir(q).n; } catch { return 0; } };
+const bekleyen = () => ({ sozlesme: say("SELECT COUNT(*) n FROM sd_satis WHERE durum='onayda'") + say("SELECT COUNT(*) n FROM sales WHERE approval='PENDING'"), dekont: say("SELECT COUNT(*) n FROM sd_dekont WHERE durum='bekliyor'") + say("SELECT COUNT(*) n FROM payments WHERE status='PENDING_APPROVAL'") });
 module.exports = [
   ['GET', '/satis-dosya/ozet', ({ u, ok }) => ok({ yonetici: yonetici(u), bekleyen: yonetici(u) ? bekleyen() : { sozlesme: 0, dekont: 0 } })],
   // Yönetici hepsini, ekip kendi hazırladıklarını görür

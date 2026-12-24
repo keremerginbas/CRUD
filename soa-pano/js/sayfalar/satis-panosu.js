@@ -196,7 +196,7 @@ export default {
     yenile(!V.hazir); if (S.kart) kartiAc(S.kart);
 
     const tasi = async (id, eskiAsama, eskiSutun, a) => {
-      if (a.k === eskiSutun) return; if (!a.hedef) return bildir(window.soaSatis ? 'Satış aşamasına, sözleşme yönetici tarafından onaylanınca geçilir. Müşteri kartındaki Sözleşme sekmesini kullanın.' : 'Satış, Satış sayfasından tamamlanır.', { kotu: true });
+      if (a.k === eskiSutun) return; if (!a.hedef) return bildir(window.soaSatis ? 'Satış aşamasına, satış yönetici tarafından onaylanınca geçilir. Müşteri kartındaki Sözleşme sekmesinden daireyi bağlayın.' : 'Satış, Satış sayfasından tamamlanır.', { kotu: true });
       const e = V.sutun[eskiSutun], h = V.sutun[a.k], es = asama(eskiSutun), i = (e?.liste || []).findIndex(x => String(x.id) === id), l = e?.liste[i], ad = l ? kimlik(l.contact || {}).ad : 'Müşteri';
       const tazele = () => Promise.all([eskiSutun, a.k].map(async k => { await Promise.all([sutunYukle(k), toplamYukle(k)]); cizSutun(k); }));
       const sorulur = randevuGerekir(a, es.temel);

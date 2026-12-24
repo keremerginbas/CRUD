@@ -4,7 +4,9 @@ SOA CRM v2'ye eklenir; uygulamanın dosyalarından yalnız `index.html`'e bir sa
 
 | Bölüm | Dosya | Not |
 |---|---|---|
-| Sözleşme, ödeme planı, dekont | `api/63-sozlesme.js`, `js/satis-dosya.js` | Müşteri kartındaki Sözleşme sekmesi. Yönetici onayı olmadan Satış aşamasına geçilemez (`api/04-satis-kapi.js`). Tutarlar kuruş olarak tutulur. |
+| Satış onayı ve özet | `js/satis-ozet.js`, `js/sayfalar/satis-dosyalari.js`, `api/00-00-satis-kural.js` | Uygulamanın kendi satış kayıtları (daire bağlama) Sözleşmeler sayfasında onaya düşer; yönetici özeti (liste fiyatı farkı, ödeme planı) görüp uygulamanın kendi onay uçlarıyla karar verir. Kural dosyası uygulamanın uçlarından önce çalışır: onaysız satışta Satış aşaması, dekontsuz ödeme onayı reddedilir. |
+| SMS (Netgsm) | `api/67-sms.js` | Hesap Otomasyonlar > SMS sekmesinden bağlanır (`sms.json`, veri klasörü). Satış onayı, ödeme onayı ve vade hatırlatma mesajları; durum değişimini tablo karşılaştırarak bulur, bağlanmadan önceki kayıtlara mesaj atmaz. |
+| Sözleşme dosyaları (eski yöntem) | `api/63-sozlesme.js`, `js/satis-dosya.js` | Satış modülü olan kurulumda yeni dosya açılmaz, var olanlar görünür. Yönetici onayı olmadan Satış aşamasına geçilemez (`api/04-satis-kapi.js`). Tutarlar kuruş olarak tutulur. |
 | Facebook formları | `api/64-facebook.js` | Bağlı formlar dakikada bir okunur; dışarıya adres açılmaz. Anahtar veri klasöründe `facebook.json`. |
 | Projeler ve gezinti | `api/65-proje.js`, `js/proje-gezi.js` | Fotoğraf, bilgi, sunum. Gezinti kodu bağımsızdır; tek dosyalık sayfa olarak da indirilir. Bilgiler WhatsApp asistanının bilgi tabanına girer. |
 | Otomasyonlar | `api/66-otomasyon.js` | Aşamaya gelince görev, WhatsApp mesajı ya da sorumlu atama. 30'dan çok müşteri aynı anda gelirse (toplu aktarım) çalışmaz. |

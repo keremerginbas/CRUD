@@ -47,6 +47,8 @@ function yerlestir() {
       const acik = y === yol || y.startsWith(yol + '/'), r = a.lastElementChild, k = yol === '/sozlesmeler' ? n : 0; if (a.classList.contains('aktif') !== acik) a.classList.toggle('aktif', acik); if (r.textContent !== String(k)) { r.textContent = k; r.setAttribute('aria-label', k + ' onay bekliyor'); } if (r.hidden !== !k) r.hidden = !k;
     }
   }
+  // Ödeme pencerelerinde dekont herkes için zorunludur (sunucu da reddeder)
+  for (const g of document.querySelectorAll('.modal input[type=file][name=dekont]:not([data-sts-z])')) { g.dataset.stsZ = '1'; const s = g.closest('label')?.querySelector('span'); if (s) s.textContent = 'Dekont (zorunlu)'; }
   for (const l of document.querySelectorAll('.sh-dock .sh-govde, .sh-sayfa .sh-liste')) if (!l.querySelector('.sta-satir') && !l.querySelector('.sh-konusma') && l.childElementCount) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sh-satir sta-satir'; b.innerHTML = String(html`<span class="sh-ikon">${ham(PARLA)}</span><span class="sh-satir-metin"><span class="sh-satir-ust"><b>CRM Asistanı</b></span><small>Müşteriler, randevular, ödemeler hakkında sorun</small></span>`); b.onclick = () => asistanAc(b.closest('.sh')); l.prepend(b); }
   if (O?.yonetici && yolAl() === '/campaigns') { const k = document.getElementById('icerik'); if (k && k.childElementCount && !k.querySelector('.yukleniyor') && !k.querySelector('.stf-serit')) { const s = document.createElement('a'); s.className = 'stf-serit'; s.href = '/facebook-formlari'; s.innerHTML = '<b>Facebook formları</b><span>Reklam formunu dolduranlar kendiliğinden müşteri olsun</span><em>Aç</em>'; k.prepend(s); } }
 }

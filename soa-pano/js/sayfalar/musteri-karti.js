@@ -213,7 +213,7 @@ async function kur(kutu, ayar) {
   };
   const asamaYap = async k => {
     const a = asama(k), l = V.lead; if (k === simdiki(V)?.k) return;
-    if (!a.hedef) return bildir(window.soaSatis ? 'Satış aşamasına, sözleşme yönetici tarafından onaylanınca geçilir. Sözleşme sekmesinden onaya gönderin.' : 'Satış, Satış sayfasından tamamlanır.', { kotu: true });
+    if (!a.hedef) return bildir(window.soaSatis ? 'Satış aşamasına, satış yönetici tarafından onaylanınca geçilir. Sözleşme sekmesinden daireyi bağlayın.' : 'Satış, Satış sayfasından tamamlanır.', { kotu: true });
     if (kirli) return bildir('Önce soldaki değişiklikleri kaydedin.', { kotu: true });
     try { if (randevuGerekir(a, l.journey_stage)) { if (!await randevuylaTasi(id(), a, { ad: kimlik(l.contact || {}).ad, kisi: l.sales_assigned_user_id })) return; } else await asamaVer(id(), a, l.journey_stage); bildir(`Aşama “${a.ad}” oldu.`); await yukleCiz(); ayar.degisti?.(); } catch (e) { bildir(e.message, { kotu: true }); if (randevuGerekir(a, l.journey_stage)) await sagTazele(); }
   };
