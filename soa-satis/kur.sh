@@ -34,6 +34,6 @@ for d in $DOSYA; do install -m 644 "$GECICI/$d" "$(yer "$d")"; chown "$SAHIP" "$
 if ! baslat; then sok; baslat || true; hata "servis yeni dosyayla açılmadı, eski haline alındı. Şu çıktıyı gönderin: journalctl -u $SERVIS -n 30"; fi
 grep -q 'js/satis-ek\.js' "$SAYFA" || sed -i 's#</head>#<script type="module" src="js/satis-ek.js"></script>\n</head>#' "$SAYFA"
 ILK=$(ls "$HEDEF/api" | grep '\.js$' | LC_ALL=C sort | head -1); [ "$ILK" = 00-00-satis-kural.js ] || echo "NOT: api klasöründe $ILK dosyası kurallardan önce çalışıyor; dekont ve onay kuralı etkisiz kalabilir. Bu satırı gönderin."
-IZ=$(grep -lE "daily_auto_distribute_enabled|unreached_cadence_enabled|first_response_sla_enabled" "$HEDEF"/*.js "$HEDEF"/api/*.js 2>/dev/null | xargs -r grep -lE "setInterval|setTimeout" 2>/dev/null | xargs -r -n1 basename | tr '\n' ' '); echo "BİLGİ: uygulamanın kendi otomasyon motoru: ${IZ:-görünmüyor}"
+IZ=$(grep -lE "daily_auto_distribute_enabled|unreached_cadence_enabled|first_response_sla_enabled" "$HEDEF"/*.js "$HEDEF"/api/*.js 2>/dev/null | xargs -r grep -lE "setInterval|setTimeout" 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ' || true); echo "BİLGİ: uygulamanın kendi otomasyon motoru: ${IZ:-görünmüyor}"
 [ -f "$HEDEF/api/61-wa-asistan.js" ] || echo "NOT: CRM asistanı için WhatsApp bölümünün yeni sürümü de kurulmalı."
 echo "TAMAM: Projeler, Sözleşmeler, Otomasyonlar, Facebook formları ve CRM asistanı kuruldu. CRM'i yenileyin (Ctrl+F5)."
