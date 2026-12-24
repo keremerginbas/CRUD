@@ -26,6 +26,19 @@ const SABLON = {
   odeme: { grup: 'Ödeme', ad: 'Ödeme onaylandığında', metin: 'Sayın {ad}, {tutar} tutarındaki ödemeniz alınmıştır. Teşekkür ederiz. {firma}' },
   gorevGecikti: { grup: 'Ekibe görev', kanal: 'gorev', ad: 'Ödeme gecikince satışçıya görev', gun: 1, yon: 'sonra', metin: '{ad}: {tarih} vadeli {tutar} ödeme gecikti. Müşteriyi arayın.' },
   gorevOpsiyon: { grup: 'Ekibe görev', kanal: 'gorev', ad: 'Opsiyon bitmeden bir gün önce görev', metin: '{ad}: {daire} opsiyonu {tarih} tarihinde bitiyor. Müşteriyle görüşün.' },
+  // Aşağıdakileri 69-takip.js çalıştırır. p: ayar alanları (kisi: danışman listesi, sec: seçenekli sayı, tel: telefon)
+  dagitGunluk: { grup: 'Lead dağıtımı', kanal: 'sistem', ad: 'Günlük otomatik dağıtım', aciklama: 'Her sabah 09.00’da sorumlusu olmayan müşterileri seçtiğiniz danışmanlara sırayla dağıtır (en yeni önce).', p: [{ k: 'kisiler', tur: 'kisi', ad: 'Hangi danışmanlara?' }, { k: 'sayi', tur: 'sec', ad: 'Danışman başına günde en çok', sec: [5, 10, 20, 30, 50], v: 20, ek: ' müşteri' }] },
+  dagitDoldur: { grup: 'Lead dağıtımı', kanal: 'sistem', ad: 'Gün içinde biten listeyi doldur', aciklama: 'Danışmanın Yeni gelen aşamasındaki müşterisi azalınca, sorumlusu olmayan yeni müşterilerden verir. 09.00 ile 18.00 arasında, günde en çok 5 kez.', p: [{ k: 'kisiler', tur: 'kisi', ad: 'Hangi danışmanlara?' }, { k: 'sayi', tur: 'sec', ad: 'Listede şu kadar kalınca', sec: [0, 3, 5, 10], v: 5, ek: ' müşteri' }, { k: 'sayi2', tur: 'sec', ad: 'Her seferinde verilecek', sec: [5, 10, 20], v: 10, ek: ' müşteri' }] },
+  havuzGeri: { grup: 'Lead dağıtımı', kanal: 'sistem', ad: 'Ulaşılamayanları başka danışmana ver', aciklama: 'Ulaşılamadı aşamasında bekleyen müşteriyi başka bir danışmana atar ve ona arama görevi açar. Günde en çok 50 müşteri.', metin: '{ad}: daha önce ulaşılamadı, yeniden arayın.', p: [{ k: 'kisiler', tur: 'kisi', ad: 'Hangi danışmanlara?' }, { k: 'sayi', tur: 'sec', ad: 'Ulaşılamadı aşamasında şu kadar bekleyince', sec: [7, 14, 30, 60], v: 30, ek: ' gün' }] },
+  ilkArama: { grup: 'Arama ve takip', kanal: 'bildirim', ad: 'İlk arama süresi uyarısı', aciklama: 'Yeni gelen müşteri bu sürede aranmadıysa danışmanına ve yöneticiye bildirim gider (09.00 ile 19.00 arası).', metin: '{ad} hâlâ aranmadı.', p: [{ k: 'sayi', tur: 'sec', ad: 'Süre', sec: [15, 30, 60, 120], v: 30, ek: ' dakika' }] },
+  sicak: { grup: 'Arama ve takip', kanal: 'gorev', ad: 'Sıcak müşteri hatırlatması', aciklama: 'Randevu, Ofise geldi ya da Teklif aşamasındaki müşteriyle bu kadar gündür görüşülmediyse danışmanına görev açar.', metin: '{ad}: sıcak müşteriyle günlerdir görüşülmedi, arayın.', p: [{ k: 'sayi', tur: 'sec', ad: 'Görüşülmeyen süre', sec: [2, 3, 5, 7], v: 3, ek: ' gün' }] },
+  soguk: { grup: 'Arama ve takip', kanal: 'bildirim', ad: 'Soğuyan müşteri uyarısı', aciklama: 'Yeni gelen ya da Görüşüldü aşamasındaki müşteride bu kadar gündür işlem yoksa danışmanına bildirim gider.', metin: '{ad} ile uzun süredir işlem yapılmadı.', p: [{ k: 'sayi', tur: 'sec', ad: 'İşlem yapılmayan süre', sec: [7, 14, 21, 30], v: 14, ek: ' gün' }] },
+  gecikmeKademe: { grup: 'Satış sonrası', kanal: 'bildirim', ad: 'Geciken ödeme takibi (kademeli)', aciklama: 'Ödeme 7 ve 15 gün gecikince yöneticilere bildirim gider; aşağıdaki günü geçince “hukuka devredin” uyarısı düşer. İlk gün danışmana görev için “Ödeme gecikince satışçıya görev”i açın.', p: [{ k: 'sayi', tur: 'sec', ad: 'Hukuka devir uyarısı', sec: [30, 45, 60, 90], v: 30, ek: ' gün gecikince' }] },
+  anket: { grup: 'Satış sonrası', kanal: 'gorev', ad: 'Memnuniyet anketi görevi', aciklama: 'Satıştan 30 ve 90 gün sonra satışçıya anket görevi açar.', metin: '{ad}: satışın üzerinden zaman geçti, memnuniyet anketini doldurun.' },
+  hukuk: { grup: 'Satış sonrası', kanal: 'bildirim', ad: 'Hukuki süre hatırlatması', aciklama: 'Hukuk sayfasındaki açık sürelerde, kayıttaki hatırlatma gününde ve son gün yöneticilere bildirim gider.' },
+  sikayet: { grup: 'Satış sonrası', kanal: 'bildirim', ad: 'Şikâyet süresi uyarısı', aciklama: 'Açık bir şikâyete bu sürede yanıt verilmediyse yöneticilere bildirim gider.', p: [{ k: 'sayi', tur: 'sec', ad: 'Yanıt süresi', sec: [4, 24, 48, 72], v: 24, ek: ' saat' }] },
+  gunlukRapor: { grup: 'Raporlar', kanal: 'bildirim', ad: 'Günlük performans özeti', aciklama: 'Her gün seçtiğiniz saatte yöneticilere danışman bazında arama, yeni müşteri, randevu ve satış sayıları bildirim olarak gider. Telefon yazarsanız kısa özet SMS olarak da gelir.', p: [{ k: 'sayi', tur: 'sec', ad: 'Saat', sec: [17, 18, 19, 20], v: 18, ek: '.00' }, { k: 'tel', tur: 'tel', ad: 'SMS gidecek telefon (isteğe bağlı)' }] },
+  karne: { grup: 'Raporlar', kanal: 'bildirim', ad: 'Aylık danışman karnesi', aciklama: 'Her ayın ilk günü danışmanlara geçen ayın randevu ve satış sayıları, yöneticilere ekip özeti bildirim olarak gider.' },
 };
 for (const v of Object.values(SABLON)) v.acik = false;
 const HATA = { 20: 'Mesaj metni çok uzun ya da hatalı.', 30: 'Netgsm kullanıcı adı ya da şifresi yanlış, veya bu kullanıcının API izni yok.', 40: 'Mesaj başlığı Netgsm hesabınızda tanımlı değil.', 50: 'Netgsm hesabınız İYS kontrollü gönderime kapalı.', 51: 'Netgsm hesabınızda İYS marka bilgisi yok.', 70: 'Netgsm isteği kabul etmedi (eksik ya da hatalı bilgi).', 80: 'Netgsm gönderim sınırı aşıldı.', 85: 'Aynı numaraya bir dakikada çok fazla mesaj gönderildi.' };
@@ -33,7 +46,7 @@ const HATA = { 20: 'Mesaj metni çok uzun ya da hatalı.', 30: 'Netgsm kullanıc
 let bellek = null;
 const ayar = () => { if (!bellek) { try { bellek = JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch { bellek = {}; } } return bellek; };
 const yaz = a => { fs.mkdirSync(KLASOR, { recursive: true }); fs.writeFileSync(DOSYA, JSON.stringify(a), { mode: 0o600 }); bellek = a; };
-const sablonlar = () => Object.fromEntries(Object.entries(SABLON).map(([k, v]) => [k, { ...v, ...(ayar().sablon?.[k] || {}), ad: v.ad, grup: v.grup, kanal: v.kanal || 'sms', yon: v.yon || '' }]));
+const sablonlar = () => Object.fromEntries(Object.entries(SABLON).map(([k, v]) => [k, { ...Object.fromEntries((v.p || []).map(a => [a.k, a.tur === 'kisi' ? [] : a.tur === 'tel' ? '' : a.v])), ...v, ...(ayar().sablon?.[k] || {}), ad: v.ad, grup: v.grup, kanal: v.kanal || 'sms', yon: v.yon || '', aciklama: v.aciklama || '', p: v.p || [] }]));
 const hazir = () => !!(ayar().kullanici && ayar().sifre && ayar().baslik);
 /** Yalnız Türkiye cep numarası: 905XXXXXXXXX */
 const telYap = t => { const d = String(t || '').replace(/\D/g, '').replace(/^00/, '').replace(/^0(?=5\d{9}$)/, '90').replace(/^(?=5\d{9}$)/, '90'); return /^905\d{9}$/.test(d) ? d : ''; };
@@ -108,7 +121,7 @@ async function zamanlilar(S) {
   }
   // vadeye göre: saat 10.00'dan sonra, vadesi tam o güne denk gelen bekleyen ödemeler
   if (y.getUTCHours() >= 10) for (const t of ['hatirlat', 'hatirlat2', 'vadegunu', 'gecikti', 'gorevGecikti']) {
-    const h = S[t]; if (!h.acik || (h.kanal !== 'gorev' && !hazir())) continue;
+    const h = S[t]; if (!h.acik || (h.kanal !== 'gorev' && !hazir())) continue; // SMS olanlar hesap ister
     const hedef = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate() + (h.yon === 'sonra' ? -h.gun : h.gun))).toISOString().slice(0, 10), g = n => new Date(Date.parse(hedef) + n * 864e5).toISOString().slice(0, 10);
     for (const row of D.hepsi("SELECT veri FROM payments WHERE status IN ('PENDING','OVERDUE') AND due_at >= ? AND due_at < ?", g(-2), g(2))) {
       const o = JSON.parse(row.veri), anahtar = `${t}:${o.id}:${hedef}`; if (gun(o.due_at) !== hedef || D.bir('SELECT 1 FROM sms_is WHERE anahtar=?', anahtar)) continue;
@@ -152,8 +165,16 @@ module.exports = [
   })],
   ['DELETE', '/sms/hesap', yonet(({ ok }) => { const { kullanici, sifre, ...a } = ayar(); yaz(a); D.calistir("UPDATE sms_is SET durum='atlandi', mesaj='SMS hesabı kaldırıldı.' WHERE durum='bekliyor'"); return ok(yanit()); })],
   ['PUT', '/sms/sablon/:tur', yonet(({ p, b, ok }) => {
-    const T = SABLON[p.tur]; if (!T) throw new Hata(404, 'Otomasyon bulunamadı.'); const hepsi = sablonlar(), e = hepsi[p.tur], y = { acik: typeof b.acik === 'boolean' ? b.acik : e.acik, metin: b.metin == null ? e.metin : metin(b.metin, T.kanal === 'gorev' ? 200 : EN) };
-    if (!y.metin) throw new Hata(422, 'Metni yazın.'); if (y.acik && T.kanal !== 'gorev' && !hazir()) throw new Hata(422, 'Önce Netgsm hesabını bağlayın.'); if (T.yon) y.gun = Math.min(30, Math.max(1, Math.round(Number(b.gun ?? e.gun)) || T.gun));
+    const T = SABLON[p.tur]; if (!T) throw new Hata(404, 'Otomasyon bulunamadı.'); const hepsi = sablonlar(), e = hepsi[p.tur], smsMi = (T.kanal || 'sms') === 'sms', y = { acik: typeof b.acik === 'boolean' ? b.acik : e.acik };
+    if (T.metin) { y.metin = b.metin == null ? e.metin : metin(b.metin, smsMi ? EN : 200); if (!y.metin) throw new Hata(422, 'Metni yazın.'); }
+    if (T.yon) y.gun = Math.min(30, Math.max(1, Math.round(Number(b.gun ?? e.gun)) || T.gun));
+    for (const a of T.p || []) {
+      const v = b[a.k] ?? e[a.k];
+      if (a.tur === 'kisi') { y[a.k] = [...new Set((Array.isArray(v) ? v : []).map(String))].filter(id => { const u = D.al('users', id); return u && u.is_active !== false; }); if (y.acik && !y[a.k].length) throw new Hata(422, 'En az bir danışman seçin.'); }
+      else if (a.tur === 'sec') y[a.k] = a.sec.includes(Number(v)) ? Number(v) : a.v;
+      else if (a.tur === 'tel') { y[a.k] = String(v || '').trim() ? telYap(v) : ''; if (String(v || '').trim() && !y[a.k]) throw new Hata(422, 'Telefonu 05XX XXX XX XX biçiminde yazın.'); if (y.acik && y[a.k] && !hazir()) throw new Hata(422, 'SMS için önce Netgsm hesabını bağlayın ya da telefonu boş bırakın.'); }
+    }
+    if (y.acik && smsMi && !hazir()) throw new Hata(422, 'Önce Netgsm hesabını bağlayın.');
     const ilk = y.acik && !Object.values(hepsi).some(x => x.acik); yaz({ ...ayar(), sablon: { ...(ayar().sablon || {}), [p.tur]: y } }); if (ilk) taban(); // hiçbiri açık değilken değişiklikler izlenmez; ilk açılışta o anki durum başlangıç sayılır
     return ok(yanit());
   })],
@@ -161,3 +182,4 @@ module.exports = [
 ];
 module.exports.sms = { hazir, gonder, telYap };
 module.exports._test = { tur, tara, taban };
+module.exports._kit = { sablonlar, doldur, gorevAc, gonder, hazir, patron, yerel, gun, isim };

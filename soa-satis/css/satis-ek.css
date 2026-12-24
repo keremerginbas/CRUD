@@ -34,3 +34,5 @@
 @media (max-width: 700px) { .sts-oz-g { grid-template-columns: 1fr 1fr; } }
 .sto-sablon form { margin: 0 !important; }
 .sto-sablon form > small { margin-top: -6px; }
+.sta-sayfa { position: relative; height: calc(100vh - 250px); min-height: 420px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--card); } .sta-sayfa .sta { font-size: 15px; } .sta-sayfa .sta-akis { padding-inline: max(16px, calc(50% - 400px)); } .sta-sayfa .sta-yaz { padding-inline: max(12px, calc(50% - 400px)); }
+.sto-paket { align-items: center; margin-top: 12px; } .sto-sablon fieldset { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; } .sto-sablon legend { padding: 0; color: var(--text-muted); font-size: 13px; } .sto-sablon .stf-kisiler { grid-template-columns: 1fr 1fr; }

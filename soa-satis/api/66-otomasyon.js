@@ -10,7 +10,12 @@ D.db.exec(`CREATE TABLE IF NOT EXISTS ot_kural (id TEXT PRIMARY KEY, veri TEXT N
   CREATE INDEX IF NOT EXISTS ot_is_bekleyen ON ot_is(durum, zaman); CREATE INDEX IF NOT EXISTS ot_is_kural ON ot_is(kural, lead_id);
   CREATE TABLE IF NOT EXISTS musteri_karti_statu (lead_id TEXT PRIMARY KEY, statu TEXT NOT NULL);`);
 D.calistir("UPDATE ot_is SET durum='hata', mesaj='Sunucu yeniden başlarken yarıda kaldı.' WHERE durum='calisiyor'");
-const ARA = Number(process.env.OT_ARA) || 30e3, TOPLU = 30, TUR = { gorev: 'Görev aç', whatsapp: 'WhatsApp mesajı gönder', sms: 'SMS gönder', sorumlu: 'Sorumlu ata' }, GECIKME = [0, 10, 60, 180, 1440, 2880, 4320, 10080];
+const ARA = Number(process.env.OT_ARA) || 30e3, TOPLU = 30, TUR = { gorev: 'Görev aç', whatsapp: 'WhatsApp mesajı gönder', sms: 'SMS gönder', sorumlu: 'Sorumlu ata' }, GECIKME = [0, 10, 60, 180, 1440, 2880, 4320, 8640, 10080];
+// Hazır kural paketleri: Dorsera'daki takip adımlarının karşılığı. Kurulduktan sonra Kurallar sekmesinde tek tek düzenlenir.
+const PAKET = {
+  ulasilamayan: { asama: 'UNREACHED', ad: 'Ulaşılamayan müşteri takibi', kurallar: [['sms', 0, 'Sayın {ad}, size ulaşmaya çalıştık ancak görüşemedik. Uygun olduğunuzda bizi arayabilirsiniz. {danışman}'], ['gorev', 180, 'Ulaşılamadı: 2. kez arayın'], ['gorev', 1440, 'Ulaşılamadı: 3. kez arayın'], ['gorev', 4320, 'Ulaşılamadı: son kez arayın']] },
+  teklif: { asama: 'OFFER_MADE', ad: 'Teklif takibi', kurallar: [['gorev', 1440, 'Teklif gönderildi: müşteriyi arayın'], ['gorev', 4320, 'Teklif 3. gün: müşteriyi arayın'], ['sms', 4320, 'Sayın {ad}, size ilettiğimiz teklifle ilgili sorularınız için bize ulaşabilirsiniz. {danışman}'], ['gorev', 8640, 'Teklif 6. gün: müşteriyi arayın'], ['sms', 8640, 'Sayın {ad}, teklifimizin geçerlilik süresi dolmak üzere. Görüşmek için bizi arayabilirsiniz. {danışman}']] },
+};
 const asamalar = () => { let s = []; try { s = require('./50-musteri-karti').sistemAsamalari || []; } catch { /* pano kurulu değil */ } return (D.kvAl('musteri-karti/statuler') || s).map(a => ({ id: a.id, ad: a.ad, renk: a.renk, temel: a.temel })); };
 const kurallar = () => D.hepsi('SELECT * FROM ot_kural').map(r => ({ id: r.id, ...JSON.parse(r.veri) })).sort((a, b) => a.olustu - b.olustu);
 const koy = ({ id, ...v }) => D.calistir('INSERT INTO ot_kural (id, veri) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET veri=excluded.veri', id, JSON.stringify(v));
@@ -87,6 +92,11 @@ module.exports = [
   ['GET', '/otomasyon', yonet(({ ok }) => ok(yanit()))],
   ['POST', '/otomasyon', yonet(({ b, ok }) => { const k = oku(b); if (kurallar().length >= 100) throw new Hata(422, 'En çok 100 kural eklenebilir.'); degis(() => koy({ id: D.uuid(), ...k, acik: true, sira: 0, olustu: Date.now() })); return ok(yanit()); })],
   ['PUT', '/otomasyon/:id', yonet(({ p, b, ok }) => { const e = kurallar().find(k => k.id === p.id); if (!e) throw new Hata(404, 'Kural bulunamadı.'); const y = Object.keys(b).length === 1 && typeof b.acik === 'boolean' ? { ...e, acik: b.acik } : { ...oku(b), id: e.id, acik: e.acik, sira: e.sira, olustu: e.olustu }; degis(() => koy(y)); return ok(yanit()); })],
+  ['POST', '/otomasyon/paket/:ad', yonet(({ p, ok }) => {
+    const P = PAKET[p.ad], var_ = kurallar(); if (!P) throw new Hata(404, 'Paket bulunamadı.'); if (!asamalar().some(a => a.id === P.asama)) throw new Hata(422, 'Bu paketin aşaması panoda yok.'); let n = 0, atla = 0;
+    degis(() => { for (const [tur, gecikme, m] of P.kurallar) { if (var_.some(k => k.asama === P.asama && k.tur === tur && k.gecikme === gecikme)) continue; if (tur === 'sms' && !sms()?.hazir()) { atla++; continue; } koy({ id: D.uuid(), asama: P.asama, tur, gecikme, metin: m, ...(tur === 'gorev' ? { kisi: '', sure: 24 } : {}), acik: true, sira: 0, olustu: Date.now() + n }); n++; } });
+    return ok({ ...yanit(), paket: { eklenen: n, smsAtlandi: atla } });
+  })],
   ['DELETE', '/otomasyon/:id', yonet(({ p, ok }) => { D.calistir('DELETE FROM ot_kural WHERE id=?', p.id); return ok(yanit()); })],
 ];
 module.exports._test = { tur, gece, tara };

@@ -7,7 +7,7 @@ HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/soa-satis}"
 SERVIS="${SERVIS-anahtar-crm-v2}"
 SAYFA="$HEDEF/public/index.html"
-API="00-00-satis-kural 62-crm-asistan 63-sozlesme 64-facebook 65-proje 66-otomasyon 67-sms 68-alacak"
+API="00-00-satis-kural 62-crm-asistan 63-sozlesme 64-facebook 65-proje 66-otomasyon 67-sms 68-alacak 69-takip"
 DOSYA="api/asistan/isci.js js/satis-ek.js js/satis-dosya.js js/satis-ozet.js js/proje-gezi.js js/sayfalar/satis-dosyalari.js js/sayfalar/facebook.js js/sayfalar/proje-sayfalari.js js/sayfalar/otomasyon.js css/satis-ek.css css/proje-gezi.css"
 for a in $API; do DOSYA="$DOSYA api/$a.js"; done
 hata() { echo "HATA: $*"; exit 1; }
@@ -34,5 +34,6 @@ for d in $DOSYA; do install -m 644 "$GECICI/$d" "$(yer "$d")"; chown "$SAHIP" "$
 if ! baslat; then sok; baslat || true; hata "servis yeni dosyayla açılmadı, eski haline alındı. Şu çıktıyı gönderin: journalctl -u $SERVIS -n 30"; fi
 grep -q 'js/satis-ek\.js' "$SAYFA" || sed -i 's#</head>#<script type="module" src="js/satis-ek.js"></script>\n</head>#' "$SAYFA"
 ILK=$(ls "$HEDEF/api" | grep '\.js$' | LC_ALL=C sort | head -1); [ "$ILK" = 00-00-satis-kural.js ] || echo "NOT: api klasöründe $ILK dosyası kurallardan önce çalışıyor; dekont ve onay kuralı etkisiz kalabilir. Bu satırı gönderin."
+IZ=$(grep -lE "daily_auto_distribute_enabled|unreached_cadence_enabled|first_response_sla_enabled" "$HEDEF"/*.js "$HEDEF"/api/*.js 2>/dev/null | xargs -r grep -lE "setInterval|setTimeout" 2>/dev/null | xargs -r -n1 basename | tr '\n' ' '); echo "BİLGİ: uygulamanın kendi otomasyon motoru: ${IZ:-görünmüyor}"
 [ -f "$HEDEF/api/61-wa-asistan.js" ] || echo "NOT: CRM asistanı için WhatsApp bölümünün yeni sürümü de kurulmalı."
 echo "TAMAM: Projeler, Sözleşmeler, Otomasyonlar, Facebook formları ve CRM asistanı kuruldu. CRM'i yenileyin (Ctrl+F5)."
