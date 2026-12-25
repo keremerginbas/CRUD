@@ -56,3 +56,13 @@ function yerlestir() {
 }
 for (const ad of ['satis-ek', 'proje-gezi']) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = `${BASE}/css/${ad}.css`; l.dataset.stil = ad; document.head.append(l); }
 let bek = 0; new MutationObserver(() => { if (!bek) bek = requestAnimationFrame(() => { bek = 0; yerlestir(); }); }).observe(document.body, { childList: true, subtree: true }); yerlestir();
+
+// Yeni sekmede açma: uygulamadaki bağlantılar "/users" gibi yazılı olduğundan sağ tık > "yeni sekmede aç", orta tık ve Ctrl+tık
+// CRM'in dışındaki adrese gidiyordu. O an bağlantıya CRM'in yolu eklenir; sonraki dokunuşta eski hâline döner, normal tık etkilenmez.
+if (BASE) {
+  let duzeltilen = null; const geri = () => { if (duzeltilen) { duzeltilen[0].setAttribute('href', duzeltilen[1]); duzeltilen = null; } };
+  const duzelt = e => { const a = e.target.closest?.('a[href]'), h = a?.getAttribute('href'); if (!a || !h || !h.startsWith('/') || h.startsWith('//') || h === BASE || h.startsWith(BASE + '/')) return; duzeltilen = [a, h]; a.setAttribute('href', BASE + h); };
+  addEventListener('pointerdown', e => { geri(); if (e.button === 1 || e.ctrlKey || e.metaKey || e.shiftKey) duzelt(e); }, true);
+  addEventListener('contextmenu', e => { geri(); duzelt(e); }, true);
+  addEventListener('keydown', geri, true);
+}
