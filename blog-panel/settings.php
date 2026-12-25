@@ -16,8 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $new = (string) ($_POST['new_password'] ?? '');
         if (!password_verify((string) ($_POST['current_password'] ?? ''), $user['password_hash'])) {
             flash('err', 'Mevcut şifre hatalı.');
-        } elseif (strlen($new) < 10) {
-            flash('err', 'Yeni şifre en az 10 karakter olmalı.');
+        } elseif (strlen($new) < 8) {
+            flash('err', 'Yeni şifre en az 8 karakter olmalı.');
         } else {
             App::db()->update('users', ['password_hash' => password_hash($new, PASSWORD_DEFAULT)], 'id = :id', ['id' => $user['id']]);
             flash('ok', 'Şifre güncellendi.');
@@ -114,7 +114,7 @@ require __DIR__ . '/app/views/layout_top.php';
   <input type="hidden" name="do" value="password">
   <h2><?= icon('shield') ?>Yönetici şifresi</h2>
   <label>Mevcut şifre <input type="password" name="current_password" required autocomplete="current-password"></label>
-  <label>Yeni şifre <input type="password" name="new_password" required minlength="10" autocomplete="new-password"></label>
+  <label>Yeni şifre <input type="password" name="new_password" required minlength="8" autocomplete="new-password"></label>
   <button class="btn" type="submit"><?= icon('lock-keyhole') ?>Şifreyi değiştir</button>
 </form>
 <?php require __DIR__ . '/app/views/layout_bottom.php'; ?>

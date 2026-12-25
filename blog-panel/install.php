@@ -55,8 +55,8 @@ function do_install(array $in, string $configFile): void
     if ($missing) {
         throw new RuntimeException('Sunucuda eksik: ' . implode(', ', $missing) . '. cPanel > Select PHP Version > Extensions bölümünden açın.');
     }
-    if (strlen($in['password'] ?? '') < 10) {
-        throw new RuntimeException('Yönetici şifresi en az 10 karakter olmalı.');
+    if (strlen($in['password'] ?? '') < 8) {
+        throw new RuntimeException('Yönetici şifresi en az 8 karakter olmalı.');
     }
     if (!preg_match('/^[a-zA-Z0-9_.-]{3,64}$/', $in['admin'] ?? '')) {
         throw new RuntimeException('Kullanıcı adı 3-64 karakter (harf, rakam, _ . -) olmalı.');
@@ -179,7 +179,7 @@ if (is_file($configFile)) {
       <fieldset>
         <legend>Yönetici hesabı</legend>
         <label>Kullanıcı adı <input name="admin" required value="admin"></label>
-        <label>Şifre (en az 10 karakter) <input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+        <label>Şifre (en az 8 karakter) <input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
       </fieldset>
       <button class="btn btn-primary" type="submit">Kur</button>
     </form>
