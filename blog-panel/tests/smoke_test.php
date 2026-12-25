@@ -398,5 +398,58 @@ try {
 }
 proc_terminate($cpServer);
 
+// 18) Panelden yazı düzenleme: metin, SSS, kapak görseli; yayında değilse elle yayınlama
+$jpg = "$tmp/kapak.jpg";
+$im = imagecreatetruecolor(2000, 1600);
+imagefill($im, 0, 0, imagecolorallocate($im, 200, 120, 60));
+imagejpeg($im, $jpg, 90);
+$row = App::db()->one("SELECT * FROM posts WHERE slug = 'egik-cizgisiz-iki'");
+$form = [
+    'title' => 'Düzenlenmiş başlık', 'excerpt' => 'Yeni özet', 'meta_title' => '', 'meta_description' => 'Yeni meta açıklama',
+    'focus_keyword' => 'otel nevresim', 'keywords' => 'a, b, a', 'tags' => 'x, y',
+    'content_html' => '<p>Yeni <strong>içerik</strong> <script>alert(1)</script></p><h2>Ara başlık</h2><p>Metin.</p>',
+    'faq' => [['question' => 'Yeni soru?', 'answer' => 'Yeni cevap.'], ['question' => '', 'answer' => 'boş soru atlanır']],
+    'image_alt' => 'Turuncu deneme görseli',
+];
+$msg = BlogPanel\PostEditor::save((int) $row['id'], $form, $jpg);
+$fresh = App::db()->one('SELECT * FROM posts WHERE id = ?', [$row['id']]);
+$page = (string) file_get_contents("$root3/blog/egik-cizgisiz-iki/index.html");
+$size = @getimagesize("$root3/blog/img/egik-cizgisiz-iki.webp");
+check(str_contains($msg, 'sitede güncellendi') && str_contains($msg, 'kapak görseli değiştirildi') && $fresh['title'] === 'Düzenlenmiş başlık' && $fresh['meta_title'] === 'Düzenlenmiş başlık'
+    && !str_contains($fresh['content_html'], 'script') && $fresh['keywords'] === 'a, b' && count(json_decode($fresh['faq_json'], true)) === 1, 'düzenleme kaydedildi, içerik temizlendi, boş SSS atlandı: ' . $msg);
+check($size && $size[0] === 1536 && $size[1] === 1024 && str_contains((string) $fresh['image_url'], 'blog/img/egik-cizgisiz-iki.webp?v=') && $fresh['image_alt'] === 'Turuncu deneme görseli',
+    'yüklenen 2000×1600 JPG ortadan kırpılıp 1536×1024 WebP oldu, adrese ?v= eklendi');
+check(str_contains($page, '<h1>Düzenlenmiş başlık</h1>') && str_contains($page, 'Yeni <strong>içerik</strong>') && str_contains((string) file_get_contents("$root3/rehber.html"), 'Düzenlenmiş başlık')
+    && str_contains((string) file_get_contents("$root3/index.html"), '>Düzenlenmiş başlık</a>'), 'yazı sayfası, liste kartı ve footer linki yeni başlıkla güncellendi');
+try {
+    BlogPanel\PostEditor::save((int) $row['id'], ['title' => ' '] + $form);
+    check(false, 'boş başlık reddedilmeliydi');
+} catch (RuntimeException $e) {
+    check(str_contains($e->getMessage(), 'Başlık boş'), 'boş başlık reddedildi');
+}
+$failedId = App::db()->insert('posts', [
+    'domain_id' => $id, 'title' => 'SEO puanı düşük kalan yazı', 'slug' => 'elle-yayin', 'meta_title' => '', 'meta_description' => '', 'focus_keyword' => '',
+    'keywords' => '', 'excerpt' => '', 'content_html' => '<p>Kısa</p>', 'faq_json' => '[]', 'tags' => '', 'seo_score' => 20, 'seo_report' => '{}',
+    'status' => 'failed', 'error' => 'SEO puanı (20) minimum değerin (40) altında; yayınlanmadı.', 'created_at' => Database::now(),
+]);
+$failed = App::db()->one('SELECT * FROM posts WHERE id = ?', [$failedId]);
+$msg = BlogPanel\PostEditor::save((int) $failed['id'], ['title' => 'Elle yayınlanan yazı'] + $form, $jpg);
+$pendingPath = BlogPanel\PostEditor::pendingImagePath((int) $failed['id']);
+check(str_contains($msg, 'henüz yayında değil') && $pendingPath !== null && is_file($pendingPath), 'yayında olmayan yazı kaydedildi, görsel yayına kadar panelde bekliyor');
+$msg = BlogPanel\PostEditor::save((int) $failed['id'], ['title' => 'Elle yayınlanan yazı'] + $form, null, true);
+$fresh = App::db()->one('SELECT * FROM posts WHERE id = ?', [$failed['id']]);
+check($fresh['status'] === 'published' && $fresh['error'] === null && str_contains($msg, 'Yazı yayınlandı') && !empty($fresh['image_url'])
+    && BlogPanel\PostEditor::pendingImagePath((int) $failed['id']) === null && str_contains((string) @file_get_contents("$tmp/docroot/blog/elle-yayin.html"), 'Elle yayınlanan yazı')
+    && is_file("$tmp/docroot/blog/img/elle-yayin.webp"),
+    'yayınlanmamış yazı bekleyen görseliyle elle yayınlandı: ' . $msg);
+
+// 19) Giriş kilidi: aynı IP'den 5 hatalı denemeden sonra 15 dakika
+@session_start();
+for ($i = 0; $i < 5; $i++) {
+    BlogPanel\Auth::attempt('admin', 'yanlis-sifre', '203.0.113.7');
+}
+check(BlogPanel\Auth::lockedFor('203.0.113.7') > 0 && !BlogPanel\Auth::attempt('admin', 'cok-gizli-sifre', '203.0.113.7') && BlogPanel\Auth::attempt('admin', 'cok-gizli-sifre', '198.51.100.2')
+    && BlogPanel\Auth::lockedFor('198.51.100.2') === 0, '5 hatalı denemeden sonra o IP kilitlendi (doğru şifre de reddedildi), başka IP girebildi');
+
 proc_terminate($server);
 echo "\nTüm testler başarılı. (geçici klasör: $tmp)\n";

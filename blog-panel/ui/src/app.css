@@ -364,6 +364,43 @@
   .dialog-foot { @apply flex justify-end gap-2 border-t border-white/[0.06] bg-white/[0.02] px-6 py-4; }
   .dialog.danger .btn-primary { background: linear-gradient(180deg, #f2545b 0%, #dc2626 100%); box-shadow: 0 0 0 1px rgb(248 113 113 / .5), 0 8px 24px -10px rgb(220 38 38 / .9), inset 0 1px 0 rgb(255 255 255 / .2); }
 
+  /* ---------- Yazı düzenleyici ---------- */
+  .form label > .count { @apply float-right text-[11.5px] font-normal tabular-nums text-zinc-500; }
+  .count.ok { @apply text-emerald-400; }
+  .count.warn { @apply text-amber-400; }
+  .editor-field { @apply mb-4; }
+  .form .editor-field > small { @apply mb-0 mt-2; }
+  .editor-label { @apply mb-2 block text-[13px] font-medium text-zinc-200; }
+  .editor { @apply rounded-lg border border-input bg-black/30 transition-[border-color,box-shadow] duration-200 focus-within:border-indigo-400/70 focus-within:ring-4 focus-within:ring-indigo-500/15; }
+  .editor-toolbar { @apply sticky top-14 z-10 flex flex-wrap items-center gap-0.5 rounded-t-lg border-b border-white/[0.07] bg-zinc-900/95 px-2 py-1.5 backdrop-blur; }
+  .editor-toolbar button { @apply inline-flex h-8 min-w-8 items-center justify-center gap-1.5 rounded-md px-2 text-[12.5px] font-semibold text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white disabled:opacity-30; }
+  .editor-toolbar button .icon { @apply h-4 w-4; }
+  .editor-toolbar button.is-on { @apply bg-indigo-500/20 text-indigo-200; }
+  .editor-toolbar .sep { @apply mx-1 h-5 w-px bg-white/10; }
+  .editor-toolbar .grow { @apply flex-1; }
+  .editor-area { @apply min-h-[420px] px-5 py-4 outline-none; }
+  .editor-area:empty::before { content: "Yazı metnini buraya yazın…"; @apply text-zinc-600; }
+  .editor-area > :first-child { @apply mt-0; }
+  .editor-area a { @apply text-indigo-300 underline; }
+  .form textarea.editor-source[hidden], .editor-area[hidden] { display: none; }
+  .form textarea.editor-source { @apply m-0 min-h-[420px] rounded-none border-0 bg-transparent px-5 py-4 text-[12.5px] leading-6 shadow-none focus:ring-0; }
+  .faq-editor { @apply mb-3 grid gap-3; }
+  .faq-row { @apply grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 rounded-lg border border-white/[0.06] bg-white/[0.02] p-3; }
+  .form .faq-row input, .form .faq-row textarea { @apply mt-0; }
+  .faq-row textarea { @apply col-start-1 min-h-[64px]; }
+  .faq-row [data-faq-remove] { @apply row-span-2 self-start text-zinc-500 hover:text-rose-300; }
+  .cover-preview { @apply mb-4 grid aspect-[3/2] place-items-center overflow-hidden rounded-lg border border-white/[0.07] bg-black/30 text-[13px]; }
+  .cover-preview img { @apply h-full w-full object-cover; }
+  .cover-preview.is-new { @apply ring-2 ring-indigo-400/60; }
+  .file-drop { @apply relative mb-4 block cursor-pointer rounded-lg border border-dashed border-white/15 bg-white/[0.02] px-4 py-4 text-center transition-colors hover:border-indigo-400/60 hover:bg-indigo-500/[0.06]; }
+  .form .file-drop input[type=file] { @apply absolute inset-0 m-0 h-full w-full cursor-pointer opacity-0; }
+  .file-drop span { @apply pointer-events-none flex flex-col items-center gap-1; }
+  .file-drop .icon { @apply h-5 w-5 text-indigo-300; }
+  .file-drop b { @apply text-[13px] font-semibold text-white; }
+  .file-drop small { @apply m-0 text-[11.5px] text-zinc-500; }
+  .serp-live { @apply mb-4; }
+  .editor-actions { @apply sticky top-20 grid gap-2; }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   }

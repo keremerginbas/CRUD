@@ -65,11 +65,12 @@ require __DIR__ . '/app/views/layout_top.php';
     <p class="muted"><?= e($post['domain']) ?> · <?= status_badge($post['status']) ?> · <?= e(fmt_date($post['published_at'] ?: $post['created_at'])) ?></p>
   </div>
   <div class="actions">
+    <a class="btn btn-primary" href="post_edit.php?id=<?= (int) $post['id'] ?>"><?= icon('pencil') ?>Düzenle</a>
     <?php if ($post['remote_url']): ?><a class="btn" href="<?= e($post['remote_url']) ?>" target="_blank" rel="noopener"><?= icon('external-link') ?>Sitede görüntüle</a><?php endif; ?>
     <form method="post" class="inline-form">
       <?= csrf_field() ?>
       <?php if ($post['status'] === 'published'): ?>
-        <button class="btn" type="submit" name="do" value="rebuild" data-confirm-submit="Sayfa ve liste kartı güncel şablonla yeniden yazılsın mı? İçerik ve görsel değişmez."><?= icon('refresh-cw') ?>Sayfayı yeniden oluştur</button>
+        <button class="btn" type="submit" name="do" value="rebuild" data-confirm-submit="Yazı sitede güncel şablon ve kayıtlı bilgilerle yeniden yazılsın mı? İçerik ve görsel değişmez."><?= icon('refresh-cw') ?>Sayfayı yeniden oluştur</button>
         <button class="btn btn-danger" type="submit" name="do" value="unpublish" data-danger data-confirm-submit="Yazı siteden kaldırılsın mı? Dosyası silinir, liste/sitemap/RSS kayıtları temizlenir ve panel kaydı silinir."><?= icon('trash-2') ?>Siteden kaldır</button>
       <?php endif; ?>
       <button class="btn" type="submit" name="do" value="delete" data-confirm-submit="Yalnızca panel kaydı silinsin mi? Sitedeki dosya olduğu gibi kalır."><?= icon('x') ?>Yalnızca kaydı sil</button>

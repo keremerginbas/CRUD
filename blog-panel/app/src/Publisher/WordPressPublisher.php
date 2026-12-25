@@ -19,14 +19,7 @@ final class WordPressPublisher implements PublisherInterface
             'excerpt' => $post['excerpt'],
             'status'  => in_array($domain['wp_status'], ['publish', 'draft', 'pending'], true) ? $domain['wp_status'] : 'publish',
             // Yoast / Rank Math alanları; wordpress/blog-panel-seo-meta.php eklentisi REST'e açar
-            'meta'    => [
-                '_yoast_wpseo_title'       => $post['meta_title'],
-                '_yoast_wpseo_metadesc'    => $post['meta_description'],
-                '_yoast_wpseo_focuskw'     => $post['focus_keyword'],
-                'rank_math_title'          => $post['meta_title'],
-                'rank_math_description'    => $post['meta_description'],
-                'rank_math_focus_keyword'  => $post['focus_keyword'],
-            ],
+            'meta'    => self::seoMeta($post),
         ];
         if (!empty($domain['wp_category_id'])) {
             $body['categories'] = [(int) $domain['wp_category_id']];
@@ -89,9 +82,56 @@ final class WordPressPublisher implements PublisherInterface
         return 'Yazı WordPress\'te çöp kutusuna taşındı.';
     }
 
+    /** Yazının başlığını, içeriğini, özetini ve SEO alanlarını WordPress'te günceller. */
     public function rebuild(array $domain, array $post, array $publishedPosts): string
     {
-        throw new \RuntimeException('WordPress yazıları sitenin temasıyla gösterildiği için yeniden oluşturmaya gerek yok.');
+        if (empty($post['remote_id'])) {
+            throw new \RuntimeException('WordPress yazı kimliği yok; yazı güncellenemedi.');
+        }
+        $body = [
+            'title'   => $post['title'],
+            'content' => $post['content_html'] . self::faqHtml($post['faq']),
+            'excerpt' => $post['excerpt'],
+            'meta'    => self::seoMeta($post),
+        ];
+        $path = 'posts/' . (int) $post['remote_id'];
+        $r = $this->api($domain, 'POST', $path, $body);
+        if ($r['status'] === 400 && str_contains($r['body'], 'meta')) {
+            unset($body['meta']);
+            $r = $this->api($domain, 'POST', $path, $body);
+        }
+        if ($r['status'] < 200 || $r['status'] >= 300) {
+            throw new \RuntimeException("WordPress yazısı güncellenemedi (HTTP {$r['status']}): " . mb_substr($r['json']['message'] ?? $r['body'], 0, 300));
+        }
+        return 'Yazı WordPress\'te güncellendi.';
+    }
+
+    public function replaceImage(array $domain, array $post): array
+    {
+        if (empty($post['remote_id'])) {
+            throw new \RuntimeException('WordPress yazı kimliği yok; görsel değiştirilemedi.');
+        }
+        $media = $this->uploadMedia($domain, $post);
+        if (!$media) {
+            throw new \RuntimeException('Görsel WordPress medya kütüphanesine yüklenemedi (ayrıntı: İşler & Kayıtlar).');
+        }
+        $r = $this->api($domain, 'POST', 'posts/' . (int) $post['remote_id'], ['featured_media' => $media['id']]);
+        if ($r['status'] < 200 || $r['status'] >= 300) {
+            throw new \RuntimeException("Öne çıkan görsel ayarlanamadı (HTTP {$r['status']}).");
+        }
+        return ['image_url' => $media['url']];
+    }
+
+    private static function seoMeta(array $post): array
+    {
+        return [
+            '_yoast_wpseo_title'      => $post['meta_title'],
+            '_yoast_wpseo_metadesc'   => $post['meta_description'],
+            '_yoast_wpseo_focuskw'    => $post['focus_keyword'],
+            'rank_math_title'         => $post['meta_title'],
+            'rank_math_description'   => $post['meta_description'],
+            'rank_math_focus_keyword' => $post['focus_keyword'],
+        ];
     }
 
     public function test(array $domain): string

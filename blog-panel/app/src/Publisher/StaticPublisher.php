@@ -92,6 +92,27 @@ final class StaticPublisher implements PublisherInterface
     }
 
     /** Öne çıkan görseli {klasör}/img/{slug}.webp olarak yükler; başarısızsa yazı görselsiz devam eder. */
+    /**
+     * Kapak görselini {klasör}/img/{slug}.{uzantı} dosyasına yazar. Adrese ?v= eklenir ki tarayıcı ve
+     * sitenin önbelleği yeni görseli hemen göstersin. Uzantı değiştiyse eski dosya silinir.
+     */
+    public function replaceImage(array $domain, array $post): array
+    {
+        $image = $post['image'] ?? null;
+        if (!$image) {
+            throw new \RuntimeException('Yüklenecek görsel yok.');
+        }
+        $url = (string) ($post['remote_url'] ?? '');
+        [$dirName, $dir] = $this->locate(rtrim((string) $domain['docroot'], '/'), (string) parse_url($url, PHP_URL_PATH), $url);
+        $this->writer->ensureDir($dir, 'img');
+        $this->writer->writeBinary("$dir/img", $image['filename'], $image['bytes'], $image['mime']);
+        $oldPath = (string) parse_url((string) ($post['image_url'] ?? ''), PHP_URL_PATH);
+        if (preg_match('~^/' . preg_quote($dirName, '~') . '/img/([a-z0-9_.-]+\.(?:webp|png|jpe?g))$~i', $oldPath, $m) && $m[1] !== $image['filename']) {
+            $this->writer->delete("$dir/img", $m[1]);
+        }
+        return ['image_url' => self::blogUrl(['static_dir' => $dirName] + $domain) . 'img/' . $image['filename'] . '?v=' . time()];
+    }
+
     private function uploadImage(array $domain, array $post, string $dir): array
     {
         $image = $post['image'] ?? null;

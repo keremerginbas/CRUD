@@ -111,6 +111,14 @@ Bu sayfalar blog klasöründeki `_footer-sayfalar.txt` dosyasında listelenir (h
 #### Başka firmada barındırılan siteler (cPanel API token)
 Site bayi WHM'nizde değilse yöntem olarak **"Statik HTML (başka sunucudaki cPanel hesabı, API token ile)"** seçilir. Sitenin cPanel'inde **Security > Manage API Tokens** bölümünden bir token oluşturun. Domain ayarlarına cPanel adresini (`https://sunucu.firma.com:2083`), kullanıcı adını ve token'ı girin. Token şifreli saklanır. Dosyalar, görseller ve silme işlemleri o hesabın API'siyle yapılır.
 
+#### Yazıları panelden düzenleme
+**Yazılar** listesindeki ya da yazı sayfasındaki **Düzenle** butonu düzenleme ekranını açar. Bu ekranda başlık, özet, yazı metni (biçimlendirme araç çubuğu ve HTML görünümüyle), sık sorulan sorular, meta başlık ve açıklama (karakter sayacı ve canlı Google önizlemesiyle), anahtar kelimeler ve kapak görseli değiştirilir.
+
+- Yüklenen görsel (JPG, PNG, WebP) ortadan 3:2 kırpılır, 1536×1024 WebP'ye çevrilir ve telefon fotoğraflarının yönü düzeltilir. Adrese `?v=` eklenir ki önbellekteki eski görsel gösterilmesin.
+- **Kaydet ve sitede güncelle** yazının sayfasını, liste kartını, footer linklerini ve görseli birlikte günceller. WordPress sitelerinde yazı ve öne çıkan görsel REST API ile güncellenir.
+- Yayında olmayan bir yazı (ör. SEO puanı düşük kaldığı için) düzeltilip **Kaydet ve yayınla** ile elle yayınlanabilir. O ana kadar yüklenen görsel `storage/pending/` klasöründe bekler.
+- İçerik kaydedilirken izin verilmeyen HTML (script, iframe, stil vb.) temizlenir; SEO puanı yeniden hesaplanır.
+
 #### Öne çıkan görsel
 OpenAI workflow'u her yazı için konuya uygun, yazısız/logosuz bir görsel üretir (1536×1024 WebP) ve Türkçe alt metin yazar. Panel görseli `{blog klasörü}/img/{slug}.webp` olarak yükler (WHM'de geçici cPanel oturumu ile; API token'da *create-user-session* yetkisi gerekir), kapak, `og:image`, Twitter kartı ve JSON-LD'ye ekler. WordPress'te medya kütüphanesine yüklenip öne çıkan görsel yapılır. Görsel üretilemez veya yüklenemezse yazı görselsiz yayınlanır ve durum **İşler & Kayıtlar**'a yazılır. Model ve kalite *Sonucu Hazırla* düğümünün başındaki `IMAGE_MODEL` / `IMAGE_QUALITY` satırlarından değiştirilir.
 

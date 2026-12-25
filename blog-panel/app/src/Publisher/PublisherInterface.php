@@ -19,8 +19,17 @@ interface PublisherInterface
      */
     public function unpublish(array $domain, array $post, array $remainingPosts): string;
 
-    /** Yayınlanmış yazının sayfasını güncel şablonla yeniden yazar (yapay zekâ çağrılmaz). */
+    /**
+     * Yayınlanmış yazıyı sitede güncel bilgileriyle yeniden yazar (yapay zekâ çağrılmaz):
+     * statik sitede sayfa, kart ve footer; WordPress'te yazının kendisi.
+     */
     public function rebuild(array $domain, array $post, array $publishedPosts): string;
+
+    /**
+     * Yayınlanmış yazının kapak görselini $post['image'] ile değiştirir.
+     * @return array{image_url:string}
+     */
+    public function replaceImage(array $domain, array $post): array;
 
     /** Bağlantıyı dener, kısa bir açıklama döner; hata varsa exception atar. */
     public function test(array $domain): string;

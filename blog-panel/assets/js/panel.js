@@ -303,4 +303,116 @@
       });
     }
   }
+
+  /* ---------------- Yazı düzenleyici ---------------- */
+  const editorForm = document.querySelector('[data-post-editor]');
+  if (editorForm) {
+    // Biçimlendirme araç çubuğu + HTML görünümü
+    const ed = editorForm.querySelector('[data-editor]');
+    const area = ed.querySelector('[data-editor-area]');
+    const source = ed.querySelector('[data-editor-source]');
+    const toggle = ed.querySelector('[data-source-toggle]');
+    let sourceMode = false;
+    area.innerHTML = source.value;
+    try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch { /* eski tarayıcı */ }
+    const sync = () => { if (!sourceMode) source.value = area.innerHTML; };
+    area.addEventListener('input', () => { sync(); editorForm.dataset.dirty = '1'; });
+    ed.querySelectorAll('[data-cmd]').forEach((b) => b.addEventListener('click', () => {
+      if (sourceMode) return;
+      area.focus();
+      let arg = b.dataset.arg || null;
+      if (b.dataset.cmd === 'createLink') {
+        arg = window.prompt('Link adresi (ör. /iletisim veya https://...)', 'https://');
+        if (!arg || arg === 'https://') return;
+      }
+      document.execCommand(b.dataset.cmd, false, b.dataset.cmd === 'formatBlock' ? '<' + arg + '>' : arg);
+      sync();
+      editorForm.dataset.dirty = '1';
+    }));
+    toggle.addEventListener('click', () => {
+      sourceMode = !sourceMode;
+      if (sourceMode) { source.value = area.innerHTML; } else { area.innerHTML = source.value; }
+      source.hidden = !sourceMode;
+      area.hidden = sourceMode;
+      toggle.classList.toggle('is-on', sourceMode);
+      ed.querySelectorAll('[data-cmd]').forEach((b) => { b.disabled = sourceMode; });
+    });
+    // Word/Google Docs'tan yapıştırılan biçimsiz metin olarak gelsin
+    area.addEventListener('paste', (e) => {
+      const text = e.clipboardData?.getData('text/plain');
+      if (text === undefined) return;
+      e.preventDefault();
+      document.execCommand('insertText', false, text);
+    });
+
+    // SSS satırları
+    const faq = editorForm.querySelector('[data-faq]');
+    const renumber = () => faq.querySelectorAll('[data-faq-row]').forEach((row, i) => {
+      row.querySelector('input').name = `faq[${i}][question]`;
+      row.querySelector('textarea').name = `faq[${i}][answer]`;
+    });
+    editorForm.querySelector('[data-faq-add]').addEventListener('click', () => {
+      const row = faq.querySelector('[data-faq-row]').cloneNode(true);
+      row.querySelectorAll('input, textarea').forEach((f) => { f.value = ''; });
+      faq.appendChild(row);
+      renumber();
+      row.querySelector('input').focus();
+      if (M) M.animate(row, { opacity: [0, 1], y: [8, 0] }, { duration: 0.3, ease });
+    });
+    faq.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-faq-remove]');
+      if (!btn) return;
+      const rows = faq.querySelectorAll('[data-faq-row]');
+      const row = btn.closest('[data-faq-row]');
+      if (rows.length === 1) { row.querySelectorAll('input, textarea').forEach((f) => { f.value = ''; }); } else { row.remove(); }
+      renumber();
+      editorForm.dataset.dirty = '1';
+    });
+
+    // Karakter sayaçları (önerilen aralıkta yeşil)
+    editorForm.querySelectorAll('[data-count-for]').forEach((c) => {
+      const field = editorForm.querySelector(`[name="${c.dataset.countFor}"]`);
+      const min = +c.dataset.min; const max = +c.dataset.max;
+      const update = () => {
+        const n = [...field.value.trim()].length;
+        c.textContent = `${n} / ${min}–${max}`;
+        c.className = 'count ' + (n >= min && n <= max ? 'ok' : (n === 0 ? '' : 'warn'));
+      };
+      field.addEventListener('input', update);
+      update();
+    });
+
+    // Canlı Google önizlemesi
+    editorForm.querySelectorAll('[data-serp]').forEach((el) => {
+      const field = editorForm.querySelector(`[name="${el.dataset.serp}"]`);
+      const fallback = editorForm.querySelector('[name="title"]');
+      const update = () => { el.textContent = field.value.trim() || (el.dataset.serp === 'meta_title' ? fallback.value : ''); };
+      field.addEventListener('input', update);
+      fallback.addEventListener('input', update);
+    });
+
+    // Kapak görseli önizlemesi
+    const input = editorForm.querySelector('[data-cover-input]');
+    const preview = editorForm.querySelector('[data-cover-preview]');
+    input?.addEventListener('change', () => {
+      const f = input.files?.[0];
+      if (!f) return;
+      preview.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(f);
+      img.alt = '';
+      preview.appendChild(img);
+      preview.classList.add('is-new');
+      const alt = editorForm.querySelector('[name="image_alt"]');
+      alt.focus();
+      toast('Yeni görsel seçildi. Alt metnini görsele göre güncellemeyi unutmayın.');
+    });
+
+    // Kaydedilmemiş değişiklik uyarısı
+    let submitting = false;
+    editorForm.addEventListener('submit', () => { sync(); submitting = true; });
+    addEventListener('beforeunload', (e) => {
+      if (editorForm.dataset.dirty && !submitting) { e.preventDefault(); e.returnValue = ''; }
+    });
+  }
 })();

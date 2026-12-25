@@ -44,7 +44,7 @@ require __DIR__ . '/app/views/layout_top.php';
   <?php foreach ($posts as $p): ?>
     <tr>
       <td><a href="post_view.php?id=<?= (int) $p['id'] ?>"><?= e($p['title']) ?></a>
-        <?php if ($p['remote_url']): ?><div class="sub"><a href="<?= e($p['remote_url']) ?>" target="_blank" rel="noopener">Sitede görüntüle <?= icon('arrow-up-right') ?></a></div><?php endif; ?></td>
+        <div class="sub"><a href="post_edit.php?id=<?= (int) $p['id'] ?>">Düzenle</a><?php if ($p['remote_url']): ?> · <a href="<?= e($p['remote_url']) ?>" target="_blank" rel="noopener">Sitede görüntüle <?= icon('arrow-up-right') ?></a><?php endif; ?></div></td>
       <td><?= e($p['domain']) ?></td>
       <td><?= e($p['focus_keyword']) ?></td>
       <td><?= seo_badge((int) $p['seo_score']) ?></td>

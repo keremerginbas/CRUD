@@ -8,10 +8,14 @@ Auth::startSession();
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    if (Auth::attempt(trim((string) ($_POST['username'] ?? '')), (string) ($_POST['password'] ?? ''))) {
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    if (Auth::attempt(trim((string) ($_POST['username'] ?? '')), (string) ($_POST['password'] ?? ''), $ip)) {
         redirect('index.php');
     }
-    $error = 'Kullanıcı adı veya şifre hatalı.';
+    $wait = Auth::lockedFor($ip);
+    $error = $wait > 0
+        ? 'Çok fazla hatalı deneme yapıldı. ' . (int) ceil($wait / 60) . ' dakika sonra tekrar deneyin.'
+        : 'Kullanıcı adı veya şifre hatalı.';
 }
 ?><!doctype html>
 <html lang="tr">
