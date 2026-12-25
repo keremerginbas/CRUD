@@ -143,7 +143,7 @@ function panelHtml() {
     <form class="sn-tp-cevir" data-tp="cevir"><input class="alan mono" name="numara" inputmode="tel" placeholder="Numara ya da dahili" autocomplete="off" ${meşgul ? 'disabled' : ''}>
       <div class="sn-tp-tuslar">${TUSLAR.map(t => `<button type="button" data-tp-tus="${t}" ${meşgul ? 'disabled' : ''}>${t}</button>`).join('')}</div>
       <button class="dugme birincil sn-tp-ara" type="submit" ${meşgul || !['ready', 'other-tab'].includes(st.status) ? 'disabled' : ''}>${I.tel} Ara</button></form>
-    <div class="sn-tp-alt"><button type="button" data-tp="form">Dahili şifresini değiştir</button>${st.status === 'error' ? '<button type="button" data-tp="yeniden">Yeniden bağlan</button>' : ''}</div>`;
+    <div class="sn-tp-alt"><button type="button" data-tp="form">Dahili şifresini değiştir</button><button type="button" data-tp="tani">Tanılama kaydını indir</button>${st.status === 'error' ? '<button type="button" data-tp="yeniden">Yeniden bağlan</button>' : ''}</div>`;
 }
 
 // ---- arama penceresi ----
@@ -208,6 +208,7 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('[data-tp], [data-tp-tus], [data-tp-dtmf]'); if (!t) return;
   if (t.dataset.tpTus) { const i = kok.querySelector('.sn-tp-cevir [name=numara]'); i.value += t.dataset.tpTus; i.focus(); return; }
   if (t.dataset.tpDtmf) { webphone.sendDtmf(t.dataset.tpDtmf); return; }
+  if (t.dataset.tp === 'tani') { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([webphone.diagnostics()], { type: 'text/plain;charset=utf-8' })); a.download = `telefon-tanilama-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3); return; }
   switch (t.dataset.tp) {
     case 'panel-kapat': panelAcik = false; return ciz();
     case 'form': panelForm = true; anahtar = ''; return ciz();

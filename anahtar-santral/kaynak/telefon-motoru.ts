@@ -135,6 +135,17 @@ export class Webphone {
     };
   }
 
+  private log: string[] = [];
+  private note(line: string) {
+    const clean = line.replace(/(response|nonce|cnonce|opaque)="[^"]*"/gi, '$1="…"').replace(/a=(ice-pwd|fingerprint|crypto):.*/gi, "a=$1:…");
+    this.log.push(`${new Date().toISOString().slice(11, 23)} ${clean.length > 6000 ? clean.slice(0, 6000) + " …" : clean}`);
+    if (this.log.length > 600) this.log.splice(0, this.log.length - 600);
+  }
+  /** Tanılama kaydı (son SIP iletileri) */
+  diagnostics(): string {
+    return [`durum: ${this.state.status}${this.state.error ? " (" + this.state.error + ")" : ""}`, `sunucu: ${this.config?.wssUrl} alan: ${this.config?.domain} kullanıcı: ${this.config?.authUser}`, `tarayıcı: ${navigator.userAgent}`, "", ...this.log].join("\n");
+  }
+
   private async connect(generation: number) {
     const config = this.config!;
     this.set({ status: "connecting", error: undefined });
@@ -150,7 +161,10 @@ export class Webphone {
         authorizationPassword: config.password,
         displayName: config.displayName || undefined,
         userAgentString: "XRE CRM Webphone",
-        logLevel: "error",
+        // Tanılama: santralle konuşulan SIP iletileri bellekte tutulur (son 600 satır), telefon panelinden indirilir. Şifre iletilerde yer almaz; kimlik özeti silinir.
+        logLevel: "debug",
+        logBuiltinEnabled: false,
+        logConnector: (level, category, label, content) => this.note(`${level} ${category}${label ? " " + label : ""}: ${content}`),
         sessionDescriptionHandlerFactoryOptions: {
           iceGatheringTimeout: 2500,
           peerConnectionConfiguration: { iceServers: config.iceServers || [] },
@@ -301,7 +315,9 @@ export class Webphone {
             else this.tones.ringback();
           },
           onReject: (response) => {
-            const reason = rejectReason(response.message.statusCode);
+            const code = response.message.statusCode, text = rejectReason(code);
+            // Santralin verdiği kod ve açıklama da gösterilir; nedeni bulmayı kolaylaştırır
+            const reason = text && code && !text.includes(String(code)) ? `${text} (santral: ${code} ${response.message.reasonPhrase || ""})`.replace(" )", ")") : text;
             if (reason) this.onNotice(reason, "error");
           },
         },
@@ -315,7 +331,11 @@ export class Webphone {
   }
 
   private incoming(invitation: Invitation) {
-    if (this.session) return void invitation.reject({ statusCode: 486 }).catch(() => undefined);
+    if (this.session) {
+      this.note("gelen arama reddedildi: telefonda süren bir arama var");
+      return void invitation.reject({ statusCode: 486 }).catch(() => undefined);
+    }
+    this.note("gelen arama alındı");
     const identity = invitation.remoteIdentity;
     const user = identity.uri.user || "";
     this.track(invitation, {
