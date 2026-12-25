@@ -1,0 +1,17 @@
+# Footer'ında blog sütunu güncellenecek sayfalar (site köküne göre). blog/index.html ve yazılar otomatik eklenir.
+index.html
+404.html
+hakkimizda/index.html
+hizmetlerimiz/fonksiyonel-antrenman/index.html
+hizmetlerimiz/hamile-pilatesi/index.html
+hizmetlerimiz/index.html
+hizmetlerimiz/klinik-pilates/index.html
+hizmetlerimiz/padel/index.html
+hizmetlerimiz/reformer-pilates/index.html
+hizmetlerimiz/yoga-ve-nefes/index.html
+iletisim/index.html
+kvkk/index.html
+studyolarimiz/index.html
+studyolarimiz/konutkent/index.html
+studyolarimiz/yenimahalle/index.html
+ucretsiz-deneme-dersi/index.html

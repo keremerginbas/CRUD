@@ -101,6 +101,16 @@ Panel yalnızca yeni `{slug}.html` dosyasını yazar, liste sayfasına işaretin
 | `{{image_url}}`, `{{image_alt}}`, `{{image_width}}`, `{{image_height}}` | Öne çıkan görsel |
 | `{{#image}}…{{/image}}` / `{{^image}}…{{/image}}` | İçerik yalnızca görsel varsa / yoksa yazılır |
 
+#### Footer'da otomatik blog sütunu
+Blog klasörüne `_sablon-footer.html` konursa panel, son 5 yazının linklerini footer'a yazar. Footer'ı güncellenecek sayfalara şu satır eklenir:
+```
+<!-- blog-panel:footer --><!-- /blog-panel:footer -->
+```
+Bu sayfalar blog klasöründeki `_footer-sayfalar.txt` dosyasında listelenir (her satıra site köküne göre bir yol). Liste sayfası ve son yazıların sayfaları otomatik eklenir. `_sablon-footer.html` içindeki `{{links}}` yerine `<li><a>` listesi, `{{list_url}}` yerine liste sayfasının yolu konur. Sütun ilk yazıyla açılır, her yazıda yenilenir, hiç yazı kalmazsa kaldırılır. Bir sayfa yazılamazsa yayın durmaz; durum **İşler & Kayıtlar**'a yazılır. Örnek: `examples/switchzone/`.
+
+#### Başka firmada barındırılan siteler (cPanel API token)
+Site bayi WHM'nizde değilse yöntem olarak **"Statik HTML (başka sunucudaki cPanel hesabı, API token ile)"** seçilir. Sitenin cPanel'inde **Security > Manage API Tokens** bölümünden bir token oluşturun. Domain ayarlarına cPanel adresini (`https://sunucu.firma.com:2083`), kullanıcı adını ve token'ı girin. Token şifreli saklanır. Dosyalar, görseller ve silme işlemleri o hesabın API'siyle yapılır.
+
 #### Öne çıkan görsel
 OpenAI workflow'u her yazı için konuya uygun, yazısız/logosuz bir görsel üretir (1536×1024 WebP) ve Türkçe alt metin yazar. Panel görseli `{blog klasörü}/img/{slug}.webp` olarak yükler (WHM'de geçici cPanel oturumu ile; API token'da *create-user-session* yetkisi gerekir), kapak, `og:image`, Twitter kartı ve JSON-LD'ye ekler. WordPress'te medya kütüphanesine yüklenip öne çıkan görsel yapılır. Görsel üretilemez veya yüklenemezse yazı görselsiz yayınlanır ve durum **İşler & Kayıtlar**'a yazılır. Model ve kalite *Sonucu Hazırla* düğümünün başındaki `IMAGE_MODEL` / `IMAGE_QUALITY` satırlarından değiştirilir.
 
