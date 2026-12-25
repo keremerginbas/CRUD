@@ -280,5 +280,99 @@ check(substr_count($reh2, 'href="/blog/klasorlu-yazi/"') === 1 && is_file("$root
 $msg = BlogPanel\Publisher\PublisherFactory::for($d3)->unpublish($d3, $row, []);
 check(!is_file("$root3/blog/klasorlu-yazi/index.html") && !str_contains((string) file_get_contents("$root3/rehber.html"), 'klasorlu-yazi') && !str_contains((string) file_get_contents("$root3/sitemap.xml"), 'klasorlu-yazi/') && !is_file("$root3/blog/img/klasorlu-yazi.webp"), 'klasörlü yazı kaldırıldı (sayfa, kart, sitemap, görsel): ' . $msg);
 
+// 15) Footer blog sütunu: ilk yazıda açılır, her yazıyla güncellenir, yazı kalmayınca kalkar
+$region = StaticPublisher::FOOTER_START . StaticPublisher::FOOTER_END;
+file_put_contents("$root3/blog/_sablon-yazi.html", "<!-- blog-panel:klasor --><html><head><title>{{title}}</title></head><body><h1>{{title}}</h1>{{content}}<footer><div class=\"footer-cols\">$region</div></footer></body></html>");
+file_put_contents("$root3/blog/_sablon-footer.html", '<div class="footer-blog"><h2>Blog</h2><ul>{{links}}<li><a href="{{list_url}}">Tüm yazılar</a></li></ul></div>');
+file_put_contents("$root3/blog/_footer-sayfalar.txt", "# footer'ı olan sayfalar\nindex.html\n/hakkimizda/index.html\nyok/index.html\n");
+@mkdir("$root3/hakkimizda");
+foreach (['index.html', 'hakkimizda/index.html'] as $f) {
+    file_put_contents("$root3/$f", "<html><body><footer><div class=\"footer-cols\"><div><h2>Keşfet</h2></div>\n$region\n</div></footer></body></html>");
+}
+file_put_contents("$root3/rehber.html", str_replace('</body>', "<footer>$region</footer></body>", (string) file_get_contents("$root3/rehber.html")));
+$d3 = DomainService::find($id3);
+$msg = BlogPanel\Publisher\PublisherFactory::for($d3)->test($d3);
+check(str_contains($msg, 'footer blog sütunu: 3/4 sayfa hazır') && str_contains($msg, 'yok/index.html'), 'yayın testi footer sayfalarını raporladı: ' . $msg);
+$res = $runJob($id3, ['article' => ['title' => 'Footer yazısı bir', 'slug' => 'footer-yazisi-bir'] + $article]);
+$home = (string) file_get_contents("$root3/index.html");
+check($res['ok'] && str_contains($home, '<h2>Blog</h2>') && str_contains($home, '<li><a href="/blog/footer-yazisi-bir/">Footer yazısı bir</a></li>')
+    && str_contains($home, 'href="/blog/eski-sablon.html"') && str_contains($home, '<a href="/rehber.html">Tüm yazılar</a>') && str_contains($home, '<h2>Keşfet</h2>'), 'ilk yazıyla footer\'da Blog sütunu açıldı (yeni ve eski yazılar, tüm yazılar linki)');
+check(str_contains((string) file_get_contents("$root3/hakkimizda/index.html"), '/blog/footer-yazisi-bir/') && str_contains((string) file_get_contents("$root3/rehber.html"), '/blog/footer-yazisi-bir/')
+    && str_contains((string) file_get_contents("$root3/blog/footer-yazisi-bir/index.html"), '<li><a href="/blog/footer-yazisi-bir/">'), 'footer listedeki sayfalarda, liste sayfasında ve yazının kendisinde güncellendi');
+$res = $runJob($id3, ['article' => ['title' => 'Footer yazısı iki', 'slug' => 'footer-yazisi-iki'] + $article]);
+$home = (string) file_get_contents("$root3/index.html");
+$first = (string) file_get_contents("$root3/blog/footer-yazisi-bir/index.html");
+check($res['ok'] && strpos($home, 'footer-yazisi-iki') < strpos($home, 'footer-yazisi-bir') && str_contains($first, 'footer-yazisi-iki') && substr_count($home, '<h2>Blog</h2>') === 1, 'ikinci yazı footer\'a en üste eklendi, önceki yazının sayfası da güncellendi, sütun tek');
+foreach (App::db()->all("SELECT * FROM posts WHERE domain_id = ? AND status = 'published' ORDER BY id", [$id3]) as $row) {
+    $remaining = App::db()->all("SELECT title, slug, excerpt, published_at, remote_url FROM posts WHERE domain_id = ? AND status = 'published' AND id <> ? ORDER BY published_at DESC, id DESC", [$id3, $row['id']]);
+    $msg = BlogPanel\Publisher\PublisherFactory::for($d3)->unpublish($d3, $row, $remaining);
+    App::db()->run('DELETE FROM posts WHERE id = ?', [$row['id']]);
+}
+$home = (string) file_get_contents("$root3/index.html");
+check(!str_contains($home, '<h2>Blog</h2>') && str_contains($home, $region) && str_contains($home, '<h2>Keşfet</h2>'), 'yazılar kaldırılınca footer\'daki Blog sütunu da kalktı: ' . $msg);
+
+// 16) Başka sunucudaki cPanel hesabı (API token): sahte cPanel sunucusuyla uçtan uca
+mkdir("$tmp/cp/home/tuser/public_html", 0777, true);
+file_put_contents("$tmp/cpanel.php", <<<'PHP'
+<?php
+header('Content-Type: application/json');
+if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'cpanel tuser:ttoken') { http_response_code(401); echo '{"status":0}'; exit; }
+$fs = fn ($d) => __DIR__ . '/cp' . $d;
+$p = $_POST;
+$ok = function ($data = null) { echo json_encode(['status' => 1, 'data' => $data, 'errors' => null]); };
+$fail = function ($m) { echo json_encode(['status' => 0, 'data' => null, 'errors' => [$m]]); };
+switch (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)) {
+    case '/execute/Fileman/save_file_content':
+        is_dir($fs($p['dir'])) ? (file_put_contents($fs($p['dir']) . '/' . $p['file'], $p['content']) && $ok()) : $fail('Directory does not exist');
+        break;
+    case '/execute/Fileman/get_file_content':
+        $f = $fs($p['dir']) . '/' . $p['file'];
+        is_file($f) ? $ok(['content' => file_get_contents($f)]) : $fail('The file does not exist.');
+        break;
+    case '/execute/Fileman/upload_files':
+        move_uploaded_file($_FILES['file-1']['tmp_name'], $fs($p['dir']) . '/' . $_FILES['file-1']['name']);
+        $ok(['uploads' => []]);
+        break;
+    case '/json-api/cpanel':
+        if ($p['cpanel_jsonapi_func'] === 'mkdir') {
+            $d = $fs($p['path']) . '/' . $p['name'];
+            echo json_encode(is_dir($d) ? ['cpanelresult' => ['error' => 'File exists']] : (mkdir($d, 0777, true) ? ['cpanelresult' => ['data' => [['result' => 1]]]] : []));
+        } else {
+            $f = $fs($p['sourcefiles']);
+            if (is_file($f)) { unlink($f); }
+            echo json_encode(['cpanelresult' => ['data' => [['result' => 1, 'err' => '']]]]);
+        }
+        break;
+    default:
+        http_response_code(404);
+        echo '{}';
+}
+PHP);
+$cpPort = random_int(40001, 50000);
+$cpServer = proc_open(['php', '-S', "127.0.0.1:$cpPort", "$tmp/cpanel.php"], [1 => ['file', '/dev/null', 'w'], 2 => ['file', '/dev/null', 'w']], $cpPipes);
+usleep(400000);
+$id4 = App::db()->insert('domains', [
+    'domain' => 'site4.com', 'docroot' => '/home/tuser/public_html', 'publish_method' => 'static_cpanel', 'static_dir' => 'blog',
+    'cpanel_host' => BlogPanel\CpanelClient::normalizeHost("http://127.0.0.1:$cpPort"), 'cpanel_user' => 'tuser', 'cpanel_token' => App::crypto()->encrypt('ttoken'),
+    'language' => 'tr', 'post_interval_days' => 3, 'publish_hour' => 10, 'created_at' => $now, 'updated_at' => $now,
+]);
+$d4 = DomainService::find($id4);
+$msg = BlogPanel\Publisher\PublisherFactory::for($d4)->test($d4);
+check(str_contains($msg, 'Yazma testi başarılı') && is_file("$tmp/cp/home/tuser/public_html/blog/.blogpanel-test.txt"), 'cPanel token ile yayın testi geçti: ' . $msg);
+$res = $runJob($id4, ['article' => ['title' => 'Uzak sunucu yazısı', 'slug' => 'uzak-sunucu-yazisi'] + $article, 'image' => ['b64' => base64_encode($webp), 'alt' => 'Kapak']]);
+check($res['ok'] && str_contains((string) @file_get_contents("$tmp/cp/home/tuser/public_html/blog/uzak-sunucu-yazisi.html"), 'Uzak sunucu yazısı')
+    && @file_get_contents("$tmp/cp/home/tuser/public_html/blog/img/uzak-sunucu-yazisi.webp") === $webp && is_file("$tmp/cp/home/tuser/public_html/blog/sitemap.xml"), 'yazı ve görsel cPanel API\'siyle uzak hesaba yazıldı');
+$row = App::db()->one("SELECT * FROM posts WHERE slug = 'uzak-sunucu-yazisi'");
+BlogPanel\Publisher\PublisherFactory::for($d4)->unpublish($d4, $row, []);
+check(!is_file("$tmp/cp/home/tuser/public_html/blog/uzak-sunucu-yazisi.html") && !is_file("$tmp/cp/home/tuser/public_html/blog/img/uzak-sunucu-yazisi.webp"), 'uzak hesaptan yazı ve görsel kaldırıldı');
+App::db()->update('domains', ['cpanel_token' => App::crypto()->encrypt('yanlis')], 'id = :id', ['id' => $id4]);
+try {
+    BlogPanel\Publisher\PublisherFactory::for(DomainService::find($id4))->test(DomainService::find($id4));
+    check(false, 'yanlış token reddedilmeliydi');
+} catch (RuntimeException $e) {
+    check(str_contains($e->getMessage(), 'yetkilendirme'), 'yanlış token anlaşılır hatayla reddedildi: ' . $e->getMessage());
+}
+proc_terminate($cpServer);
+
 proc_terminate($server);
 echo "\nTüm testler başarılı. (geçici klasör: $tmp)\n";

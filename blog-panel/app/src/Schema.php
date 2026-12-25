@@ -41,6 +41,9 @@ final class Schema
                 static_dir VARCHAR(64) NOT NULL DEFAULT 'blog',
                 static_extra_head TEXT NULL,
                 list_page VARCHAR(255) NULL,
+                cpanel_host VARCHAR(255) NULL,
+                cpanel_token TEXT NULL,
+                cpanel_verify_ssl TINYINT NOT NULL DEFAULT 1,
                 niche VARCHAR(255) NULL,
                 target_audience VARCHAR(255) NULL,
                 language VARCHAR(8) NOT NULL DEFAULT 'tr',
@@ -114,8 +117,14 @@ final class Schema
         $cols = $db->driver === 'sqlite'
             ? array_column($db->all('PRAGMA table_info(domains)'), 'name')
             : array_column($db->all('SHOW COLUMNS FROM domains'), 'Field');
-        if ($cols && !in_array('list_page', $cols, true)) {
-            $db->pdo->exec('ALTER TABLE domains ADD COLUMN list_page VARCHAR(255) NULL');
+        $domainCols = [
+            'list_page' => 'VARCHAR(255) NULL', 'cpanel_host' => 'VARCHAR(255) NULL', 'cpanel_token' => 'TEXT NULL',
+            'cpanel_verify_ssl' => 'TINYINT NOT NULL DEFAULT 1',
+        ];
+        foreach ($domainCols as $col => $def) {
+            if ($cols && !in_array($col, $cols, true)) {
+                $db->pdo->exec("ALTER TABLE domains ADD COLUMN $col $def");
+            }
         }
         $postCols = $db->driver === 'sqlite'
             ? array_column($db->all('PRAGMA table_info(posts)'), 'name')

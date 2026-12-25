@@ -30,6 +30,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $data = [
         'domain'             => strtolower($in('domain')),
         'cpanel_user'        => $in('cpanel_user'),
+        'cpanel_host'        => $in('cpanel_host'),
+        'cpanel_verify_ssl'  => !empty($_POST['cpanel_verify_ssl']) ? 1 : 0,
         'docroot'            => rtrim($in('docroot'), '/'),
         'publish_method'     => $in('publish_method', 'static'),
         'wp_url'             => rtrim($in('wp_url'), '/'),
@@ -67,9 +69,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (str_starts_with($data['publish_method'], 'static') && $data['docroot'] === '') {
         $errors[] = 'Statik yayın için docroot (ör. /home/kullanici/public_html) gerekli.';
     }
+    if ($data['publish_method'] === 'static_cpanel') {
+        if ($data['cpanel_host'] === '' || $data['cpanel_user'] === '') {
+            $errors[] = 'cPanel hesabıyla yayın için cPanel adresi ve kullanıcı adı gerekli.';
+        } else {
+            try {
+                $data['cpanel_host'] = BlogPanel\CpanelClient::normalizeHost($data['cpanel_host']);
+            } catch (\RuntimeException $e) {
+                $errors[] = $e->getMessage();
+            }
+        }
+        if (trim((string) ($_POST['cpanel_token'] ?? '')) === '' && empty($domain['cpanel_token'])) {
+            $errors[] = 'cPanel API token gerekli (cPanel > Security > Manage API Tokens).';
+        }
+    }
     $dup = $db->value('SELECT id FROM domains WHERE domain = ? AND id <> ?', [$data['domain'], $id]);
     if ($dup) {
         $errors[] = 'Bu domain zaten kayıtlı.';
+    }
+    if (trim((string) ($_POST['cpanel_token'] ?? '')) !== '') {
+        $data['cpanel_token'] = App::crypto()->encrypt(trim((string) $_POST['cpanel_token']));
     }
     if (trim((string) ($_POST['wp_app_password'] ?? '')) !== '') {
         $data['wp_app_password'] = App::crypto()->encrypt(trim((string) $_POST['wp_app_password']));
@@ -99,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $d = $domain ?? [
-    'id' => 0, 'domain' => '', 'cpanel_user' => '', 'docroot' => '', 'publish_method' => 'static', 'wp_url' => '', 'wp_user' => '',
+    'id' => 0, 'domain' => '', 'cpanel_user' => '', 'cpanel_host' => '', 'cpanel_token' => '', 'cpanel_verify_ssl' => 1, 'docroot' => '', 'publish_method' => 'static', 'wp_url' => '', 'wp_user' => '',
     'wp_app_password' => '', 'wp_category_id' => '', 'wp_status' => 'publish', 'static_dir' => 'blog', 'static_extra_head' => '', 'list_page' => '',
     'niche' => '', 'target_audience' => '', 'language' => 'tr', 'tone' => '', 'seed_keywords' => '', 'extra_instructions' => '',
     'post_interval_days' => App::settings()->int('default_interval_days'), 'publish_hour' => App::settings()->int('default_publish_hour'),
@@ -173,7 +192,14 @@ require __DIR__ . '/app/views/layout_top.php';
         </select>
       </label>
 
-      <div data-method="static static_local">
+      <div data-method="static_cpanel">
+        <label>cPanel adresi <input name="cpanel_host" value="<?= e((string) ($d['cpanel_host'] ?? '')) ?>" placeholder="https://sunucu.firma.com:2083"></label>
+        <label>cPanel API token <input name="cpanel_token" type="password" placeholder="<?= !empty($d['cpanel_token']) ? '•••••• (kayıtlı)' : 'cPanel > Security > Manage API Tokens' ?>" autocomplete="new-password"></label>
+        <label class="check"><input type="checkbox" name="cpanel_verify_ssl" value="1" <?= (int) ($d['cpanel_verify_ssl'] ?? 1) === 1 ? 'checked' : '' ?>> SSL sertifikasını doğrula</label>
+        <small>Sitenin barındırıldığı firmanın cPanel'ine girip <strong>Security &gt; Manage API Tokens</strong> bölümünden token oluşturun. Adres, cPanel'e girdiğiniz adresin <code>/cpsess…</code> öncesindeki kısmıdır.</small>
+      </div>
+
+      <div data-method="static static_local static_cpanel">
         <div class="grid-2">
           <label>cPanel kullanıcısı <input name="cpanel_user" value="<?= e($d['cpanel_user']) ?>"></label>
           <label>Blog klasörü <input name="static_dir" value="<?= e($d['static_dir']) ?>"></label>

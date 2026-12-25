@@ -16,6 +16,11 @@ namespace BlogPanel\Publisher;
  *    rss.xml varsa yeni adres eklenir. Sitenin başka hiçbir dosyasına dokunulmaz.
  *    Şablonda FOLDER_MARKER varsa yazı /{klasör}/{slug}/index.html olarak yazılır ve
  *    adresi /{klasör}/{slug}/ olur (her yazının kendi klasörü olan siteler için).
+ *
+ * Footer blog sütunu (isteğe bağlı): klasörde "_sablon-footer.html" varsa son yazıların
+ * linkleri bu şablonla üretilir ve FOOTER_START/FOOTER_END yorumları arasına yazılır:
+ * yeni yazı sayfasına, liste sayfasına, son yazıların sayfalarına ve "_footer-sayfalar.txt"
+ * dosyasında listelenen sayfalara. Hiç yazı yoksa bölge boşaltılır (sütun görünmez).
  */
 final class StaticPublisher implements PublisherInterface
 {
@@ -27,6 +32,11 @@ final class StaticPublisher implements PublisherInterface
     public const LIST_MARKER = '<!-- blog-panel:liste -->';
     public const FOLDER_MARKER = '<!-- blog-panel:klasor -->';
     private const CARD_END = '<!-- /blog-panel:kart -->';
+    public const FOOTER_START = '<!-- blog-panel:footer -->';
+    public const FOOTER_END = '<!-- /blog-panel:footer -->';
+    public const FOOTER_TEMPLATE = '_sablon-footer.html';
+    public const FOOTER_PAGES = '_footer-sayfalar.txt';
+    public const FOOTER_LIMIT = 5;
 
     private const MANAGED_FILES = ['index.html', 'sitemap.xml', 'feed.xml', '.htaccess'];
 
@@ -119,6 +129,19 @@ final class StaticPublisher implements PublisherInterface
                 }
                 $notes[] = "liste sayfası hazır: $listPage";
             }
+            if ($this->writer->read($dir, self::FOOTER_TEMPLATE) !== null) {
+                $targets = $this->footerTargets($domain, $dir, []);
+                $missing = [];
+                foreach ($targets as $rel) {
+                    [$d, $f] = $this->split($docroot, $rel);
+                    $c = $this->writer->read($d, $f);
+                    if ($c === null || !str_contains($c, self::FOOTER_START) || !str_contains($c, self::FOOTER_END)) {
+                        $missing[] = $rel;
+                    }
+                }
+                $notes[] = 'footer blog sütunu: ' . (count($targets) - count($missing)) . '/' . count($targets) . ' sayfa hazır'
+                    . ($missing ? ' (işaret yok veya dosya bulunamadı: ' . implode(', ', array_slice($missing, 0, 5)) . (count($missing) > 5 ? ', …' : '') . ')' : '');
+            }
             $this->writer->write($dir, '.blogpanel-test.txt', 'ok ' . date('c'));
             return 'Yazma testi başarılı. ' . implode('; ', $notes) . '.';
         }
@@ -158,12 +181,17 @@ final class StaticPublisher implements PublisherInterface
         if ($folder) {
             $this->writer->ensureDir($dir, $post['slug']);
         }
-        $this->writer->write($postDir, $file, StaticRenderer::fillTemplate($template, $domain, $post, $publishedPosts, $url, true));
+        $footer = $this->footerBlock($domain, $dir, $publishedPosts, $folder);
+        $page = StaticRenderer::fillTemplate($template, $domain, $post, $publishedPosts, $url, true);
+        $this->writer->write($postDir, $file, $footer !== null ? (self::replaceFooter($page, $footer) ?? $page) : $page);
         if ($listUpdate) {
             $this->writer->write(...$listUpdate);
         }
         $this->appendToSitemap($docroot, $url, $post);
         $this->appendToRss($docroot, $url, $post);
+        if ($footer !== null) {
+            $this->updateFooters($domain, $docroot, $dir, $footer, $publishedPosts, $folder, [$rel . ($folder ? 'index.html' : '')]);
+        }
 
         return ['remote_id' => $post['slug'], 'url' => $url, 'image_url' => $post['image_url'] ?? null];
     }
@@ -207,6 +235,11 @@ final class StaticPublisher implements PublisherInterface
             }
             $this->removeFromXml($docroot, 'sitemap.xml', '~\s*<url>(?:(?!</url>).)*?<loc>' . preg_quote(htmlspecialchars($url, ENT_XML1), '~') . '</loc>.*?</url>~s', $notes);
             $this->removeFromXml($docroot, 'rss.xml', '~<item>(?:(?!</item>).)*?<link>' . preg_quote(htmlspecialchars($url, ENT_XML1), '~') . '</link>.*?</item>\s*~s', $notes);
+            $folderDomain = ['static_dir' => $dirName] + $domain;
+            if (($footer = $this->footerBlock($folderDomain, $dir, $remainingPosts, $mode === 'folder')) !== null) {
+                $updated = $this->updateFooters($folderDomain, $docroot, $dir, $footer, $remainingPosts, $mode === 'folder', []);
+                $notes[] = "footer blog linkleri $updated sayfada güncellendi" . ($remainingPosts ? '' : ' (yazı kalmadığı için sütun kaldırıldı)');
+            }
         } else {
             // Panel şablonu: aynı klasördeki kalan yazılarla liste, sitemap ve RSS'i yeniden üret
             $folderDomain = ['static_dir' => $dirName] + $domain;
@@ -252,8 +285,14 @@ final class StaticPublisher implements PublisherInterface
         if ($mode === 'folder') {
             $this->writer->ensureDir($dir, basename($postDir));
         }
-        $this->writer->write($postDir, $file, StaticRenderer::fillTemplate($template, $folderDomain, $post, $publishedPosts, $url, true));
+        $footer = $this->footerBlock($folderDomain, $dir, $publishedPosts, $mode === 'folder');
+        $page = StaticRenderer::fillTemplate($template, $folderDomain, $post, $publishedPosts, $url, true);
+        $this->writer->write($postDir, $file, $footer !== null ? (self::replaceFooter($page, $footer) ?? $page) : $page);
         $notes = ["$rel yeniden oluşturuldu"];
+        if ($footer !== null) {
+            $updated = $this->updateFooters($folderDomain, $docroot, $dir, $footer, $publishedPosts, $mode === 'folder', [$rel . ($mode === 'folder' ? 'index.html' : '')]);
+            $notes[] = "footer blog linkleri $updated sayfada güncellendi";
+        }
 
         $listPage = trim((string) ($domain['list_page'] ?? ''), '/');
         $card = $this->writer->read($dir, self::CARD_TEMPLATE);
@@ -301,6 +340,106 @@ final class StaticPublisher implements PublisherInterface
             return [$dirName, $dir, $dir, $name, "$dirName/$name", 'file'];
         }
         return [$dirName, $dir, $dir, $name . '.html', "$dirName/$name.html", 'panel'];
+    }
+
+    /**
+     * Footer blog sütununun HTML'i: _sablon-footer.html içindeki {{links}} yerine son yazıların
+     * <li><a> listesi, {{list_url}} yerine liste sayfasının yolu konur. Şablon yoksa null, yazı yoksa ''.
+     */
+    private function footerBlock(array $domain, string $dir, array $posts, bool $folder): ?string
+    {
+        $template = $this->writer->read($dir, self::FOOTER_TEMPLATE);
+        if ($template === null) {
+            return null;
+        }
+        $recent = array_slice(array_values($posts), 0, self::FOOTER_LIMIT);
+        if (!$recent) {
+            return '';
+        }
+        $links = '';
+        foreach ($recent as $p) {
+            $links .= '<li><a href="' . e(self::postPath($domain, $p, $folder)) . '">' . e((string) $p['title']) . "</a></li>\n";
+        }
+        return trim(strtr($template, [
+            '{{links}}' => $links,
+            '{{list_url}}' => e((string) parse_url(self::listUrl($domain), PHP_URL_PATH) ?: '/'),
+        ]));
+    }
+
+    /** Yazının site içi yolu: kayıtlı adresi varsa ondan, yoksa şablon biçiminden (/blog/slug/ veya /blog/slug.html). */
+    private static function postPath(array $domain, array $post, bool $folder): string
+    {
+        $path = (string) parse_url((string) ($post['remote_url'] ?? ''), PHP_URL_PATH);
+        return $path !== '' ? $path : '/' . self::dirName($domain) . '/' . $post['slug'] . ($folder ? '/' : '.html');
+    }
+
+    /** Footer bölgesinin içeriğini değiştirir; bölge yoksa null. */
+    public static function replaceFooter(string $html, string $block): ?string
+    {
+        $pattern = '~' . preg_quote(self::FOOTER_START, '~') . '.*?' . preg_quote(self::FOOTER_END, '~') . '~s';
+        if (!preg_match($pattern, $html)) {
+            return null;
+        }
+        $inner = $block === '' ? '' : "\n" . $block . "\n";
+        return (string) preg_replace_callback($pattern, static fn () => self::FOOTER_START . $inner . self::FOOTER_END, $html);
+    }
+
+    /**
+     * Footer güncellenecek sayfalar (site köküne göre): _footer-sayfalar.txt'deki satırlar, liste sayfası
+     * ve son yazıların sayfaları. $posts boşsa yalnızca ilk ikisi.
+     *
+     * @return list<string>
+     */
+    private function footerTargets(array $domain, string $dir, array $posts, bool $folder = false): array
+    {
+        $targets = [];
+        foreach (preg_split('/\R/', (string) $this->writer->read($dir, self::FOOTER_PAGES)) as $line) {
+            $line = trim($line);
+            if ($line !== '' && !str_starts_with($line, '#')) {
+                $targets[] = ltrim($line, '/');
+            }
+        }
+        $listPage = trim((string) ($domain['list_page'] ?? ''), '/');
+        if ($listPage !== '') {
+            $targets[] = $listPage;
+        }
+        foreach (array_slice(array_values($posts), 0, self::FOOTER_LIMIT) as $p) {
+            $path = ltrim(self::postPath($domain, $p, $folder), '/');
+            $targets[] = str_ends_with($path, '/') ? $path . 'index.html' : $path;
+        }
+        return array_values(array_unique($targets));
+    }
+
+    /**
+     * Footer bölgesi olan sayfaları günceller. Bir sayfa yazılamazsa diğerleri yine güncellenir; hata kayda geçer
+     * (yazı zaten yayında olduğu için yayını durdurmaz). Güncellenen sayfa sayısını döndürür.
+     */
+    private function updateFooters(array $domain, string $docroot, string $dir, string $block, array $posts, bool $folder, array $skip): int
+    {
+        $updated = 0;
+        $problems = [];
+        foreach ($this->footerTargets($domain, $dir, $posts, $folder) as $rel) {
+            if (in_array($rel, $skip, true)) {
+                continue;
+            }
+            try {
+                [$d, $f] = $this->split($docroot, $rel);
+                $html = $this->writer->read($d, $f);
+                $new = $html !== null ? self::replaceFooter($html, $block) : null;
+                if ($new === null) {
+                    $problems[] = "$rel (dosya veya footer işareti yok)";
+                } elseif ($new !== $html) {
+                    $this->writer->write($d, $f, $new);
+                    $updated++;
+                }
+            } catch (\Throwable $e) {
+                $problems[] = "$rel ({$e->getMessage()})";
+            }
+        }
+        if ($problems) {
+            \BlogPanel\Logger::error('footer', "{$domain['domain']}: footer güncellenemeyen sayfalar: " . implode('; ', $problems));
+        }
+        return $updated;
     }
 
     /** Kartı, sonradan bulunup güncellenebilmesi/kaldırılabilmesi için işaret yorumlarıyla sarar. */

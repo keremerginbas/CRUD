@@ -122,7 +122,7 @@ final class JobService
 
             $now = Database::now();
             $post = $article + ['id' => $postId, 'published_at' => $now, 'image' => $image];
-            $published = $db->all("SELECT title, slug, excerpt, published_at FROM posts WHERE domain_id = ? AND status = 'published' ORDER BY published_at DESC", [$domain['id']]);
+            $published = $db->all("SELECT title, slug, excerpt, published_at, remote_url FROM posts WHERE domain_id = ? AND status = 'published' ORDER BY published_at DESC, id DESC", [$domain['id']]);
             array_unshift($published, ['title' => $post['title'], 'slug' => $post['slug'], 'excerpt' => $post['excerpt'], 'published_at' => $now]);
 
             $result = PublisherFactory::for($domain)->publish($domain, $post, $published);

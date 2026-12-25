@@ -3,22 +3,20 @@ declare(strict_types=1);
 
 namespace BlogPanel\Publisher;
 
-use BlogPanel\WhmClient;
-
-/** Dosyaları WHM üzerinden ilgili cPanel hesabı adına yazar (dosya sahipliği doğru kalır). */
-final class WhmFileWriter implements FileWriter
+/**
+ * Dosyaları bir cPanel hesabının API'siyle yazar (dosya sahipliği doğru kalır).
+ * Hesaba WHM üzerinden (WhmAccount) ya da hesabın kendi API token'ıyla (CpanelClient) erişilir.
+ */
+final class CpanelFileWriter implements FileWriter
 {
-    public function __construct(private WhmClient $whm, private string $cpUser)
+    public function __construct(private CpanelApi $api)
     {
-        if ($cpUser === '') {
-            throw new \RuntimeException('Domain için cPanel kullanıcısı tanımlı değil (WHM senkronizasyonu yapın).');
-        }
     }
 
     public function ensureDir(string $parent, string $name): void
     {
         try {
-            $this->whm->api2($this->cpUser, 'Fileman', 'mkdir', ['path' => $parent, 'name' => $name, 'permissions' => '0755']);
+            $this->api->api2('Fileman', 'mkdir', ['path' => $parent, 'name' => $name, 'permissions' => '0755']);
         } catch (\RuntimeException $e) {
             if (!preg_match('/exist/i', $e->getMessage())) {
                 throw $e;
@@ -28,7 +26,7 @@ final class WhmFileWriter implements FileWriter
 
     public function write(string $dir, string $file, string $content): void
     {
-        $this->whm->uapi($this->cpUser, 'Fileman', 'save_file_content', [
+        $this->api->uapi('Fileman', 'save_file_content', [
             'dir' => $dir,
             'file' => $file,
             'content' => $content,
@@ -41,14 +39,14 @@ final class WhmFileWriter implements FileWriter
     public function writeBinary(string $dir, string $file, string $bytes, string $mime): void
     {
         // save_file_content metin içindir (karakter dönüşümü yapar); görseller cPanel oturumuyla yüklenir
-        $this->whm->uploadFile($this->cpUser, $dir, $file, $bytes, $mime);
+        $this->api->uploadFile($dir, $file, $bytes, $mime);
     }
 
     public function delete(string $dir, string $file): void
     {
         // cPanel çöp kutusuna (~/.trash) taşır: yanlışlıkla silinen dosya File Manager'dan geri alınabilir
         try {
-            $res = $this->whm->api2($this->cpUser, 'Fileman', 'fileop', [
+            $res = $this->api->api2('Fileman', 'fileop', [
                 'op' => 'trash', 'sourcefiles' => rtrim($dir, '/') . '/' . $file, 'doubledecode' => 0,
             ]);
         } catch (\RuntimeException $e) {
@@ -68,7 +66,7 @@ final class WhmFileWriter implements FileWriter
     public function read(string $dir, string $file): ?string
     {
         try {
-            $res = $this->whm->uapi($this->cpUser, 'Fileman', 'get_file_content', ['dir' => $dir, 'file' => $file]);
+            $res = $this->api->uapi('Fileman', 'get_file_content', ['dir' => $dir, 'file' => $file]);
         } catch (\RuntimeException $e) {
             if (preg_match('/exist|no such file|not found|bulunamad|mevcut de/i', $e->getMessage())) {
                 return null;

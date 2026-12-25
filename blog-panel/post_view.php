@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['do'] ?? '') === 'unpublish
     $domainRow = $row ? App::db()->one('SELECT * FROM domains WHERE id = ?', [$row['domain_id']]) : null;
     if ($row && $domainRow) {
         try {
-            $remaining = App::db()->all("SELECT title, slug, excerpt, published_at, remote_url FROM posts WHERE domain_id = ? AND status = 'published' AND id <> ? ORDER BY published_at DESC", [$row['domain_id'], $row['id']]);
+            $remaining = App::db()->all("SELECT title, slug, excerpt, published_at, remote_url FROM posts WHERE domain_id = ? AND status = 'published' AND id <> ? ORDER BY published_at DESC, id DESC", [$row['domain_id'], $row['id']]);
             $message = BlogPanel\Publisher\PublisherFactory::for($domainRow)->unpublish($domainRow, $row, $remaining);
             App::db()->run('DELETE FROM posts WHERE id = ?', [$row['id']]);
             BlogPanel\Logger::info('publish', "{$domainRow['domain']}: \"{$row['title']}\" siteden kaldırıldı. $message");
@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['do'] ?? '') === 'rebuild')
     $domainRow = $row ? App::db()->one('SELECT * FROM domains WHERE id = ?', [$row['domain_id']]) : null;
     if ($row && $domainRow) {
         try {
-            $published = App::db()->all("SELECT title, slug, excerpt, published_at, remote_url FROM posts WHERE domain_id = ? AND status = 'published' ORDER BY published_at DESC", [$row['domain_id']]);
+            $published = App::db()->all("SELECT title, slug, excerpt, published_at, remote_url FROM posts WHERE domain_id = ? AND status = 'published' ORDER BY published_at DESC, id DESC", [$row['domain_id']]);
             $postData = BlogPanel\JobService::rowToPost($row);
             $message = BlogPanel\Publisher\PublisherFactory::for($domainRow)->rebuild($domainRow, $postData, $published);
             flash('ok', $message);
