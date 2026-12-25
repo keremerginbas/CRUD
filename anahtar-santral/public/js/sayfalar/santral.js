@@ -93,19 +93,21 @@ function dahiliBolumu() {
     <header class="sn-bas"><h2>Dahililer</h2><p class="soluk">Netsantral'deki her dahiliyi onu kullanan kişiyle eşleştirin. Kişi “Ara”ya bastığında önce kendi dahilisi çalar.</p></header>
     ${kilit ? html`<p class="sn-kilit">Dahili eklemek için önce Netgsm hesabını bağlayın.</p>` : html`
     <div class="tablo-kart"><table class="tablo sn-tablo">
-      <thead><tr><th style="width:120px">Dahili</th><th>Kim kullanıyor</th><th>Not</th><th style="width:1%"></th></tr></thead>
+      <thead><tr><th style="width:120px">Dahili</th><th>Kim kullanıyor</th><th style="width:110px" title="Netsantral > Ayarlar > Giden Çağrı sayfasında, bu kişinin arayacağı numaranın karşısındaki ön ek">Giden ön ek</th><th>Not</th><th style="width:1%"></th></tr></thead>
       <tbody>
         ${l.map(d => html`<tr data-id="${d.id}">
           <td><b class="mono sn-ext">${d.ext}</b></td>
           <td><select class="alan" data-act="dahili-kisi" aria-label="Dahili ${d.ext} kimde">${kullaniciSecenek(d.user_id, 'Kimseye atanmadı')}</select>
             ${d.user_id ? html`<small class="sn-tarayici ${d.tarayici ? 'hazir' : ''}">${d.tarayici ? 'Tarayıcı telefonu kurulu' : 'Tarayıcı telefonu kurulmadı: kişi sağ üstteki telefon simgesinden dahili şifresini girmeli'}</small>` : ''}</td>
+          <td><input class="alan mono" data-act="dahili-onek" value="${d.on_ek || ''}" inputmode="numeric" maxlength="4" placeholder="yok" aria-label="Dahili ${d.ext} giden ön eki"></td>
           <td><input class="alan" data-act="dahili-not" value="${d.not || ''}" maxlength="80" placeholder="ör. Satış ofisi, 2. masa" aria-label="Dahili ${d.ext} notu"></td>
           <td><button class="ikon-dugme" type="button" data-act="dahili-sil" title="Dahili ${d.ext} kaydını sil" aria-label="Dahili ${d.ext} kaydını sil">${ikon('cop')}</button></td></tr>`)}
-        ${!l.length ? html`<tr><td colspan="4" class="sn-bos-satir">Henüz dahili yok. İlkini aşağıdan ekleyin; numaralar Netsantral panelinizdeki dahili listesiyle aynı olmalı.</td></tr>` : ''}
+        ${!l.length ? html`<tr><td colspan="5" class="sn-bos-satir">Henüz dahili yok. İlkini aşağıdan ekleyin; numaralar Netsantral panelinizdeki dahili listesiyle aynı olmalı.</td></tr>` : ''}
       </tbody>
       <tfoot><tr class="sn-ekle">
         <td><input class="alan mono" id="sn-yeni-ext" inputmode="numeric" maxlength="6" placeholder="125" aria-label="Yeni dahili numarası"></td>
         <td><select class="alan" id="sn-yeni-kisi" aria-label="Yeni dahili kimde">${kullaniciSecenek('', 'Kim kullanacak? (sonra da seçilebilir)')}</select></td>
+        <td><input class="alan mono" id="sn-yeni-onek" inputmode="numeric" maxlength="4" placeholder="yok" aria-label="Yeni dahili giden ön eki"></td>
         <td><input class="alan" id="sn-yeni-not" maxlength="80" placeholder="Not (isteğe bağlı)" aria-label="Yeni dahili notu"></td>
         <td><button class="dugme birincil" type="button" data-act="dahili-ekle">${ikon('arti')}Ekle</button></td></tr></tfoot>
     </table></div>
@@ -187,7 +189,7 @@ export default {
       if (a === 'dahili-ekle') {
         const ext = kok.querySelector('#sn-yeni-ext').value.trim();
         try {
-          const r = await api('/santral/dahililer', { method: 'POST', body: { ext, user_id: kok.querySelector('#sn-yeni-kisi').value || null, not: kok.querySelector('#sn-yeni-not').value } });
+          const r = await api('/santral/dahililer', { method: 'POST', body: { ext, user_id: kok.querySelector('#sn-yeni-kisi').value || null, not: kok.querySelector('#sn-yeni-not').value, on_ek: kok.querySelector('#sn-yeni-onek').value } });
           V.dahililer = r.dahililer; soyle(kok, 'dahili', 'iyi', `Dahili ${ext} eklendi.`); kok.querySelector('#sn-yeni-ext')?.focus();
         } catch (err) { soyle(kok, 'dahili', 'kotu', err.message); }
       }
@@ -203,13 +205,13 @@ export default {
       }
     });
     kok.addEventListener('change', async e => {
-      const el = e.target.closest('[data-act="dahili-kisi"], [data-act="dahili-not"]'); if (!el) return;
+      const el = e.target.closest('[data-act="dahili-kisi"], [data-act="dahili-not"], [data-act="dahili-onek"]'); if (!el) return;
       const tr = el.closest('tr'), d = V.dahililer.find(x => x.id === tr.dataset.id);
-      const govde = el.dataset.act === 'dahili-kisi' ? { user_id: el.value || null } : { not: el.value };
+      const govde = el.dataset.act === 'dahili-kisi' ? { user_id: el.value || null } : el.dataset.act === 'dahili-onek' ? { on_ek: el.value } : { not: el.value };
       try {
         const r = await api('/santral/dahililer/' + d.id, { method: 'PATCH', body: govde }); V.dahililer = r.dahililer;
         const kisi = el.dataset.act === 'dahili-kisi' ? aktifKullanicilar().find(u => u.id === el.value) : null;
-        soyle(kok, 'dahili', 'iyi', el.dataset.act === 'dahili-not' ? `Dahili ${d.ext} notu kaydedildi.` : kisi ? `Dahili ${d.ext} artık ${adSoyad(kisi)} üzerinde.` : `Dahili ${d.ext} boşa alındı.`);
+        soyle(kok, 'dahili', 'iyi', el.dataset.act === 'dahili-onek' ? `Dahili ${d.ext} giden ön eki kaydedildi. Kişi CRM sayfasını yenileyince geçerli olur.` : el.dataset.act === 'dahili-not' ? `Dahili ${d.ext} notu kaydedildi.` : kisi ? `Dahili ${d.ext} artık ${adSoyad(kisi)} üzerinde.` : `Dahili ${d.ext} boşa alındı.`);
       } catch (err) { soyle(kok, 'dahili', 'kotu', err.message); }
     });
   },

@@ -155,7 +155,10 @@ function dahiliOku(b, liste, kendiId) {
   if (liste.some(d => d.ext === ext && d.id !== kendiId)) throw new Error(`Dahili ${ext} listede zaten var.`);
   const user_id = b.user_id ? String(b.user_id) : null;
   if (user_id && !D.al('users', user_id)) throw new Error('Seçilen kullanıcı bulunamadı.');
-  return { ext, user_id, not: String(b.not ?? '').trim().slice(0, 80) };
+  // Ön ek: Netsantral > Giden Çağrı'da numaraya tanımlı ön ek. Dışarı aramada numaranın başına eklenir; arama o numaradan çıkar.
+  const on_ek = String(b.on_ek ?? '').trim();
+  if (on_ek && !/^\d{1,4}$/.test(on_ek)) throw new Error('Ön ek yalnız rakam olmalı, en çok 4 hane (ör. 9).');
+  return { ext, user_id, not: String(b.not ?? '').trim().slice(0, 80), on_ek };
 }
 function dahiliGorunum(d) {
   const u = d.user_id ? D.al('users', d.user_id) : null;
@@ -207,7 +210,7 @@ module.exports = [
     let liste = dahililerAl();
     const eski = liste.find(x => x.id === p.id); if (!eski) return hata(404, 'Dahili bulunamadı.');
     let d;
-    try { d = dahiliOku({ ext: b.ext ?? eski.ext, user_id: b.user_id === undefined ? eski.user_id : b.user_id, not: b.not ?? eski.not }, liste, eski.id); } catch (e) { return hata(422, e.message); }
+    try { d = dahiliOku({ ext: b.ext ?? eski.ext, user_id: b.user_id === undefined ? eski.user_id : b.user_id, not: b.not ?? eski.not, on_ek: b.on_ek ?? eski.on_ek }, liste, eski.id); } catch (e) { return hata(422, e.message); }
     if (d.user_id) liste = liste.map(x => x.user_id === d.user_id && x.id !== eski.id ? { ...x, user_id: null } : x);
     D.kvKoy('santral/dahililer', liste.map(x => x.id === eski.id ? { ...x, ...d } : x).sort((x, y) => Number(x.ext) - Number(y.ext)));
     gunluk(u, 'update', { dahili: d.ext, user_id: d.user_id });
@@ -245,7 +248,7 @@ module.exports = [
     const wssUrl = a.wss || VARSAYILAN_WSS;
     const domain = a.sip_alan || new URL(wssUrl).hostname;
     if (!sifre) return ok({ enabled: false, reason: 'no-credentials', extension: benim.ext, authUser });
-    return ok({ enabled: true, wssUrl, domain, extension: benim.ext, authUser, password: sifre,
+    return ok({ enabled: true, wssUrl, domain, extension: benim.ext, authUser, password: sifre, dialPrefix: benim.on_ek || '',
       displayName: [u.first_name, u.last_name].filter(Boolean).join(' ').slice(0, 60), iceServers: [{ urls: ['stun:stun.l.google.com:19302'] }] });
   }],
   ['PUT', '/santral/telefon', ({ u, b, ok, hata }) => {
