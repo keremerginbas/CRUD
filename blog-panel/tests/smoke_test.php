@@ -311,6 +311,30 @@ foreach (App::db()->all("SELECT * FROM posts WHERE domain_id = ? AND status = 'p
 $home = (string) file_get_contents("$root3/index.html");
 check(!str_contains($home, '<h2>Blog</h2>') && str_contains($home, $region) && str_contains($home, '<h2>Keşfet</h2>'), 'yazılar kaldırılınca footer\'daki Blog sütunu da kalktı: ' . $msg);
 
+// 17) Sondaki "/" olmadan klasör adresi (/blog/slug): sunucusu /sayfa/'yı /sayfa'ya yönlendiren siteler
+file_put_contents("$root3/blog/_sablon-yazi.html", "<!-- blog-panel:klasor --><!-- blog-panel:egik-cizgisiz --><html><head><link rel=\"canonical\" href=\"{{url}}\"></head><body><h1>{{title}}</h1>{{content}}{{related}}<footer>$region</footer></body></html>");
+$res = $runJob($id3, ['article' => ['title' => 'Eğik çizgisiz yazı', 'slug' => 'egik-cizgisiz'] + $article]);
+$res2 = $runJob($id3, ['article' => ['title' => 'Eğik çizgisiz yazı iki', 'slug' => 'egik-cizgisiz-iki'] + $article]);
+$page2 = (string) @file_get_contents("$root3/blog/egik-cizgisiz-iki/index.html");
+$reh = (string) file_get_contents("$root3/rehber.html");
+$home = (string) file_get_contents("$root3/index.html");
+check($res['ok'] && $res['url'] === 'https://site3.com/blog/egik-cizgisiz' && $res2['url'] === 'https://site3.com/blog/egik-cizgisiz-iki'
+    && str_contains($page2, 'href="https://site3.com/blog/egik-cizgisiz-iki"') && str_contains($page2, 'href="/blog/egik-cizgisiz"') && !str_contains($page2, 'egik-cizgisiz/"') && !str_contains($page2, 'blog-panel:egik'),
+    'adresler sondaki "/" olmadan üretildi, sayfa blog/egik-cizgisiz-iki/index.html');
+check(str_contains($reh, '<!-- blog-panel:kart blog/egik-cizgisiz -->') && str_contains($reh, '<!-- blog-panel:kart blog/egik-cizgisiz-iki -->')
+    && str_contains($home, '<a href="/blog/egik-cizgisiz">') && str_contains((string) file_get_contents("$root3/blog/egik-cizgisiz/index.html"), '/blog/egik-cizgisiz-iki"'), 'iki kart da eklendi (ön ek çakışmadı), footer linkleri "/" olmadan, ilk yazının footer\'ı güncellendi');
+check(StaticPublisher::listUrl(['domain' => 'x.com', 'list_page' => 'blog/index.html', 'static_dir' => 'blog', '_no_slash' => true]) === 'https://x.com/blog'
+    && StaticPublisher::listUrl(['domain' => 'x.com', 'list_page' => 'index.html', 'static_dir' => 'blog', '_no_slash' => true]) === 'https://x.com/', 'liste adresi de "/" olmadan (kök sayfa hariç)');
+$row = App::db()->one("SELECT * FROM posts WHERE slug = 'egik-cizgisiz'");
+$msg = BlogPanel\Publisher\PublisherFactory::for($d3)->rebuild($d3, JobService::rowToPost($row), App::db()->all("SELECT title, slug, excerpt, published_at, remote_url FROM posts WHERE domain_id = ? AND status = 'published' ORDER BY published_at DESC, id DESC", [$id3]));
+check(str_contains($msg, 'blog/egik-cizgisiz yeniden oluşturuldu') && substr_count((string) file_get_contents("$root3/rehber.html"), '<!-- blog-panel:kart blog/egik-cizgisiz -->') === 1, 'yeniden oluşturma klasörü buldu, kart kopyalanmadı: ' . $msg);
+$remaining = App::db()->all("SELECT title, slug, excerpt, published_at, remote_url FROM posts WHERE domain_id = ? AND status = 'published' AND id <> ? ORDER BY published_at DESC, id DESC", [$id3, $row['id']]);
+$msg = BlogPanel\Publisher\PublisherFactory::for($d3)->unpublish($d3, $row, $remaining);
+$reh = (string) file_get_contents("$root3/rehber.html");
+$home = (string) file_get_contents("$root3/index.html");
+check(!is_file("$root3/blog/egik-cizgisiz/index.html") && is_file("$root3/blog/egik-cizgisiz-iki/index.html") && !str_contains($reh, 'kart blog/egik-cizgisiz -->') && str_contains($reh, 'kart blog/egik-cizgisiz-iki -->')
+    && !str_contains($home, '"/blog/egik-cizgisiz"') && str_contains($home, '"/blog/egik-cizgisiz-iki"') && str_contains($msg, 'blog/egik-cizgisiz/index.html silindi'), 'ilk yazı kaldırıldı, ikincisinin kartı ve footer linki kaldı: ' . $msg);
+
 // 16) Başka sunucudaki cPanel hesabı (API token): sahte cPanel sunucusuyla uçtan uca
 mkdir("$tmp/cp/home/tuser/public_html", 0777, true);
 file_put_contents("$tmp/cpanel.php", <<<'PHP'

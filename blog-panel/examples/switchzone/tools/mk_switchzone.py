@@ -41,13 +41,17 @@ def page(head_fn, main_html):
     h = head_fn(base[:head_end])
     return h + base[head_end:main_s] + main_html + base[main_e:]
 
+def strip_page_meta(h):
+    h = re.sub(r'<meta property="og:image:(?:type|width|height|alt)" content="[^"]*">\r?\n?', '', h)
+    h = re.sub(r'<meta name="(?:twitter:card|keywords)" content="[^"]*">\r?\n?', '', h)
+    return h
+
 def sub(s, pattern, repl, count=1):
     new, n = re.subn(pattern, lambda m: repl, s, count=count, flags=re.S)
     assert n == count, pattern
     return new
 
-BLOG_CSS = '''<style>
-.post-title{max-width:24ch!important}
+BLOG_CSS = '''.post-title{max-width:24ch!important}
 .post-body{font-size:17px;line-height:1.7;color:var(--charcoal)}
 .post-body>*+*{margin-top:1.1em}
 .post-body h2{font-family:var(--serif);font-weight:400;letter-spacing:-.03em;color:var(--forest);font-size:clamp(1.7rem,1.2rem + 1.6vw,2.4rem);line-height:1.08;margin-top:2.2em;scroll-margin-top:calc(var(--header-h) + 2rem)}
@@ -80,11 +84,16 @@ BLOG_CSS = '''<style>
 .post-related:not(:has(li)){display:none}
 .blog-empty{grid-column:1/-1;color:#30332fb3;font-size:17px}
 .cards-3:has(.card-link) .blog-empty{display:none}
-</style>'''
+.footer-cols:has(.footer-blog){grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (width<=900px){.footer-cols:has(.footer-blog){grid-template-columns:1fr 1fr}}
+@media (width<=520px){.footer-cols:has(.footer-blog){grid-template-columns:1fr}}
+'''
+CSS_VERSION = '1'
+CSS_LINK = '<link rel="stylesheet" href="/blog/blog.css?v=' + CSS_VERSION + '">'
 
 # 3) Yazı şablonu (her yazı kendi klasöründe: /blog/yazi-adi/)
 def post_head(h):
-    h = h.replace('<head>', '<head>\n<!-- blog-panel:klasor -->', 1)
+    h = strip_page_meta(h.replace('<head>', '<head>\n<!-- blog-panel:klasor --><!-- blog-panel:egik-cizgisiz -->', 1))
     h = sub(h, r'<title>.*?</title>', '<title>{{meta_title}}</title>')
     h = sub(h, r'<meta name="description" content="[^"]*">', '<meta name="description" content="{{meta_description}}">\n<meta name="keywords" content="{{keywords}}">')
     h = sub(h, r'<link rel="canonical" href="[^"]*">', '<link rel="canonical" href="{{url}}">')
@@ -94,9 +103,9 @@ def post_head(h):
     h = sub(h, r'<meta property="og:type" content="website">', '<meta property="og:type" content="article">\n<meta property="article:published_time" content="{{date_iso}}">')
     h = sub(h, r'<meta property="og:image" content="[^"]*">',
             '{{#image}}<meta property="og:image" content="{{image_url}}">\n<meta property="og:image:width" content="{{image_width}}">\n<meta property="og:image:height" content="{{image_height}}">\n<meta property="og:image:alt" content="{{image_alt}}">\n<meta name="twitter:image" content="{{image_url}}">{{/image}}'
-            '{{^image}}<meta property="og:image" content="' + SITE + '/img/hero-konutkent-1440.webp">{{/image}}\n<meta name="twitter:card" content="summary_large_image">')
+            '{{^image}}<meta property="og:image" content="' + SITE + '/img/og/ana-sayfa.jpg">{{/image}}\n<meta name="twitter:card" content="summary_large_image">')
     h = sub(h, r'<script type="application/ld\+json">.*?</script>', '{{jsonld}}')
-    return h.rstrip() + '\n' + BLOG_CSS + '\n'
+    return h.rstrip() + '\n' + CSS_LINK + '\n'
 
 post_main = '''<main id="main">
   <article>
@@ -137,6 +146,7 @@ write('site/blog/_sablon-yazi.html', page(post_head, post_main))
 
 # 4) Liste sayfası: /blog
 def list_head(h):
+    h = strip_page_meta(h)
     h = sub(h, r'<title>.*?</title>', '<title>Blog · Switch Zone Pilates Ankara</title>')
     desc = "Reformer pilates, klinik pilates, fonksiyonel antrenman ve sağlıklı hareket üzerine Switch Zone eğitmenlerinden yazılar."
     h = sub(h, r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{desc}">')
@@ -144,6 +154,7 @@ def list_head(h):
     h = sub(h, r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="Blog · Switch Zone">')
     h = sub(h, r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{desc}">')
     h = sub(h, r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{SITE}/blog">')
+    h = sub(h, r'<meta property="og:image" content="[^"]*">', f'<meta property="og:image" content="{SITE}/img/og/ana-sayfa.jpg">\n<meta name="twitter:card" content="summary_large_image">')
     ld = {"@context": "https://schema.org", "@graph": [
         {"@type": "Blog", "@id": SITE + "/blog#blog", "name": "Switch Zone Blog", "url": SITE + "/blog", "inLanguage": "tr-TR",
          "publisher": {"@id": SITE + "/#brand"}},
@@ -151,7 +162,7 @@ def list_head(h):
             {"@type": "ListItem", "position": 1, "name": "Ana sayfa", "item": SITE + "/"},
             {"@type": "ListItem", "position": 2, "name": "Blog", "item": SITE + "/blog"}]}]}
     h = sub(h, r'<script type="application/ld\+json">.*?</script>', '<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False, separators=(',', ':')) + '</script>')
-    return h.rstrip() + '\n' + BLOG_CSS + '\n'
+    return h.rstrip() + '\n' + CSS_LINK + '\n'
 
 list_main = '''<main id="main">
   <section class="page-hero">
@@ -187,10 +198,10 @@ write('site/blog/_sablon-kart.html',
       '{{#image}}<div class="frame" data-clip><img src="{{image_url}}" width="{{image_width}}" height="{{image_height}}" alt="{{image_alt}}" loading="lazy" decoding="async"></div>{{/image}}'
       '<h2 class="h4">{{title}} <span class="muted card-tag">{{date}}</span></h2><p>{{excerpt}}</p></a>')
 write('site/blog/_sablon-footer.html',
-      '<style>.footer-cols:has(.footer-blog){grid-template-columns:repeat(4,minmax(0,1fr))}'
-      '@media (width<=900px){.footer-cols:has(.footer-blog){grid-template-columns:1fr 1fr}}'
-      '@media (width<=520px){.footer-cols:has(.footer-blog){grid-template-columns:1fr}}</style>\n'
+      CSS_LINK + '\n'
       '<div class="footer-blog">\n          <h2>Blog</h2>\n          <ul>\n{{links}}            <li><a href="{{list_url}}">Tüm yazılar →</a></li>\n          </ul>\n        </div>')
+
+write('site/blog/blog.css', '/* Switch Zone blog sayfaları ve footer blog sütunu (Blog Panel). Değiştirince ?v= numarasını artırın. */\n' + BLOG_CSS)
 
 # 6) sitemap ve llms.txt
 sm = read('sitemap.xml')

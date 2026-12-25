@@ -99,9 +99,9 @@ final class StaticRenderer
         $ts = strtotime($post['published_at'] ?? 'now');
         $words = count(preg_split('/\s+/u', trim(strip_tags($post['content_html']))) ?: []);
         $dir = trim((string) ($domain['static_dir'] ?: 'blog'), '/');
-        // Adres "/" ile bitiyorsa site klasör yapısını kullanır (/blog/{slug}/), diğer yazılara da öyle bağlanılır
-        $folder = str_ends_with($url, '/');
-        $link = static fn (string $slug) => '/' . $dir . '/' . $slug . ($folder ? '/' : '.html');
+        // Diğer yazılara bu yazının adres biçimiyle bağlanılır: /blog/slug/, /blog/slug.html ya da /blog/slug
+        $suffix = str_ends_with($url, '/') ? '/' : (str_ends_with($url, '.html') ? '.html' : '');
+        $link = static fn (string $slug) => '/' . $dir . '/' . $slug . $suffix;
 
         $faq = '';
         if (!empty($post['faq'])) {
@@ -170,7 +170,7 @@ final class StaticRenderer
         $replace['{{faq}}'] = $faq;
         $replace['{{jsonld}}'] = '<script type="application/ld+json">' . self::jsonLd($domain, $post, $url) . '</script>';
         $replace['{{related}}'] = $related;
-        $html = str_replace(StaticPublisher::FOLDER_MARKER, '', strtr($template, $replace));
+        $html = str_replace([StaticPublisher::FOLDER_MARKER, StaticPublisher::NO_SLASH_MARKER], '', strtr($template, $replace));
 
         if ($isPage) {
             $mark = '<!-- ' . StaticPublisher::MARKER . ' -->';

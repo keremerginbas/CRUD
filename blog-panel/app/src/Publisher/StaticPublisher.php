@@ -16,6 +16,8 @@ namespace BlogPanel\Publisher;
  *    rss.xml varsa yeni adres eklenir. Sitenin başka hiçbir dosyasına dokunulmaz.
  *    Şablonda FOLDER_MARKER varsa yazı /{klasör}/{slug}/index.html olarak yazılır ve
  *    adresi /{klasör}/{slug}/ olur (her yazının kendi klasörü olan siteler için).
+ *    Ayrıca NO_SLASH_MARKER varsa adresler sondaki "/" olmadan üretilir (/{klasör}/{slug});
+ *    sunucusu /sayfa/ adreslerini /sayfa'ya yönlendiren siteler için.
  *
  * Footer blog sütunu (isteğe bağlı): klasörde "_sablon-footer.html" varsa son yazıların
  * linkleri bu şablonla üretilir ve FOOTER_START/FOOTER_END yorumları arasına yazılır:
@@ -31,6 +33,7 @@ final class StaticPublisher implements PublisherInterface
     public const CARD_TEMPLATE = '_sablon-kart.html';
     public const LIST_MARKER = '<!-- blog-panel:liste -->';
     public const FOLDER_MARKER = '<!-- blog-panel:klasor -->';
+    public const NO_SLASH_MARKER = '<!-- blog-panel:egik-cizgisiz -->';
     private const CARD_END = '<!-- /blog-panel:kart -->';
     public const FOOTER_START = '<!-- blog-panel:footer -->';
     public const FOOTER_END = '<!-- /blog-panel:footer -->';
@@ -46,7 +49,7 @@ final class StaticPublisher implements PublisherInterface
 
     public static function postUrl(array $domain, string $slug, bool $siteTemplate = false, bool $folder = false): string
     {
-        return self::blogUrl($domain) . $slug . ($folder ? '/' : ($siteTemplate ? '.html' : ''));
+        return self::blogUrl($domain) . $slug . ($folder ? (empty($domain['_no_slash']) ? '/' : '') : ($siteTemplate ? '.html' : ''));
     }
 
     public static function blogUrl(array $domain): string
@@ -62,7 +65,9 @@ final class StaticPublisher implements PublisherInterface
         if ($page === '') {
             return self::blogUrl($domain);
         }
-        return 'https://' . $domain['domain'] . '/' . preg_replace('~(^|/)index\.html?$~i', '$1', $page);
+        $url = 'https://' . $domain['domain'] . '/' . preg_replace('~(^|/)index\.html?$~i', '$1', $page);
+        // Sondaki "/" olmadan çalışan sitelerde https://site/blog (kök sayfa hariç)
+        return !empty($domain['_no_slash']) && substr_count($url, '/') > 3 ? rtrim($url, '/') : $url;
     }
 
     public function publish(array $domain, array $post, array $publishedPosts): array
@@ -112,8 +117,12 @@ final class StaticPublisher implements PublisherInterface
         $this->writer->ensureDir($docroot, $dirName);
 
         if ($this->writer->read($dir, self::POST_TEMPLATE) !== null) {
-            $folder = str_contains((string) $this->writer->read($dir, self::POST_TEMPLATE), self::FOLDER_MARKER);
-            $notes = ["Site şablonu bulundu: $dirName/" . self::POST_TEMPLATE . ($folder ? " (yazılar $dirName/{slug}/ klasörlerine yazılır)" : '')];
+            $tpl = (string) $this->writer->read($dir, self::POST_TEMPLATE);
+            $folder = str_contains($tpl, self::FOLDER_MARKER);
+            $style = !$folder ? '' : (str_contains($tpl, self::NO_SLASH_MARKER)
+                ? " (yazılar $dirName/{slug}/index.html olarak yazılır, adres /$dirName/{slug})"
+                : " (yazılar $dirName/{slug}/ klasörlerine yazılır)");
+            $notes = ["Site şablonu bulundu: $dirName/" . self::POST_TEMPLATE . $style];
             $listPage = trim((string) ($domain['list_page'] ?? ''), '/');
             if ($listPage !== '') {
                 [$listDir, $listFile] = $this->split($docroot, $listPage);
@@ -154,6 +163,9 @@ final class StaticPublisher implements PublisherInterface
     private function publishWithSiteTemplate(array $domain, array $post, array $publishedPosts, string $docroot, string $dir, string $template): array
     {
         $folder = str_contains($template, self::FOLDER_MARKER);
+        if ($folder && str_contains($template, self::NO_SLASH_MARKER)) {
+            $domain['_no_slash'] = true;
+        }
         if ($folder && strtolower($post['slug']) === 'img') {
             throw new \RuntimeException('"img" adresi görseller için ayrılmış; yazı yayınlanmadı.');
         }
@@ -161,6 +173,7 @@ final class StaticPublisher implements PublisherInterface
         $this->assertOwned($postDir, [$file]);
         $url = self::postUrl($domain, $post['slug'], true, $folder);
         $rel = ltrim((string) parse_url($url, PHP_URL_PATH), '/');
+        $relFile = $folder ? rtrim($rel, '/') . '/index.html' : $rel;
 
         // Önce liste sayfasını hazırla: işaret/şablon eksikse hiçbir şey yazmadan dur
         $listPage = trim((string) ($domain['list_page'] ?? ''), '/');
@@ -172,7 +185,7 @@ final class StaticPublisher implements PublisherInterface
             if ($list === null || $card === null || !str_contains($list, self::LIST_MARKER)) {
                 throw new \RuntimeException("Liste sayfası ($listPage), " . self::LIST_MARKER . ' işareti veya ' . self::CARD_TEMPLATE . ' eksik; yazı yayınlanmadı. "Yayın bağlantısını test et" ile kontrol edin.');
             }
-            if (!str_contains($list, '/' . $rel)) {
+            if (!preg_match('~/' . preg_quote($rel, '~') . '(?![\w.-])~', $list)) {
                 $cardHtml = self::wrapCard($rel, StaticRenderer::fillTemplate($card, $domain, $post, $publishedPosts, $url, false));
                 $listUpdate = [$listDir, $listFile, str_replace(self::LIST_MARKER, self::LIST_MARKER . "\n" . $cardHtml, $list)];
             }
@@ -190,7 +203,7 @@ final class StaticPublisher implements PublisherInterface
         $this->appendToSitemap($docroot, $url, $post);
         $this->appendToRss($docroot, $url, $post);
         if ($footer !== null) {
-            $this->updateFooters($domain, $docroot, $dir, $footer, $publishedPosts, $folder, [$rel . ($folder ? 'index.html' : '')]);
+            $this->updateFooters($domain, $docroot, $dir, $footer, $publishedPosts, $folder, [$relFile]);
         }
 
         return ['remote_id' => $post['slug'], 'url' => $url, 'image_url' => $post['image_url'] ?? null];
@@ -203,6 +216,7 @@ final class StaticPublisher implements PublisherInterface
         $path = (string) parse_url($url, PHP_URL_PATH);
         [$dirName, $dir, $postDir, $file, $rel, $mode] = $this->locate($docroot, $path, $url);
         $siteTemplate = $mode !== 'panel';
+        $noSlash = $mode === 'folder' && !str_ends_with($rel, '/');
 
         $content = $this->writer->read($postDir, $file);
         if ($content !== null && !str_contains($content, self::MARKER)) {
@@ -211,7 +225,8 @@ final class StaticPublisher implements PublisherInterface
         $notes = [];
         if ($content !== null) {
             $this->writer->delete($postDir, $file);
-            $notes[] = $mode === 'folder' ? "{$rel}index.html silindi (boş kalan $rel klasörünü File Manager'dan silebilirsiniz)" : "$rel silindi";
+            $folderPath = rtrim($rel, '/');
+            $notes[] = $mode === 'folder' ? "$folderPath/index.html silindi (boş kalan $folderPath/ klasörünü File Manager'dan silebilirsiniz)" : "$rel silindi";
         } else {
             $notes[] = "$rel zaten yoktu";
         }
@@ -235,7 +250,7 @@ final class StaticPublisher implements PublisherInterface
             }
             $this->removeFromXml($docroot, 'sitemap.xml', '~\s*<url>(?:(?!</url>).)*?<loc>' . preg_quote(htmlspecialchars($url, ENT_XML1), '~') . '</loc>.*?</url>~s', $notes);
             $this->removeFromXml($docroot, 'rss.xml', '~<item>(?:(?!</item>).)*?<link>' . preg_quote(htmlspecialchars($url, ENT_XML1), '~') . '</link>.*?</item>\s*~s', $notes);
-            $folderDomain = ['static_dir' => $dirName] + $domain;
+            $folderDomain = ['static_dir' => $dirName, '_no_slash' => $noSlash] + $domain;
             if (($footer = $this->footerBlock($folderDomain, $dir, $remainingPosts, $mode === 'folder')) !== null) {
                 $updated = $this->updateFooters($folderDomain, $docroot, $dir, $footer, $remainingPosts, $mode === 'folder', []);
                 $notes[] = "footer blog linkleri $updated sayfada güncellendi" . ($remainingPosts ? '' : ' (yazı kalmadığı için sütun kaldırıldı)');
@@ -268,7 +283,7 @@ final class StaticPublisher implements PublisherInterface
         $docroot = rtrim((string) $domain['docroot'], '/');
         $url = (string) ($post['remote_url'] ?? '');
         [$dirName, $dir, $postDir, $file, $rel, $mode] = $this->locate($docroot, (string) parse_url($url, PHP_URL_PATH), $url);
-        $folderDomain = ['static_dir' => $dirName] + $domain;
+        $folderDomain = ['static_dir' => $dirName, '_no_slash' => $mode === 'folder' && !str_ends_with($rel, '/')] + $domain;
 
         if ($mode === 'panel') {
             $this->assertOwned($dir, [$file, 'index.html']);
@@ -290,7 +305,7 @@ final class StaticPublisher implements PublisherInterface
         $this->writer->write($postDir, $file, $footer !== null ? (self::replaceFooter($page, $footer) ?? $page) : $page);
         $notes = ["$rel yeniden oluşturuldu"];
         if ($footer !== null) {
-            $updated = $this->updateFooters($folderDomain, $docroot, $dir, $footer, $publishedPosts, $mode === 'folder', [$rel . ($mode === 'folder' ? 'index.html' : '')]);
+            $updated = $this->updateFooters($folderDomain, $docroot, $dir, $footer, $publishedPosts, $mode === 'folder', [$mode === 'folder' ? rtrim($rel, '/') . '/index.html' : $rel]);
             $notes[] = "footer blog linkleri $updated sayfada güncellendi";
         }
 
@@ -319,7 +334,8 @@ final class StaticPublisher implements PublisherInterface
 
     /**
      * Yayınlanmış bir yazının adres yolundan dosya konumunu çözer.
-     * /blog/slug → panel şablonu, /blog/slug.html → site şablonu, /blog/slug/ → klasör başına yazı.
+     * /blog/slug.html → site şablonu, /blog/slug/ → klasör başına yazı, /blog/slug → şablonda klasör işareti
+     * varsa sondaki "/" olmadan klasör başına yazı, yoksa panel şablonu.
      *
      * @return array{0:string,1:string,2:string,3:string,4:string,5:string} klasör adı, blog klasörü, yazı klasörü, dosya, göreli yol, biçim
      */
@@ -338,6 +354,9 @@ final class StaticPublisher implements PublisherInterface
         }
         if (str_ends_with($name, '.html')) {
             return [$dirName, $dir, $dir, $name, "$dirName/$name", 'file'];
+        }
+        if (preg_match('~^[a-z0-9_-]+$~i', $name) && str_contains((string) $this->writer->read($dir, self::POST_TEMPLATE), self::FOLDER_MARKER)) {
+            return [$dirName, $dir, "$dir/$name", 'index.html', "$dirName/$name", 'folder'];
         }
         return [$dirName, $dir, $dir, $name . '.html', "$dirName/$name.html", 'panel'];
     }
@@ -370,7 +389,7 @@ final class StaticPublisher implements PublisherInterface
     private static function postPath(array $domain, array $post, bool $folder): string
     {
         $path = (string) parse_url((string) ($post['remote_url'] ?? ''), PHP_URL_PATH);
-        return $path !== '' ? $path : '/' . self::dirName($domain) . '/' . $post['slug'] . ($folder ? '/' : '.html');
+        return $path !== '' ? $path : '/' . self::dirName($domain) . '/' . $post['slug'] . ($folder ? (empty($domain['_no_slash']) ? '/' : '') : '.html');
     }
 
     /** Footer bölgesinin içeriğini değiştirir; bölge yoksa null. */
@@ -405,7 +424,11 @@ final class StaticPublisher implements PublisherInterface
         }
         foreach (array_slice(array_values($posts), 0, self::FOOTER_LIMIT) as $p) {
             $path = ltrim(self::postPath($domain, $p, $folder), '/');
-            $targets[] = str_ends_with($path, '/') ? $path . 'index.html' : $path;
+            $targets[] = match (true) {
+                str_ends_with($path, '/') => $path . 'index.html',
+                !str_contains(basename($path), '.') => $path . '/index.html', // /blog/slug (sondaki "/" olmadan)
+                default => $path,
+            };
         }
         return array_values(array_unique($targets));
     }

@@ -3,9 +3,10 @@
 Site, bayi WHM'de değil başka bir firmanın cPanel'inde barındırılıyor. Panel, yayın yöntemi **"Statik HTML (başka sunucudaki cPanel hesabı, API token ile)"** seçilerek o hesabın kendi API token'ıyla bağlanıyor.
 
 ## Dosyalar (`public_html/blog/`)
-- `_sablon-yazi.html`: yazı sayfası. `<!-- blog-panel:klasor -->` sayesinde yazılar `/blog/{slug}/` olarak yayınlanır.
+- `_sablon-yazi.html`: yazı sayfası. `<!-- blog-panel:klasor -->` ile her yazı `blog/{slug}/index.html` olarak yazılır. Sitenin `.htaccess` dosyası `/sayfa/` adreslerini `/sayfa`'ya yönlendirdiği için `<!-- blog-panel:egik-cizgisiz -->` de var; adresler `/blog/{slug}` biçiminde, sondaki `/` olmadan üretilir.
 - `_sablon-kart.html`: `/blog` liste sayfasındaki kart (sitenin `card-link` tasarımı).
-- `_sablon-footer.html`: footer'daki Blog sütunu. `{{links}}` son 5 yazının `<li><a>` listesi, `{{list_url}}` liste sayfasının yolu. İçindeki `<style>`, sütun eklendiğinde footer ızgarasını 4 sütuna çıkarır.
+- `_sablon-footer.html`: footer'daki Blog sütunu. `{{links}}` son 5 yazının `<li><a>` listesi, `{{list_url}}` liste sayfasının yolu.
+- `blog.css`: blog sayfalarının ve footer sütununun stilleri. Sitenin CSP başlığı (`style-src 'self'`) sayfaya gömülü `<style>`'a izin vermediği için bütün stiller bu dosyada. Footer sütunu da onu bir `<link>` ile yükler; sütun eklendiğinde footer ızgarası 4 sütuna çıkar. Değiştirirseniz `?v=` numarasını artırın, çünkü site CSS dosyalarını bir yıl önbellekte tutuyor.
 - `_footer-sayfalar.txt`: footer'ı güncellenecek sayfalar (her satıra bir yol). Liste sayfası ve son yazıların sayfaları ayrıca otomatik güncellenir.
 
 Footer'ı güncellenecek her sayfada, "Dersler" sütunundan sonra şu satır bulunur:
