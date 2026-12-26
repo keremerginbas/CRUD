@@ -14,8 +14,14 @@ const sahipler = () => D.hepsi("SELECT veri FROM users WHERE role='OWNER' AND CO
 const satisYon = () => { const l = (K().ayar().satisYoneticisi || []).map(etkin).filter(Boolean); return l.length ? l : yoneticiler(); };
 // İzinler: izinli danışmana müşteri verilmez. Tablo Dağıtım sayfasından yönetilir.
 D.db.exec("CREATE TABLE IF NOT EXISTS tk_izin (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, tur TEXT NOT NULL, bas TEXT NOT NULL, son TEXT NOT NULL, aciklama TEXT NOT NULL DEFAULT '', ekleyen TEXT NOT NULL DEFAULT '', olustu INTEGER NOT NULL)");
+try { D.db.exec("ALTER TABLE tk_izin ADD COLUMN devir TEXT NOT NULL DEFAULT ''"); D.db.exec("ALTER TABLE tk_izin ADD COLUMN devredilen TEXT NOT NULL DEFAULT ''"); } catch { /* sütunlar var */ }
+// Pasif havuz: ulaşılamayan takibi biten müşteriler. Otomasyonlar bunlara dokunmaz; Dağıtım sayfasından yeniden verilebilir.
+D.db.exec('CREATE TABLE IF NOT EXISTS tk_pasif (lead_id TEXT PRIMARY KEY, neden TEXT NOT NULL, eski TEXT NOT NULL DEFAULT \'\', zaman INTEGER NOT NULL)');
 const izinli = (id, an = Date.now()) => { const g = gunStr(an); return !!D.bir('SELECT 1 FROM tk_izin WHERE user_id=? AND bas<=? AND son>=?', String(id), g, g); };
 const musait = l => l.map(etkin).filter(u => u && !izinli(u.id));
+// Çalışma takvimi (mesai, tatil, vardiya, proje grubu); modül yoksa her zaman açık sayılır
+const M = () => { try { return require('./65-mesai').mesai; } catch { return { acik: () => true, gunBas: an => an, kisiAcik: () => true, grup: () => null }; } };
+const calisan = (l, an) => musait(l).filter(u => M().kisiAcik(u.id, an)); // izinli değil ve şu an vardiyasında
 const yapildi = k => !!D.bir('SELECT 1 FROM sms_is WHERE anahtar=?', k);
 const kayit = (anahtar, tur, lead, yazi, mesaj, durum = 'gitti') => D.calistir("INSERT OR IGNORE INTO sms_is (anahtar, tur, lead_id, tel, metin, durum, mesaj, zaman, olustu) VALUES (?,?,?,'',?,?,?,?,?)", anahtar, tur, String(lead || ''), String(yazi).slice(0, 480), durum, mesaj, Date.now(), Date.now());
 const gunStr = (t, n = 0) => new Date(K().yerel(t).getTime() + n * GUN).toISOString().slice(0, 10);
@@ -33,7 +39,7 @@ async function ata(lead, kim) {
   const c = lead.contact || {}, r = await cagir('PATCH', '/leads/' + lead.id, { contact: { first_name: c.first_name, last_name: c.last_name }, project_id: lead.project_id || null, campaign_id: lead.campaign_id || null, lead_source_id: lead.lead_source_id || null, sales_assigned_user_id: kim.id, call_center_assigned_user_id: lead.call_center_assigned_user_id || null }, K().patron());
   return (r.code || 200) < 300;
 }
-const RETSIZ = ' AND id NOT IN (SELECT lead_id FROM ot_ret)'; // iletişim istemeyenler dağıtılmaz, aranmaz
+const RETSIZ = ' AND id NOT IN (SELECT lead_id FROM ot_ret) AND id NOT IN (SELECT lead_id FROM tk_pasif)'; // iletişim istemeyenler ve pasif havuzdakiler dağıtılmaz, aranmaz
 try { require('./65-ret'); } catch { /* tablo 65-ret.js ile gelir */ }
 const HAVUZ = "SELECT veri FROM leads WHERE COALESCE(is_active,1)<>0" + RETSIZ + " AND COALESCE(sales_user,'')='' AND COALESCE(journey_stage,'NEW_LEAD') NOT IN ('LOST','SALE_COMPLETED','UNREACHED') ORDER BY (COALESCE(journey_stage,'NEW_LEAD')='NEW_LEAD') DESC, created_at DESC LIMIT ?";
 const HAVUZ_YENI = HAVUZ.replace("NOT IN ('LOST','SALE_COMPLETED','UNREACHED')", "='NEW_LEAD'"); // gün içi doldurma yalnız hiç aranmamışları verir
@@ -45,10 +51,11 @@ const durumYaz = (k, d) => { const e = D.bir('SELECT d FROM sms_son WHERE k=?', 
 const IS = {
   // ---- lead dağıtımı ----
   async dagitAninda(a, an) {
-    const kisiler = musait(a.kisiler); if (!kisiler.length) return; const g = gunStr(an), bugun = id => D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='dagitAninda' AND anahtar LIKE ? AND durum='gitti'", `dagitAninda:${g}:${id}:%`).n;
+    if (!process.env.TK_MESAISIZ && !M().acik(an)) return; // mesai dışında gelen müşteri sabah dağıtılır
+    const genel = calisan(a.kisiler, an), g = gunStr(an), bugun = id => D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='dagitAninda' AND anahtar LIKE ? AND durum='gitti'", `dagitAninda:${g}:${id}:%`).n;
     let sira = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='dagitAninda'").n;
     for (const r of D.hepsi("SELECT veri FROM leads WHERE COALESCE(is_active,1)<>0" + RETSIZ + " AND COALESCE(sales_user,'')='' AND COALESCE(journey_stage,'NEW_LEAD')='NEW_LEAD' AND created_at>=? ORDER BY created_at LIMIT 100", new Date(an - GUN).toISOString())) {
-      const l = JSON.parse(r.veri), uygun = kisiler.filter(u => bugun(u.id) < a.sayi); if (!uygun.length) return; if (D.bir('SELECT 1 FROM sms_is WHERE lead_id=? AND tur=?', l.id, 'dagitAninda')) continue;
+      const l = JSON.parse(r.veri), ozel = M().grup(l.project_id), kisiler = ozel ? calisan(ozel, an) : genel, uygun = kisiler.filter(u => bugun(u.id) < a.sayi); if (!uygun.length) continue; if (D.bir('SELECT 1 FROM sms_is WHERE lead_id=? AND tur=?', l.id, 'dagitAninda')) continue;
       const u = uygun[sira++ % uygun.length]; if (await ata(l, u)) kayit(`dagitAninda:${g}:${u.id}:${l.id}`, 'dagitAninda', l.id, `${ad(l.contact)}: ${K().isim(u)} adlı danışmana verildi`, 'Otomatik dağıtım.');
     }
   },
@@ -80,7 +87,7 @@ const IS = {
   // ---- arama ve takip ----
   // Süreler ayarlanır. Danışmana uyarı, satış yöneticisine bildirim, sonra otomatik yeniden dağıtım. Arama kaydedilince durur.
   async ilkArama(a, an, y) {
-    const s = y.getUTCHours(); if (!process.env.TK_MESAISIZ && (s < 9 || s >= 18)) return; const dokuz = Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate(), 9) - 3 * SAAT, SY = satisYon(), havuz = musait(a.kisiler || []); let sira = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='ilkArama' AND anahtar LIKE '%:devir'").n;
+    if (!process.env.TK_MESAISIZ && !M().acik(an)) return; const dokuz = M().gunBas(an), SY = satisYon(), havuz = calisan(a.kisiler || [], an); let sira = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='ilkArama' AND anahtar LIKE '%:devir'").n;
     for (const r of D.hepsi("SELECT veri FROM leads WHERE journey_stage='NEW_LEAD' AND COALESCE(is_active,1)<>0" + RETSIZ + ' AND created_at>=? AND created_at<=?', new Date(an - GUN).toISOString(), new Date(an - 2 * 60e3).toISOString())) {
       const l = JSON.parse(r.veri); if (l.last_event_at && Date.parse(l.last_event_at) > Date.parse(l.created_at) + 60e3) continue; // arama ya da başka bir işlem kaydedilmiş
       const dk = (an - Math.max(Date.parse(l.created_at), dokuz)) / 60e3, kim = etkin(l.sales_assigned_user_id) || etkin(l.current_assignee_user_id), m = ad(l.contact), yol = '/leads/' + l.id, k = n => `ilkArama:${l.id}:${n}`; // mesai dışında gelen için süre 09.00'da başlar
@@ -162,6 +169,31 @@ const IS = {
       const x = JSON.parse(r.veri); if (x.first_response_at) continue; bildir(`sikayet:${x.id}`, 'sikayet', yoneticiler(), 'Şikâyete yanıt verilmedi', `${x.customer_name || 'Müşteri'}: ${x.subject || 'Şikâyet'} (${a.sayi} saati geçti)`, '/sikayetler', x.lead_id);
     }
   },
+  // ---- izin: açık görevlerin geçici devri (izin başlarken devredilir, bitince hâlâ açık olanlar geri döner) ----
+  izinDevir(a, an) {
+    const g = gunStr(an);
+    for (const i of D.hepsi("SELECT * FROM tk_izin WHERE devir<>'' AND bas<=? AND son>=? AND devredilen=''", g, g)) {
+      const kim = etkin(i.devir); if (!kim) continue; const l = [];
+      for (const r of D.hepsi("SELECT id FROM todos WHERE user_id=? AND status='OPEN' LIMIT 500", i.user_id)) { const t = D.al('todos', r.id); if (!t) continue; D.koy('todos', { ...t, assigned_user_id: kim.id }); l.push(t.id); }
+      D.calistir('UPDATE tk_izin SET devredilen=? WHERE id=?', JSON.stringify(l), i.id);
+      if (l.length) bildir(`izinDevir:${i.id}`, 'izinDevir', [kim], 'Size görev devredildi', `${K().isim(D.al('users', i.user_id))} izinde (${i.bas.split('-').reverse().join('.')} – ${i.son.split('-').reverse().join('.')}); ${l.length} açık görevi size geçti.`, '/work', '');
+    }
+    for (const i of D.hepsi("SELECT * FROM tk_izin WHERE devir<>'' AND son<? AND devredilen NOT IN ('', 'geri')", g)) {
+      let n = 0; try { for (const id of JSON.parse(i.devredilen)) { const t = D.al('todos', id); if (t && t.status === 'OPEN' && t.assigned_user_id === i.devir) { D.koy('todos', { ...t, assigned_user_id: i.user_id }); n++; } } } catch { /* kayıt bozuk */ }
+      D.calistir("UPDATE tk_izin SET devredilen='geri' WHERE id=?", i.id); const sahip = etkin(i.user_id);
+      if (n && sahip) bildir(`izinGeri:${i.id}`, 'izinDevir', [sahip], 'Görevleriniz geri döndü', `İzniniz bitti; devredilen görevlerden hâlâ açık olan ${n} tanesi yeniden sizde.`, '/work', '');
+    }
+  },
+  // ---- pasif havuz: ulaşılamayan aşamasında "sayi" gündür işlem görmeyen müşteri pasife alınır ----
+  pasifHavuz(a, an, y) {
+    if (y.getUTCHours() < 9) return; let n = 0;
+    for (const r of D.hepsi("SELECT veri FROM leads WHERE journey_stage='UNREACHED' AND COALESCE(is_active,1)<>0 AND id NOT IN (SELECT lead_id FROM tk_pasif)" + RETSIZ + ' ORDER BY updated_at LIMIT 3000')) {
+      const l = JSON.parse(r.veri), t = Date.parse(l.last_event_at || l.pipeline_stage_updated_at || l.updated_at || l.created_at); if (!(an - t >= a.sayi * GUN)) continue; if (n >= 200) break;
+      D.calistir('INSERT OR IGNORE INTO tk_pasif (lead_id, neden, eski, zaman) VALUES (?,?,?,?)', l.id, `Ulaşılamadı; ${a.sayi} gündür işlem yok`, l.sales_assigned_user_id || '', an);
+      try { D.calistir("UPDATE ot_is SET durum='iptal', mesaj='Müşteri pasif havuza alındı' WHERE lead_id=? AND durum='bekliyor'", l.id); } catch { /* kural motoru yok */ } n++;
+    }
+    if (n) bildir(`pasifHavuz:${gunStr(an)}:${an}`, 'pasifHavuz', satisYon(), 'Pasif havuza alınan müşteriler', `${n} ulaşılamayan müşteri ${a.sayi} gündür işlem görmediği için pasif havuza alındı. Dağıtım sayfasından yeniden verebilirsiniz.`, '/dagitim', '');
+  },
   // ---- yöneticiye: onay bekleyenler ve yeni rezervasyon (yalnız son yarım saatte oluşanlar; eski kayıtlar için bildirim yağmaz) ----
   async onayBildirim(a, an) {
     const smsler = [], yeni = new Date(an - 30 * 60e3).toISOString(), tl = (v, c) => `${Number(v || 0).toLocaleString('tr-TR')} ${c || 'TRY'}`;
@@ -218,4 +250,4 @@ async function tur() {
   finally { suren = false; }
 }
 setInterval(tur, ARA).unref();
-module.exports = []; module.exports._test = { tur }; module.exports.arac = { ata, etkin, kayit, RETSIZ, satisYon, izinli, gunStr };
+module.exports = []; module.exports._test = { tur }; module.exports.arac = { ata, etkin, kayit, RETSIZ, satisYon, izinli, gunStr, bildir };

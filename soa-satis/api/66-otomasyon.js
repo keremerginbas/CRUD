@@ -50,15 +50,18 @@ function tara() {
 }
 // Temas sınırları: müşteri başına günde en çok 1 otomatik satış mesajı ve 2 otomatik arama görevi (arası en az 3 saat).
 // Görevler 09.00 ile 18.00 dışına düşerse sonraki sabaha kayar; aynı saate kayan ikinci görev birleştirilir.
-const SAAT = 3600e3, gunBasi = t => { const y = new Date(t + 3 * SAAT); return Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate()) - 3 * SAAT; }, sabah = (t, gun = 0) => gunBasi(t) + gun * 24 * SAAT + 9 * SAAT;
+const SAAT = 3600e3, gunBasi = t => { const y = new Date(t + 3 * SAAT); return Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate()) - 3 * SAAT; }, MS = () => { try { return require('./65-mesai').mesai; } catch { return null; } },
+  // Bir sonraki mesai başlangıcı: gun=0 bugünün açılışı (geçtiyse ya da tatilse sıradaki), gun=1 yarından itibaren ilk açılış
+  sabah = (t, gun = 0) => { const m = MS(); if (!m) return gunBasi(t) + gun * 24 * SAAT + 9 * SAAT; for (let i = 0, x = gunBasi(t) + gun * 24 * SAAT; i < 60; i++, x += 24 * SAAT) if (m.gunAcik(x)) return m.gunBas(x); return gunBasi(t) + 24 * SAAT + 9 * SAAT; },
+  mBas = () => MS()?.ayar().bas ?? 9, mSon = () => MS()?.ayar().son ?? 18, sa = t => { const y = new Date(t + 3 * SAAT); return y.getUTCHours() + y.getUTCMinutes() / 60; }, kapaliGun = t => { const m = MS(); return !!m && !m.gunAcik(t); };
 const turu = i => kurallar().find(x => x.id === i.kural)?.tur, mesajMi = t => t === 'sms' || t === 'whatsapp';
 /** Dönen: 0 (şimdi çalışsın), yeni zaman ya da 'birles' */
 function sinir(i, k, an) {
   const bugun = D.hepsi("SELECT * FROM ot_is WHERE lead_id=? AND durum='tamam' AND zaman>=? AND id<>?", i.lead_id, gunBasi(an), i.id);
   if (mesajMi(k.tur)) { let sms = 0; try { sms = D.bir("SELECT COUNT(*) n FROM sms_is WHERE lead_id=? AND durum='gitti' AND tur IN ('karsilama','danisman','gelmedi') AND zaman>=?", i.lead_id, gunBasi(an)).n; } catch { /* SMS bölümü yok */ } return sms + bugun.filter(x => mesajMi(turu(x))).length >= 1 ? sabah(an, 1) : 0; }
   if (k.tur !== 'gorev') return 0;
-  const s = new Date(an + 3 * SAAT).getUTCHours(), g = bugun.filter(x => turu(x) === 'gorev'), son = Math.max(0, ...g.map(x => x.zaman)); let t = 0;
-  if (!process.env.OT_GECE && s < 9) t = sabah(an); else if (!process.env.OT_GECE && s >= 18) t = sabah(an, 1); else if (g.length >= 2) t = sabah(an, 1); else if (son && an - son < 3 * SAAT) { t = son + 3 * SAAT; if (!process.env.OT_GECE && new Date(t + 3 * SAAT).getUTCHours() >= 18) t = sabah(an, 1); }
+  const s = sa(an), g = bugun.filter(x => turu(x) === 'gorev'), son = Math.max(0, ...g.map(x => x.zaman)); let t = 0;
+  if (!process.env.OT_GECE && kapaliGun(an)) t = sabah(an, 1); else if (!process.env.OT_GECE && s < mBas()) t = sabah(an); else if (!process.env.OT_GECE && s >= mSon()) t = sabah(an, 1); else if (g.length >= 2) t = sabah(an, 1); else if (son && an - son < 3 * SAAT) { t = son + 3 * SAAT; if (!process.env.OT_GECE && sa(t) >= mSon()) t = sabah(an, 1); }
   if (t && D.hepsi("SELECT * FROM ot_is WHERE lead_id=? AND durum='bekliyor' AND id<>? AND zaman=?", i.lead_id, i.id, t).some(x => turu(x) === 'gorev')) return 'birles';
   return t;
 }
