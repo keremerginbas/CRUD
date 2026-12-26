@@ -2,7 +2,7 @@
 // Ayrıca: onaylı satışın tutarı, kaporası ya da dairesi sonradan değişirse satış yeniden onaya düşer (onaylanmış bir indirim talebine uyan değişiklik hariç).
 'use strict';
 const D = require('../db');
-const { Hata, uc, yonetici, cagir, metin } = require('./63-sozlesme').ortak;
+const { Hata, uc, yonetici, cagir, metin, satisBedeli } = require('./63-sozlesme').ortak;
 D.db.exec(`CREATE TABLE IF NOT EXISTS on_talep (id TEXT PRIMARY KEY, tur TEXT NOT NULL, sale_id TEXT NOT NULL, lead_id TEXT, isteyen TEXT NOT NULL, isteyen_ad TEXT NOT NULL, aciklama TEXT NOT NULL, deger REAL, eski REAL, para TEXT NOT NULL DEFAULT 'TRY', durum TEXT NOT NULL DEFAULT 'bekliyor', karar_not TEXT NOT NULL DEFAULT '', karar_veren TEXT NOT NULL DEFAULT '', olustu INTEGER NOT NULL, karar_zaman INTEGER);
   CREATE INDEX IF NOT EXISTS on_talep_durum ON on_talep (durum, olustu);
   CREATE TABLE IF NOT EXISTS on_iz (sale_id TEXT PRIMARY KEY, iz TEXT NOT NULL, zaman INTEGER NOT NULL);`);
@@ -40,7 +40,7 @@ module.exports = [
     if (D.bir("SELECT 1 FROM on_talep WHERE sale_id=? AND tur=? AND durum='bekliyor'", s.id, b.tur)) throw new Hata(422, 'Bu satış için aynı türde bekleyen bir talep zaten var.');
     let deger = null, eski = null, ek = '';
     if (b.tur === 'indirim') {
-      eski = Number(s.sale_price) || 0; deger = Number(String(b.deger ?? '').replace(/\./g, '').replace(',', '.')); if (!Number.isFinite(deger) || deger <= 0) throw new Hata(422, 'İndirimli satış tutarını yazın.'); if (eski && deger >= eski) throw new Hata(422, 'İndirimli tutar mevcut satış tutarından düşük olmalı.');
+      eski = satisBedeli(s); deger = Number(String(b.deger ?? '').replace(/\./g, '').replace(',', '.')); if (!Number.isFinite(deger) || deger <= 0) throw new Hata(422, 'İndirimli satış tutarını yazın.'); if (eski && deger >= eski) throw new Hata(422, 'İndirimli tutar mevcut satış tutarından düşük olmalı.');
       let sinir = null; try { sinir = require('./65-proje').finans(s.project_id).maxIndirim; } catch { /* yok */ } const liste = Number(s.list_price || D.al('units', s.flat_id || '-')?.list_price) || eski;
       const yz = v => v.toLocaleString('tr-TR', { maximumFractionDigits: 1 });
       ek = `Satış tutarı ${tl(eski, s.sale_price_currency)} → ${tl(deger, s.sale_price_currency)}${eski ? `, mevcut tutara göre %${yz((eski - deger) / eski * 100)} indirim` : ''}${liste && liste !== eski ? ` (liste fiyatına göre %${yz((liste - deger) / liste * 100)}${sinir != null && sinir !== '' ? `, proje sınırı %${sinir}` : ''})` : sinir != null && sinir !== '' ? ` (proje sınırı %${sinir})` : ''}. `;

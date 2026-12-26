@@ -2,7 +2,7 @@
 // Ekstre ve raporlar yalnız okur. Kısmi ödeme, açık bir taksiti "ödenen" ve "kalan" olarak ikiye böler; ödenen kısım dekontla normal onaya gider.
 'use strict';
 const D = require('../db');
-const { Hata, uc, yonetici, cagir } = require('./63-sozlesme').ortak;
+const { Hata, uc, yonetici, cagir, satisBedeli } = require('./63-sozlesme').ortak;
 const SAAT = 3600e3, gun = t => new Date(new Date(t).getTime() + 3 * SAAT).toISOString().slice(0, 10), yuvarla = v => Math.round(v * 100) / 100;
 const topla = (m, c, v) => { m[c || 'TRY'] = yuvarla((m[c || 'TRY'] || 0) + (Number(v) || 0)); return m; };
 const YONTEM = { BANK_TRANSFER: 'Havale / EFT', CASH: 'Nakit', CREDIT_CARD: 'Kredi kartı', CHECK: 'Çek', PROMISSORY_NOTE: 'Senet', OTHER: 'Diğer' };
@@ -16,7 +16,7 @@ function ekstre(s) {
     return { id: o.id, sira: i + 1, vade, tutar: Number(o.amount) || 0, para: c, durum: odendi ? 'odendi' : onayda ? 'onayda' : gecikti ? 'gecikti' : 'bekliyor', gecikme: gecikti ? Math.round((Date.parse(bugun) - Date.parse(vade)) / 864e5) : 0, odeme: o.paid_at ? gun(o.paid_at) : '', yontem: YONTEM[o.method] || '', aciklama: String(o.notes || '').slice(0, 200) };
   });
   const l = D.al('leads', s.lead_id || '-');
-  return { satis: { id: s.id, musteri: [s.customer_first_name || l?.contact?.first_name, s.customer_last_name || l?.contact?.last_name].filter(Boolean).join(' '), tel: l?.contact?.gsm_normalized || '', proje: D.al('projects', s.project_id || '-')?.name || '', daire: s.flat_identity_no || '', bedel: Number(s.sale_price) || 0, para: s.sale_price_currency || 'TRY', tarih: s.created_at ? gun(s.created_at) : '' }, satirlar: satir, toplam: T, tarih: bugun };
+  return { satis: { id: s.id, musteri: [s.customer_first_name || l?.contact?.first_name, s.customer_last_name || l?.contact?.last_name].filter(Boolean).join(' '), tel: l?.contact?.gsm_normalized || '', proje: D.al('projects', s.project_id || '-')?.name || '', daire: s.flat_identity_no || '', bedel: satisBedeli(s), para: s.sale_price_currency || 'TRY', tarih: s.created_at ? gun(s.created_at) : '' }, satirlar: satir, toplam: T, tarih: bugun };
 }
 function nakit() {
   const y = new Date(Date.now() + 3 * SAAT), ayAd = i => new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth() + i, 1)).toISOString().slice(0, 7), bugun = gun(Date.now()), bu = bugun.slice(0, 7);

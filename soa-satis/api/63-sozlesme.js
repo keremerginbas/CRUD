@@ -169,4 +169,6 @@ module.exports = [
   })],
 ];
 module.exports.satisaGecebilir = satisaGecebilir;
-module.exports.ortak = { Hata, uc, yonet, yonetici, cagir, adi, metin, KLASOR: path.dirname(D.DB_PATH) };
+// Satış bedeli: satış kaydında tutar yazılmamışsa (uygulama tutarı yalnız ödeme planına yazabiliyor) geçerli ödemelerin toplamı alınır
+const satisBedeli = s => Number(s?.sale_price) || Math.round(D.hepsi("SELECT veri FROM payments WHERE sale_id=? AND status NOT IN ('VOID','FAILED','REFUNDED')", String(s?.id || '')).reduce((a, r) => a + (Number(JSON.parse(r.veri).amount) || 0), 0) * 100) / 100;
+module.exports.ortak = { satisBedeli, Hata, uc, yonet, yonetici, cagir, adi, metin, KLASOR: path.dirname(D.DB_PATH) };

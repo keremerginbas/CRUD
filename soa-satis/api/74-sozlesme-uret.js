@@ -2,7 +2,7 @@
 // {ALAN} yazılan yere satış bilgisi gelir. Her üretim bir sürümdür; sözleşme numarası satış başına tektir. Çıktı Word ve yazdırma (PDF) içindir.
 'use strict';
 const D = require('../db');
-const { Hata, uc, yonetici, cagir, metin } = require('./63-sozlesme').ortak;
+const { Hata, uc, yonetici, cagir, metin, satisBedeli } = require('./63-sozlesme').ortak;
 D.db.exec(`CREATE TABLE IF NOT EXISTS sz_sablon (id TEXT PRIMARY KEY, ad TEXT NOT NULL, proje TEXT NOT NULL DEFAULT '', metin TEXT NOT NULL, kim TEXT NOT NULL DEFAULT '', guncel INTEGER NOT NULL);
   CREATE TABLE IF NOT EXISTS sz_belge (id TEXT PRIMARY KEY, no TEXT NOT NULL, sale_id TEXT NOT NULL, lead_id TEXT, sablon TEXT NOT NULL, sablon_ad TEXT NOT NULL, surum INTEGER NOT NULL, alanlar TEXT NOT NULL, html TEXT NOT NULL, kim TEXT NOT NULL, zaman INTEGER NOT NULL);
   CREATE INDEX IF NOT EXISTS sz_belge_satis ON sz_belge (sale_id, surum);`);
@@ -24,7 +24,7 @@ async function satisAl(id, u) { const r = await cagir('GET', '/sales/' + encodeU
 const odemeler = id => D.hepsi("SELECT veri FROM payments WHERE sale_id=? AND status NOT IN ('VOID','FAILED','REFUNDED')", String(id)).map(r => JSON.parse(r.veri)).sort((a, b) => String(a.due_at || '').localeCompare(String(b.due_at || '')));
 /** Satıştan gelen hazır değerler */
 function hazir(s) {
-  const l = D.al('leads', s.lead_id || '-') || {}, c = l.contact || {}, d = (s.flat_id && D.al('units', s.flat_id)) || {}, od = odemeler(s.id), cur = s.sale_price_currency, pes = Number(s.deposit_amount) || 0, bedel = Number(s.sale_price) || 0;
+  const l = D.al('leads', s.lead_id || '-') || {}, c = l.contact || {}, d = (s.flat_id && D.al('units', s.flat_id)) || {}, od = odemeler(s.id), cur = s.sale_price_currency, pes = Number(s.deposit_amount) || 0, bedel = satisBedeli(s);
   return { TARIH: trh(Date.now()), ALICI_AD: [s.customer_first_name || c.first_name, s.customer_last_name || c.last_name].filter(Boolean).join(' '), ALICI_TC: c.national_id || '', ALICI_ADRES: c.address || '', ALICI_TELEFON: c.gsm_normalized || c.gsm || l.gsm || '', ALICI_EPOSTA: c.email || '',
     PROJE: D.al('projects', s.project_id || '-')?.name || '', IL: '', ILCE: '', MAHALLE: '', ADA: d.island || d.ada || '', PARSEL: d.parcel || d.parsel || '', BLOK: String(s.flat_block || d.block || '').replace(/\s*blok$/i, ''), KAT: d.floor ?? '', NO: s.flat_no || d.flat_no || d.identity_no || s.flat_identity_no || '', DAIRE_TIPI: d.room_type || d.flat_type || '', ALAN_M2: d.gross_area || d.area || '',
     SATIS_BEDELI: bedel ? tl(bedel, cur) : '', PESINAT: pes ? tl(pes, s.deposit_currency || cur) : '', TAKSIT_SAYISI: String(od.length), DANISMAN: isim(D.al('users', s.salesperson_user_id || '-')) };

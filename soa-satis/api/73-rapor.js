@@ -2,7 +2,7 @@
 // Yalnız okur. Yöneticiler ve satış yöneticisi görür. Günlük özet de aynı hesabı kullanır.
 'use strict';
 const D = require('../db');
-const { Hata, yonetici, cagir } = require('./63-sozlesme').ortak;
+const { Hata, yonetici, cagir, satisBedeli } = require('./63-sozlesme').ortak;
 const SAAT = 3600e3, GUN = 864e5;
 const gun = t => new Date(new Date(t).getTime() + 3 * SAAT).toISOString().slice(0, 10), bas = g => Date.parse(g + 'T00:00:00Z') - 3 * SAAT;
 const isim = u => (u ? [u.first_name, u.last_name].filter(Boolean).join(' ') : ''), say = (q, ...p) => D.bir(q, ...p).n, yuvarla = v => Math.round(v * 100) / 100;
@@ -16,7 +16,7 @@ function rapor(g1, g2, kaynakAd = new Map()) {
   for (const l of yeniL.slice(0, 5000)) { const t = ilk.get(l.id)?.t; if (!t) { aranmayan++; continue; } const f = (Date.parse(t) - Date.parse(l.created_at)) / 60e3; if (f >= 0 && f < 7 * 24 * 60) { sureTop += f; sureSay++; } }
   const rnd = D.hepsi("SELECT status, json_extract(veri,'$.created_at') c, scheduled_at FROM appointments WHERE (json_extract(veri,'$.created_at')>=? AND json_extract(veri,'$.created_at')<?) OR (scheduled_at>=? AND scheduled_at<?)", b, s, b, s), ic = t => t >= b && t < s;
   const satislar = D.hepsi('SELECT veri FROM sales WHERE created_at>=? AND created_at<?', b, s).map(r => JSON.parse(r.veri)), onayli = satislar.filter(x => (!x.approval_status || x.approval_status === 'APPROVED') && x.stage !== 'OPTIONED' && x.payment_status !== 'REFUNDED');
-  const ciro = onayli.reduce((m, x) => topla(m, x.sale_price_currency, x.sale_price), {}), dS = {}; for (const x of onayli) { const k = x.salesperson_user_id || ''; dS[k] = dS[k] || { ad: isim(kisi.get(k)) || 'Atanmamış', n: 0, ciro: {} }; dS[k].n++; topla(dS[k].ciro, x.sale_price_currency, x.sale_price); }
+  const ciro = onayli.reduce((m, x) => topla(m, x.sale_price_currency, satisBedeli(x)), {}), dS = {}; for (const x of onayli) { const k = x.salesperson_user_id || ''; dS[k] = dS[k] || { ad: isim(kisi.get(k)) || 'Atanmamış', n: 0, ciro: {} }; dS[k].n++; topla(dS[k].ciro, x.sale_price_currency, satisBedeli(x)); }
   const musteri = { yeni: yeniL.length, kaynak: grup(yeniL, x => x.source_id, k => kaynakAd.get(k) || k), proje: grup(yeniL, x => x.project_id, k => proje.get(k)), dagitim: grup(yeniL, x => x.sales_user, k => isim(kisi.get(k)) || (k ? '' : 'Dağıtılmadı')), aranan, aranmayan, ulasilamayan, ilkAramaDk: sureSay ? Math.round(sureTop / sureSay) : null,
     randevuAcilan: rnd.filter(r => r.c && ic(r.c)).length, randevuGerceklesen: rnd.filter(r => r.status === 'ATTENDED' && ic(r.scheduled_at)).length, gelmeyen: rnd.filter(r => r.status === 'NO_SHOW' && ic(r.scheduled_at)).length,
     rezervasyon: satislar.filter(x => x.stage === 'OPTIONED').length, satis: onayli.length, ciro, danismanSatis: Object.values(dS).sort((x, y) => y.n - x.n), donusum: yeniL.length ? yuvarla(onayli.length / yeniL.length * 100) : null };
