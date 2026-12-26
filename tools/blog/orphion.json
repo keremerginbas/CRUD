@@ -1619,6 +1619,546 @@
      ]
     }
    ]
+  },
+  {
+   "id": "early-access-vs-named-patient-turkiye",
+   "date": "2026-12-26",
+   "slug": {
+    "tr": "turkiyede-erken-erisim-ve-isimli-hasta-farki",
+    "en": "early-access-vs-named-patient-turkiye"
+   },
+   "category": {
+    "tr": "Hasta Erişimi",
+    "en": "Patient Access"
+   },
+   "title": {
+    "tr": "Türkiye'de Erken Erişim Programı ve İsimli Hasta Erişimi: Farklar",
+    "en": "Early Access Programs vs Named Patient Access in Türkiye"
+   },
+   "seo_title": {
+    "tr": "Erken Erişim ve İsimli Hasta Farkı | Orphion",
+    "en": "Early Access vs Named Patient in Türkiye | Orphion"
+   },
+   "description": {
+    "tr": "Türkiye'de erken erişim programı ile isimli hasta erişimi arasındaki farklar: kapsam, başvuru, sorumluluklar ve üreticiler için planlama.",
+    "en": "Early access programs vs named patient access in Türkiye: scope, who initiates, responsibilities and planning considerations for manufacturers."
+   },
+   "keywords": {
+    "tr": [
+     "erken erişim programı",
+     "isimli hasta erişimi",
+     "ruhsatsız ilaca erişim",
+     "TİTCK erken erişim",
+     "yurt dışı ilaç temini",
+     "hasta erişimi",
+     "Orphion Pharma"
+    ],
+    "en": [
+     "early access program Türkiye",
+     "named patient access",
+     "unlicensed medicines access",
+     "TİTCK early access",
+     "expanded access Türkiye",
+     "patient access",
+     "Orphion Pharma"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Türkiye'de ruhsatsız yenilikçi ilaçlara erişimde iki temel yol öne çıkar: belirli bir hasta için vaka bazlı isimli hasta erişimi ve tanımlı bir hasta grubu için yürütülen erken erişim programları.",
+     "İki yol; kapsam, süreci başlatan taraf, belgeler ve tarafların sorumlulukları bakımından birbirinden ayrılır.",
+     "Doğru yolu seçmek; ürünün geliştirme ve ruhsat durumuna, klinik ihtiyacın yapısına ve üreticinin Türkiye'deki uzun vadeli planlarına bağlıdır."
+    ],
+    "en": [
+     "In Türkiye, two main routes stand out for access to unlicensed innovative medicines: case-by-case named patient access for an individual patient and early access programs run for a defined group of patients.",
+     "The two routes differ in scope, in who initiates the process, in documentation and in the responsibilities of each party.",
+     "Choosing the right route depends on the product's development and authorisation status, the nature of the clinical need and the manufacturer's longer-term plans for Türkiye."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye'de erken erişim programı ile isimli hasta erişimi arasındaki temel fark, kapsamdır: isimli hasta erişimi belirli bir hasta için hekimin talebiyle vaka bazlı ilerlerken, erken erişim programları tanımlı koşulları karşılayan bir hasta grubu için planlanır. Her iki yol da ruhsatı henüz bulunmayan ilaçlara erişimi TİTCK'nın denetimi altında mümkün kılar. Hangisinin uygun olduğu ise ürünün durumuna ve klinik ihtiyacın yapısına göre değişir.",
+     "Orphion Pharma olarak uluslararası ilaç ve biyoteknoloji şirketlerinin yenilikçi, özel ve nadir hastalık ilaçlarını Türkiye'deki hastalara ulaştırmasına destek oluyoruz. Bu yazıda iki erişim yolunu üreticinin bakış açısıyla karşılaştırıyor, aralarındaki farkları ve planlama sırasında dikkate alınabilecek noktaları ele alıyoruz. Vaka bazlı süreç hakkında daha ayrıntılı bilgi için [isimli hasta programı rehberimizi](post:named-patient-turkiye) de okuyabilirsiniz."
+    ],
+    "en": [
+     "The core difference between early access programs and named patient access in Türkiye is scope: named patient access proceeds case by case at a physician's request for an individual patient, while early access programs are planned for a group of patients who meet defined criteria. Both routes allow access to medicines not yet authorised in Türkiye under the oversight of TİTCK. Which one fits depends on the product's status and the nature of the clinical need.",
+     "At Orphion Pharma, we help international pharmaceutical and biotechnology companies bring innovative, specialty and rare-disease medicines to patients in Türkiye. In this article we compare the two access routes from the manufacturer's perspective, looking at how they differ and what may be worth considering during planning. For a closer look at the case-by-case process, see also our [guide to named patient programs](post:named-patient-turkiye)."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Erken erişim programı ve isimli hasta erişimi nedir?",
+      "en": "What are early access programs and named patient access?"
+     },
+     "intro": {
+      "tr": "Her iki yol da ruhsat öncesi dönemde karşılanmamış tıbbi ihtiyaca yanıt vermeyi amaçlar. Ancak işleyişleri ve kullanıldıkları durumlar farklıdır; bu nedenle önce her birini ayrı ayrı tanımlamak yararlı olur.",
+      "en": "Both routes aim to respond to unmet medical need before authorisation. They work differently and suit different situations, however, so it helps to define each one separately first."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Türkiye'de erken erişim programı nedir?",
+        "en": "What is an early access program in Türkiye?"
+       },
+       "paras": {
+        "tr": [
+         "Erken erişim programları, Türkiye'de henüz ruhsatlandırılmamış bir ilacın, ciddi ya da hayatı tehdit eden bir hastalığı olan ve mevcut tedavilerden yeterince yararlanamayan hasta gruplarına tanımlı koşullar altında sunulmasını sağlayan yapılandırılmış programlardır. TİTCK'nın yönlendirmeleri çerçevesinde yürütülen bu programlarda hangi hastaların dahil edilebileceği, ilacın nasıl sağlanacağı ve güvenliliğin nasıl izleneceği önceden belirlenir. Program genellikle bir protokole dayanır ve birden fazla hekim ile merkezi kapsayabilir."
+        ],
+        "en": [
+         "Early access programs are structured programs that make a medicine not yet authorised in Türkiye available, under defined conditions, to groups of patients with a serious or life-threatening condition who cannot adequately benefit from existing treatments. Run within the framework of TİTCK guidance, these programs set out in advance which patients may be included, how the medicine will be supplied and how safety will be monitored. A program is usually based on a protocol and may involve several physicians and centres."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "İsimli hasta erişimi nasıl işler?",
+        "en": "How does named patient access work?"
+       },
+       "paras": {
+        "tr": [
+         "İsimli hasta erişimi, Türkiye'de ruhsatı bulunmayan bir ilacın belirli bir hasta için yurt dışından temin edilmesini sağlayan vaka bazlı bir mekanizmadır. Süreç, hastanın tanısını ve klinik gerekçeyi açıklayan tedavi eden hekimin talebiyle başlar ve yetkili otoritenin onayıyla ilerler. İthal ilaçların temininde Türk Eczacıları Birliği'nin (TEB) de rol aldığı bu yapıda her talep ayrı değerlendirilir. Bu nedenle belgelerin eksiksiz hazırlanması ve ürün bilgilerine hızlı ulaşılabilmesi önemlidir."
+        ],
+        "en": [
+         "Named patient access is a case-by-case mechanism that allows a medicine not authorised in Türkiye to be imported for a specific patient. The process starts with a request from the treating physician explaining the patient's diagnosis and clinical justification, and proceeds with approval from the competent authority. Within this structure, in which the Turkish Pharmacists' Association (TEB) also plays a role in supplying imported medicines, each request is assessed individually. Complete documentation and ready access to product information are therefore important."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "İki yolun ortak amacı: karşılanmamış tıbbi ihtiyaç",
+        "en": "The shared aim: addressing unmet medical need"
+       },
+       "paras": {
+        "tr": [
+         "Farklı işleyişlerine rağmen iki yolun ortak noktası, ruhsat süreci tamamlanmadan önce tedaviye ihtiyaç duyan hastalara kontrollü bir erişim imkânı sunmaktır. Her ikisinde de hasta güvenliği, hekimin klinik değerlendirmesi ve otoritenin denetimi merkezde yer alır. Bu yollar ruhsatın yerine geçmez; daha çok ruhsat ve geri ödeme süreçleri ilerlerken oluşabilecek boşluğu sorumlu bir şekilde doldurmaya yardımcı olur. Bu nedenle üreticinin her iki yolu da uzun vadeli Türkiye stratejisinin bir parçası olarak değerlendirmesi anlamlıdır."
+        ],
+        "en": [
+         "Despite working differently, the two routes share a common purpose: offering controlled access to patients who need treatment before the authorisation process is complete. In both, patient safety, the physician's clinical judgement and the authority's oversight are central. These routes do not replace marketing authorisation; rather, they help responsibly bridge the gap that can arise while authorisation and reimbursement processes are under way. It therefore makes sense for manufacturers to consider both as part of their longer-term strategy for Türkiye."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Temel farklar: kapsam, başlatma ve sorumluluklar",
+      "en": "Key differences: scope, initiation and responsibilities"
+     },
+     "intro": {
+      "tr": "Erken erişim programları ile isimli hasta erişimi arasındaki farklar, üreticinin kaynak planlamasını, iletişim yaklaşımını ve operasyonel hazırlığını doğrudan etkiler. Aşağıda en belirgin farkları üç başlık altında ele alıyoruz.",
+      "en": "The differences between early access programs and named patient access directly affect the manufacturer's resource planning, communication approach and operational readiness. Below we look at the most significant differences under three headings."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Bireysel talep ile grup bazlı program arasındaki fark",
+        "en": "Individual requests versus group-based programs"
+       },
+       "paras": {
+        "tr": [
+         "İsimli hasta erişiminde her başvuru tek bir hastaya aittir; talepler farklı merkezlerden, farklı zamanlarda ve öngörülmesi güç bir düzende gelebilir. Erken erişim programında ise uygunluk kriterleri önceden tanımlandığından, kriterleri karşılayan hastalar ortak bir çerçeve içinde değerlendirilir. Bu fark, tedarik planlamasına da yansır: vaka bazlı taleplerde esneklik ön plana çıkarken, programlarda talep daha yapılandırılmış biçimde öngörülebilir. Hangi yaklaşımın uygun olduğu, ihtiyaç duyan hastaların sayısına ve dağılımına göre değişebilir."
+        ],
+        "en": [
+         "In named patient access, each application relates to a single patient, and requests may come from different centres at different times in a pattern that is hard to predict. In an early access program, eligibility criteria are defined in advance, so patients who meet them are assessed within a common framework. This difference carries through to supply planning: case-based requests call for flexibility, while demand within a program can be anticipated in a more structured way. Which approach fits may depend on how many patients need the medicine and how they are distributed."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Süreci kim başlatır?",
+        "en": "Who initiates the process?"
+       },
+       "paras": {
+        "tr": [
+         "İsimli hasta erişiminde süreci başlatan taraf, hastası için belirli bir ilaca ihtiyaç duyan tedavi eden hekimdir; üretici bu talebi destekleyen belgeleri ve ürünü sağlar. Erken erişim programlarında ise başvuru genellikle ilacın sahibi olan şirket ya da onun Türkiye'deki temsilcisi tarafından, programın amacını ve koşullarını tanımlayan bir dosyayla yapılır. Dolayısıyla isimli hasta yolunda üretici daha çok yanıt veren konumdayken, erken erişim programında süreci kendisi planlayan ve yöneten taraf olur."
+        ],
+        "en": [
+         "In named patient access, the process is initiated by the treating physician who needs a specific medicine for their patient; the manufacturer provides the supporting documents and the product. In early access programs, the application is usually made by the company that owns the medicine or its representative in Türkiye, with a dossier defining the program's purpose and conditions. In the named patient route the manufacturer is therefore mainly responding, whereas in an early access program it becomes the party that plans and manages the process."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Tarafların sorumlulukları ve güvenlilik izlemi",
+        "en": "Responsibilities of each party and safety monitoring"
+       },
+       "paras": {
+        "tr": [
+         "Her iki yolda da hekim, hasta, üretici ve yerel temsilcinin sorumlulukları dikkatle tanımlanmalıdır. Erken erişim programlarında üretici; protokolün yürütülmesi, ilacın programa uygun şekilde sağlanması, kayıtların tutulması ve otoriteye gerekli bildirimlerin yapılması gibi daha kapsamlı yükümlülükler üstlenir. İsimli hasta erişiminde de advers etkilerin bildirilmesi ve güvenlilik bilgilerinin izlenmesi önemini korur. Türkiye'de farmakovijilans faaliyetlerinin TÜFAM ile koordinasyon içinde yürütülmesi gerekir; bu konuyu [farmakovijilans yazımızda](post:pharmacovigilance-turkiye) ayrıntılı olarak ele alıyoruz."
+        ],
+        "en": [
+         "In both routes, the responsibilities of the physician, patient, manufacturer and local representative need to be clearly defined. In early access programs, the manufacturer takes on broader obligations such as running the protocol, supplying the medicine in line with the program, keeping records and making the required notifications to the authority. In named patient access, reporting adverse events and monitoring safety information remain just as important. In Türkiye, pharmacovigilance activities must be carried out in coordination with TÜFAM; we cover this in detail in our article on [pharmacovigilance in Türkiye](post:pharmacovigilance-turkiye)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Üreticiler için planlama ve yerel partnerin rolü",
+      "en": "Planning for manufacturers and the role of a local partner"
+     },
+     "intro": {
+      "tr": "İki yol arasında seçim yapmak her zaman ya biri ya diğeri anlamına gelmez. Ürünün yaşam döngüsü boyunca farklı dönemlerde farklı yollar öne çıkabilir; bu nedenle planlamanın esnek ve aşamalı olması yararlıdır.",
+      "en": "Choosing between the two routes is not always a matter of one or the other. Different routes may come to the fore at different stages of a product's life cycle, so flexible, staged planning is helpful."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Hangi yol ne zaman uygun olabilir?",
+        "en": "When might each route be suitable?"
+       },
+       "paras": {
+        "tr": [
+         "Talepler seyrek ve dağınık geliyorsa ya da ürünün Türkiye'deki planları henüz netleşmediyse, isimli hasta erişimi daha uygun bir başlangıç olabilir. Buna karşılık, belirli bir endikasyonda benzer klinik ihtiyaca sahip bir hasta grubu bulunuyorsa ve üretici programı yürütecek kaynaklara sahipse, erken erişim programı daha düzenli ve öngörülebilir bir yapı sunabilir. Her iki durumda da bu yolların ruhsat ve geri ödeme stratejisiyle uyumlu planlanması önemlidir. Ruhsat sürecine ilişkin genel çerçeve için [ruhsatlandırma yazımızı](post:marketing-authorisation-turkiye) inceleyebilirsiniz."
+        ],
+        "en": [
+         "If requests are infrequent and scattered, or if the product's plans for Türkiye are not yet settled, named patient access may be a more suitable starting point. Conversely, if there is a group of patients with similar clinical need in a given indication and the manufacturer has the resources to run a program, an early access program can offer a more orderly and predictable structure. In either case, it is important to plan these routes in line with the authorisation and reimbursement strategy. For a general overview of the authorisation process, see our article on [marketing authorisation in Türkiye](post:marketing-authorisation-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Yerel partnerin süreçteki katkısı",
+        "en": "How a local partner contributes"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de erişim süreçlerini uzaktan yönetmek; otoriteyle iletişim, belge hazırlığı, ithalat, dağıtım ve güvenlilik takibi gibi pek çok adımı aynı anda koordine etmeyi gerektirir. Deneyimli bir yerel partner, hekimlerden gelen talepleri karşılamaya, program dosyalarının hazırlanmasına ve tedarikin tedavi takvimiyle uyumlu yürütülmesine destek olabilir. Orphion Pharma olarak [isimli hasta erişimi](page:services#named-patient) ve [düzenleyici süreç desteği](page:services#regulatory) hizmetlerimizle bu adımları üreticiyle birlikte, şeffaf ve planlı bir şekilde yürütmeyi hedefliyoruz."
+        ],
+        "en": [
+         "Managing access processes in Türkiye from a distance means coordinating many steps at once, including communication with the authority, document preparation, import, distribution and safety follow-up. An experienced local partner can help respond to physician requests, prepare program dossiers and keep supply aligned with treatment schedules. Through our [named patient access](page:services#named-patient) and [regulatory pathway support](page:services#regulatory) services, we at Orphion Pharma aim to carry out these steps together with the manufacturer in a transparent and well-planned way."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, üreticilerin Türkiye'de erken erişim programları ve isimli hasta erişimi hakkında sıklıkla sorduğu soruları kısaca yanıtlıyoruz.",
+      "en": "Below we briefly answer some of the questions manufacturers most often ask about early access programs and named patient access in Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Erken erişim programı ve isimli hasta erişimi aynı anda yürütülebilir mi?",
+        "en": "Can an early access program and named patient access run at the same time?"
+       },
+       "paras": {
+        "tr": [
+         "Bu, programın kapsamına ve otoritenin değerlendirmesine bağlıdır. Örneğin bir erken erişim programının kriterlerini karşılamayan bir hasta için hekimin ayrıca isimli hasta talebinde bulunması gündeme gelebilir; bu durumda talep, programdan bağımsız olarak kendi gerekçesiyle değerlendirilir. Ancak iki yolun birbirleriyle nasıl ilişkilendirileceği vaka ve ürün bazında farklılık gösterebileceğinden, planlama aşamasında güncel düzenlemelerin incelenmesi ve gerektiğinde TİTCK'ya danışılması önerilir."
+        ],
+        "en": [
+         "This depends on the program's scope and the authority's assessment. For example, a physician may consider a separate named patient request for a patient who does not meet the criteria of an early access program. However, because the relationship between the two routes can differ by case and by product, we recommend reviewing current regulations during planning and consulting TİTCK where needed."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Erken erişim programı ruhsat başvurusunun yerine geçer mi?",
+        "en": "Does an early access program replace a marketing authorisation application?"
+       },
+       "paras": {
+        "tr": [
+         "Hayır. Erken erişim programları, ruhsat öncesi dönemde ihtiyaç duyan hastalara kontrollü erişim sağlamaya yönelik geçici bir yapıdır ve ruhsatın yerini tutmaz. Hastaların ilaca sürdürülebilir biçimde ulaşabilmesi için ruhsat ve geri ödeme süreçlerinin ayrıca planlanması gerekir. Program sürecinde elde edilen deneyim ise hekimlerin ve merkezlerin ihtiyaçlarını anlamak açısından üreticiye değerli bir bakış açısı kazandırabilir."
+        ],
+        "en": [
+         "No. Early access programs are a temporary structure intended to provide controlled access for patients in need before authorisation, and they do not take the place of marketing authorisation. For patients to reach the medicine sustainably, authorisation and reimbursement processes need to be planned separately. The experience gained during a program can, however, give the manufacturer valuable insight into the needs of physicians and centres."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Orphion Pharma ile hangi yolun uygun olduğunu nasıl değerlendirebiliriz?",
+        "en": "How can we assess with Orphion Pharma which route fits our product?"
+       },
+       "paras": {
+        "tr": [
+         "Ürününüzün endikasyonu, küresel ruhsat durumu, Türkiye'den gelen talepler ve uzun vadeli planlarınız, ilk değerlendirme için iyi bir başlangıç noktasıdır. Bu bilgiler üzerinden iki yolun artı ve eksilerini birlikte ele alabiliriz. Görüşme planlamak için [iletişim sayfamızdan](page:contact) bize ulaşabilirsiniz. Mevzuatın zaman içinde değişebileceğini unutmamak gerekir; her durumda güncel düzenlemelerin kontrol edilmesini ve ilgili otoriteye danışılmasını öneriyoruz."
+        ],
+        "en": [
+         "Your product's indication, global authorisation status, the requests coming from Türkiye and your longer-term plans are a good starting point for an initial assessment. From there, we can look together at the advantages and limitations of each route. To arrange a conversation, please reach us through our [contact page](page:contact). Rules can change over time, so we recommend checking current regulations in every case and consulting the relevant authority."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pulmonology-cystic-fibrosis-access-turkiye",
+   "date": "2026-12-26",
+   "slug": {
+    "tr": "turkiyede-kistik-fibrozis-ve-pulmonoloji-tedavilerine-erisim",
+    "en": "cystic-fibrosis-pulmonology-access-turkiye"
+   },
+   "category": {
+    "tr": "Terapötik Alanlar",
+    "en": "Therapeutic Areas"
+   },
+   "title": {
+    "tr": "Pulmonoloji ve Kistik Fibrozis Tedavilerinde Türkiye'de Erişim",
+    "en": "Pulmonology and Cystic Fibrosis Therapy Access in Türkiye"
+   },
+   "seo_title": {
+    "tr": "Kistik Fibrozis İlaçlarına Erişim | Orphion",
+    "en": "Cystic Fibrosis Therapy Access in Türkiye | Orphion"
+   },
+   "description": {
+    "tr": "Pulmonoloji ve kistik fibrozis tedavileri Türkiye'de hastalara nasıl ulaşır? Uzman merkezler, erişim yolları, geri ödeme ve tedarik sürekliliği.",
+    "en": "How pulmonology and cystic fibrosis therapies reach patients in Türkiye: specialist centres, access routes, reimbursement and supply continuity."
+   },
+   "keywords": {
+    "tr": [
+     "kistik fibrozis tedavisi",
+     "pulmonoloji ilaçları Türkiye",
+     "kistik fibrozis ilaçlarına erişim",
+     "isimli hasta erişimi",
+     "tedarik sürekliliği",
+     "nadir hastalıklar",
+     "Orphion Pharma"
+    ],
+    "en": [
+     "cystic fibrosis therapies Türkiye",
+     "pulmonology medicines access",
+     "cystic fibrosis access",
+     "named patient access",
+     "supply continuity",
+     "rare diseases",
+     "Orphion Pharma"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Kistik fibrozis ve diğer ileri pulmoner hastalıklarda bakım, çoğunlukla uzman merkezlerde çalışan multidisipliner ekipler tarafından yürütülür.",
+     "Yenilikçi tedavilerin hastalara ulaşmasında isimli hasta erişimi, ruhsat ve geri ödeme planlaması birbirini tamamlayan adımlar olarak öne çıkar.",
+     "Uzun süreli kronik tedavilerde tedarik sürekliliği; hasta dernekleri ve bilimsel kongrelerden edinilen içgörülerle birlikte erişim stratejisinin temelini oluşturur."
+    ],
+    "en": [
+     "Care for cystic fibrosis and other advanced pulmonary diseases is mostly delivered by multidisciplinary teams working in specialist centres.",
+     "Named patient access, marketing authorisation and reimbursement planning stand out as complementary steps in bringing innovative therapies to patients.",
+     "For long-term chronic therapies, supply continuity, together with insight from patient associations and scientific congresses, forms the basis of the access strategy."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Yenilikçi pulmonoloji ve kistik fibrozis tedavileri Türkiye'de hastalara genellikle uzman merkezlerdeki hekimlerin talebiyle ulaşır; ürünün durumuna göre isimli hasta erişimi, ruhsat ve geri ödeme yolları birlikte ya da aşamalı olarak değerlendirilir. Bu tedaviler çoğunlukla uzun süre kullanıldığından, erişimin sürdürülebilir bir tedarik yapısıyla desteklenmesi gerekir. Üretici açısından başarı, klinik ihtiyacı doğru anlamaya ve hekimler, kurumlar ve yerel partnerle koordineli çalışmaya bağlıdır.",
+     "Orphion Pharma olarak uluslararası ilaç ve biyoteknoloji şirketlerinin yenilikçi, özel ve nadir hastalık ilaçlarını Türkiye'deki hastalara ulaştırmasına destek oluyoruz; kistik fibrozis dahil pulmonoloji de odaklandığımız tedavi alanları arasında yer alıyor. Bu yazıda bu alana özgü dinamikleri, erişim yollarını ve kronik tedavilerde tedarik planlamasını üreticinin bakış açısıyla ele alıyoruz. Nadir hastalıklara ilişkin genel çerçeve için [nadir hastalık ilaçlarına erişim yazımızı](post:rare-disease-access-turkiye) da okuyabilirsiniz."
+    ],
+    "en": [
+     "Innovative pulmonology and cystic fibrosis therapies usually reach patients in Türkiye following requests from physicians in specialist centres, with named patient access, marketing authorisation and reimbursement routes considered together or in stages depending on the product's status. Because these therapies are often used over long periods, access needs to be backed by a sustainable supply structure. For manufacturers, success depends on understanding clinical need accurately and working in coordination with physicians, institutions and a local partner.",
+     "At Orphion Pharma, we help international pharmaceutical and biotechnology companies bring innovative, specialty and rare-disease medicines to patients in Türkiye, and pulmonology, including cystic fibrosis, is among our therapeutic focus areas. In this article we look at the dynamics specific to this field, the available access routes and supply planning for chronic therapies, all from the manufacturer's perspective. For a broader view of rare diseases, see also our article on [access to rare disease medicines](post:rare-disease-access-turkiye)."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Pulmonoloji ve kistik fibroziste erişimin özel dinamikleri",
+      "en": "What makes access in pulmonology and cystic fibrosis distinctive"
+     },
+     "intro": {
+      "tr": "Kistik fibrozis, birden fazla organı etkileyebilen ve yaşam boyu takip gerektiren nadir bir genetik hastalıktır. Bu ve benzeri ileri pulmoner hastalıklarda erişim stratejisi, bakımın nasıl organize edildiğini anlamakla başlar.",
+      "en": "Cystic fibrosis is a rare genetic disease that can affect more than one organ and requires lifelong follow-up. In this and similar advanced pulmonary diseases, the access strategy begins with understanding how care is organised."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Uzman merkezler ve multidisipliner bakım",
+        "en": "Specialist centres and multidisciplinary care"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de kistik fibrozis hastalarının takibi çoğunlukla üniversite hastaneleri ile eğitim ve araştırma hastanelerindeki uzman merkezlerde yapılır. Bu merkezlerde çocuk ve erişkin göğüs hastalıkları uzmanları, gastroenterologlar, diyetisyenler, fizyoterapistler ve diğer sağlık profesyonelleri birlikte çalışabilir. Tedavi kararlarının bu ekipler içinde verilmesi, üreticinin bilimsel bilgiyi ve ürün verilerini dengeli bir dille, doğru kişilere ulaştırmasını önemli kılar. Merkezlerin işleyişini anlamak, erişim planlamasının da temelini oluşturur."
+        ],
+        "en": [
+         "In Türkiye, patients with cystic fibrosis are mostly followed in specialist centres at university hospitals and training and research hospitals. In these centres, paediatric and adult pulmonologists, gastroenterologists, dietitians, physiotherapists and other healthcare professionals may work together. Because treatment decisions are made within these teams, it is important for manufacturers to share scientific information and product data with the right people in balanced language. Understanding how the centres work also forms the basis of access planning."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Çocukluktan yetişkinliğe uzanan tedavi süreci",
+        "en": "A course of care that spans childhood into adulthood"
+       },
+       "paras": {
+        "tr": [
+         "Kistik fibrozis çoğunlukla erken yaşta tanı alır ve hastaların takibi zamanla çocuk kliniklerinden erişkin kliniklerine geçer. Bu geçiş dönemi, tedavinin sürekliliği açısından özel bir dikkat gerektirir. Üretici açısından da hem pediatrik hem de erişkin merkezlerin ihtiyaçlarını gözetmek, farklı yaş gruplarına yönelik ürün bilgilerini erişilebilir tutmak ve hekimlerden gelen talepleri tutarlı şekilde karşılamak önemlidir. Uzun soluklu bu bakım süreci, erişim stratejisinin de kısa vadeli değil, uzun vadeli kurgulanmasını gerektirir."
+        ],
+        "en": [
+         "Cystic fibrosis is often diagnosed at an early age, and over time patients' follow-up moves from paediatric to adult clinics. This transition calls for particular attention to continuity of treatment. For manufacturers, too, it is important to take into account the needs of both paediatric and adult centres, keep product information for different age groups accessible and respond consistently to physician requests. This long-term course of care means the access strategy also needs to be built for the long term rather than the short term."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hasta dernekleri ve bilimsel kongrelerden içgörü",
+        "en": "Insight from patient associations and scientific congresses"
+       },
+       "paras": {
+        "tr": [
+         "Hasta dernekleri, hastaların ve ailelerin günlük yaşamda karşılaştığı zorlukları ve tedaviye erişimde öncelik verdikleri konuları anlamak için değerli bir kaynaktır. Bilimsel kongreler ise tedavi yaklaşımlarındaki gelişmeleri ve klinisyenlerin bakış açısını izlemek için önemli bir platform sunar. Orphion Pharma olarak kistik fibrozis alanında NACFC gibi uluslararası kongrelere katılıyor, bu alandaki gelişmeleri yakından takip ediyoruz. Katıldığımız etkinlikler hakkında bilgi için [etkinlikler sayfamızı](page:events) ziyaret edebilirsiniz."
+        ],
+        "en": [
+         "Patient associations are a valuable source for understanding the challenges patients and families face in daily life and the issues they prioritise in accessing treatment. Scientific congresses offer an important platform for following developments in treatment approaches and the perspective of clinicians. At Orphion Pharma, we attend international congresses in the cystic fibrosis field such as NACFC and follow developments in this area closely. For information on the events we attend, please visit our [events page](page:events)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Erişim yolları: isimli hasta, ruhsat ve geri ödeme",
+      "en": "Access routes: named patient, authorisation and reimbursement"
+     },
+     "intro": {
+      "tr": "Bir pulmonoloji veya kistik fibrozis tedavisinin Türkiye'deki erişim yolu, ürünün ruhsat durumuna ve geri ödeme kapsamına göre değişir. Bu yolların birlikte planlanması, hastaların tedaviye erişimini daha öngörülebilir hâle getirebilir.",
+      "en": "The access route for a pulmonology or cystic fibrosis therapy in Türkiye depends on the product's authorisation status and reimbursement coverage. Planning these routes together can make patient access more predictable."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Ruhsat öncesinde isimli hasta erişimi",
+        "en": "Named patient access before authorisation"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de henüz ruhsatı bulunmayan yenilikçi bir tedavi, hekimin gerekçeli talebi ve yetkili otoritenin onayıyla belirli bir hasta için yurt dışından temin edilebilir. Kistik fibrozis gibi nadir hastalıklarda, uygun tedavi seçeneğine erişim hastalar için büyük önem taşıdığından bu yol önemli bir rol oynayabilir. Vaka bazlı bir mekanizma olduğu için her talep ayrı değerlendirilir; belgelerin eksiksiz hazırlanması ve ürün bilgilerine hızlı ulaşılması süreci destekler. [İsimli hasta erişimi hizmetimiz](page:services#named-patient) bu adımları kolaylaştırmak üzere kurgulanmıştır."
+        ],
+        "en": [
+         "An innovative therapy not yet authorised in Türkiye may be imported for a specific patient on the basis of a justified physician request and approval from the competent authority. In rare diseases such as cystic fibrosis, where access to a suitable treatment option matters greatly to patients, this route can play an important role. Because it is a case-by-case mechanism, each request is assessed individually; complete documentation and quick access to product information support the process. Our [named patient access service](page:services#named-patient) is designed to make these steps easier."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsat başvurusunun planlanması",
+        "en": "Planning the marketing authorisation application"
+       },
+       "paras": {
+        "tr": [
+         "Daha geniş hasta gruplarına sürdürülebilir şekilde ulaşmak için ürünün Türkiye'de ruhsatlandırılması gerekir. Türkiye'de ilaçların ruhsatlandırılmasından TİTCK sorumludur ve başvuru dosyasının hazırlanması, yerel gereklilikler ile ürünün küresel geliştirme takviminin dikkate alınmasını gerektirir. Nadir hastalık ilaçlarında ruhsat stratejisinin isimli hasta erişimiyle uyumlu yürütülmesi, geçiş döneminde hastaların tedavisinin aksamamasına yardımcı olabilir. Genel çerçeve için [ruhsatlandırma yazımıza](post:marketing-authorisation-turkiye) göz atabilirsiniz."
+        ],
+        "en": [
+         "Reaching broader patient groups sustainably requires the product to be authorised in Türkiye. TİTCK is responsible for authorising medicines in Türkiye, and preparing the application dossier requires taking into account local requirements as well as the product's global development timeline. For rare disease medicines, running the authorisation strategy in step with named patient access can help ensure patients' treatment is not interrupted during the transition. For a general overview, see our article on [marketing authorisation in Türkiye](post:marketing-authorisation-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Geri ödeme ve kurumsal tedarik",
+        "en": "Reimbursement and institutional supply"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat sonrasında hastaların tedaviye sürdürülebilir şekilde erişebilmesi, büyük ölçüde geri ödeme kapsamına bağlıdır. Türkiye'de ana kamu ödeyicisi SGK'dır ve geri ödeme değerlendirmelerinde klinik değer, mevcut alternatifler ve bütçe etkisi gibi unsurlar öne çıkabilir. Uzun süreli kullanılan tedavilerde bu değerlendirmeler ayrıca önem kazanır. İlgili verilerin erken hazırlanması ve hastane ile kamu kurumlarına yönelik tedarik süreçlerinin planlanması için [pazar erişimi ve geri ödeme hizmetimiz](page:services#market-access) destek sunabilir."
+        ],
+        "en": [
+         "After authorisation, patients' ability to access treatment sustainably depends largely on reimbursement coverage. SGK is the main public payer in Türkiye, and reimbursement assessments may emphasise clinical value, available alternatives and budget impact. These assessments take on added weight for therapies used over long periods. Our [market access and reimbursement service](page:services#market-access) can help prepare the relevant evidence early and plan supply processes for hospitals and public institutions."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Kronik tedavilerde tedarik sürekliliği",
+      "en": "Supply continuity for chronic therapies"
+     },
+     "intro": {
+      "tr": "Kistik fibrozis ve diğer kronik pulmoner hastalıklarda tedaviler çoğunlukla uzun süre ve düzenli olarak kullanılır. Bu nedenle tedarikin kesintisiz sürmesi, erişim kadar önemlidir.",
+      "en": "In cystic fibrosis and other chronic pulmonary diseases, therapies are usually used regularly over long periods. Uninterrupted supply is therefore as important as access itself."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Talep öngörüsü ve düzenli sevkiyat planı",
+        "en": "Demand forecasting and a regular shipment plan"
+       },
+       "paras": {
+        "tr": [
+         "Kronik tedavilerde talebi öngörmek, yalnızca yeni başlayan hastaları değil, tedavisi süren hastaların düzenli ihtiyaçlarını da hesaba katmayı gerektirir. Hekimlerden ve hastane eczanelerinden gelen geri bildirimler, tedavi planları ve doz bilgileri makul bir tahmin yapılmasına yardımcı olabilir. Üretici ile yerel partnerin düzenli bilgi paylaşımı; sevkiyat sıklığı, son kullanma tarihleri ve olası tedarik riskleri konusunda erken önlem alınmasını sağlar. Böylece hastaların tedavisinde aksama riski azaltılabilir."
+        ],
+        "en": [
+         "For chronic therapies, forecasting demand means taking into account not only patients starting treatment but also the regular needs of those already on it. Feedback from physicians and hospital pharmacies, treatment plans and dosing information can help build a reasonable estimate. Regular information sharing between the manufacturer and the local partner allows early action on shipment frequency, shelf life and potential supply risks. This can help reduce the risk of disruption to patients' treatment."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Dağıtım, saklama koşulları ve güvenlilik izlemi",
+        "en": "Distribution, storage conditions and safety monitoring"
+       },
+       "paras": {
+        "tr": [
+         "Ürünün saklama ve taşıma koşullarına uygun bir dağıtım yapısı, gümrük süreçlerinin önceden planlanması ve her sevkiyatın kayıt altına alınması, izlenebilirlik açısından önem taşır. Uzun süreli kullanılan tedavilerde advers etkilerin bildirilmesi ve güvenlilik bilgilerinin izlenmesi de sürecin ayrılmaz bir parçasıdır; Türkiye'de bu faaliyetler TÜFAM ile koordinasyon içinde yürütülür. [Münhasır dağıtım ve yerel temsil hizmetimiz](page:services#distribution) ile bu süreçleri üreticiyle birlikte planlı bir şekilde yönetmeyi hedefliyoruz."
+        ],
+        "en": [
+         "A distribution structure suited to the product's storage and transport conditions, advance planning of customs procedures and recording every shipment are all important for traceability. For therapies used over long periods, reporting adverse events and monitoring safety information are also an integral part of the process; in Türkiye these activities are carried out in coordination with TÜFAM. Through our [exclusive distribution and local representation service](page:services#distribution), we aim to manage these processes together with the manufacturer in a well-planned way."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, üreticilerin pulmonoloji ve kistik fibrozis tedavilerinin Türkiye'de hastalara ulaştırılmasıyla ilgili sıklıkla sorduğu soruları kısaca yanıtlıyoruz.",
+      "en": "Below we briefly answer some of the questions manufacturers most often ask about bringing pulmonology and cystic fibrosis therapies to patients in Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Kistik fibrozis tedavileri için hangi erişim yolu değerlendirilebilir?",
+        "en": "Which access route can be considered for cystic fibrosis therapies?"
+       },
+       "paras": {
+        "tr": [
+         "Bu, ürünün Türkiye'deki ruhsat durumuna bağlıdır. Ruhsatı bulunmayan bir tedavi için isimli hasta erişimi ya da koşullar uygunsa bir erken erişim programı değerlendirilebilir; ruhsatlı ürünlerde ise geri ödeme ve kurumsal tedarik planlaması öne çıkar. İki ruhsat öncesi yol arasındaki farkları [erken erişim ve isimli hasta erişimi yazımızda](post:early-access-vs-named-patient-turkiye) ayrıntılı olarak ele alıyoruz."
+        ],
+        "en": [
+         "This depends on the product's authorisation status in Türkiye. For an unauthorised therapy, named patient access or, where conditions allow, an early access program may be considered; for authorised products, reimbursement and institutional supply planning come to the fore. We discuss the differences between the two pre-authorisation routes in detail in our article on [early access programs and named patient access](post:early-access-vs-named-patient-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Kronik tedavilerde tedarik sürekliliği nasıl desteklenebilir?",
+        "en": "How can supply continuity be supported for chronic therapies?"
+       },
+       "paras": {
+        "tr": [
+         "Düzenli talep öngörüsü, hekimler ve hastane eczaneleriyle açık iletişim, yeterli stok planlaması ve olası gecikmelere karşı hazırlanan yedek senaryolar, tedarik sürekliliğini destekleyen başlıca unsurlardır. Üretici ile yerel partnerin sorumlulukları baştan net biçimde tanımlaması da sürecin daha öngörülebilir ilerlemesine yardımcı olur. Bu konuda yerel partner seçimine ilişkin [lisanslama ve yerel partner yazımızı](post:licensing-local-partner-turkiye) da inceleyebilirsiniz."
+        ],
+        "en": [
+         "Regular demand forecasting, open communication with physicians and hospital pharmacies, adequate stock planning and contingency scenarios for potential delays are the main elements that support supply continuity. Clearly defining the responsibilities of the manufacturer and the local partner from the outset also helps the process run more predictably. On choosing a local partner, see also our article on [licensing and local partners](post:licensing-local-partner-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Orphion Pharma ile pulmonoloji projelerine nasıl başlayabiliriz?",
+        "en": "How can we start a pulmonology project with Orphion Pharma?"
+       },
+       "paras": {
+        "tr": [
+         "Ürününüzün endikasyonu, ruhsat durumu, saklama ve taşıma koşulları ile Türkiye'deki hedef hasta grubu, ilk değerlendirme için iyi bir başlangıç noktasıdır. Bu bilgiler üzerinden uygun erişim yolunu ve tedarik yapısını birlikte ele alabiliriz. Görüşme planlamak için [iletişim sayfamızdan](page:contact) bize ulaşabilirsiniz. Mevzuatın zaman içinde değişebileceğini unutmamak gerekir; her vakada güncel düzenlemelerin kontrol edilmesini ve gerektiğinde ilgili otoriteye danışılmasını öneriyoruz."
+        ],
+        "en": [
+         "Your product's indication, authorisation status, storage and transport conditions and the target patient group in Türkiye are a good starting point for an initial assessment. From there, we can look together at the most suitable access route and supply structure. To arrange a conversation, please reach us through our [contact page](page:contact). Rules can change over time, so we recommend checking current regulations in each case and consulting the relevant authority where needed."
+        ]
+       }
+      }
+     ]
+    }
+   ]
   }
  ]
 }
