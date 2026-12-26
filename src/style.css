@@ -34,6 +34,9 @@ button:disabled{opacity:.45;cursor:not-allowed}:focus-visible{outline:2px solid 
 .link{min-height:40px;border-color:transparent;background:none;box-shadow:none;color:var(--link);padding:4px 11px}.link:hover:not(:disabled){border-color:transparent;background-color:rgba(143,208,255,.11)}.danger{color:var(--red)}.danger:hover:not(:disabled){background-color:rgba(255,120,120,.11)}
 button[aria-expanded] .ico{transition:rotate .2s ease}.report button[aria-expanded=true] .ico{rotate:180deg}
 
+.note{margin:-12px 0 20px}
+.wordmark{font:300 46px/1 var(--display);letter-spacing:.14em;color:#fff}nav .wordmark{font-size:34px}
+
 /* Yerleşim */
 .shell{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh;position:relative;isolation:isolate}
 .shell::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(rgba(2,6,14,.70),rgba(2,6,14,.90) 60%),url(https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/130837c4-0244-4f37-9c61-8d801d93fd29.jpg) center/cover,#02060f}
@@ -82,7 +85,7 @@ main{padding:38px clamp(20px,3.2vw,56px) 60px;max-width:1440px;width:100%;margin
 .body{margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere;max-width:75ch}
 .bar{display:flex;gap:3px;height:10px;margin:18px 0 12px;border-radius:5px;overflow:hidden;background:var(--field)}.bar i{min-width:6px;flex-basis:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.25);transition:flex-grow .5s ease}
 .legend{gap:6px 20px}.key::before{content:'';display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
-.bar .delivered,.key.delivered::before{background:var(--s-ok)}.bar .failed,.key.failed::before{background:var(--s-bad)}.bar .waiting,.key.waiting::before{background:var(--s-wait)}.bar .unknown,.key.unknown::before{background:var(--s-unk)}
+.bar .delivered,.key.delivered::before{background:var(--s-ok)}.bar .failed,.key.failed::before{background:var(--s-bad)}.bar .accepted,.key.accepted::before{background:#5fa8a0}.bar .waiting,.key.waiting::before{background:var(--s-wait)}.bar .unknown,.key.unknown::before{background:var(--s-unk)}
 .tag{display:inline-block;padding:3px 11px;border-radius:7px;background:rgba(43,134,197,.24);color:#b5defb;font-size:14px;font-weight:600}.tag.delivered{background:rgba(47,157,116,.22);color:var(--green)}.tag.failed{background:rgba(200,50,74,.26);color:var(--red)}.tag.unknown{background:rgba(192,138,44,.24);color:var(--amber)}
 
 /* Bildirimler */

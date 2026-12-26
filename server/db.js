@@ -4,7 +4,7 @@ const path = require('node:path');
 const { fold } = require('./text');
 const { DatabaseSync } = require('node:sqlite');
 
-function openDb(file) {
+function openDb(file, { seed = process.env.PROVIDER !== 'erccell' } = {}) {
   if (file !== ':memory:') fs.mkdirSync(path.dirname(file), { recursive: true });
   const db = new DatabaseSync(file);
   db.function('fold', { deterministic: true }, (s) => fold(s ?? ''));
@@ -31,7 +31,7 @@ function openDb(file) {
   CREATE INDEX IF NOT EXISTS m_send ON messages(send_id);
   CREATE INDEX IF NOT EXISTS m_job ON messages(jobid);`);
   if (!db.prepare('SELECT 1 FROM settings WHERE key=?').get('seeded')) {
-    db.prepare('INSERT INTO templates(name,body,type) VALUES(?,?,?)').run('Biga kampanyası',
+    if (seed) db.prepare('INSERT INTO templates(name,body,type) VALUES(?,?,?)').run('Biga kampanyası',
       "Yilin son kampanyasi! Canakkale Biga'da 850.000 TL'ye 1+1 daire getirili arsa. soaarsa.com.tr/biga-kampanya/?k=a", 'campaign');
     db.prepare("INSERT INTO settings VALUES('seeded','1')").run();
   }

@@ -37,7 +37,7 @@ export function useData(path, every) {
 }
 
 export const TYPES = { info: 'Bilgilendirme', campaign: 'Kampanya (bireysel)', campaign_merchant: 'Kampanya (tacir)' };
-export const STATUS = { queued: 'Sırada', sending: 'Gönderiliyor', pending: 'İletim bekleniyor', delivered: 'İletildi', failed: 'İletilmedi', unknown: 'Belirsiz' };
+export const STATUS = { queued: 'Sırada', sending: 'Gönderiliyor', pending: 'İletim bekleniyor', accepted: 'Gönderildi', delivered: 'İletildi', failed: 'İletilmedi', unknown: 'Belirsiz' };
 export const phone = (p) => (/^5\d{9}$/.test(p) ? `0${p.slice(0, 3)} ${p.slice(3, 6)} ${p.slice(6, 8)} ${p.slice(8)}` : p);
 export const time = (t) => new Date(t).toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 export const num = (n) => Number(n || 0).toLocaleString('tr-TR');

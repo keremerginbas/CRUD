@@ -11,7 +11,9 @@ const TYPES = ['info', 'campaign', 'campaign_merchant'];
 
 class Bad extends Error { constructor(m, status = 400) { super(m); this.status = status; } }
 
-function createApp(db, client, worker, { secure = false, trustProxy = false, staticDir } = {}) {
+function createApp(db, client, worker, { secure = false, trustProxy = false, staticDir, brand = 'SOA' } = {}) {
+  const types = client.types || TYPES, smsInfo = client.smsInfo || T.smsInfo, maxSegments = client.maxSegments || 6;
+  const tooLong = `Mesaj çok uzun (en fazla ${maxSegments} SMS).`;
   const app = express();
   app.disable('x-powered-by');
   if (trustProxy) app.set('trust proxy', 1);
@@ -21,6 +23,7 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
     if (!['GET', 'HEAD'].includes(req.method) && req.get('X-Panel') !== '1') return res.status(403).json({ error: 'Geçersiz istek.' });
     next();
   });
+  app.get('/api/brand', (_q, res) => res.json({ brand }));
   authRoutes(app, db, { secure });
   // Ad için harf duyarsız, numara için 0/90 önekini yok sayan arama kalıpları.
   const search = (v) => {
@@ -32,7 +35,7 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
   const phoneOf = (v) => T.normalizePhone(v) || (() => { throw new Bad('Geçerli bir cep numarası yazın.'); })();
 
   app.get('/api/me', (req, res) => res.json({
-    user: req.user, mode: client.mode, header: client.header, ...worker.state, footer: setting('campaignFooter'),
+    user: req.user, mode: client.mode, provider: client.provider || 'Netgsm', types, inbox: !!client.inbox, header: client.header, ...worker.state, footer: setting('campaignFooter'),
     unread: db.prepare("SELECT COUNT(*) n FROM messages WHERE dir='in' AND read=0").get().n,
   }));
 
@@ -95,10 +98,11 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
   // --- Gönderim
   function prepare(b) {
     if (!TYPES.includes(b.type)) throw new Bad('Mesaj türünü seçin.');
+    if (!types.includes(b.type)) throw new Bad('Bu panelden yalnızca bilgilendirme gönderilebilir.');
     let body = T.cleanText(b.body);
     if (!body) throw new Bad('Mesaj yazın.');
-    if (body.length > 1000) throw new Bad('Mesaj çok uzun (en fazla 6 SMS).');
-    const badChars = T.smsInfo(body).unsupported;
+    if (body.length > 1000) throw new Bad(tooLong);
+    const badChars = smsInfo(body).unsupported;
     if (badChars.length) throw new Bad(`SMS ile gönderilemeyen karakter var: ${badChars.slice(0, 5).join(' ')}`);
     const footer = b.type === 'info' ? '' : setting('campaignFooter');
     if (footer) body += `\n${footer}`;
@@ -120,14 +124,14 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
     if (unknown.length) throw new Bad(`Bu alan listede yok: {${unknown.join('}, {')}}`);
     let segments = 0, max = 0;
     const messages = recipients.map((p) => {
-      const text = T.cleanText(T.render(body, p)), i = T.smsInfo(text);
+      const text = T.cleanText(T.render(body, p)), i = smsInfo(text);
       if (i.unsupported.length) throw new Bad(`${p.name || p.phone} kişisinin bilgisinde SMS ile gönderilemeyen karakter var: ${i.unsupported.slice(0, 5).join(' ')}`);
-      if (i.segments > 6) throw new Bad('Mesaj çok uzun (en fazla 6 SMS).');
+      if (i.segments > maxSegments) throw new Bad(tooLong);
       segments += i.segments; max = Math.max(max, i.segments);
       return { phone: p.phone, body: text };
     });
     const warnings = [];
-    if (b.type === 'info' && T.looksCommercial(body)) warnings.push('Metin kampanya/tanıtım içeriyor gibi görünüyor. Öyleyse türü "Kampanya" seçin; bilgilendirme türünde İYS onayı kontrol edilmez.');
+    if (b.type === 'info' && T.looksCommercial(body)) warnings.push(types.includes('campaign') ? 'Metin kampanya/tanıtım içeriyor gibi görünüyor. Öyleyse türü "Kampanya" seçin; bilgilendirme türünde İYS onayı kontrol edilmez.' : 'Metin kampanya/tanıtım içeriyor gibi görünüyor. Bu panel İYS onayını kontrol etmez; tanıtım mesajı göndermeyin.');
     if (b.type !== 'info' && !footer) warnings.push('Kampanya alt metni boş. Ticari SMS’te firma bilgisi ve ret (çıkış) yolu bulunmalı; Ayarlar’dan ekleyin.');
     for (const field of new Set(T.placeholders(body))) {
       const n = recipients.filter((p) => !(field === 'ad' ? p.name : Object.entries(p.extra).find(([k]) => T.key(k) === field)?.[1])).length;
@@ -162,7 +166,7 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
     res.json({ id });
   });
   app.get('/api/sends', (_q, res) => res.json(db.prepare(`SELECT s.id,s.type,s.body,s.label,s.created,u.name user,COUNT(m.id) total,
-    SUM(m.status='delivered') delivered, SUM(m.status='failed') failed, SUM(m.status='unknown') unknown, SUM(m.status IN('queued','sending','pending')) waiting
+    SUM(m.status='delivered') delivered, SUM(m.status='accepted') accepted, SUM(m.status='failed') failed, SUM(m.status='unknown') unknown, SUM(m.status IN('queued','sending','pending')) waiting
     FROM sends s JOIN users u ON u.id=s.user_id JOIN messages m ON m.send_id=s.id GROUP BY s.id ORDER BY s.id DESC LIMIT 100`).all()));
   app.get('/api/sends/:id', (req, res) => res.json(db.prepare(`SELECT m.id,m.phone,c.name,m.body,m.status,m.error,m.delivered FROM messages m LEFT JOIN contacts c ON c.phone=m.phone
     WHERE m.send_id=? ORDER BY CASE WHEN m.status IN('failed','unknown') THEN 0 WHEN m.status='delivered' THEN 2 ELSE 1 END, m.id LIMIT 500`).all(Number(req.params.id))));
@@ -185,7 +189,7 @@ function createApp(db, client, worker, { secure = false, trustProxy = false, sta
   app.get('/api/templates', (_q, res) => res.json(db.prepare('SELECT * FROM templates ORDER BY name').all()));
   app.post('/api/templates', (req, res) => {
     const name = String(req.body.name || '').trim(), body = T.cleanText(req.body.body);
-    if (!name || !body || !TYPES.includes(req.body.type)) throw new Bad('Şablon adı, metin ve tür gerekli.');
+    if (!name || !body || !types.includes(req.body.type)) throw new Bad('Şablon adı, metin ve tür gerekli.');
     db.prepare('INSERT INTO templates(name,body,type) VALUES(?,?,?) ON CONFLICT(name) DO UPDATE SET body=excluded.body,type=excluded.type').run(name, body, req.body.type); ok(res);
   });
   app.delete('/api/templates/:id', (req, res) => { db.prepare('DELETE FROM templates WHERE id=?').run(Number(req.params.id)); ok(res); });

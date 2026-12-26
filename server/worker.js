@@ -18,7 +18,7 @@ function createWorker(db, client, { reportGap = REPORT_GAP, pauseMs = 60000 } = 
       db.prepare("UPDATE messages SET status='failed', error='Alıcı engelli' WHERE status='queued' AND phone IN (SELECT phone FROM blocked)").run();
       const first = db.prepare("SELECT m.send_id, s.type FROM messages m JOIN sends s ON s.id=m.send_id WHERE m.status='queued' ORDER BY m.id LIMIT 1").get();
       if (!first) { state.sendError = null; return; }
-      const rows = db.prepare("SELECT id, phone, body FROM messages WHERE send_id=? AND status='queued' ORDER BY id LIMIT ?").all(first.send_id, BATCH);
+      const rows = db.prepare("SELECT id, phone, body FROM messages WHERE send_id=? AND status='queued' ORDER BY id LIMIT ?").all(first.send_id, client.batch || BATCH);
       const mark = (status, error, jobid) => tx(db, () => {
         const q = db.prepare('UPDATE messages SET status=?, error=?, jobid=? WHERE id=?');
         for (const r of rows) q.run(status, error ?? null, jobid ?? null, r.id);
@@ -29,12 +29,12 @@ function createWorker(db, client, { reportGap = REPORT_GAP, pauseMs = 60000 } = 
       try {
         jobid = await client.send(first.type, rows, rows.some((r) => smsInfo(r.body).turkish));
       } catch (e) {
-        if (e.notSent || RETRY_CODES.has(e.code)) { mark('queued'); pause(pauseMs, e.message); return; }
+        if (e.notSent || e.retry || RETRY_CODES.has(e.code)) { mark('queued'); pause(pauseMs, e.message); return; }
         if (e.code) { mark('failed', e.message); continue; }
         // Sonuç bilinmiyor: bu grup tekrar gönderilmez, kalanlar bekletilir.
         mark('unknown', e.message); pause(pauseMs, e.message); return;
       }
-      try { mark('pending', null, jobid); } catch (e) {
+      try { mark(client.reports === false ? 'accepted' : 'pending', null, jobid); } catch (e) {
         console.error(`İş ${jobid} gönderildi ama kaydedilemedi:`, e.message);
         pause(Infinity, 'veritabanına yazılamıyor, sunucu diskini kontrol edin'); return;
       }
@@ -85,9 +85,9 @@ function createWorker(db, client, { reportGap = REPORT_GAP, pauseMs = 60000 } = 
   const api = { state, sendQueued: single(sendQueued), pollReports: single(pollReports), pollInbox: single(pollInbox) };
   api.start = () => {
     const log = (e) => { state.lastError = e.message; console.error(e); };
-    const t = [setInterval(() => api.sendQueued().catch(log), 3000), setInterval(() => api.pollReports().catch(log), 10000),
-      setInterval(() => api.pollInbox().catch(log), 60000)];
-    api.pollInbox().catch(log);
+    const t = [setInterval(() => api.sendQueued().catch(log), 3000)];
+    if (client.reports !== false) t.push(setInterval(() => api.pollReports().catch(log), 10000));
+    if (client.inbox) { t.push(setInterval(() => api.pollInbox().catch(log), 60000)); api.pollInbox().catch(log); }
     // Kapanırken süren gönderimin işlem numarası kaydedilene kadar bekler.
     return async () => { stopping = true; t.forEach(clearInterval); await api.sendQueued().catch(log); };
   };

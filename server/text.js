@@ -32,6 +32,12 @@ function smsInfo(text) {
   return { length, turkish, segments: length <= one ? 1 : Math.ceil(length / many), unsupported: [...unsupported] };
 }
 
+/** Unicode gönderim: tek SMS 70, uzun mesajda parça başına 67 karakter. */
+function ucs2Info(text) {
+  const length = text.length;
+  return { length, turkish: true, segments: length <= 70 ? 1 : Math.ceil(length / 67), unsupported: [...new Set(text.match(/\p{Surrogate}|[\u{10000}-\u{10ffff}]/gu) || [])] };
+}
+
 const key = (s) => String(s).trim().toLocaleLowerCase('tr');
 const placeholders = (body) => [...body.matchAll(/\{([^{}]+)\}/g)].map((m) => key(m[1]));
 
@@ -48,4 +54,4 @@ const fold = (s) => key(s).replace(/i̇/g, 'i').replace(/ı/g, 'i');
 const isOptOut = (s) => /^(ret|red|iptal|stop|dur)[.! ]*$/.test(fold(s));
 const looksCommercial = (s) => /kampanya|f[iı]rsat|indirim|satilik|taksit|getirili|son gün|\btl\b|₺/.test(fold(s));
 
-module.exports = { normalizePhone, cleanText, smsInfo, placeholders, render, isOptOut, looksCommercial, key, fold };
+module.exports = { normalizePhone, cleanText, smsInfo, ucs2Info, placeholders, render, isOptOut, looksCommercial, key, fold };

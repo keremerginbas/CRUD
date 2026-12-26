@@ -14,7 +14,7 @@ function Detail({ id }) {
   );
 }
 
-export default function Reports() {
+export default function Reports({ provider }) {
   const { data } = useData('/sends', 5000);
   const [open, setOpen] = useState(null);
   return (
@@ -25,17 +25,18 @@ export default function Reports() {
         <section key={s.id} className="card report">
           <div className="report-top">
             <div><h2>{/^\d+$/.test(s.label) ? phone(s.label) : s.label}</h2><p className="muted small">{TYPES[s.type]}, {time(s.created)}, {s.user}</p></div>
-            <p className="rate"><b>%{s.total ? Math.floor((s.delivered / s.total) * 100) : 0}</b><span className="muted small">iletildi</span></p>
+            <p className="rate"><b>%{s.total ? Math.floor(((s.delivered + s.accepted) / s.total) * 100) : 0}</b><span className="muted small">{s.accepted ? 'gönderildi' : 'iletildi'}</span></p>
           </div>
           <p className="body">{s.body}</p>
-          <div className="bar" role="img" aria-label={`${s.total} kişiden ${s.delivered} iletildi`}>
-            {['delivered', 'waiting', 'unknown', 'failed'].map((k) => s[k] > 0 && <i key={k} className={k} style={{ flexGrow: s[k] }} />)}</div>
+          <div className="bar" role="img" aria-label={`${s.total} kişiden ${s.delivered} iletildi${s.accepted ? `, ${s.accepted} gönderildi` : ''}`}>
+            {['delivered', 'accepted', 'waiting', 'unknown', 'failed'].map((k) => s[k] > 0 && <i key={k} className={k} style={{ flexGrow: s[k] }} />)}</div>
           <div className="row wrap legend">
             <span>{num(s.total)} kişi</span>
-            <span className="key delivered">{num(s.delivered)} iletildi</span>
+            {(s.delivered > 0 || !s.accepted) && <span className="key delivered">{num(s.delivered)} iletildi</span>}
+            {s.accepted > 0 && <span className="key accepted">{num(s.accepted)} gönderildi, iletim raporu yok</span>}
             {s.waiting > 0 && <span className="key waiting">{num(s.waiting)} bekliyor</span>}
             {s.failed > 0 && <span className="key failed">{num(s.failed)} iletilmedi</span>}
-            {s.unknown > 0 && <span className="key unknown">{num(s.unknown)} belirsiz: Netgsm panelinden kontrol edin</span>}
+            {s.unknown > 0 && <span className="key unknown">{num(s.unknown)} belirsiz: {provider} panelinden kontrol edin</span>}
             <button className="link push" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? 'Kapat' : 'Kişileri göster'}<Icon name="chevron" /></button>
           </div>
           {open === s.id && <Detail id={s.id} />}

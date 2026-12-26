@@ -15,11 +15,11 @@ export default function Settings({ me, onSaved }) {
     <>
       <h1>Ayarlar</h1>
       {msg && <p className={msg.bad ? 'err' : 'okmsg'} role="status">{msg.text}</p>}
-      <section className="card setting">
+      {me.types.includes('campaign') && <section className="card setting">
         <header><h2>Kampanya alt metni</h2><p className="muted small">Kampanya mesajlarının sonuna eklenir. Firma bilginizi, MERSİS numaranızı ve ret (çıkış) yolunu yazın.</p></header><div>
         <textarea rows="2" aria-label="Kampanya alt metni" disabled={!admin} value={footer} onChange={(e) => setFooter(e.target.value)} />
         {admin && <button className="primary" onClick={() => run(async () => { await api('PUT', '/footer', { footer }); onSaved(); }, 'Alt metin kaydedildi.')}>Kaydet</button>}
-      </div></section>
+      </div></section>}
       <section className="card setting">
         <header><h2>Şablonlar</h2><p className="muted small">Yeni Gönderim ekranındaki “Şablon olarak kaydet” ile eklenir.</p></header><div>
         {(templates.data || []).map((t) => <div className="line" key={t.id}><div><b>{t.name}</b> <span className="muted small">{TYPES[t.type]}</span><p className="body">{t.body}</p></div>

@@ -84,7 +84,7 @@ export default function Compose({ me, listId, setListId, onSent }) {
               {(templates.data || []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select></label>
             <fieldset className="types"><legend>Mesaj türü</legend>
-              {Object.entries(TYPES).map(([k, t]) => (
+              {Object.entries(TYPES).filter(([k]) => me.types.includes(k)).map(([k, t]) => (
                 <label key={k} className={type === k ? 'on' : ''}><input type="radio" name="type" value={k} checked={type === k} onChange={() => setType(k)} />
                   <span><b>{t}</b><small>{HINTS[k]}</small></span></label>
               ))}

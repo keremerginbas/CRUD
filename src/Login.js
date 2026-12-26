@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api } from './api';
-import logo from './soa-logo.png';
+import { Brand, BRANDS } from './brand';
 import './login.css';
 
 const VIDEO = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260912_104303_0c6d60b2-9353-408e-9449-585108a22fb5.mp4';
@@ -9,7 +9,7 @@ const POSTER = 'https://d2ol7oe51mr4n9.cloudfront.net/user_38xzZboKViGWJOttwIXH0
 // Video 36 MB; telefonda mobil veri harcamasın diye yalnızca görsel gösterilir.
 const wide = window.matchMedia('(min-width:600px) and (min-height:430px)').matches;
 
-export default function Login({ onDone }) {
+export default function Login({ brand, onDone }) {
   const [f, set] = useState({ username: '', password: '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export default function Login({ onDone }) {
     <div className="lg">
       <video ref={video} className="lg-art" autoPlay muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1} poster={POSTER} src={wide ? VIDEO : undefined} />
       <div className="lg-veil" />
-      <img className="lg-logo" src={logo} width="574" height="197" alt="SOA Holding" />
+      <Brand brand={brand} className="lg-logo" />
       <div className="lg-hero">
         <h1>SMS Paneli</h1>
         <p className="lg-sub">Gönderimler, yanıtlar ve raporlar tek yerde.</p>
@@ -44,7 +44,7 @@ export default function Login({ onDone }) {
             <svg viewBox="0 0 16 11" aria-hidden="true"><path d="M0 5.5 H14.6 M10.3 1.2 L14.9 5.5 L10.3 9.8" /></svg></button>
         </form>
       </div>
-      <p className="lg-foot">SOA Holding</p>
+      <p className="lg-foot">{BRANDS[brand]?.name || brand}</p>
     </div>
   );
 }

@@ -40,7 +40,10 @@ fi
 chown root:smspanel "$APP/.env"; chmod 640 "$APP/.env"
 install -d -o smspanel -g smspanel -m 700 "$APP/data"
 
+# Aynı programı kullanan XRE paneli de varsa birlikte güncellenir.
+XRE=; [ ! -f /etc/systemd/system/sms-xre.service ] || XRE=1
 if systemctl is-active -q sms-panel; then systemctl stop sms-panel; fi
+[ -z "$XRE" ] || systemctl stop sms-xre
 for d in server build node_modules package.json; do rm -rf "${APP:?}/$d"; cp -r "$W/src/$d" "$APP/$d"; done
 chmod -R u=rwX,go=rX "$APP/server" "$APP/build" "$APP/node_modules" "$APP/package.json"
 
@@ -89,6 +92,7 @@ if [ "$R" = 3 ]; then echo; echo "Panele gireceğiniz yönetici hesabını oluş
 elif [ "$R" != 0 ]; then die "Veritabanı açılamadı."; fi
 
 systemctl daemon-reload; systemctl enable -q sms-panel; systemctl enable -q --now sms-yedek.timer; systemctl restart sms-panel
+[ -z "$XRE" ] || systemctl restart sms-xre
 OK=; for _ in $(seq 20); do curl -fsS "http://127.0.0.1:$PORT/" >/dev/null 2>&1 && OK=1 && break; sleep 1; done
 [ -n "$OK" ] || { journalctl -u sms-panel -n 20 --no-pager; die "Panel başlamadı."; }
 echo; echo "PANEL HAZIR: http://$(hostname -I | awk '{print $1}'):$PORT"

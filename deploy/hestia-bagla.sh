@@ -2,7 +2,8 @@
 # Hestia sunucusunda root olarak: bir alt alan adını yerel ağdaki SMS paneline HTTPS ile bağlar.
 # Kullanım: bash hestia-bagla.sh sms.firma.com.tr 192.168.1.183:4000
 set -euo pipefail
-DOMAIN="${1:-}"; TARGET="${2:-}"; TPL=smspanel
+DOMAIN="${1:-}"; TARGET="${2:-}"
+TPL=smspanel; [ "${TARGET##*:}" = 4000 ] || TPL="smspanel-${TARGET##*:}"   # her panelin şablonu ayrı
 H=/usr/local/hestia; export HESTIA="$H" PATH="$PATH:$H/bin"
 die() { echo "HATA: $*" >&2; exit 1; }
 [ "$(id -u)" = 0 ] || die "root olarak çalıştırın."

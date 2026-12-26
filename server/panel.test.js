@@ -175,3 +175,34 @@ test('giriş denemesi sınırı ve şifre değiştirme', async (t) => {
   const codes = []; for (let i = 0; i < 31; i++) codes.push(await tryLogin(`k${i}`, 'x'));
   assert.equal(codes[29], 401); assert.equal(codes[30], 429);
 });
+
+test('Erccell: istek biçimi, kodlar, yalnızca bilgilendirme, rapor yok', async (t) => {
+  const { erccellClient } = require('./erccell');
+  const xmls = []; let reply = '<CORPORATESMS><RESULT>1</RESULT><MSG_ID>5</MSG_ID><MSG_COUNT>1</MSG_COUNT></CORPORATESMS>';
+  const client = erccellClient({ username: 'u', password: 'p&<', header: 'XRE', fetchImpl: async (_u, o) => { xmls.push(o.body); return { text: async () => reply }; } });
+  const { db, call, worker } = await setup(t, client);
+  await call('POST', '/import?list=X', CSV);
+  const listId = (await call('GET', '/lists')).data[0].id;
+  const send = async (body, key) => { const m = { type: 'info', body, listId }; const p = (await call('POST', '/preview', m)).data; const r = await call('POST', '/sends', { ...m, clientKey: key, expected: p.recipients, expectedSegments: p.segments }); await worker.sendQueued(); return r; };
+  assert.equal((await call('POST', '/preview', { type: 'campaign', body: 'x', listId })).status, 400);
+  assert.equal((await call('POST', '/preview', { type: 'info', body: 'a'.repeat(269), listId })).status, 400);
+  assert.equal((await call('POST', '/preview', { type: 'info', body: 'a'.repeat(71), listId })).data.max, 2);
+  assert.equal((await send('Merhaba {ad} ]]> son', 'erccell-anahtar-01')).status, 200);
+  assert.equal(xmls.length, 2);
+  assert.match(xmls[0], /<NUMBERS>905321112233<\/NUMBERS>/); assert.match(xmls[0], /Merhaba Ayşe Kaya \]\]\]\]><!\[CDATA\[> son/); assert.match(xmls[0], /CDATA\[p&<\]/);
+  const [s] = (await call('GET', '/sends')).data; assert.equal(s.accepted, 2); assert.equal(s.delivered, 0);
+  const after = async (code) => {
+    reply = `<CORPORATESMS><RESULT>${code}</RESULT></CORPORATESMS>`;
+    const x = await setup(t, client, { pauseMs: 60000 });
+    await x.call('POST', '/import?list=X', CSV);
+    const m = { type: 'info', body: 'kod', listId: (await x.call('GET', '/lists')).data[0].id }, p = (await x.call('POST', '/preview', m)).data;
+    await x.call('POST', '/sends', { ...m, clientKey: 'erccell-anahtar-02', expected: p.recipients, expectedSegments: p.segments });
+    await x.worker.sendQueued();
+    return [x.db.prepare('SELECT status FROM messages ORDER BY id').all().map((r) => r.status).join(), x.worker.state.sendError || ''];
+  };
+  assert.equal((await after('08'))[0], 'failed,failed');
+  // Tanınmayan kod: denenen belirsiz kalır, kalan sırada bekler.
+  assert.equal((await after('081'))[0], 'unknown,queued');
+  const auth = await after('00');
+  assert.equal(auth[0], 'queued,queued'); assert.match(auth[1], /girişi reddedildi/);
+});

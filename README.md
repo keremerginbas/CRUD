@@ -17,6 +17,11 @@ Yeni bir konteyner (`sms-panel`) açılır, mevcut makinelere dokunulmaz. Panel 
 
 Başka bir Debian/Ubuntu makinede doğrudan `deploy/kur.sh` çalıştırılabilir.
 
+## İkinci panel: XRE (Erccell)
+Aynı makinede, kişileri ve girişi ayrı ikinci bir paneldir (port 4001, veriler `data-xre`, ayarlar `.env.xre`). `kur.sh` sonrası `deploy/xre-kur.sh` ile kurulur; `kur.sh` ikisini birlikte günceller. Mod: `/usr/local/bin/sms-mod-xre live|test`.
+
+Erccell'in API belgesi elimizde olmadığından iletim raporu, gelen SMS ve kampanya (İYS kontrollü) türü yoktur. Numaralar 90 ile gönderilir. Yedeği `data-xre/yedek` içindedir.
+
 ## Yedek
 Her gece `/opt/sms-panel/data/yedek` içine alınır, 14 gün saklanır. Aynı diskte olduğu için konteyneri Proxmox yedeklemesine de ekleyin (engelli numara listesi de buradadır).
 

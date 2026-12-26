@@ -52,13 +52,14 @@ function Reply({ number, onSent }) {
   );
 }
 
-export default function Conversations({ onRead }) {
+export default function Conversations({ inbox, onRead }) {
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(null);
   const { data } = useData(`/conversations?q=${encodeURIComponent(q)}`, 10000);
   return (
     <>
       <h1>Konuşmalar</h1>
+      {!inbox && <p className="muted note">Gelen SMS’ler bu hesapta henüz bağlı değil. Burada yalnızca gönderdikleriniz görünür.</p>}
       <div className={`chats card ${open ? 'open' : ''}`}>
         <aside>
           <span className="find"><Icon name="search" /><input aria-label="Ara" placeholder="Ad veya numara ara" value={q} onChange={(e) => setQ(e.target.value)} /></span>
