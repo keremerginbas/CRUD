@@ -242,7 +242,7 @@
   </url>
   <url>
     <loc>https://orphionpharma.com/blog.html</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-en.html"/>
@@ -250,11 +250,43 @@
   </url>
   <url>
     <loc>https://orphionpharma.com/blog-en.html</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-en.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-turkiyede-kistik-fibrozis-ve-pulmonoloji-tedavilerine-erisim.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-kistik-fibrozis-ve-pulmonoloji-tedavilerine-erisim.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-cystic-fibrosis-pulmonology-access-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-cystic-fibrosis-pulmonology-access-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-cystic-fibrosis-pulmonology-access-turkiye-en.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-kistik-fibrozis-ve-pulmonoloji-tedavilerine-erisim.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-cystic-fibrosis-pulmonology-access-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-cystic-fibrosis-pulmonology-access-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-turkiyede-erken-erisim-ve-isimli-hasta-farki.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-erken-erisim-ve-isimli-hasta-farki.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-early-access-vs-named-patient-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-early-access-vs-named-patient-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-early-access-vs-named-patient-turkiye-en.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-erken-erisim-ve-isimli-hasta-farki.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-early-access-vs-named-patient-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-early-access-vs-named-patient-turkiye-en.html"/>
   </url>
   <url>
     <loc>https://orphionpharma.com/blog-turkiyede-onkoloji-hematoloji-ilaclarina-erisim.html</loc>

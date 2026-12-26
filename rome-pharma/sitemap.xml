@@ -66,7 +66,7 @@
   </url>
   <url>
     <loc>https://romepharma.com/blog.html</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-en.html"/>
@@ -74,11 +74,43 @@
   </url>
   <url>
     <loc>https://romepharma.com/blog-en.html</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-26</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-en.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-en.html"/>
+  </url>
+  <url>
+    <loc>https://romepharma.com/blog-turkiyede-dogru-ilac-dagitim-modelini-secmek.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-dogru-ilac-dagitim-modelini-secmek.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-choosing-pharmaceutical-distribution-model-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-choosing-pharmaceutical-distribution-model-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://romepharma.com/blog-choosing-pharmaceutical-distribution-model-turkiye-en.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-dogru-ilac-dagitim-modelini-secmek.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-choosing-pharmaceutical-distribution-model-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-choosing-pharmaceutical-distribution-model-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://romepharma.com/blog-turkiyede-soguk-zincir-ve-iyi-dagitim-uygulamalari.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-soguk-zincir-ve-iyi-dagitim-uygulamalari.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-cold-chain-good-distribution-practice-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-cold-chain-good-distribution-practice-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://romepharma.com/blog-cold-chain-good-distribution-practice-turkiye-en.html</loc>
+    <lastmod>2026-12-26</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://romepharma.com/blog-turkiyede-soguk-zincir-ve-iyi-dagitim-uygulamalari.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://romepharma.com/blog-cold-chain-good-distribution-practice-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://romepharma.com/blog-cold-chain-good-distribution-practice-turkiye-en.html"/>
   </url>
   <url>
     <loc>https://romepharma.com/blog-turkiyede-yerel-paydaslarla-uyumlu-calisma.html</loc>

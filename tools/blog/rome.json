@@ -1619,6 +1619,544 @@
      ]
     }
    ]
+  },
+  {
+   "id": "cold-chain-gdp-turkiye",
+   "date": "2026-12-26",
+   "slug": {
+    "tr": "turkiyede-soguk-zincir-ve-iyi-dagitim-uygulamalari",
+    "en": "cold-chain-good-distribution-practice-turkiye"
+   },
+   "category": {
+    "tr": "İlaç Tedariki",
+    "en": "Pharmaceutical Supply"
+   },
+   "title": {
+    "tr": "Türkiye'de Özel İlaçlar için Soğuk Zincir ve İyi Dağıtım Uygulamaları",
+    "en": "Cold Chain and Good Distribution Practice in Türkiye"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de Soğuk Zincir ve İDU | Rome Pharma",
+    "en": "Cold Chain and GDP in Türkiye | Rome Pharma"
+   },
+   "description": {
+    "tr": "Türkiye'de özel ilaçlar için soğuk zincir, İyi Dağıtım Uygulamaları, sıcaklık izleme, belgeler, İTS ve sapma yönetimine dair temel bilgiler.",
+    "en": "Cold chain and good distribution practice for specialty medicines in Türkiye: storage, transport, monitoring, track and trace and deviations."
+   },
+   "keywords": {
+    "tr": [
+     "soğuk zincir",
+     "İyi Dağıtım Uygulamaları",
+     "ilaç lojistiği Türkiye",
+     "sıcaklık kontrollü taşıma",
+     "İlaç Takip Sistemi",
+     "özel ilaç tedariki"
+    ],
+    "en": [
+     "cold chain Türkiye",
+     "good distribution practice",
+     "pharmaceutical logistics",
+     "temperature-controlled transport",
+     "medicine track and trace",
+     "specialty medicine supply"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Soğuk zincir, sıcaklığa duyarlı ilaçların üretimden hastaya kadar tanımlı koşullarda saklanması ve taşınmasıdır; kopukluklar ürün kalitesini ve hasta güvenliğini etkileyebilir.",
+     "Türkiye'de ecza depolarının İyi Dağıtım Uygulamaları ve ürünlerin İlaç Takip Sistemi TİTCK tarafından düzenlenir; belgeleme ve izleme sürecin ayrılmaz parçasıdır.",
+     "Sapmaların önceden tanımlanmış prosedürlerle yönetilmesi ve yerel bir iş ortağıyla erken planlama yapılması riskleri azaltmaya yardımcı olur."
+    ],
+    "en": [
+     "The cold chain means storing and transporting temperature-sensitive medicines under defined conditions from manufacture to the patient; breaks can affect product quality and patient safety.",
+     "In Türkiye, good distribution practice for pharmaceutical warehouses and the medicine track and trace system are regulated by TİTCK; documentation and monitoring are integral to the process.",
+     "Managing deviations through predefined procedures and planning early with a local partner help reduce risk."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye'de özel ilaçlar için soğuk zincir, sıcaklığa duyarlı ürünlerin üreticiden hastaneye ya da eczaneye kadar her aşamada tanımlı sıcaklık aralığında saklanması, taşınması ve bunun belgelenmesi anlamına gelir. Bu süreç, TİTCK'nın İyi Dağıtım Uygulamalarına ilişkin kuralları ve İlaç Takip Sistemi çerçevesinde yürütülür. Doğru kurgulanmış bir soğuk zincir, ürün kalitesini korumanın ve hastaya güvenli biçimde ulaşmanın temel koşuludur.",
+     "Bu yazıda soğuk zincirin neden önemli olduğunu, sıcaklık kontrollü depolama ve taşımanın temel unsurlarını, belgeleme ve izleme gerekliliklerini, sapmaların nasıl ele alınabileceğini ve yerel bir iş ortağıyla planlamanın sağladığı katkıyı ele alıyoruz. Rome Pharma olarak kurumsal tedarik koordinasyonu ve ürün erişilebilirliği planlaması alanlarında çalışıyoruz; yaklaşımımızı [hakkımızda sayfamızda](page:about) bulabilirsiniz. Dağıtım ve izlenebilirlik kuralları zaman içinde güncellenebildiğinden, uygulamada her zaman güncel mevzuatın ve TİTCK gibi yetkili kurumların yönlendirmelerinin esas alınması gerekir."
+    ],
+    "en": [
+     "The cold chain for specialty medicines in Türkiye means storing and transporting temperature-sensitive products within a defined temperature range at every stage, from the manufacturer to the hospital or pharmacy, and documenting that this has been done. The process runs within TİTCK's rules on good distribution practice and the medicine track and trace system. A well-designed cold chain is a basic condition for protecting product quality and reaching patients safely.",
+     "In this article, we look at why the cold chain matters, the essentials of temperature-controlled storage and transport, documentation and monitoring requirements, how deviations can be handled and the value of planning with a local partner. At Rome Pharma, we work in institutional supply coordination and product availability planning; you can read more about our approach on our [about page](page:about). Distribution and traceability rules are updated over time, so current legislation and the guidance of competent authorities such as TİTCK should always be the reference point in practice."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Soğuk zincir neden önemlidir?",
+      "en": "Why the cold chain matters"
+     },
+     "intro": {
+      "tr": "Biyolojik ürünler, aşılar ve pek çok özel ilaç, belirli sıcaklık koşulları dışında kaldığında etkinliğini ya da güvenliliğini yitirebilir. Bu nedenle soğuk zincir, tedarik sürecinin teknik bir detayı değil, doğrudan hasta güvenliğiyle ilgili bir konudur.",
+      "en": "Biological products, vaccines and many specialty medicines can lose efficacy or safety when kept outside specific temperature conditions. The cold chain is therefore not a technical detail of supply but a matter directly linked to patient safety."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Sıcaklığa duyarlı ilaçlar ve ürün kalitesi",
+        "en": "Temperature-sensitive medicines and product quality"
+       },
+       "paras": {
+        "tr": [
+         "Sıcaklığa duyarlı ilaçların saklama koşulları, ürün bilgilerinde ve üreticinin tanımladığı spesifikasyonlarda yer alır. Pek çok ürün için bu, genellikle 2–8 °C olarak bilinen buzdolabı sıcaklığı aralığıdır; bazı ürünler ise donmuş ya da kontrollü oda sıcaklığında saklanmayı gerektirir. Bu aralıkların dışına çıkılması, ürünün görünüşünde bir değişiklik olmasa bile kalitesini etkileyebilir. Bu yüzden ürünün durumunu yalnızca gözle değerlendirmek yeterli değildir; tedarik zincirinin her halkasında sıcaklık geçmişinin kayıt altına alınması gerekir."
+        ],
+        "en": [
+         "The storage conditions for temperature-sensitive medicines are set out in the product information and the specifications defined by the manufacturer. For many products, this is the refrigerated range commonly known as 2–8 °C; others require frozen storage or controlled room temperature. Going outside these ranges can affect quality even if the product looks unchanged. Visual inspection alone is therefore not enough; the temperature history needs to be recorded at every link in the supply chain."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Özel ilaçlarda kopukluğun etkileri",
+        "en": "The impact of a break in the chain for specialty medicines"
+       },
+       "paras": {
+        "tr": [
+         "Özel ilaçlar çoğu zaman sınırlı miktarlarda üretilir, yüksek maliyetlidir ve belirli hasta gruplarının tedavisinde kullanılır. Soğuk zincirde yaşanan bir kopukluk, ürünün kullanılamaz hale gelmesine ve yerine yenisinin temin edilmesi gerekmesine yol açabilir. Bu durum yalnızca maddi kayıp anlamına gelmez; tedavisi planlanmış hastalar için gecikme riski de doğurur. Özellikle [isimli hasta programı kapsamındaki tedariklerde](post:named-patient-supply-coordination) ürünler tek tek hastalar için temin edildiğinden, her sevkiyatın dikkatle planlanması daha da önem kazanır."
+        ],
+        "en": [
+         "Specialty medicines are often produced in limited quantities, are high in cost and are used to treat specific patient groups. A break in the cold chain can make a product unusable and require a replacement to be sourced. This means more than a financial loss; it also creates a risk of delay for patients whose treatment has been planned. In [named patient supply](post:named-patient-supply-coordination) in particular, products are sourced for individual patients, so careful planning of every shipment becomes even more important."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Türkiye'de düzenleyici çerçeve",
+        "en": "The regulatory framework in Türkiye"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ilaçların depolanması ve dağıtımı TİTCK'nın düzenleme ve denetimine tabidir. Ecza depolarının faaliyetleri, İyi Dağıtım Uygulamalarına ilişkin kurallar çerçevesinde yürütülür; bu kurallar genel olarak uygun tesis ve ekipman, eğitimli personel, yazılı prosedürler ve kayıt tutmayı kapsar. İthal ürünler için ayrıca uygun izinler ve gümrük belgeleri gerekir. Kuralların ayrıntıları değişebildiğinden, her somut durumda güncel mevzuatın ve kurum duyurularının kontrol edilmesi gerekir."
+        ],
+        "en": [
+         "In Türkiye, the storage and distribution of medicines are subject to regulation and inspection by TİTCK. Pharmaceutical warehouses operate within the rules on good distribution practice, which broadly cover suitable premises and equipment, trained personnel, written procedures and record keeping. Imported products also require appropriate permits and customs documentation. Because the details of these rules can change, current legislation and authority announcements should be checked in each specific case."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sıcaklık kontrollü depolama ve taşıma",
+      "en": "Temperature-controlled storage and transport"
+     },
+     "intro": {
+      "tr": "Soğuk zincirin güvenilirliği, ürünün beklediği her noktada ve taşındığı her aşamada aynı özenin gösterilmesine bağlıdır. Depolama, taşıma ve teslim noktaları birlikte ele alınmalıdır.",
+      "en": "The reliability of the cold chain depends on the same care being applied wherever the product waits and at every stage of transport. Storage, transport and delivery points should be considered together."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Depolama koşulları ve ecza depoları",
+        "en": "Storage conditions and pharmaceutical warehouses"
+       },
+       "paras": {
+        "tr": [
+         "Ecza depoları, sıcaklığa duyarlı ürünler için uygun soğuk odalar ya da soğutucular, sıcaklık haritalaması yapılmış alanlar ve sürekli izleme sistemleri kullanır. Ekipmanların düzenli bakımı ve kalibrasyonu, elektrik kesintisi gibi durumlar için yedek planlar ve alarm sistemleri iyi bir depolama düzeninin parçalarıdır. Ürünün depoya kabulünde sevkiyat sırasındaki sıcaklık kayıtlarının incelenmesi de önemlidir. Türkiye'deki dağıtım zincirinin genel yapısını [Türkiye ilaç pazarının yapısı yazımızda](post:turkish-pharma-market-structure) ayrıca anlatıyoruz."
+        ],
+        "en": [
+         "Pharmaceutical warehouses use suitable cold rooms or refrigerators, temperature-mapped areas and continuous monitoring systems for temperature-sensitive products. Regular maintenance and calibration of equipment, contingency plans for events such as power outages and alarm systems are all part of a sound storage set-up. Reviewing temperature records from the shipment when a product is received into the warehouse is also important. We describe the general structure of the distribution chain in Türkiye in our [article on the Turkish pharmaceutical market structure](post:turkish-pharma-market-structure)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Uluslararası ve yurt içi taşıma",
+        "en": "International and domestic transport"
+       },
+       "paras": {
+        "tr": [
+         "Uluslararası sevkiyatlarda ürün, uzun bir yolculuk boyunca farklı iklimlerden, aktarma noktalarından ve gümrük işlemlerinden geçebilir. Bu nedenle valide edilmiş ambalaj çözümleri, aktif ya da pasif soğutmalı taşıma kapları ve uygun rota planlaması önemlidir. Gümrükte bekleme süreleri de planlamaya dahil edilmelidir. Yurt içi dağıtımda ise ürünün depodan hastaneye veya eczaneye kadar uygun araçlarla ve kesintisiz kayıtla taşınması gerekir. Her iki aşamada da sorumlulukların taraflar arasında açıkça tanımlanması, olası sorunlarda hızlı karar alınmasını kolaylaştırır."
+        ],
+        "en": [
+         "In international shipments, a product may pass through different climates, transit points and customs procedures over a long journey. Validated packaging solutions, actively or passively cooled transport containers and suitable route planning are therefore important. Waiting time at customs should also be factored into planning. In domestic distribution, the product needs to be moved from the warehouse to the hospital or pharmacy in suitable vehicles with continuous records. At both stages, clearly defining responsibilities between the parties makes it easier to take quick decisions if problems arise."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Teslim noktasında dikkat edilmesi gerekenler",
+        "en": "Points to watch at the point of delivery"
+       },
+       "paras": {
+        "tr": [
+         "Soğuk zincirin son halkası, ürünün hastane eczanesine veya eczaneye teslim edildiği andır. Teslimatın, alıcının ürünü hemen uygun koşullarda saklayabileceği bir zamana planlanması, teslim sırasında ambalajın ve sıcaklık kayıtlarının kontrol edilmesi ve teslim belgelerinin eksiksiz doldurulması gerekir. Alıcı tarafın da ürünü kabul ettikten sonra uygun saklama koşullarını sürdürmesi önemlidir. Bu aşamada alıcıyla önceden yapılan iletişim, hem gereksiz beklemeyi hem de olası yanlış anlaşılmaları azaltır."
+        ],
+        "en": [
+         "The final link in the cold chain is the moment the product is handed over to the hospital pharmacy or pharmacy. Deliveries should be scheduled for a time when the recipient can immediately store the product under suitable conditions, the packaging and temperature records should be checked on delivery, and delivery documents should be completed in full. It is also important for the recipient to maintain proper storage conditions once the product is accepted. Communicating with the recipient in advance at this stage reduces both unnecessary waiting and possible misunderstandings."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Belgeleme, izleme ve sapma yönetimi",
+      "en": "Documentation, monitoring and deviation management"
+     },
+     "intro": {
+      "tr": "Soğuk zincirde yapılan işin kanıtı kayıtlardır. İzleme verileri, izlenebilirlik bilgileri ve sapmalara ilişkin kararlar düzenli biçimde belgelenmelidir.",
+      "en": "Records are the evidence of what has been done in the cold chain. Monitoring data, traceability information and decisions on deviations should all be documented systematically."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Sıcaklık kayıtları ve İlaç Takip Sistemi",
+        "en": "Temperature records and the medicine track and trace system"
+       },
+       "paras": {
+        "tr": [
+         "Sıcaklık kaydediciler, depolama ve taşıma boyunca ürünün maruz kaldığı koşulları gösterir; bu kayıtların saklanması ve gerektiğinde ilgili taraflarla paylaşılabilmesi gerekir. Türkiye'de ayrıca TİTCK tarafından yürütülen İlaç Takip Sistemi (İTS), ilaçların tedarik zinciri boyunca hareketlerinin izlenmesini sağlar. Zincirdeki paydaşların ürün hareketlerini sisteme bildirmesi, izlenebilirliğin temelini oluşturur. İTS'ye ilişkin teknik ve usule dair ayrıntılar güncellenebildiğinden, güncel kurallar ve kurum duyuruları takip edilmelidir."
+        ],
+        "en": [
+         "Temperature data loggers show the conditions a product has been exposed to during storage and transport; these records need to be retained and shared with the relevant parties when required. In Türkiye, the medicine track and trace system (İlaç Takip Sistemi, İTS) run by TİTCK also enables the movement of medicines along the supply chain to be traced. Stakeholders in the chain reporting product movements to the system forms the basis of traceability. Because the technical and procedural details of İTS can be updated, current rules and authority announcements should be followed."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Sapmaların tespiti ve ele alınması",
+        "en": "Detecting and handling deviations"
+       },
+       "paras": {
+        "tr": [
+         "Sıcaklık sapması, ürünün tanımlı aralığın dışında kaldığının tespit edildiği her durumdur. Böyle bir durumda ürün hemen karantinaya alınmalı, kullanıma sunulmamalı ve sapmanın süresi ile büyüklüğü kayıtlardan belirlenmelidir. Ürünün kullanılabilirliğine ilişkin değerlendirme, üreticinin verileri ve kalite sorumlularının görüşü doğrultusunda yapılır. Sapmanın kök nedeninin araştırılması ve benzer durumların tekrarlanmaması için düzeltici önlemlerin belirlenmesi de sürecin parçasıdır. Tüm bu adımların önceden yazılı bir prosedürle tanımlanmış olması, sorun anında hızlı ve tutarlı hareket etmeyi sağlar."
+        ],
+        "en": [
+         "A temperature deviation is any case where a product is found to have been outside its defined range. In such a case, the product should be quarantined immediately and not released for use, and the duration and extent of the deviation should be established from the records. The assessment of whether the product can still be used is made on the basis of the manufacturer's data and the opinion of those responsible for quality. Investigating the root cause and identifying corrective actions so that similar events do not recur are also part of the process. Having all of these steps defined in advance in a written procedure allows a fast and consistent response when a problem occurs."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, Türkiye'ye sıcaklığa duyarlı ilaç tedarik etmeyi planlayan uluslararası firmaların sık sorduğu sorulara yanıt veriyoruz.",
+      "en": "Below are answers to questions often asked by international companies planning to supply temperature-sensitive medicines to Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Türkiye'de İyi Dağıtım Uygulamalarını hangi kurum düzenler?",
+        "en": "Which authority regulates good distribution practice in Türkiye?"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ilaçların depolanması ve dağıtımına ilişkin kurallar, ecza depolarının İyi Dağıtım Uygulamalarına uygunluğu dahil olmak üzere, Türkiye İlaç ve Tıbbi Cihaz Kurumu (TİTCK) tarafından düzenlenir ve denetlenir. Kuralların kapsamı ve ayrıntıları zaman içinde güncellenebildiği için, herhangi bir planlama yapmadan önce TİTCK'nın güncel mevzuatının ve duyurularının kontrol edilmesini öneriyoruz. İthalat aşamasında ayrıca gümrük ve izin süreçlerine ilişkin güncel kuralların da gözden geçirilmesi gerekir."
+        ],
+        "en": [
+         "In Türkiye, the rules on storing and distributing medicines, including the compliance of pharmaceutical warehouses with good distribution practice, are set and inspected by the Turkish Medicines and Medical Devices Agency (TİTCK). Because the scope and details of these rules can be updated over time, we recommend checking TİTCK's current legislation and announcements before any planning. At the import stage, the current rules on customs and permit procedures should also be reviewed."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Soğuk zincir sapması olduğunda ürün kullanılabilir mi?",
+        "en": "Can a product still be used after a cold chain deviation?"
+       },
+       "paras": {
+        "tr": [
+         "Bu sorunun genel bir yanıtı yoktur. Ürünün kullanılabilirliği; sapmanın süresine ve büyüklüğüne, ürünün özelliklerine ve üreticinin stabilite verilerine göre değerlendirilir. Değerlendirme tamamlanana kadar ürün karantinada tutulmalı ve kullanıma sunulmamalıdır. Karar, kalite sorumlularının ve gerektiğinde üreticinin görüşüyle verilmeli ve tüm süreç belgelenmelidir. Bu nedenle sevkiyatlarda sıcaklık kayıtlarının eksiksiz olması, değerlendirmenin sağlıklı yapılabilmesi için önemlidir."
+        ],
+        "en": [
+         "There is no general answer to this question. Whether a product can be used is assessed according to the duration and extent of the deviation, the characteristics of the product and the manufacturer's stability data. Until the assessment is complete, the product should be kept in quarantine and not released for use. The decision should be made with input from those responsible for quality and, where needed, the manufacturer, and the whole process should be documented. Complete temperature records for shipments are therefore important for a sound assessment."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Yerel bir iş ortağı soğuk zincir planlamasına nasıl katkı sağlar?",
+        "en": "How can a local partner contribute to cold chain planning?"
+       },
+       "paras": {
+        "tr": [
+         "Yerel bir iş ortağı; Türkiye'deki dağıtım zincirini, ilgili tarafları ve uygulamadaki süreçleri tanıdığı için planlamanın erken aşamasında riskleri görünür kılabilir. Gümrük süreçleri, ecza depolarıyla koordinasyon, teslim noktalarıyla iletişim ve belgelerin takibi gibi konularda tarafların birbiriyle uyumlu çalışmasına destek olabilir. Rome Pharma olarak tedarik planlaması ve kurumsal tedarik koordinasyonu alanlarında destek sunuyoruz. Projenizi değerlendirmek için [iletişim sayfamız](page:contact) üzerinden bize ulaşabilirsiniz."
+        ],
+        "en": [
+         "Because a local partner knows the distribution chain, the parties involved and how processes work in practice in Türkiye, it can make risks visible at an early stage of planning. It can help the parties work in step on matters such as customs procedures, coordination with pharmaceutical warehouses, communication with delivery points and tracking documentation. At Rome Pharma, we provide support in supply planning and institutional supply coordination. To discuss your project, you can reach us via our [contact page](page:contact)."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "distribution-model-turkiye",
+   "date": "2026-12-26",
+   "slug": {
+    "tr": "turkiyede-dogru-ilac-dagitim-modelini-secmek",
+    "en": "choosing-pharmaceutical-distribution-model-turkiye"
+   },
+   "category": {
+    "tr": "Danışmanlık ve Yerel Temsil",
+    "en": "Consulting & Local Representation"
+   },
+   "title": {
+    "tr": "Uluslararası İlaç Firmaları için Türkiye'de Dağıtım Modeli Seçimi",
+    "en": "Choosing a Distribution Model in Türkiye for Pharma Companies"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de İlaç Dağıtım Modeli Seçimi | Rome Pharma",
+    "en": "Pharma Distribution Models in Türkiye | Rome Pharma"
+   },
+   "description": {
+    "tr": "Türkiye'de ilaç dağıtım modelleri: kurumsal tedarik, ecza depoları, yerel temsilci ve isimli hasta tedariki; seçim kriterleri ve riskler.",
+    "en": "Distribution models in Türkiye for international pharma companies: institutional supply, warehouses, local representatives and selection criteria."
+   },
+   "keywords": {
+    "tr": [
+     "ilaç dağıtım modeli",
+     "Türkiye ilaç dağıtımı",
+     "ecza deposu",
+     "yerel temsilci",
+     "kurumsal tedarik",
+     "isimli hasta tedariki",
+     "Türkiye pazarına giriş"
+    ],
+    "en": [
+     "pharmaceutical distribution model",
+     "distribution in Türkiye",
+     "pharmaceutical warehouses",
+     "local representative",
+     "institutional supply",
+     "named patient supply",
+     "Turkish market entry"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Türkiye'de uluslararası ilaç firmaları için başlıca dağıtım yaklaşımları; kurumsal tedarik, ecza depolarıyla çalışma, münhasır distribütör veya yerel temsilci ve isimli hasta tedarikidir.",
+     "Doğru model; ürünün türüne, hedeflenen kanala, ruhsat ve geri ödeme durumuna ve beklenen ölçeğe göre belirlenir.",
+     "Her modelin kendine özgü riskleri vardır; açık sorumluluk tanımı, uyum ve aşamalı planlama bu riskleri yönetmeye yardımcı olur."
+    ],
+    "en": [
+     "The main distribution approaches for international pharmaceutical companies in Türkiye are institutional supply, working with pharmaceutical warehouses, an exclusive distributor or local representative, and named patient supply.",
+     "The right model depends on the type of product, the target channel, marketing authorisation and reimbursement status, and the expected scale.",
+     "Each model carries its own risks; a clear definition of responsibilities, compliance and phased planning help manage them."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye'de doğru dağıtım modelini seçmek, ürünün hastaya hangi kanaldan ve hangi düzenleyici çerçevede ulaşacağını netleştirip buna en uygun yapıyı kurmak anlamına gelir. Uluslararası ilaç firmaları için başlıca seçenekler; kamu ve özel kurumlara doğrudan tedarik, ecza depolarıyla çalışma, münhasır bir distribütör ya da yerel temsilci atama ve isimli hasta tedarikidir. Tek bir doğru model yoktur; seçim ürünün türüne, kanala, ruhsat durumuna ve ölçeğe bağlıdır.",
+     "Bu yazıda bu modelleri genel hatlarıyla tanıtıyor, model seçiminde dikkate alınabilecek kriterleri ve her modelin olası risklerini ele alıyoruz. Ticari koşullara değil, modellerin işleyişine ve planlama yaklaşımına odaklanıyoruz. Rome Pharma olarak Türkiye pazar fırsatı değerlendirmesi, pazara giriş planlaması ve yerel iş ortağı koordinasyonu konularında destek sunuyoruz; çalışma alanlarımızı [ana sayfamızda](page:home) görebilirsiniz. Dağıtım ve tedarike ilişkin kurallar değişebildiğinden, her kararda güncel mevzuatın ve yetkili kurumların yönlendirmelerinin kontrol edilmesi gerekir."
+    ],
+    "en": [
+     "Choosing the right distribution model in Türkiye means clarifying through which channel and under which regulatory framework a product will reach patients, and then setting up the structure that best fits. The main options for international pharmaceutical companies are direct supply to public and private institutions, working with pharmaceutical warehouses, appointing an exclusive distributor or local representative, and named patient supply. There is no single right model; the choice depends on product type, channel, regulatory status and scale.",
+     "In this article, we outline these models, look at criteria that can guide the choice and discuss the possible risks of each. We focus on how the models work and how to plan, not on commercial terms. At Rome Pharma, we support companies with Turkish market opportunity assessment, market entry planning and local partner coordination; you can see our areas of work on our [home page](page:home). Rules on distribution and supply change over time, so current legislation and the guidance of competent authorities should be checked for every decision."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Türkiye'de başlıca ilaç dağıtım modelleri",
+      "en": "The main pharmaceutical distribution models in Türkiye"
+     },
+     "intro": {
+      "tr": "Türkiye'de ilaçlar genel olarak üretici veya ithalatçıdan ecza depolarına, oradan da eczanelere ve hastanelere ulaşır. Uluslararası firmalar bu zincire farklı modellerle dahil olabilir.",
+      "en": "In Türkiye, medicines generally move from the manufacturer or importer to pharmaceutical warehouses and from there to pharmacies and hospitals. International companies can join this chain through different models."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Kurumlara doğrudan tedarik",
+        "en": "Direct institutional supply"
+       },
+       "paras": {
+        "tr": [
+         "Kurumsal tedarik modelinde ürünler; kamu hastaneleri, üniversite hastaneleri veya özel hastaneler gibi kurumların ihtiyaçlarına yönelik olarak tedarik edilir. Kamu kurumlarının alımları çoğunlukla 4734 sayılı Kamu İhale Kanunu çerçevesinde ve EKAP üzerinden yürütülen ihalelerle yapılır. Bu model, özellikle hastane kullanımına yönelik ürünler için uygun olabilir; ancak ihale süreçlerine katılım, yeterlik belgeleri ve teslimat yükümlülükleri dikkatli bir hazırlık gerektirir. Konuyu [Türkiye'de kamu ilaç ihaleleri yazımızda](post:public-tenders-turkiye) ayrıntılı olarak ele alıyoruz."
+        ],
+        "en": [
+         "In the institutional supply model, products are supplied to meet the needs of institutions such as public hospitals, university hospitals or private hospitals. Purchases by public institutions are mostly made through tenders run under Public Procurement Law No. 4734 and via EKAP. This model can be suitable especially for hospital-use products, but tender participation, qualification documents and delivery obligations require careful preparation. We cover this topic in detail in our [article on public pharmaceutical tenders in Türkiye](post:public-tenders-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ecza depolarıyla çalışma",
+        "en": "Working with pharmaceutical warehouses"
+       },
+       "paras": {
+        "tr": [
+         "Ecza depoları, Türkiye'de ilaçların eczanelere ve hastanelere ulaşmasında merkezi bir rol oynar. Ruhsatlı ve geniş bir eczane ağına ulaşması hedeflenen ürünler için ecza depolarıyla çalışmak, dağıtımın yaygınlığı açısından önemli bir seçenektir. Ecza depoları TİTCK'nın düzenlemelerine ve İyi Dağıtım Uygulamalarına uygun faaliyet gösterir; ürün hareketleri İlaç Takip Sistemi üzerinden izlenir. Bu modelde ithalatçı veya ruhsat sahibi firmanın depolarla iş birliği, stok planlaması ve sipariş akışı açısından düzenli bir koordinasyon gerektirir."
+        ],
+        "en": [
+         "Pharmaceutical warehouses play a central role in getting medicines to pharmacies and hospitals in Türkiye. For authorised products intended to reach a wide pharmacy network, working with warehouses is an important option for broad distribution. Warehouses operate in line with TİTCK regulations and good distribution practice, and product movements are traced through the medicine track and trace system. In this model, cooperation between the importer or marketing authorisation holder and the warehouses requires regular coordination on stock planning and order flow."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Münhasır distribütör, yerel temsilci ve isimli hasta tedariki",
+        "en": "Exclusive distributor, local representative and named patient supply"
+       },
+       "paras": {
+        "tr": [
+         "Bazı firmalar Türkiye'de münhasır bir distribütörle ya da yerel bir temsilciyle çalışmayı tercih eder. Bu yapı, yerel düzenleyici süreçlerin, kurum ilişkilerinin ve günlük operasyonların sahada bir iş ortağı tarafından takip edilmesini sağlar. Henüz Türkiye'de ruhsatlı olmayan ürünler için ise isimli hasta tedariki, yani Yurt Dışı İlaç Programı kapsamındaki tedarik, belirli hastaların tedaviye erişimi açısından bir yol olabilir. Bu son model, ticari bir dağıtım kanalından çok, tanımlı kurallara bağlı ve hasta bazında yürüyen bir süreçtir."
+        ],
+        "en": [
+         "Some companies prefer to work in Türkiye with an exclusive distributor or a local representative. This structure means local regulatory processes, institutional relationships and day-to-day operations are followed on the ground by a partner. For products not yet authorised in Türkiye, named patient supply, that is supply under the Named Patient Program (Yurt Dışı İlaç Programı), can be a route for specific patients to access treatment. This last model is less a commercial distribution channel than a process governed by defined rules and run on a patient-by-patient basis."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Doğru modeli seçerken dikkate alınacak kriterler",
+      "en": "Criteria to consider when choosing a model"
+     },
+     "intro": {
+      "tr": "Model seçimi, firmanın Türkiye'deki hedeflerinin ve ürününün özelliklerinin birlikte değerlendirilmesiyle yapılmalıdır. Aşağıdaki kriterler bu değerlendirmeye bir çerçeve sunar.",
+      "en": "The choice of model should be made by assessing the company's goals in Türkiye and the characteristics of its product together. The criteria below offer a framework for this assessment."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Ürün türü ve hedef kanal",
+        "en": "Product type and target channel"
+       },
+       "paras": {
+        "tr": [
+         "Ürünün hastane kullanımına mı yoksa eczane kanalına mı yönelik olduğu, model seçiminde ilk belirleyici sorulardan biridir. Hastanede uygulanan ürünler için kurumsal tedarik ve ihaleler öne çıkabilirken, eczane kanalında geniş erişim hedefleyen ürünler için ecza depolarıyla çalışmak daha uygun olabilir. Soğuk zincir gerektiren veya özel saklama koşulları olan ürünlerde ise iş ortaklarının bu konudaki altyapısı ve deneyimi ayrıca değerlendirilmelidir. Ürünün kullanıldığı tedavi alanı ve hasta sayısı da kanal tercihini etkiler."
+        ],
+        "en": [
+         "Whether a product is intended for hospital use or for the pharmacy channel is one of the first questions that shapes the choice of model. Institutional supply and tenders may be more relevant for products administered in hospital, while working with pharmaceutical warehouses may suit products aiming for broad access through pharmacies. For products requiring a cold chain or special storage conditions, partners' infrastructure and experience in this area should also be assessed. The therapeutic area and the number of patients also influence the choice of channel."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsat ve geri ödeme durumu",
+        "en": "Marketing authorisation and reimbursement status"
+       },
+       "paras": {
+        "tr": [
+         "Ürünün Türkiye'de ruhsatlı olup olmadığı, hangi dağıtım modellerinin kullanılabileceğini doğrudan belirler. Ruhsatlı ürünler olağan dağıtım zinciri içinde yer alabilirken, ruhsatsız ürünler için isimli hasta tedariki gibi özel süreçler gündeme gelir. Geri ödeme durumu da önemlidir; SGK Türkiye'deki temel ödeyici olduğu için, geri ödeme kapsamındaki ürünlerle kapsam dışındaki ürünlerin pazardaki konumu farklılaşabilir. Fiyatlandırma ve geri ödeme sürecini [ilgili yazımızda](post:pricing-reimbursement-turkiye) ayrıca anlatıyoruz."
+        ],
+        "en": [
+         "Whether a product is authorised in Türkiye directly determines which distribution models can be used. Authorised products can sit within the regular distribution chain, while unauthorised products bring special processes such as named patient supply into play. Reimbursement status also matters; since SGK is the main payer in Türkiye, the market position of reimbursed and non-reimbursed products can differ. We describe the pricing and reimbursement process separately in our [related article](post:pricing-reimbursement-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ölçek, kaynaklar ve uzun vadeli hedefler",
+        "en": "Scale, resources and long-term goals"
+       },
+       "paras": {
+        "tr": [
+         "Beklenen hacim, firmanın Türkiye için ayırabileceği kaynaklar ve uzun vadeli hedefler de model seçimini şekillendirir. Pazarı ilk kez değerlendiren bir firma için yerel bir iş ortağıyla sınırlı bir başlangıç yapmak, deneyim kazandıktan sonra yapıyı genişletmeye imkân tanıyabilir. Daha geniş bir portföyle uzun süreli varlık planlayan firmalar ise farklı modelleri birlikte kullanmayı değerlendirebilir. Bu kararları [Türkiye ilaç pazarına giriş yol haritası yazımızda](post:market-entry-roadmap-turkiye) anlattığımız aşamalarla birlikte ele almak faydalı olur."
+        ],
+        "en": [
+         "Expected volume, the resources a company can commit to Türkiye and its long-term goals also shape the choice of model. For a company assessing the market for the first time, a limited start with a local partner can allow the structure to be expanded once experience has been gained. Companies planning a long-term presence with a broader portfolio may consider combining different models. It is useful to consider these decisions alongside the stages we describe in our [article on the Turkish market entry roadmap](post:market-entry-roadmap-turkiye)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Riskler ve planlama yaklaşımı",
+      "en": "Risks and a planning approach"
+     },
+     "intro": {
+      "tr": "Her dağıtım modeli belirli avantajlar sunarken kendine özgü riskler de taşır. Bu riskleri baştan görmek, daha sağlam bir yapı kurmaya yardımcı olur.",
+      "en": "Every distribution model offers certain advantages but also carries its own risks. Seeing these risks from the outset helps build a sounder structure."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Her modelin olası riskleri",
+        "en": "Possible risks of each model"
+       },
+       "paras": {
+        "tr": [
+         "Kurumsal tedarikte ihale takvimlerine bağımlılık ve teslimat yükümlülüklerinin yerine getirilmesi önemli risk alanlarıdır. Ecza depolarıyla çalışmada stok planlaması ve sipariş akışındaki uyumsuzluklar tedarik sorunlarına yol açabilir. Münhasır distribütör veya yerel temsilci modelinde ise iş ortağının yetkinliği, uyum anlayışı ve sorumlulukların net tanımlanmamış olması risk oluşturabilir. İsimli hasta tedarikinde süreçlerin kurallara uygun ve belgelenmiş biçimde yürütülmesi esastır. Tüm modellerde düzenleyici değişiklikler de dikkate alınması gereken ortak bir etkendir."
+        ],
+        "en": [
+         "In institutional supply, dependence on tender schedules and meeting delivery obligations are important areas of risk. When working with pharmaceutical warehouses, misalignment in stock planning and order flow can lead to supply problems. In the exclusive distributor or local representative model, risks can arise from the partner's capabilities, its approach to compliance and responsibilities not being clearly defined. In named patient supply, running processes in a rule-compliant and documented way is essential. Across all models, regulatory change is a common factor that needs to be taken into account."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Aşamalı planlama ve iş ortağı seçimi",
+        "en": "Phased planning and partner selection"
+       },
+       "paras": {
+        "tr": [
+         "Riskleri yönetmenin etkili yollarından biri, model seçimini aşamalı bir planın parçası olarak ele almaktır. Önce pazar ve ürün değerlendirmesi yapılır, ardından uygun model belirlenir ve iş ortaklarının yetkinliği, altyapısı ve uyum yaklaşımı incelenir. Rollerin ve sorumlulukların yazılı olarak tanımlanması, düzenli raporlama ve iletişim düzeninin kurulması da önemlidir. Paydaşlarla ilişkilerde etik ilkelere bağlılığı [yerel paydaşlarla uyumlu çalışma yazımızda](post:local-stakeholder-engagement-turkiye) ayrıca ele alıyoruz. Bu yaklaşım, ilerleyen dönemde modeli değiştirme veya genişletme ihtiyacını da kolaylaştırır."
+        ],
+        "en": [
+         "One effective way to manage risk is to treat the choice of model as part of a phased plan. A market and product assessment comes first, then a suitable model is identified and partners' capabilities, infrastructure and approach to compliance are reviewed. Defining roles and responsibilities in writing and establishing regular reporting and communication are also important. We discuss commitment to ethical principles in stakeholder relationships in our [article on working compliantly with local stakeholders](post:local-stakeholder-engagement-turkiye). This approach also makes it easier to change or expand the model later on."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, Türkiye'de dağıtım modeli seçimini değerlendiren uluslararası ilaç firmalarının sık sorduğu sorulara yanıt veriyoruz.",
+      "en": "Below are answers to questions often asked by international pharmaceutical companies assessing their choice of distribution model in Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Türkiye'de ilaç satmak için yerel bir şirket kurmak gerekir mi?",
+        "en": "Is a local company required to sell medicines in Türkiye?"
+       },
+       "paras": {
+        "tr": [
+         "Bu sorunun yanıtı ürünün durumuna, seçilen modele ve geçerli mevzuata bağlıdır. Ruhsat sahipliği, ithalat ve dağıtım faaliyetleri için Türkiye'de belirli yükümlülükleri üstlenebilecek bir tüzel kişinin bulunması gerekebilir; bu rol firmanın kendi yerel yapısı ya da yerel bir iş ortağı tarafından üstlenilebilir. Kesin gereklilikler güncel düzenlemelere göre değiştiğinden, karar vermeden önce TİTCK'nın güncel kurallarının ve hukuki danışmanlığın esas alınmasını öneriyoruz."
+        ],
+        "en": [
+         "The answer depends on the product's status, the chosen model and current legislation. Holding a marketing authorisation, importing and distributing may require a legal entity in Türkiye able to take on specific obligations; this role can be taken on by the company's own local structure or by a local partner. Because the exact requirements change with current regulations, we recommend relying on TİTCK's current rules and legal advice before making a decision."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Birden fazla dağıtım modeli birlikte kullanılabilir mi?",
+        "en": "Can more than one distribution model be used at the same time?"
+       },
+       "paras": {
+        "tr": [
+         "Evet, pek çok firma farklı ürünler veya kanallar için farklı modelleri birlikte kullanır. Örneğin hastane kullanımına yönelik bir ürün kurumsal tedarik üzerinden, eczane kanalına yönelik bir başka ürün ise ecza depoları aracılığıyla dağıtılabilir. Ruhsat süreci devam eden bir ürün için ise belirli koşullarda isimli hasta tedariki gündeme gelebilir. Bu durumda modeller arasındaki sorumlulukların ve süreçlerin net biçimde ayrılması, karışıklığı ve uyum risklerini azaltır."
+        ],
+        "en": [
+         "Yes, many companies use different models for different products or channels at the same time. For example, a hospital-use product might be supplied through institutional channels, while another product aimed at the pharmacy channel is distributed through pharmaceutical warehouses. For a product whose authorisation is still in progress, named patient supply may become relevant under certain conditions. In such cases, clearly separating responsibilities and processes between the models reduces confusion and compliance risk."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Rome Pharma dağıtım modeli seçiminde nasıl destek olur?",
+        "en": "How does Rome Pharma support the choice of distribution model?"
+       },
+       "paras": {
+        "tr": [
+         "Rome Pharma olarak Türkiye pazar fırsatı değerlendirmesi, pazara giriş planlaması, yerel iş ortağı ve paydaş koordinasyonu ile süregelen yerel ticari destek alanlarında çalışıyoruz. Ürününüzün özelliklerini, hedef kanalı ve düzenleyici durumunu birlikte değerlendirerek uygun seçenekleri ve olası riskleri ortaya koymaya yardımcı oluyoruz. Kurumsal tedarik ve isimli hasta tedariki koordinasyonunda da destek sunuyoruz. Ürününüz için olası modelleri konuşmak üzere [iletişim sayfamız](page:contact) üzerinden bize ulaşabilirsiniz."
+        ],
+        "en": [
+         "At Rome Pharma, we work in Turkish market opportunity assessment, market entry planning, local partner and stakeholder coordination, and ongoing local commercial support. By assessing your product's characteristics, target channel and regulatory status together with you, we help identify suitable options and possible risks. We also provide support in institutional supply and named patient supply coordination. To discuss possible models for your product, you can reach us via our [contact page](page:contact)."
+        ]
+       }
+      }
+     ]
+    }
+   ]
   }
  ]
 }

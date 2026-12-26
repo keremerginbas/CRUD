@@ -2,7 +2,7 @@
 // Kullanım: node og-blog.mjs → ../../{orphion,rome}-pharma/assets/images/og/<yazı-id>-<tr|en>.jpg
 // Yazı başlığı tools/blog/<marka>.json dosyasından okunur; yeni yazı eklenince yeniden çalıştırın.
 import { createRequire } from "node:module";
-const { chromium } = createRequire(import.meta.url)("playwright");
+const { chromium } = createRequire("/opt/node-tools/node_modules/")("playwright");
 import { readFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
