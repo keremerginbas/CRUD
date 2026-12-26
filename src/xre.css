@@ -1,0 +1,44 @@
+/* XRE teması: logonun laciverti ve beyaz. style.css'in üstüne biner, SOA paneline dokunmaz. */
+html[data-brand=XRE]{color-scheme:light;--navy:#0a2a5d;--ink:#0b2147;--muted:#506184;--line:#dbe3f0;--hair:#93a5c4;--link:#134fae;--red:#b3172e;--green:#0f6b49;--amber:#7a4c00;
+  --s-ok:#1f8f66;--s-bad:#c8324a;--s-wait:#5b93e8;--s-unk:#c08a2c;--surface:#fff;--surface-2:#fff;--field:#f6f8fc;
+  --lift-1:0 1px 2px rgba(10,42,93,.06),0 8px 24px -14px rgba(10,42,93,.22);--lift-2:0 2px 6px rgba(10,42,93,.07),0 26px 50px -24px rgba(10,42,93,.38);--sunk:none;--display:'Geist Variable',system-ui,sans-serif}
+html[data-brand=XRE] body{background:#eef2f9;font-family:'Geist Variable',system-ui,sans-serif}
+html[data-brand=XRE] h1{font-weight:400;letter-spacing:-.03em}html[data-brand=XRE] h2{font-weight:550}
+html[data-brand=XRE] input:hover,html[data-brand=XRE] select:hover,html[data-brand=XRE] textarea:hover,html[data-brand=XRE] button:hover:not(:disabled),html[data-brand=XRE] .types label:hover{border-color:var(--navy)}
+html[data-brand=XRE] ::placeholder{color:#5f7092}html[data-brand=XRE] option{color:var(--ink)}
+html[data-brand=XRE] input:-webkit-autofill{-webkit-text-fill-color:var(--ink);caret-color:var(--ink)}
+html[data-brand=XRE] .check input,html[data-brand=XRE] .types input{accent-color:var(--navy)}
+html[data-brand=XRE] button{box-shadow:none}html[data-brand=XRE] button:hover:not(:disabled){background-color:#edf2fb}
+html[data-brand=XRE] :focus-visible,html[data-brand=XRE] .drop:focus-within,html[data-brand=XRE] .types label:focus-within:has(:focus-visible){outline-color:#2f6fd8}
+html[data-brand=XRE] .primary,html[data-brand=XRE] .primary:hover:not(:disabled){background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:none}html[data-brand=XRE] .primary:hover:not(:disabled){background:#133d80}
+html[data-brand=XRE] .link:hover:not(:disabled){border-color:transparent;background-color:#e6eefb}html[data-brand=XRE] .danger:hover:not(:disabled){background-color:#fdeaed}
+html[data-brand=XRE] .card{border-radius:12px}
+
+html[data-brand=XRE] .shell::before{background:none}
+html[data-brand=XRE] nav{color:#fff;border-right:0;box-shadow:none;background:linear-gradient(#0a2a5d 38%,rgba(10,42,93,.25) 62%,rgba(10,42,93,.9)),url(./xre-fibres.webp) center bottom/cover,#0a2a5d}
+html[data-brand=XRE] nav .logo{width:138px;margin-bottom:38px}
+html[data-brand=XRE] nav button:focus-visible{outline-color:#fff}
+html[data-brand=XRE] .tabs button{color:#d5e1f7;border-radius:8px}html[data-brand=XRE] .tabs button:hover:not(:disabled){background-color:rgba(255,255,255,.1);border-color:transparent}
+html[data-brand=XRE] .tabs button.on,html[data-brand=XRE] .tabs button.on:hover:not(:disabled){background:#fff;color:var(--navy);border-color:#fff;box-shadow:none}html[data-brand=XRE] .tabs button.on .ico{color:var(--navy)}
+html[data-brand=XRE] .who{border-top-color:rgba(255,255,255,.28)}html[data-brand=XRE] .who .link{color:#fff}html[data-brand=XRE] .who .link:hover:not(:disabled){background-color:rgba(255,255,255,.14)}
+html[data-brand=XRE] .avatar{background:#e1eafa;color:var(--navy);box-shadow:none}
+
+html[data-brand=XRE] .phone{background:var(--navy);box-shadow:0 18px 34px -16px rgba(10,42,93,.6)}
+html[data-brand=XRE] .seg button{color:var(--muted)}html[data-brand=XRE] .seg button.on{background:var(--navy);color:#fff;box-shadow:none}
+html[data-brand=XRE] .types label.on{border-color:var(--navy);background:#e9f0fc;box-shadow:0 0 0 1px var(--navy)}
+html[data-brand=XRE] .drop:hover,html[data-brand=XRE] .drop.over{border-color:var(--navy)}html[data-brand=XRE] tbody tr:hover{background:#f5f8fd}
+html[data-brand=XRE] .bar i{box-shadow:none}html[data-brand=XRE] .bar{background:#e4eaf4}
+html[data-brand=XRE] .bar .accepted,html[data-brand=XRE] .key.accepted::before{background:var(--navy)}
+html[data-brand=XRE] .tag{background:#e1ebfc;color:#123f8a}html[data-brand=XRE] .tag.delivered{background:#dcf3e8;color:var(--green)}html[data-brand=XRE] .tag.failed{background:#fde4e8;color:var(--red)}html[data-brand=XRE] .tag.unknown{background:#fcefd4;color:var(--amber)}
+html[data-brand=XRE] .err,html[data-brand=XRE] .bad{background:#fdeaed;border-color:#e9a5b0;color:#8d1024}html[data-brand=XRE] .warn,html[data-brand=XRE] .banner:not(.bad){background:#fff6e2;border-color:#e6c888;color:#633f00}html[data-brand=XRE] .okmsg{background:#e4f6ed;border-color:#98d2b7;color:#0b5237}
+html[data-brand=XRE] .bubble{box-shadow:none}html[data-brand=XRE] .bubble.out{background:var(--navy);color:#fff}html[data-brand=XRE] .bubble.in{background:#e4ebf7;color:var(--ink)}
+html[data-brand=XRE] .meta{color:var(--muted)}html[data-brand=XRE] .bubble .meta{color:inherit}html[data-brand=XRE] .meta.failed,html[data-brand=XRE] .meta.unknown{color:var(--red)}html[data-brand=XRE] .bubble.out .meta.failed,html[data-brand=XRE] .bubble.out .meta.unknown{color:#ffd0d6}
+html[data-brand=XRE] .chat.on,html[data-brand=XRE] .chat.on:hover:not(:disabled){background:#e6eefb}html[data-brand=XRE] .chatbox{background:#f6f8fc}
+html[data-brand=XRE] dialog::backdrop{background:rgba(6,26,60,.6)}
+  @media(max-width:820px){
+html[data-brand=XRE] nav{background:#0a2a5d;border-bottom:0;box-shadow:none}
+html[data-brand=XRE] nav .logo{width:78px;margin:0}
+html[data-brand=XRE] .tabs{background:#fff;border-top-color:var(--line);box-shadow:0 -6px 20px rgba(10,42,93,.12)}
+html[data-brand=XRE] .tabs button{color:var(--muted)}
+html[data-brand=XRE] .tabs button.on,html[data-brand=XRE] .tabs button.on:hover:not(:disabled){background:#e6eefb;border-color:transparent}
+}

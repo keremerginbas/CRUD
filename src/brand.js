@@ -1,9 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { api } from './api';
 import soa from './soa-logo.png';
+import xre from './xre-mark.png';
+import xreIcon from './xre-icon.png';
 
 // Logosu olmayan marka adıyla yazılır.
-export const BRANDS = { SOA: { name: 'SOA Holding', logo: soa, w: 574, h: 197 }, XRE: { name: 'XRE' } };
+export const BRANDS = { SOA: { name: 'SOA Holding', logo: soa, w: 574, h: 197 }, XRE: { name: 'XRE', logo: xre, w: 400, h: 175, icon: xreIcon, color: '#0a2a5d' } };
 
 export function Brand({ brand, className }) {
   const b = BRANDS[brand] || { name: brand };
@@ -14,12 +16,15 @@ export function Brand({ brand, className }) {
 export function useBrand() {
   const [brand, set] = useState(null);
   useEffect(() => { api('GET', '/brand').then((r) => set(r.brand), () => set('SOA')); }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!brand || brand === 'SOA') return;
-    document.title = `${BRANDS[brand]?.name || brand} SMS Paneli`;
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0c1626"/><text x="32" y="46" text-anchor="middle" font-family="Arial,sans-serif" font-size="42" font-weight="700" fill="#fff">${brand[0]}</text></svg>`;
+    const b = BRANDS[brand] || { name: brand };
+    document.title = `${b.name} SMS Paneli`;
+    document.documentElement.dataset.brand = brand; // renk teması buradan seçilir (xre.css)
+    if (b.color) document.querySelector('meta[name=theme-color]')?.setAttribute('content', b.color);
+    if (!b.icon) return;
     document.querySelectorAll('link[rel~="icon"],link[rel="apple-touch-icon"]').forEach((l) => l.remove());
-    document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon', type: 'image/svg+xml', href: `data:image/svg+xml,${encodeURIComponent(svg)}` }));
+    ['icon', 'apple-touch-icon'].forEach((rel) => document.head.appendChild(Object.assign(document.createElement('link'), { rel, href: b.icon })));
   }, [brand]);
   return brand;
 }
