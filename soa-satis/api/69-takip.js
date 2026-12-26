@@ -184,6 +184,8 @@ const IS = {
       if (n && sahip) bildir(`izinGeri:${i.id}`, 'izinDevir', [sahip], 'Görevleriniz geri döndü', `İzniniz bitti; devredilen görevlerden hâlâ açık olan ${n} tanesi yeniden sizde.`, '/work', '');
     }
   },
+  // ---- onaylı satışta tutar, kapora ya da daire değişirse satış yeniden onaya düşer ----
+  yenidenOnay() { try { require('./75-onay-talep').yenidenOnay(); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') throw e; } },
   // ---- pasif havuz: ulaşılamayan aşamasında "sayi" gündür işlem görmeyen müşteri pasife alınır ----
   pasifHavuz(a, an, y) {
     if (y.getUTCHours() < 9) return; let n = 0;

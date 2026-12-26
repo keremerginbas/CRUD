@@ -42,7 +42,7 @@ function yerlestir() {
   const u = durum.kullanici?.id || null; if (u !== kim) { kim = u; O = null; A = { m: [], bekliyor: false }; document.querySelectorAll('.sta').forEach(e => e.remove()); if (u) ozet(); } if (!u) return;
   const nav = document.querySelector('.menu-gezinme');
   if (nav) {
-    const y = yolAl(), n = O ? O.bekleyen.sozlesme + O.bekleyen.dekont : 0; let once = nav.querySelector('a[href*="/inventory"], a[href*="/sales"]') || nav.querySelector('[data-wa-menu]') || nav.querySelector('a[href*="/leads"]');
+    const y = yolAl(), n = O ? O.bekleyen.sozlesme + O.bekleyen.dekont + (O.bekleyen.talep || 0) : 0; let once = nav.querySelector('a[href*="/inventory"], a[href*="/sales"]') || nav.querySelector('[data-wa-menu]') || nav.querySelector('a[href*="/leads"]');
     for (const [yol, ad, ikon, yalniz] of MENU) {
       let a = nav.querySelector(`[data-sts-menu="${yol}"]`); if (yalniz && !(O?.yonetici || (['/dagitim', '/yonetim-raporu'].includes(yol) && O?.dagitim))) { a?.remove(); continue; }
       if (!a) { a = document.createElement('a'); a.className = 'menu-oge'; a.href = yol; a.dataset.stsMenu = yol; a.dataset.ipucu = ad; a.innerHTML = String(html`${ham(ikon)}<span>${ad}</span><em class="sts-rozeti" hidden></em>`); once ? once.after(a) : nav.append(a); } once = a;
