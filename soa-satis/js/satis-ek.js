@@ -48,6 +48,8 @@ function yerlestir() {
       if (!a) { a = document.createElement('a'); a.className = 'menu-oge'; a.href = yol; a.dataset.stsMenu = yol; a.dataset.ipucu = ad; a.innerHTML = String(html`${ham(ikon)}<span>${ad}</span><em class="sts-rozeti" hidden></em>`); once ? once.after(a) : nav.append(a); } once = a;
       const acik = y === yol || y.startsWith(yol + '/'), r = a.lastElementChild, k = yol === '/sozlesmeler' ? n : 0; if (a.classList.contains('aktif') !== acik) a.classList.toggle('aktif', acik); if (r.textContent !== String(k)) { r.textContent = k; r.setAttribute('aria-label', k + ' onay bekliyor'); } if (r.hidden !== !k) r.hidden = !k;
     }
+    // Dış bağlantı: SMS paneli ayrı bir sitedir, kendi girişi vardır; yeni sekmede açılır
+    if (!nav.querySelector('[data-sts-dis]')) { const a = document.createElement('a'); a.className = 'menu-oge'; a.href = 'https://sms.xresoftware.com.tr/'; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.dataset.stsDis = 'sms'; a.dataset.ipucu = 'SMS paneli'; a.innerHTML = String(html`${ham(svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>'))}<span>SMS paneli</span>`); once ? once.after(a) : nav.append(a); }
   }
   // Ödeme pencerelerinde dekont herkes için zorunludur (sunucu da reddeder)
   for (const g of document.querySelectorAll('.modal input[type=file][name=dekont]:not([data-sts-z])')) { g.dataset.stsZ = '1'; const s = g.closest('label')?.querySelector('span'); if (s) s.textContent = 'Dekont (zorunlu)'; }
