@@ -20,8 +20,10 @@ D.db.exec('CREATE TABLE IF NOT EXISTS tk_pasif (lead_id TEXT PRIMARY KEY, neden 
 const izinli = (id, an = Date.now()) => { const g = gunStr(an); return !!D.bir('SELECT 1 FROM tk_izin WHERE user_id=? AND bas<=? AND son>=?', String(id), g, g); };
 const musait = l => l.map(etkin).filter(u => u && !izinli(u.id));
 // Çalışma takvimi (mesai, tatil, vardiya, proje grubu); modül yoksa her zaman açık sayılır
-const M = () => { try { return require('./65-mesai').mesai; } catch { return { acik: () => true, gunBas: an => an, kisiAcik: () => true, grup: () => null }; } };
-const calisan = (l, an) => musait(l).filter(u => M().kisiAcik(u.id, an)); // izinli değil ve şu an vardiyasında
+const M = () => { try { return require('./65-mesai').mesai; } catch { return { acik: () => true, gunBas: an => an, kisiAcik: () => true, vardiyada: () => true, gunAcik: () => true, grup: () => null }; } };
+// Günlük işler mesai başlamadan ve kapalı günlerde (tatil, çalışılmayan gün) yapılmaz
+const mesaiOncesi = an => !process.env.TK_MESAISIZ && (!M().gunAcik(an) || an < M().gunBas(an));
+const calisan = (l, an) => musait(l).filter(u => (process.env.TK_MESAISIZ ? M().vardiyada(u.id, an) : M().kisiAcik(u.id, an))); // izinli değil ve şu an vardiyasında
 const yapildi = k => !!D.bir('SELECT 1 FROM sms_is WHERE anahtar=?', k);
 const kayit = (anahtar, tur, lead, yazi, mesaj, durum = 'gitti') => D.calistir("INSERT OR IGNORE INTO sms_is (anahtar, tur, lead_id, tel, metin, durum, mesaj, zaman, olustu) VALUES (?,?,?,'',?,?,?,?,?)", anahtar, tur, String(lead || ''), String(yazi).slice(0, 480), durum, mesaj, Date.now(), Date.now());
 const gunStr = (t, n = 0) => new Date(K().yerel(t).getTime() + n * GUN).toISOString().slice(0, 10);
@@ -60,13 +62,13 @@ const IS = {
     }
   },
   async dagitGunluk(a, an, y) {
-    const g = gunStr(an), anahtar = `dagitGunluk:${g}`; if (y.getUTCHours() < 9 || yapildi(anahtar)) return; const kisiler = musait(a.kisiler); if (!kisiler.length) return;
+    const g = gunStr(an), anahtar = `dagitGunluk:${g}`; if (mesaiOncesi(an) || yapildi(anahtar)) return; const kisiler = musait(a.kisiler); if (!kisiler.length) return;
     kayit(anahtar, 'dagitGunluk', '', 'Günlük dağıtım', 'Başladı', 'calisiyor'); const havuz = D.hepsi(HAVUZ, Math.min(300, kisiler.length * a.sayi)).map(r => JSON.parse(r.veri)), say = new Map(kisiler.map(u => [u.id, 0])); let n = 0;
     for (let i = 0; i < havuz.length; i++) { const u = kisiler[i % kisiler.length]; if (await ata(havuz[i], u)) { say.set(u.id, say.get(u.id) + 1); n++; } }
     D.calistir("UPDATE sms_is SET durum='gitti', metin=?, mesaj=? WHERE anahtar=?", `${n} müşteri dağıtıldı`, n ? kisiler.map(u => `${K().isim(u)} ${say.get(u.id)}`).join(', ') : 'Havuzda sorumlusu olmayan müşteri yok.', anahtar);
   },
   async dagitDoldur(a, an, y) {
-    const s = y.getUTCHours(); if (s < 9 || s >= 18) return; const g = gunStr(an);
+    if (!process.env.TK_MESAISIZ && !M().acik(an)) return; const g = gunStr(an);
     for (const u of musait(a.kisiler)) {
       if (D.bir("SELECT COUNT(*) n FROM leads WHERE sales_user=? AND COALESCE(is_active,1)<>0 AND journey_stage='NEW_LEAD'", u.id).n > a.sayi) continue;
       const tur = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='dagitDoldur' AND anahtar LIKE ?", `dagitDoldur:${u.id}:${g}:%`).n; if (tur >= 5) continue;
@@ -75,7 +77,7 @@ const IS = {
     }
   },
   async havuzGeri(a, an, y, S) {
-    if (y.getUTCHours() < 9) return; const kisiler = musait(a.kisiler), g = gunStr(an); if (!kisiler.length) return;
+    if (mesaiOncesi(an)) return; const kisiler = musait(a.kisiler), g = gunStr(an); if (!kisiler.length) return;
     let kalan = 50 - D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='havuzGeri' AND olustu>=?", Date.parse(aralik(g)[0])).n, sira = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='havuzGeri'").n;
     for (const r of D.hepsi("SELECT veri FROM leads WHERE journey_stage='UNREACHED' AND COALESCE(is_active,1)<>0" + RETSIZ + ' ORDER BY updated_at LIMIT 2000')) {
       if (kalan <= 0) break; const l = JSON.parse(r.veri), t = Date.parse(l.pipeline_stage_updated_at || l.last_event_at || l.updated_at || l.created_at), anahtar = `havuzGeri:${l.id}:${l.pipeline_stage_updated_at || ''}`;

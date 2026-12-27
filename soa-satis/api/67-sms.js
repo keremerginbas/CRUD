@@ -38,6 +38,9 @@ const SABLON = {
   gecikti15: { grup: 'Ödeme', ad: 'SMS 21: 15 gün gecikme', gun: 15, yon: 'sonra', sabit: true, toplam: true, aciklama: 'Tutar olarak satışın vadesi geçmiş toplam borcu yazılır.', metin: 'Sayın {ad}, ödeme planınız kapsamında vadesi geçmiş toplam borcunuz {tutar}’dir. Ödeme durumunuzun değerlendirilmesi için finans birimimizle en kısa sürede iletişime geçmenizi rica ederiz. {telefon} {firma}' },
   gecikti30: { grup: 'Ödeme', ad: 'SMS 22: 30 gün gecikme', gun: 30, yon: 'sonra', sabit: true, metin: 'Sayın {ad}, ödeme planınız kapsamında 30 gündür gecikmede olan ödemeniz bulunmaktadır. Güncel borç durumunuz ve ödeme süreciniz hakkında finans birimimizle iletişime geçmenizi önemle rica ederiz. {telefon} {firma}' },
   araOdeme: { grup: 'Ödeme', ad: 'SMS 23: Ara ödeme hatırlatması (15 gün önce)', gun: 15, yon: 'once', sabit: true, ara: true, aciklama: 'Açıklamasında “ara ödeme” geçen ödemeler için.', metin: 'Sayın {ad}, {proje} ödeme planınız kapsamında {tarih} tarihinde {tutar} tutarında ara ödemeniz bulunmaktadır. Bilginize sunarız. {firma}' },
+  tapu: { grup: 'Tapu ve teslimat', ad: 'SMS 25: Tapu randevusu', aciklama: 'Satış özetindeki “Tapu ve teslimat” penceresinden tapu randevusu verildiğinde ya da saati değiştiğinde gider.', metin: 'Sayın {ad}, {proje} projemize ait tapu işlemleriniz için randevunuz {tarih} saat {saat} olarak planlanmıştır. Detaylı bilgi için {telefon}. {firma}' },
+  teslimat: { grup: 'Tapu ve teslimat', ad: 'SMS 26: Teslimat randevusu', aciklama: 'Teslimat randevusu verildiğinde ya da saati değiştiğinde gider.', metin: 'Sayın {ad}, {proje} projemizdeki bağımsız bölümünüzün teslimat randevusu {tarih} saat {saat} olarak oluşturulmuştur. Hayırlı olmasını dileriz. {firma}' },
+  teslimSonrasi: { grup: 'Tapu ve teslimat', ad: 'SMS 27: Teslimat sonrası teşekkür', aciklama: 'Teslimat randevusu “teslim edildi” olarak işaretlendiğinde gider.', metin: 'Sayın {ad}, {proje} projemizdeki bağımsız bölümünüzün teslimi tamamlanmıştır. Yeni yaşam alanınızda sağlık, huzur ve mutluluk dileriz. {firma}' },
   tamam: { grup: 'Ödeme', ad: 'SMS 24: Tüm ödemeler tamamlandı', aciklama: 'Satışın son ödemesi onaylanıp açık ödemesi kalmadığında gider.', metin: 'Sayın {ad}, {proje} projemize ait ödeme planınızdaki tüm ödemeleriniz tamamlanmıştır. Bizi tercih ettiğiniz için teşekkür eder, yatırımınızın hayırlı olmasını dileriz. {firma}' },
   gorevGecikti: { grup: 'Ekibe görev', kanal: 'gorev', ad: 'Ödeme gecikince satışçıya görev', gun: 1, yon: 'sonra', metin: '{ad}: {tarih} vadeli {tutar} ödeme gecikti. Müşteriyi arayın.' },
   gorevOpsiyon: { grup: 'Ekibe görev', kanal: 'gorev', ad: 'Opsiyon bitmeden bir gün önce görev', metin: '{ad}: {daire} opsiyonu {tarih} tarihinde bitiyor. Müşteriyle görüşün.' },
@@ -68,7 +71,7 @@ for (const v of Object.values(SABLON)) v.acik = false;
 const HATA = { 20: 'Mesaj metni çok uzun ya da hatalı.', 30: 'Netgsm kullanıcı adı ya da şifresi yanlış, veya bu kullanıcının API izni yok.', 40: 'Mesaj başlığı Netgsm hesabınızda tanımlı değil.', 50: 'Netgsm hesabınız İYS kontrollü gönderime kapalı.', 51: 'Netgsm hesabınızda İYS marka bilgisi yok.', 70: 'Netgsm isteği kabul etmedi (eksik ya da hatalı bilgi).', 80: 'Netgsm gönderim sınırı aşıldı.', 85: 'Aynı numaraya bir dakikada çok fazla mesaj gönderildi.' };
 
 const ret = () => { try { return require('./65-ret').ret; } catch { return null; } };
-const retli = (lead, tur) => { const R = ret(); return !!(R && lead && R.SATIS_SMS.includes(tur) && R.retMi(lead)); }; // hizmet bildirimleri (ödeme, randevu) etkilenmez
+const retli = (lead, tur) => { const R = ret(); return !!(R && lead && R.SATIS_SMS.includes(tur) && (R.retMi(lead) || R.kanalKapali?.(lead, 'sms'))); }; // hizmet bildirimleri (ödeme, randevu) etkilenmez
 let bellek = null;
 const ayar = () => { if (!bellek) { try { bellek = JSON.parse(fs.readFileSync(DOSYA, 'utf8')); } catch { bellek = {}; } } return bellek; };
 const yaz = a => { fs.mkdirSync(KLASOR, { recursive: true }); fs.writeFileSync(DOSYA, JSON.stringify(a), { mode: 0o600 }); bellek = a; };
@@ -243,4 +246,4 @@ module.exports = [
 ];
 module.exports.sms = { hazir, gonder, telYap };
 module.exports._test = { tur, tara, taban };
-module.exports._kit = { ayar, yaz, sablonlar, doldur, gorevAc, gorevKapat, gonder, hazir, patron, yerel, gun, isim };
+module.exports._kit = { ayar, yaz, sablonlar, doldur, sirala, gorevAc, gorevKapat, gonder, hazir, patron, yerel, gun, isim };

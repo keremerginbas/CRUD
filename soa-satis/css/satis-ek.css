@@ -52,3 +52,4 @@
 .sto-mesai { display: grid; gap: 12px; padding: 14px 16px; } .sto-mesai .stf-kisiler { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); } .sto-mesai > button { justify-self: start; } .std-grup { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); } .std-grup form { display: grid; gap: 10px; padding: 14px 16px; } .std-grup .stf-kisiler { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } .std-grup button { justify-self: start; }
 .yr-bu td { font-weight: 600; } .ce { display: grid; gap: 12px; }
 .ce .sts-tablo { max-height: 50vh; overflow: auto; }
+.tt-form { display: grid; gap: 10px; padding: 14px 16px; } .tt-form > button { justify-self: start; }

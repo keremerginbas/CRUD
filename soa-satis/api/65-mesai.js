@@ -20,7 +20,8 @@ const gunBas = an => gunBasi(an) + ayar().bas * SAAT;
 /** Mesai içindeyse şimdi; değilse bir sonraki mesai başlangıcı */
 function sonrakiAcilis(an) { if (acik(an)) return an; for (let i = 0, x = gunBasi(an); i < 60; i++, x += GUN) if (gunAcik(x) && gunBas(x) > an) return gunBas(x); return gunBas(an + GUN); }
 /** Kişi şu an çalışıyor mu: mesai açık ve (vardiyası tanımlıysa) vardiya saatinde */
-const kisiAcik = (id, an) => { const v = ayar().vardiya[String(id)], s = saat(an); return acik(an) && (!v || (s >= v.bas && s < v.son)); };
+const vardiyada = (id, an) => { const v = ayar().vardiya[String(id)], s = saat(an); return !v || (s >= v.bas && s < v.son); };
+const kisiAcik = (id, an) => acik(an) && vardiyada(id, an);
 /** Projeye özel danışman grubu (tanımlı değilse null) */
 const grup = pid => { const g = ayar().projeGrup[String(pid || '')]; return Array.isArray(g) && g.length ? g : null; };
 const SAATLER = Array.from({ length: 33 }, (_, i) => 6 + i / 2); // 06.00–22.00, yarım saat adımlı
@@ -45,4 +46,4 @@ module.exports = [
     if (l.length) g[p.proje] = l; else delete g[p.proje]; yaz({ ...a, projeGrup: g }); return ok(gorunum());
   })],
 ];
-module.exports.mesai = { ayar, acik, gunAcik, gunBas, sonrakiAcilis, kisiAcik, grup, gunBasi };
+module.exports.mesai = { ayar, acik, gunAcik, gunBas, sonrakiAcilis, kisiAcik, vardiyada, grup, gunBasi };
