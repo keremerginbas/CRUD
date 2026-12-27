@@ -21,6 +21,8 @@ import {installPdf} from './pdf.mjs';
 import {installGorev} from './gorev.mjs';
 import {mahalleMerkezleri} from './merkez.mjs';
 import {adaParselSorgu,koordinatSorgu,parselKaynakDurum,sinirHazirla} from './parsel-kaynak.mjs';
+import {belediyeTara,taramaDurum} from './belediye-tara.mjs';
+import {gorevKaydet} from './gorev.mjs';
 import {installBildirim} from './bildirim.mjs';
 import {installPortfoy} from './portfoy.mjs';
 import {installKur} from './kur.mjs';
@@ -71,6 +73,9 @@ installGorev(app);
 const ekBag={pool,databaseMode,basePath,openaiResponse,takeAiQuota,extractOutput};
 // Özellik modülleri (portföy ve bildirim, kur, deprem tehlikesi, arz-talep, rapor seçenekleri).
 installBildirim(app,ekBag);installPortfoy(app,ekBag);installKur(app,ekBag);installDepremTehlike(app,ekBag);installArzTalep(app,ekBag);installRaporEk(app,ekBag);
+// Belediye listesi kendini günceller: haftada bir yeni sistemleri arar ve parsel sınırı yeteneğini yeniden sınar.
+gorevKaydet('belediye-tara',{aciklama:'Belediye KEOS / e-İmar sistemlerini bulur, parsel sınırı yeteneğini sınar, listeyi günceller',aralikDk:7*24*60,ilkGecikmeSn:15*60,calistir:()=>belediyeTara({kesif:true})});
+app.get('/api/belediye/tarama',(_req,res)=>res.set('Cache-Control','private, no-store').json(taramaDurum));
 // Geliştirme: henüz buraya bağlanmamış bir modülü denemek için  XRE_EK_MODULLER="./ornek.mjs#installOrnek,./diger.mjs#installDiger"
 // Yalnız server/ klasöründeki dosyalar kabul edilir; üretimde boş bırakılır.
 for(const t of (process.env.XRE_EK_MODULLER||'').split(',').map(x=>x.trim()).filter(Boolean)){

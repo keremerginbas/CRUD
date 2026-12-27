@@ -96,11 +96,25 @@ const fonk=s=>String(s||'').replace(/^PL_/i,'').replace(/_/g,' ').toLocaleLowerC
 export const EIMAR_BILINEN={'ankara|akyurt':'http://keos.akyurt.bel.tr/imardurumu'};
 // Türkiye geneli doğrulanmış liste (scripts/keos-tara.mjs ile üretilir): ilçe → KEOS kökü / e-İmar kökü.
 // Listede olmayan belediyeler için adres tahmini yapılmaz (BELEDIYE_PROBE=true ile açılabilir): yavaşlık ve yanlış eşleşme olmasın.
-export const LISTE=(()=>{try{return JSON.parse(readFileSync(new URL('./keos-liste.json',import.meta.url),'utf8'))}catch{return {belediyeler:[]}}})();
+// Sunucu kendi kendini günceller: haftalık tarama (server/belediye-tara.mjs) sonucu veri klasörüne belediye-liste.json yazar;
+// açılışta bu dosya depodaki listeden yeniyse o kullanılır. Böylece liste elle bakım istemez.
+const listeOku=d=>{try{const j=JSON.parse(readFileSync(d,'utf8'));return Array.isArray(j.belediyeler)?j:null}catch{return null}};
+const DATA_LISTE=(process.env.XRE_DATA_DIR||'./data')+'/belediye-liste.json';
+const paket=listeOku(new URL('./keos-liste.json',import.meta.url))||{belediyeler:[]},calisan=listeOku(DATA_LISTE);
+export const LISTE=calisan&&String(calisan.guncelleme||'')>=String(paket.guncelleme||'')?calisan:paket;
 const LK=new Map(),LE=new Map();
-for(const b of LISTE.belediyeler||[]){const k=asc(b.il)+'|'+(b.ilce==='*'?'*':asc(b.ilce));if(b.keos&&!LK.has(k))LK.set(k,b.keos);if(b.eimar&&!LE.has(k))LE.set(k,b.eimar)}
-for(const [k,v] of Object.entries(KEOS_BILINEN))if(!LK.has(k))LK.set(k,v);
-for(const [k,v] of Object.entries(EIMAR_BILINEN))if(!LE.has(k))LE.set(k,v);
+function haritalariKur(){
+ LK.clear();LE.clear();
+ for(const b of LISTE.belediyeler||[]){const k=asc(b.il)+'|'+(b.ilce==='*'?'*':asc(b.ilce));if(b.keos&&!LK.has(k))LK.set(k,b.keos);if(b.eimar&&!LE.has(k))LE.set(k,b.eimar)}
+ for(const [k,v] of Object.entries(KEOS_BILINEN))if(!LK.has(k))LK.set(k,v);
+ for(const [k,v] of Object.entries(EIMAR_BILINEN))if(!LE.has(k))LE.set(k,v);
+}
+haritalariKur();
+// Çalışırken yeni listeyi devreye alır (yeniden başlatma gerekmez).
+export function listeYenile(yeni){
+ for(const k of Object.keys(LISTE))delete LISTE[k];Object.assign(LISTE,yeni);haritalariKur();siteCache.clear();yokCache.clear();
+}
+export const listeDosyasi=DATA_LISTE;
 const TAHMIN=process.env.BELEDIYE_PROBE==='true';
 // ilçenin kendi kaydı yoksa büyükşehir/il belediyesinin sistemi (il|*) denenir; mahalle adı eşleşmezse sonuç verilmez
 const ilYedek=(M,ik)=>M.has(ik)?M.get(ik):M.get(ik.split('|')[0]+'|*')||null;
