@@ -63,3 +63,5 @@
 body:has(.zp) .an-kutu { display: none; } .zp .zp-ust b { white-space: normal; } .zp .bd-ikon[data-konu=randevu] { color: color-mix(in srgb, #ea580c 75%, var(--text)); } .zp .bd-ikon[data-konu=odeme] { color: color-mix(in srgb, #e11d48 75%, var(--text)); } .zp .bd-ikon[data-konu=musteri] { color: color-mix(in srgb, #16a34a 75%, var(--text)); }
 /* iş ortakları */
 .io-ay { align-items: center; } .io-ay .alan { width: 180px; } .sts-tablo td.sts-sag .sts-dg { justify-content: flex-end; }
+/* üst şeritteki "Çalışma Modu" bağlantısı istek üzerine gizli */
+.dc-calisma { display: none !important; }
