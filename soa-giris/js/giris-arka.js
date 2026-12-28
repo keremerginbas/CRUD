@@ -275,7 +275,7 @@ function setChapter(c){
 function setNext(i){
   if(i===shownNext)return;shownNext=i;const f=FRAMES[i],els=kok.querySelectorAll('.dl-c1 b,.dl-c1 span');
   $('#thumb').src=src(f,'lo');els.forEach(e=>e.style.opacity=0);
-  setTimeout(()=>{if(shownNext!==i)return;$('#c1t').textContent=f.ad;$('#c1s').textContent=f.alt_yazi;els.forEach(e=>e.style.opacity=1)},230);
+  setTimeout(()=>{if(shownNext!==i||!$('#c1t'))return;$('#c1t').textContent=f.ad;$('#c1s').textContent=f.alt_yazi;els.forEach(e=>e.style.opacity=1)},230);
 }
 const AMAX=240;let altShown=-1,rulerH=0;
 const altitude=()=>{const k=Math.floor(T),f=T-k,a=FRAMES[wrap(k)].alt,b=FRAMES[wrap(k+1)].alt,t=f*f*(3-2*f);return a+(b-a)*t};
