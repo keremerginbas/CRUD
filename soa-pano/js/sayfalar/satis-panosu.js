@@ -18,10 +18,15 @@ const saatYaz = t => new Date(t).toLocaleTimeString('tr-TR', { timeZone: 'Europe
 const gunYaz = t => new Date(t).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'short' });
 
 let S, V;
-const suzgecAnahtari = () => JSON.stringify([durum.kullanici.id, S.kisi, S.proje, S.donem, S.q, ASAMALAR.map(a => a.k)]);
+const suzgecAnahtari = () => JSON.stringify([durum.kullanici.id, S.kisi, S.proje, S.donem, S.q, S.f, S.sira, ASAMALAR.map(a => a.k)]);
+// Ayrıntılı süzgeç ve sıralama (oturum boyunca geçerli; sayfa yenilenince sıfırlanır)
+const BOS_F = () => ({ kaynak: '', kampanya: '', sehir: '', olusBas: '', olusSon: '', degBas: '', degSon: '' }), fSayi = () => Object.values(S.f).filter(Boolean).length;
+const gunBas = g => new Date(g + 'T00:00:00+03:00').toISOString(), gunSon = g => new Date(new Date(g + 'T00:00:00+03:00').getTime() + GUN).toISOString();
+// Liste başlıkları: [başlık, sıralama alanı]
+const SUTUN = [['Müşteri', 'ad_sirala'], ['Sorumlu', ''], ['Telefon', ''], ['Kaynak', ''], ['Aşama', 'journey_stage'], ['Proje', 'project_id'], ['Tutar', ''], ['Oluşturulma Tarihi', 'created_at'], ['Değiştirilme', 'son_temas']];
 function sifirla(q) {
   const a = oku(), ay = gunAnahtar(Date.now()).slice(0, 7);
-  S = { gorunum: GORUNUM.some(g => g[0] === a.gorunum) ? a.gorunum : 'kanban', kisi: a.kisi || '', proje: durum.projeler.some(p => p.id === a.proje) ? a.proje : '', donem: a.donem || '14', q: '', asama: '', sayfa: 1, ay, kart: q.get('kart') };
+  S = { gorunum: GORUNUM.some(g => g[0] === a.gorunum) ? a.gorunum : 'kanban', kisi: a.kisi || '', proje: durum.projeler.some(p => p.id === a.proje) ? a.proje : '', donem: a.donem || '14', q: '', asama: '', sayfa: 1, ay, kart: q.get('kart'), f: S?.f || BOS_F(), sira: S?.sira || { alan: 'son_temas', yon: 'desc' }, filtreAcik: false };
   // Panoya kısa süre sonra dönülürse son görülen kartlar hemen çizilir, tazesi arkadan gelir
   const d = V?.donmus?.anahtar === suzgecAnahtari() && Date.now() - V.donmus.t < 10 * 60e3 ? V.donmus : null;
   V = { sutun: d?.sutun || {}, ek: d?.ek || {}, toplam: d?.toplam || {}, kaynak: V?.kaynak || null, liste: null, etkinlik: null, takvim: null, sira: (V?.sira || 0) + 1, hazir: Boolean(d) };
@@ -29,12 +34,13 @@ function sifirla(q) {
 
 // ---- veri ----
 function suzgec(k) {
-  const o = { sort_by: 'son_temas', sort_dir: 'desc' };
+  const o = { sort_by: S.sira.alan, sort_dir: S.sira.yon }, F = S.f, tarihli = F.olusBas || F.olusSon || F.degBas || F.degSon;
+  if (F.kaynak) o.source_id = F.kaynak; if (F.kampanya) o.campaign_id = F.kampanya; if (F.sehir) o.city = F.sehir; if (F.olusBas) o.created_at__gte = gunBas(F.olusBas); if (F.olusSon) o.created_at__lt = gunSon(F.olusSon); if (F.degBas) o.last_event_at__gte = gunBas(F.degBas); if (F.degSon) o.last_event_at__lt = gunSon(F.degSon);
   const t = asama(k)?.temel; if (t) { o.journey_stage = t; if (ozelAsamaVar()) o.statu = k; } if (t !== 'LOST') o.is_active = 'true';
   if (S.kisi === 'ben') o.assignee = durum.kullanici.id; else if (S.kisi === 'yok') o.sales_user = 'null'; else if (S.kisi) o.sales_user = S.kisi;
   if (S.proje) o.project_id = S.proje;
   if (S.q) o.q = S.q;
-  else if (S.donem !== '0') o[t === 'NEW_LEAD' ? 'created_at__gte' : 'last_event_at__gte'] = new Date(Date.now() - Number(S.donem) * GUN).toISOString();
+  else if (S.donem !== '0' && !tarihli) o[t === 'NEW_LEAD' ? 'created_at__gte' : 'last_event_at__gte'] = new Date(Date.now() - Number(S.donem) * GUN).toISOString();
   return o;
 }
 async function ekler(l) {
@@ -47,6 +53,7 @@ async function kaynakYukle() {
   if (V.kaynak) return;
   const al = (yol, q) => api(yol, { sorgu: q }).then(r => Array.isArray(r) ? r : r?.items || [], () => []), [a, b] = await Promise.all([al('/settings/lead-sources'), al('/campaigns', { limit: 500 })]);
   V.kaynak = Object.fromEntries([...a, ...b].filter(x => x?.id).map(x => [x.id, x.name || x.label || '']));
+  const sirali = l => l.filter(x => x?.id && x.is_active !== false).map(x => [x.id, x.name || x.label || '']).sort((x, y) => x[1].localeCompare(y[1], 'tr')); V.kaynakL = sirali(a); V.kampanyaL = sirali(b);
 }
 const kampanya = l => l.campaign_name || l.campaign?.name || V.kaynak?.[l.campaign_id] || '';
 const kaynak = l => l.lead_source?.name || V.kaynak?.[l.lead_source_id] || kampanya(l) || KANAL[String(l.lead_source_id || l.contact_channel || '').toLowerCase()] || '';
@@ -102,7 +109,16 @@ function arac() {
     <select data-pn-sec="kisi" aria-label="Sorumlu">${o('', 'Tüm sorumlular', S.kisi)}${o('ben', 'Benimkiler', S.kisi)}${lead ? o('yok', 'Sahipsiz', S.kisi) : ''}${kl.map(u => o(u.id, adSoyad(u), S.kisi))}</select>
     ${lead ? html`${durum.projeler.length > 1 ? html`<select data-pn-sec="proje" aria-label="Proje">${o('', 'Tüm projeler', S.proje)}${durum.projeler.map(p => o(p.id, p.name, S.proje))}</select>` : ''}
       ${S.gorunum === 'liste' ? html`<select data-pn-sec="asama" aria-label="Aşama">${o('', 'Tüm aşamalar', S.asama)}${ASAMALAR.map(a => o(a.k, a.ad, S.asama))}</select>` : ''}
-      <select data-pn-sec="donem" aria-label="Dönem" ${S.q ? 'disabled' : ''}>${DONEM.map(([k, ad]) => o(k, ad, S.donem))}</select>` : ''}`;
+      <select data-pn-sec="donem" aria-label="Dönem" ${S.q || S.f.olusBas || S.f.olusSon || S.f.degBas || S.f.degSon ? 'disabled' : ''}>${DONEM.map(([k, ad]) => o(k, ad, S.donem))}</select>
+      <span class="pn-filtre"><button type="button" class="pn-filtre-dugme ${fSayi() ? 'dolu' : ''}" data-pn="filtre" aria-expanded="${S.filtreAcik}">${ikon('ara')} Filtre${fSayi() ? html` <em>${fSayi()}</em>` : ''}</button>
+      ${S.filtreAcik ? html`<form class="pn-filtre-panel" data-pn-filtre><b>Ayrıntılı filtre</b>
+        <label><span>Kaynak</span><select name="kaynak">${o('', 'Hepsi', S.f.kaynak)}${(V.kaynakL || []).map(([id, ad]) => o(id, ad, S.f.kaynak))}</select></label>
+        <label><span>Kampanya</span><select name="kampanya">${o('', 'Hepsi', S.f.kampanya)}${(V.kampanyaL || []).map(([id, ad]) => o(id, ad, S.f.kampanya))}</select></label>
+        <label><span>Şehir</span><input name="sehir" value="${S.f.sehir}" placeholder="Ör. Ankara" autocomplete="off"></label>
+        <fieldset><legend>Oluşturulma tarihi</legend><input type="date" name="olusBas" value="${S.f.olusBas}" aria-label="Oluşturulma başlangıç"><input type="date" name="olusSon" value="${S.f.olusSon}" aria-label="Oluşturulma bitiş"></fieldset>
+        <fieldset><legend>Son işlem tarihi</legend><input type="date" name="degBas" value="${S.f.degBas}" aria-label="Son işlem başlangıç"><input type="date" name="degSon" value="${S.f.degSon}" aria-label="Son işlem bitiş"></fieldset>
+        <p>Tarih seçtiğinizde üstteki dönem seçimi devre dışı kalır. Sorumlu, proje ve aşama üstteki kutulardan seçilir.</p>
+        <div class="pn-filtre-alt"><button type="button" data-pn="filtre-sifirla">Sıfırla</button><button class="pn-yeni">Uygula</button></div></form>` : ''}</span>` : ''}`;
 }
 
 // ---- kanban ----
@@ -144,7 +160,7 @@ function liste() {
   const r = V.liste; if (!r) return html`<p class="pn-bos genis">Yükleniyor</p>`; if (r.hata) return html`<p class="pn-bos genis">Yüklenemedi: ${r.hata}</p>`;
   if (!r.items.length) return html`<p class="pn-bos genis">Bu süzgeçlere uyan müşteri yok.</p>`;
   const son = Math.min(S.sayfa * SAYFA, r.total);
-  return html`<div class="pn-tablo"><table><thead><tr><th>Müşteri</th><th>Sorumlu</th><th>Telefon</th><th>Kaynak</th><th>Aşama</th><th>Proje</th><th class="sag">Tutar</th><th>Oluşturulma Tarihi</th><th>Değiştirilme</th></tr></thead><tbody>${r.items.map(l => {
+  return html`<div class="pn-tablo"><table><thead><tr>${SUTUN.map(([ad, alan]) => html`<th class="${ad === 'Tutar' ? 'sag' : ''}" ${alan && S.sira.alan === alan ? html`aria-sort="${S.sira.yon === 'asc' ? 'ascending' : 'descending'}"` : ''}>${alan ? html`<button type="button" class="pn-sirala" data-pn="sirala" data-alan="${alan}" title="Sıralamak için tıklayın; tekrar tıklayınca yön değişir">${ad}<i>${S.sira.alan === alan ? (S.sira.yon === 'asc' ? '▲' : '▼') : '↕'}</i></button>` : ad}</th>`)}</tr></thead><tbody>${r.items.map(l => {
     const c = l.contact || {}, k = kimlik(c), e = V.ek[l.id], a = asamaBul(l.journey_stage, e?.statu), g = gercekTel(c.gsm_normalized), u = sorumlu(l), kay = kaynak(l);
     return html`<tr data-id="${l.id}"><td class="genis"><button type="button" class="pn-ad" data-pn="ac">${k.ad}</button><small>${e?.firma || c.email || ''}</small></td><td>${u ? kisiAvatar(u) : html`<span class="soluk">Atanmamış</span>`}</td><td>${g ? k.alt : html`<span class="soluk">Yok</span>`}</td><td class="genis">${kay}</td><td>${asamaCubugu(a)}</td><td>${projeAdi(l.project_id)}</td><td class="sag">${e?.tutar ? paraYaz(e.tutar, e.para) : ''}</td><td>${onceki(l.created_at)}</td><td>${onceki(l.last_event_at || l.created_at)}</td></tr>`; })}</tbody></table></div>
     <div class="pn-sayfa"><span>${sayi((S.sayfa - 1) * SAYFA + 1)}-${sayi(son)} / ${sayi(r.total)} müşteri</span><button type="button" data-pn="sayfa" data-y="-1" ${S.sayfa <= 1 ? 'disabled' : ''}>Önceki</button><button type="button" data-pn="sayfa" data-y="1" ${son >= r.total ? 'disabled' : ''}>Sonraki</button></div>`;
@@ -234,6 +250,9 @@ export default {
         case 'daha': b.disabled = true; b.textContent = 'Yükleniyor'; await sutunYukle(b.dataset.k, true); return cizSutun(b.dataset.k);
         case 'gun': S.gun = b.dataset.k; return cizGovde();
         case 'sayfa': S.sayfa += Number(b.dataset.y); await yenile(); return;
+        case 'sirala': { const al = b.dataset.alan; S.sira = S.sira.alan === al ? { alan: al, yon: S.sira.yon === 'asc' ? 'desc' : 'asc' } : { alan: al, yon: ['created_at', 'son_temas'].includes(al) ? 'desc' : 'asc' }; S.sayfa = 1; await yenile(); return; }
+        case 'filtre': S.filtreAcik = !S.filtreAcik; if (S.filtreAcik) await kaynakYukle(); yaz('#pn-arac', arac()); return;
+        case 'filtre-sifirla': S.f = BOS_F(); S.filtreAcik = false; S.sayfa = 1; yaz('#pn-arac', arac()); await yenile(); return;
         case 'ay': { const [y, a] = S.ay.split('-').map(Number), d = new Date(Date.UTC(y, a - 1 + Number(b.dataset.y), 1)); S.ay = d.toISOString().slice(0, 7); return yenile(); }
         case 'bitir': b.disabled = true; try { await api(`/todos/${b.dataset.is}/complete`, { method: 'POST' }); bildir('Tamamlandı.'); yenile(false); } catch (x) { b.disabled = false; bildir(x.message, { kotu: true }); } return;
         case 'geldi': case 'gelmedi': b.disabled = true; try { if (await randevuSonuc(id, b.dataset.rnd, b.dataset.pn === 'geldi')) yenile(false); } catch (x) { bildir(x.message, { kotu: true }); } b.disabled = false; return;
@@ -241,6 +260,7 @@ export default {
         case 'tasi': return menu(b);
       }
     });
+    kok.addEventListener('submit', e => { const f = e.target.closest('[data-pn-filtre]'); if (!f) return; e.preventDefault(); const v = Object.fromEntries(new FormData(f)); S.f = { ...BOS_F(), ...Object.fromEntries(Object.entries(v).map(([k, x]) => [k, String(x).trim()])) }; if (S.f.olusBas && S.f.olusSon && S.f.olusSon < S.f.olusBas) [S.f.olusBas, S.f.olusSon] = [S.f.olusSon, S.f.olusBas]; if (S.f.degBas && S.f.degSon && S.f.degSon < S.f.degBas) [S.f.degBas, S.f.degSon] = [S.f.degSon, S.f.degBas]; S.filtreAcik = false; S.sayfa = 1; yaz('#pn-arac', arac()); yenile(); });
     kok.addEventListener('change', e => { const s = e.target.closest('[data-pn-sec]'); if (!s) return; S[s.dataset.pnSec] = s.value; S.sayfa = 1; yazAyar(); yenile(); });
     let bekle = 0;
     kok.addEventListener('input', e => { if (!e.target.closest('.pn-ara')) return; clearTimeout(bekle); const v = e.target.value.trim(); bekle = setTimeout(() => { if (v === S.q || v.length === 1) return; S.q = v; S.sayfa = 1; const d = $('[data-pn-sec="donem"]'); if (d) d.disabled = Boolean(v); yenile(); }, 350); });

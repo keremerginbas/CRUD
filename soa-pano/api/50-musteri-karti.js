@@ -156,6 +156,9 @@ const yonet = fn => async x => {
   try { return await fn(x); } catch (e) { if (e instanceof Gecersiz) return x.hata(422, e.message); throw e; }
 };
 
+// Listede ada göre sıralama: uygulamanın genel listesi yalnız tablo sütunlarına göre sıralar; ad için sanal bir sütun eklenir
+try { D.db.exec("ALTER TABLE leads ADD COLUMN ad_sirala TEXT GENERATED ALWAYS AS (lower(trim(coalesce(json_extract(veri,'$.contact.first_name'),'') || ' ' || coalesce(json_extract(veri,'$.contact.last_name'),'')))) VIRTUAL"); } catch { /* sütun var */ }
+try { if (D.T?.leads?.cols && !D.T.leads.cols.ad_sirala) D.T.leads.cols.ad_sirala = '$.ad_sirala'; } catch { /* sıralama eski hâliyle kalır */ }
 module.exports = [
   ['GET', '/musteri-karti/statuler', ({ ok }) => ok({ items: statuler() })],
   ['POST', '/musteri-karti/statuler', yonet(({ b, ok }) => {
