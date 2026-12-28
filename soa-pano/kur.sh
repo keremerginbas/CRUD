@@ -19,7 +19,7 @@ grep -Eq "\['/satis-motoru', *'satis-(motoru|panosu)'\]" "$APP" && grep -Eq "\['
   || { echo "HATA: app.js içinde beklenen sayfa adresleri bulunamadı. Hiçbir şey değiştirilmedi."; exit 1; }
 GECICI=$(mktemp -d); trap 'rm -rf "$GECICI"' EXIT
 DOSYA="soa-pano:public/js/sayfalar/satis-panosu.js soa-pano:public/js/sayfalar/musteri-karti.js soa-pano:public/js/pano-ortak.js soa-pano:public/js/pano-surukle.js soa-pano:public/js/pano-statu.js soa-pano:public/js/pano-randevu.js soa-pano:public/js/odeme-plani.js soa-pano:public/js/gorunum.js
-soa-pano:public/css/satis-panosu.css soa-pano:public/css/musteri-karti.css soa-pano:public/css/marka.css soa-pano:public/css/gorunum.css soa-pano:public/img/marka/logo-acik.png soa-pano:public/img/marka/simge.png soa-pano:api/50-musteri-karti.js soa-pano:api/51-gorunum.js soa-pano:api/05-hiz.js
+soa-pano:public/css/satis-panosu.css soa-pano:public/css/musteri-karti.css soa-pano:public/css/marka.css soa-pano:public/css/gorunum.css soa-pano:public/img/marka/logo-acik.png soa-pano:public/img/marka/logo-koyu.png soa-pano:public/img/marka/simge.png soa-pano:api/50-musteri-karti.js soa-pano:api/51-gorunum.js soa-pano:api/05-hiz.js
 soa-pano:public/fonts/inter.woff2 soa-pano:public/fonts/inter-tr.woff2 soa-pano:public/fonts/inter-LICENSE.txt"
 # Hareketli giriş ekranı kuruluysa logosu da yenilenir
 [ -f "$HEDEF/public/js/giris-arka.js" ] && DOSYA="$DOSYA soa-giris:public/js/giris-arka.js soa-giris:public/css/giris-arka.css"
