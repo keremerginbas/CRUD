@@ -70,6 +70,11 @@ function arayuz(req, res) {
   let y; try { y = decodeURIComponent(req.url.split('?')[0]); } catch { return false; }
   if (y.includes('\0') || (BASE && !y.startsWith(BASE + '/'))) return false; y = y.slice(BASE.length + 1);
   if (y.startsWith('api/')) return false;
+  // Paylaşılan proje sunumu: /sunum/<32 haneli anahtar>. Giriş istemez; yalnız yöneticinin paylaşıma açtığı dosya gelir.
+  const sn = y.match(/^sunum\/([0-9a-f]{32})$/);
+  if (sn) { let f = null; try { f = require('./65-proje').acikDosya(sn[1]); } catch { /* satış paketi kurulu değil */ } let b; try { b = f && fs.readFileSync(f.yol); } catch { b = null; }
+    if (!b) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }); res.end('Bu bağlantı artık geçerli değil.'); return true; }
+    res.writeHead(200, { 'Content-Type': f.mime, 'Content-Length': b.length, 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(f.ad)}`, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex' }); res.end(req.method === 'HEAD' ? undefined : b); return true; }
   const m = y.match(/^s\/([0-9a-f]{12})\/(.+)$/), ad = m ? m[2] : y;
   if (TUR[path.extname(ad)]) { const d = dosya(ad); if (!d) return false; yolla(req, res, d, m && m[1] === surumAl() ? 'public, max-age=31536000, immutable' : /^(img|fonts)\//.test(ad) ? 'public, max-age=604800' : 'no-cache'); return true; }
   if (path.extname(ad) || m) return false; // santral.html gibi öbür dosyalar uygulamanın kendisinden

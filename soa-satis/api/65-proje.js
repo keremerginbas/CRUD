@@ -31,7 +31,13 @@ const bos = { durum: '', konum: '', teslim: '', tapu: '', tipler: '', fiyat: '',
 const bilgi = id => { const r = D.bir('SELECT veri FROM pj_bilgi WHERE proje=?', String(id)); return { ...bos, ...(r ? JSON.parse(r.veri) : {}) }; };
 const projeAl = id => { const p = D.al('projects', id); if (!p) throw new Hata(404, 'Proje bulunamadı.'); return p; };
 const dosyaAl = id => { const f = D.bir('SELECT * FROM pj_dosya WHERE id=?', String(id)); if (!f) throw new Hata(404, 'Dosya bulunamadı.'); return f; };
-const yaz = f => ({ id: f.id, tur: f.tur, ad: f.ad, baslik: f.baslik, metin: f.metin, mime: f.mime, boy: f.boy, ic: !!f.ic });
+// Paylaşım bağlantısı: dosyaya giriş yapmadan ulaşılan, tahmin edilemez adres (SMS'teki {sunum} bağlantısı). Yalnız yöneticinin açtığı dosyalar için vardır.
+try { D.db.exec("ALTER TABLE pj_dosya ADD COLUMN paylas TEXT NOT NULL DEFAULT ''"); } catch { /* sütun var */ }
+const yaz = f => ({ id: f.id, tur: f.tur, ad: f.ad, baslik: f.baslik, metin: f.metin, mime: f.mime, boy: f.boy, ic: !!f.ic, paylas: f.paylas || '' });
+/** Herkese açık bağlantının dosyası (yoksa null). 05-hiz.js giriş istemeden sunar. */
+const acikDosya = anahtar => { if (!/^[0-9a-f]{32}$/.test(anahtar || '')) return null; const f = D.bir("SELECT * FROM pj_dosya WHERE paylas=? AND ic=0", anahtar); return f ? { yol: path.join(YER, f.id), ad: f.ad, mime: f.mime, boy: f.boy } : null; };
+/** Projenin SMS'e konacak sunum bağlantısı: paylaşıma açılmış ilk PDF */
+const sunumAnahtari = proje => D.bir("SELECT paylas FROM pj_dosya WHERE proje=? AND tur='belge' AND ic=0 AND paylas<>'' AND mime='application/pdf' ORDER BY sira LIMIT 1", String(proje || ''))?.paylas || '';
 const dosyalar = id => D.hepsi('SELECT * FROM pj_dosya WHERE proje=? ORDER BY sira', String(id)).map(yaz);
 // Daire sayıları uygulamanın envanterinden; tanınmayan durumlar yalnız toplama girer
 function daireler(id) { const o = { toplam: 0, musait: 0, opsiyon: 0, satildi: 0 }; for (const r of D.hepsi('SELECT status s, COUNT(*) n FROM units WHERE project_id=? GROUP BY status', String(id))) { o.toplam += r.n; const k = /^(AVAILABLE|FOR_SALE|OPEN)$/i.test(r.s) ? 'musait' : /RESERV|OPTION|HOLD/i.test(r.s) ? 'opsiyon' : /SOLD/i.test(r.s) ? 'satildi' : ''; if (k) o[k] += r.n; } return o; }
@@ -57,7 +63,10 @@ module.exports = [
   ['GET', '/proje-sayfa', ({ u, ok }) => ok({ yonetici: yonetici(u), items: D.hepsi('SELECT veri FROM projects').map(r => JSON.parse(r.veri)).map(ozet).sort((a, b) => b.aktif - a.aktif || a.ad.localeCompare(b.ad, 'tr')) })],
   ['GET', '/proje-sayfa/dosya/:id', uc(async ({ p, ok }) => { const f = dosyaAl(p.id); let b; try { b = await fs.promises.readFile(path.join(YER, f.id)); } catch { throw new Hata(404, 'Dosya sunucuda bulunamadı.'); } return ok({ ad: f.ad, tur: f.mime, veri: b.toString('base64') }); })],
   ['PUT', '/proje-sayfa/dosya/:id', yonet(({ p, b, ok }) => {
-    const f = dosyaAl(p.id); if (typeof b.ic === 'boolean') D.calistir('UPDATE pj_dosya SET ic=? WHERE id=?', Number(b.ic), f.id);
+    const f = dosyaAl(p.id); if (typeof b.ic === 'boolean') D.calistir('UPDATE pj_dosya SET ic=?, paylas=CASE WHEN ? THEN \'\' ELSE paylas END WHERE id=?', Number(b.ic), Number(b.ic), f.id);
+    if (typeof b.paylas === 'boolean') { if (b.paylas && f.ic) throw new Hata(422, 'Yalnız ekibin gördüğü dosya paylaşılamaz. Önce “Müşteriye gönderilebilir” yapın.'); D.calistir('UPDATE pj_dosya SET paylas=? WHERE id=?', b.paylas ? (f.paylas || require('node:crypto').randomBytes(16).toString('hex')) : '', f.id);
+      // Bağlantıların başına gelecek site adresi, paylaşımı açan yöneticinin tarayıcısından öğrenilir
+      if (b.paylas && /^https?:\/\/[a-z0-9.-]+(:\d+)?(\/[\w\-/]*)?$/i.test(String(b.adres || ''))) try { const k = require('./67-sms')._kit, ad = String(b.adres).replace(/\/+$/, ''); if (k.ayar().adres !== ad) k.yaz({ ...k.ayar(), adres: ad }); } catch { /* SMS bölümü kurulu değil */ } }
     // Yanlışlıkla belge olarak yüklenen görsel fotoğraflara taşınır
     if (b.tur === 'foto') { if (!f.mime.startsWith('image/')) throw new Hata(422, 'Yalnız JPG ve PNG dosyaları fotoğraflara taşınabilir.'); D.calistir("UPDATE pj_dosya SET tur='foto', ic=0 WHERE id=?", f.id); return ok(tam(projeAl(f.proje))); }
     if (b.baslik != null || b.metin != null) D.calistir('UPDATE pj_dosya SET baslik=?, metin=? WHERE id=?', metin(b.baslik ?? f.baslik, 80), metin(b.metin ?? f.metin, 300), f.id);
@@ -96,5 +105,5 @@ module.exports = [
   })],
 ];
 module.exports.tanitim = tanitim;
-module.exports.bilgi = bilgi;
+module.exports.bilgi = bilgi; module.exports.acikDosya = acikDosya; module.exports.sunumAnahtari = sunumAnahtari;
 module.exports.finans = finans; module.exports.finansKontrol = finansKontrol;
