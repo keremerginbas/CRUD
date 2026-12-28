@@ -68,3 +68,5 @@ if (BASE) {
   addEventListener('contextmenu', e => { geri(); duzelt(e); }, true);
   addEventListener('keydown', geri, true);
 }
+
+import('./anlik-bildirim.js').catch(e => console.warn('Anlık bildirim yüklenemedi:', e.message));

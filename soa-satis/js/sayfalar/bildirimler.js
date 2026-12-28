@@ -14,12 +14,13 @@ function icerik() {
 }
 export default {
   baslik: 'Bildirimler',
-  async ciz() { sekme = 'tumu'; ara = ''; await al(); return html`<div class="sts sts-sayfa"><header class="sts-sayfa-bas"><div><h1>Bildirimler</h1><p>Raporlar, onaylar ve uyarılar tek ekranda. Son 300 bildirim gösterilir.</p></div><span class="sts-dg"><button type="button" class="dugme ikincil" data-bl="yenile">Yenile</button><button type="button" class="dugme ikincil" data-bl="okundu">Hepsini okundu say</button></span></header><div data-ic>${icerik()}</div></div>`; },
+  async ciz() { sekme = 'tumu'; ara = ''; await al(); return html`<div class="sts sts-sayfa"><header class="sts-sayfa-bas"><div><h1>Bildirimler</h1><p>Raporlar, onaylar ve uyarılar tek ekranda. Son 300 bildirim gösterilir.</p></div><span class="sts-dg">${'Notification' in window && Notification.permission === 'default' ? html`<button type="button" class="dugme birincil" data-bl="izin">Masaüstü bildirimlerini aç</button>` : ''}<button type="button" class="dugme ikincil" data-bl="yenile">Yenile</button><button type="button" class="dugme ikincil" data-bl="okundu">Hepsini okundu say</button></span></header><div data-ic>${icerik()}</div></div>`; },
   sonra(kok) {
     const ic = kok.querySelector('[data-ic]'), ciz = () => { ic.innerHTML = String(icerik()); };
     ic.addEventListener('input', e => { if (e.target.type !== 'search') return; ara = e.target.value; const p = e.target.selectionStart; ciz(); const g = ic.querySelector('[type=search]'); g.focus(); g.setSelectionRange(p, p); });
     kok.addEventListener('click', async e => {
       const s = e.target.closest('[data-bl-s]'), b = e.target.closest('[data-bl]'); if (s) { sekme = s.dataset.blS; return ciz(); } if (!b) return;
+      if (b.dataset.bl === 'izin') { const i = await Notification.requestPermission(); if (i !== 'default') b.remove(); bildir(i === 'granted' ? 'Masaüstü bildirimleri açıldı. CRM arka plandayken de haber gelir.' : 'İzin verilmedi. Adres çubuğundaki kilit simgesinden açabilirsiniz.', i !== 'granted'); return; }
       try { if (b.dataset.bl === 'okundu') { await api('/notifications/read-all', { method: 'POST' }); bildir('Bildirimler okundu sayıldı.'); } await al(); ciz(); } catch (x) { bildir(x.message, true); }
     });
   },
