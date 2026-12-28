@@ -8,18 +8,20 @@ set -euo pipefail
 KOK="${KOK:-/opt/anahtar-crm}"; SERVIS="${SERVIS:-anahtar-crm-v2}"; SSHP="${SSHP:-22}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6}"
 A=/root/.ssh/soa_tasima; T=/root/.ssh/soa_tunel; ARA="$KOK/.tasima"
+# Tek bağlantı açık tutulup yeniden kullanılır: güvenlik duvarı ve fail2ban art arda bağlantıları engellemesin
+TEK="-o ControlMaster=auto -o ControlPath=/root/.ssh/soa-%C -o ControlPersist=300 -o ServerAliveInterval=20"
 hata() { echo "HATA: $*"; exit 1; }
 [ "$(id -u)" = 0 ] || hata "root olarak çalıştırın."
 [ -f "$KOK/v2/server.js" ] && [ -f "$KOK/data/soa.db" ] || hata "SOA CRM bu sunucuda bulunamadı. Bu komut ESKİ sunucuda çalıştırılır."
 wa() { node -e 'const a=JSON.parse(require("fs").readFileSync(process.argv[1]));console.log(process.argv[2]==="kanca"?new URL(a.kanca).hostname:new URL(a.adres).port)' "$KOK/data/whatsapp.json" "$1"; }
-uzak() { ssh -n -i $A -p "$SSHP" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new "root@$IP" "$@"; }
-rs() { rsync -a --info=stats1 -e "ssh -i $A -p $SSHP -o BatchMode=yes -o StrictHostKeyChecking=accept-new" "$@" | grep '^sent' || true; }
+uzak() { ssh -n $TEK -i $A -p "$SSHP" -o BatchMode=yes -o ConnectTimeout=15 -o StrictHostKeyChecking=accept-new "root@$IP" "$@"; }
+rs() { rsync -a --info=stats1 -e "ssh $TEK -i $A -p $SSHP -o BatchMode=yes -o StrictHostKeyChecking=accept-new" "$@" | grep '^sent' || true; }
 yeniSh() { uzak "curl -fsSL --retry 3 '$KAYNAK/soa-tasima/yeni.sh' -o /root/soa-yeni.sh && KAYNAK='$KAYNAK' bash /root/soa-yeni.sh $*"; }
 say() { SOA_DB="$1" node --no-warnings -e 'const{DatabaseSync}=require("node:sqlite");const d=new DatabaseSync(process.env.SOA_DB,{readOnly:true});console.log(["leads","sales","payments","users"].map(t=>t+"="+d.prepare("SELECT COUNT(*) n FROM "+t).get().n).join(" "))'; }
 kontrol() {
   [[ "$IP" =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || hata "yeni sunucunun IP adresini yazın."
   command -v rsync >/dev/null || apt-get install -y -qq rsync >/dev/null
-  uzak true 2>/dev/null || hata "yeni sunucuya bağlanılamadı ($IP). Önce 'anahtar' adımının yazdığı komutu yeni sunucuda çalıştırın."
+  local e; e=$(uzak true 2>&1) || hata "yeni sunucuya bağlanılamadı ($IP): $(tail -1 <<<"$e"). Önce 'anahtar' adımının yazdığı satır yeni sunucuda çalıştırılmış olmalı."
   uzak "test -f /etc/systemd/system/anahtar-crm-v2.service" || hata "yeni sunucu hazırlanmamış."
   ! uzak "test -e $KOK/.canli" || hata "yeni sunucuda CRM zaten canlı. Üzerine yazılmadı."
 }
@@ -41,7 +43,7 @@ anahtar() {
   install -d -m 700 /root/.ssh
   [ -f $A ] || ssh-keygen -q -t ed25519 -N '' -C soa-tasima -f $A; [ -f $T ] || ssh-keygen -q -t ed25519 -N '' -C soa-tunel -f $T
   echo; echo "Aşağıdaki satırın TAMAMINI kopyalayıp YENİ sunucunun terminaline yapıştırın:"; echo
-  echo "curl -fsSL $KAYNAK/soa-tasima/yeni.sh -o /root/soa-yeni.sh && KAYNAK=$KAYNAK bash /root/soa-yeni.sh hazirla $(wa port) '$(cat $A.pub)' '$(cat $T.pub)'"; echo
+  echo "curl -fsSL $KAYNAK/soa-tasima/yeni.sh -o /root/soa-yeni.sh && KAYNAK=$KAYNAK bash /root/soa-yeni.sh hazirla $(wa port) '$(cat $A.pub)' '$(cat $T.pub)' $(curl -4fsS -m 10 https://api.ipify.org || true)"; echo
 }
 dene() {
   kontrol; echo "1/2 Kopya gönderiliyor (veri 14 GB civarındaysa uzun sürebilir; canlı CRM çalışmaya devam eder)..."; aktar
