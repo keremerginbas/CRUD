@@ -90,7 +90,7 @@ async function calistir() {
     const bitir = (durum, mesaj) => D.calistir('UPDATE ot_is SET durum=?, mesaj=?, zaman=? WHERE id=?', durum, metin(mesaj, 300), Date.now(), i.id), k = kurallar().find(x => x.id === i.kural), lead = D.al('leads', i.lead_id);
     if (!k || !k.acik) { bitir('atlandi', 'Kural kapatıldı.'); continue; } if (!lead) { bitir('atlandi', 'Müşteri silinmiş.'); continue; }
     if (D.bir('SELECT asama FROM ot_son WHERE lead_id=?', i.lead_id)?.asama !== i.asama) { bitir('atlandi', 'Müşteri bu aşamadan çıktı.'); continue; }
-    if (retli(i.lead_id)) { bitir('atlandi', 'Müşteri satış iletişimi istemiyor.'); continue; }
+    if (k.tur !== 'sorumlu' && retli(i.lead_id)) { bitir('atlandi', 'Müşteri satış iletişimi istemiyor.'); continue; } // sorumlu ataması müşteriyle iletişim değildir
     { const kn = { sms: 'sms', whatsapp: 'whatsapp', gorev: 'arama' }[k.tur]; let kp = false; try { kp = !!kn && require('./65-ret').ret.kanalKapali(i.lead_id, kn); } catch { /* yok */ } if (kp) { bitir('atlandi', `Müşteri bu kanaldan (${{ sms: 'SMS', whatsapp: 'WhatsApp', arama: 'arama' }[kn]}) pazarlama iletişimi istemiyor.`); continue; } }
     if (['sms', 'whatsapp'].includes(k.tur) && yazdiMi(lead, i.olustu)) { bitir('atlandi', 'Müşteri bu arada WhatsApp’tan yazdı; mesaj gönderilmedi.'); continue; }
     const g = ['whatsapp', 'sms'].includes(k.tur) && !process.env.OT_GECE ? gece(Date.now()) : 0; if (g) { D.calistir('UPDATE ot_is SET zaman=? WHERE id=?', g, i.id); continue; }

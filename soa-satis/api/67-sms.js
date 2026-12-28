@@ -169,7 +169,7 @@ async function zamanlilar(S) {
     if (S.randevu2.acik && kala <= 2 * SAAT && kala > SAAT) sirala(`randevu2:${r.id}:${r.scheduled_at}`, 'randevu2', doldur(S.randevu2.metin, { r }), t);
   }
   // vadeye göre: saat 10.00'dan sonra, vadesi tam o güne denk gelen bekleyen ödemeler
-  if (y.getUTCHours() >= 10) for (const t of ['hatirlat', 'hatirlat2', 'vadegunu', 'araOdeme', 'gecikti', 'gecikti3', 'gecikti7', 'gecikti15', 'gecikti30', 'gorevGecikti']) {
+  if (process.env.SMS_GECE || y.getUTCHours() >= 10) for (const t of ['hatirlat', 'hatirlat2', 'vadegunu', 'araOdeme', 'gecikti', 'gecikti3', 'gecikti7', 'gecikti15', 'gecikti30', 'gorevGecikti']) {
     const h = S[t]; if (!h.acik || (h.kanal !== 'gorev' && !hazir())) continue; // SMS olanlar hesap ister
     const hedef = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth(), y.getUTCDate() + (h.yon === 'sonra' ? -h.gun : h.gun))).toISOString().slice(0, 10), g = n => new Date(Date.parse(hedef) + n * 864e5).toISOString().slice(0, 10);
     for (const row of D.hepsi("SELECT veri FROM payments WHERE status IN ('PENDING','OVERDUE') AND due_at >= ? AND due_at < ?", g(-2), g(2))) {

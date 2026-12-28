@@ -89,7 +89,7 @@ const IS = {
   // ---- arama ve takip ----
   // Süreler ayarlanır. Danışmana uyarı, satış yöneticisine bildirim, sonra otomatik yeniden dağıtım. Arama kaydedilince durur.
   async ilkArama(a, an, y) {
-    if (!process.env.TK_MESAISIZ && !M().acik(an)) return; const dokuz = M().gunBas(an), SY = satisYon(), havuz = calisan(a.kisiler || [], an); let sira = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='ilkArama' AND anahtar LIKE '%:devir'").n;
+    if (!process.env.TK_MESAISIZ && !M().acik(an)) return; const dokuz = process.env.TK_MESAISIZ ? 0 : M().gunBas(an), SY = satisYon(), havuz = calisan(a.kisiler || [], an); let sira = D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='ilkArama' AND anahtar LIKE '%:devir'").n;
     for (const r of D.hepsi("SELECT veri FROM leads WHERE journey_stage='NEW_LEAD' AND COALESCE(is_active,1)<>0" + RETSIZ + ' AND created_at>=? AND created_at<=?', new Date(an - GUN).toISOString(), new Date(an - 2 * 60e3).toISOString())) {
       const l = JSON.parse(r.veri); if (l.last_event_at && Date.parse(l.last_event_at) > Date.parse(l.created_at) + 60e3) continue; // arama ya da başka bir işlem kaydedilmiş
       const dk = (an - Math.max(Date.parse(l.created_at), dokuz)) / 60e3, kim = etkin(l.sales_assigned_user_id) || etkin(l.current_assignee_user_id), m = ad(l.contact), yol = '/leads/' + l.id, k = n => `ilkArama:${l.id}:${n}`; // mesai dışında gelen için süre 09.00'da başlar
@@ -153,7 +153,7 @@ const IS = {
     }
   },
   gecikmeKademe(a, an, y) {
-    if (y.getUTCHours() < 10) return; const bugun = gunStr(an);
+    if (!process.env.TK_MESAISIZ && y.getUTCHours() < 10) return; const bugun = gunStr(an);
     for (const [n, baslik, yol, kime] of [[7, 'Ödeme 7 gündür gecikmiş', null, satisYon()], [15, 'Ödeme 15 gündür gecikmiş', null, [...satisYon(), ...sahipler()]], [a.sayi, `Ödeme ${a.sayi} gündür gecikmiş: hukuka devredin`, '/hukuk', sahipler()]]) {
       const hedef = gunStr(an, -n);
       for (const r of D.hepsi("SELECT veri FROM payments WHERE status IN ('PENDING','OVERDUE') AND sale_id IS NOT NULL AND due_at>=? AND due_at<?", gunStr(Date.parse(hedef), -2), gunStr(Date.parse(hedef), 2))) {
@@ -247,6 +247,8 @@ const IS = {
     if (R) satir.unshift(`Aranan ${R.musteri.aranan}, aranmayan ${R.musteri.aranmayan}, ulaşılamayan ${R.musteri.ulasilamayan}. Onay bekleyen ${R.finans.onaySatis} satış, ${R.finans.onayOdeme} ödeme. Ayrıntı: Yönetici raporu sayfası.`);
     bildir(anahtar, 'gunlukRapor', [...satisYon(), ...sahipler()], 'Günlük performans özeti', [ozet, ...satir].join('\n'), '/yonetim-raporu');
     if (a.tel && K().hazir()) try { await K().gonder(a.tel, R ? ozet : `Günlük özet ${ozet}`, { tur: 'gunlukRapor' }); } catch { /* kayda yazıldı */ }
+    // E-posta bağlıysa aynı özet e-posta ile de gider; gönderilemezse yöneticiye bildirilir
+    try { const E = require('./78-eposta').eposta; if (E.hazir()) await E.gonder(`Günlük yönetici raporu, ${g.split('-').reverse().join('.')}`, [ozet.replace(/ \| /g, '\n'), ...satir]); } catch (e) { if (e.code !== 'MODULE_NOT_FOUND') bildir(`gunlukRapor:eposta:${g}`, 'gunlukRapor', sahipler(), 'Günlük rapor e-postası gönderilemedi', String(e.message).slice(0, 250), '/otomasyonlar'); }
   },
   karne(a, an, y) {
     if (y.getUTCDate() !== 1 || y.getUTCHours() < 9) return; const ay = gunStr(an).slice(0, 7), once = new Date(Date.UTC(y.getUTCFullYear(), y.getUTCMonth() - 1, 1)), b = new Date(once.getTime() - 3 * SAAT).toISOString(), s = aralik(ay + '-01')[0], adAy = once.toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' }), say = (q, ...p) => D.bir(q, ...p).n, hepsi = [];
