@@ -22,6 +22,7 @@ import {installGorev} from './gorev.mjs';
 import {mahalleMerkezleri} from './merkez.mjs';
 import {adaParselSorgu,koordinatSorgu,parselKaynakDurum,sinirHazirla} from './parsel-kaynak.mjs';
 import {belediyeTara,taramaDurum} from './belediye-tara.mjs';
+import {installIka,ikaDurum} from './ika.mjs';
 import {gorevKaydet} from './gorev.mjs';
 import {installBildirim} from './bildirim.mjs';
 import {installPortfoy} from './portfoy.mjs';
@@ -72,7 +73,7 @@ installGorev(app);
 // Özellik modüllerine verilen ortak bağımlılıklar (docs/EKLENTI-REHBERI.md).
 const ekBag={pool,databaseMode,basePath,openaiResponse,takeAiQuota,extractOutput};
 // Özellik modülleri (portföy ve bildirim, kur, deprem tehlikesi, arz-talep, rapor seçenekleri).
-installBildirim(app,ekBag);installPortfoy(app,ekBag);installKur(app,ekBag);installDepremTehlike(app,ekBag);installArzTalep(app,ekBag);installRaporEk(app,ekBag);
+installIka(app);installBildirim(app,ekBag);installPortfoy(app,ekBag);installKur(app,ekBag);installDepremTehlike(app,ekBag);installArzTalep(app,ekBag);installRaporEk(app,ekBag);
 // Belediye listesi kendini günceller: haftada bir yeni sistemleri arar ve parsel sınırı yeteneğini yeniden sınar.
 gorevKaydet('belediye-tara',{aciklama:'Belediye KEOS / e-İmar sistemlerini bulur, parsel sınırı yeteneğini sınar, listeyi günceller',aralikDk:7*24*60,ilkGecikmeSn:15*60,calistir:()=>belediyeTara({kesif:true})});
 app.get('/api/belediye/tarama',(_req,res)=>res.set('Cache-Control','private, no-store').json(taramaDurum));
@@ -246,7 +247,7 @@ async function findArchivedParcel({province,district,neighborhood,block,parcel})
 }
 // Parsel kaynaklarının anlık durumu (Bilgi sekmesi): TKGM parsel sorgusu açık mı, hangi belediyeler kapsanıyor, arşivde kaç parsel var.
 app.get('/api/parcels/sources',async(_req,res)=>{
- const d=parselKaynakDurum();
+ const d=parselKaynakDurum();d.ika=ikaDurum();
  try{const [r]=await pool.query('SELECT COUNT(*) AS n FROM parcels WHERE geometry IS NOT NULL');d.arsiv={sayi:Number(r[0]?.n||0)}}catch{d.arsiv={sayi:null}}
  res.set('Cache-Control','private, no-store').json(d);
 });

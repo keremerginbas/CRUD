@@ -8,6 +8,7 @@ import {tkgmQuery} from './tkgm-bridge.mjs';
 import {placeKey} from './market.mjs';
 import {belediyeParsel,belediyeNokta,belediyeKapsam,belediyeVar} from './belediye-parsel.mjs';
 import {LISTE} from './belediye.mjs';
+import {ikaParsel,ikaDurum} from './ika.mjs';
 import {veriDizini} from './tablo.mjs';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -137,6 +138,10 @@ export async function koordinatSorgu(lat,lng){
   if(tk?.ok)return {...tk,sourceKind:'tkgm'};
   if(tk?.code==='NOT_FOUND')return tk;
  }
+ // IKA anahtarı sunucuya kaydedilmişse (Bilgi sekmesi) tüm Türkiye için nokta sorgusu buradan yapılır
+ const ika=await ikaParsel(lat,lng);
+ if(ika.ok)return ika;
+ if(ika.bulunamadi)return hata('NOT_FOUND','Bu noktada IKA kaydında parsel yok (yol, dere ya da kayıt dışı alan olabilir).');
  // belediyenin harita servisi: nokta, kapsanan bir ilçenin sınırı içindeyse
  if(!sinir.ilceler.length&&!sinir.yukleniyor)sinirHazirla();
  const adaylar=ilceBul(lat,lng);let son=null;
@@ -146,7 +151,8 @@ export async function koordinatSorgu(lat,lng){
  }
  if(son?.code==='NOT_FOUND')return son;
  if(tkgmKapali()||process.env.TKGM_COORDINATE_ENABLED!=='true'){
-  const ek=son?.code==='UPSTREAM'?son.error:adaylar.length?'':sinir.ilceler.length?'Bu nokta, sistemi açık belediyelerin sınırları dışında.':'Belediye sınırları henüz hazırlanıyor; biraz sonra yeniden deneyin.';
+  const ikaNot=ika.hata?ika.hata+'. ':'';
+  const ek=ikaNot+(son?.code==='UPSTREAM'?son.error:adaylar.length?'':sinir.ilceler.length?'Bu nokta, sistemi açık belediyelerin sınırları dışında.':'Belediye sınırları henüz hazırlanıyor; biraz sonra yeniden deneyin.');
   return hata(tkgm.kod||'AUTH_REQUIRED',(TKGM_MESAJ[tkgm.kod]||TKGM_MESAJ.AUTH_REQUIRED)+' '+ek+' IKA anahtarı (Bilgi sekmesi) ya da ada/parsel ile sorgulayabilirsiniz.');
  }
  return tk||hata('UNAVAILABLE','Parsel kaynağına ulaşılamadı.');
