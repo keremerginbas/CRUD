@@ -209,7 +209,8 @@ function olay(g) {
   if (n) degisti();
 }
 function dinle() {
-  const u = new URL(ayar.kanca), bek = Buffer.from('Bearer ' + ayar.sir);
+  // Motor başka sunucudaysa haberler tünelden gelir: dinlenen adres (ayar.dinle) motorun bildiği adresten farklıdır
+  const u = new URL(ayar.kanca), yer = ayar.dinle || u.hostname, bek = Buffer.from('Bearer ' + ayar.sir);
   const s = http.createServer((q, r) => {
     const son = (k, m = '') => { r.writeHead(k); r.end(m); };
     if (q.method === 'GET' && q.url === '/saglik') return son(200, 'tamam');
@@ -218,9 +219,9 @@ function dinle() {
     q.on('end', () => { let g; try { g = JSON.parse(Buffer.concat(p)); } catch { return son(400); } try { olay(g); son(200); } catch (e) { uyari('olay işlenemedi', e); son(500); } });
   });
   // Sunucu açılışında motorun ağı CRM'den sonra kalkabilir: hazır olana kadar yeniden denenir
-  s.on('error', e => { if (!dinle.soylendi) uyari('dinleyici bekliyor', e); dinle.soylendi = true; setTimeout(() => s.listen(+u.port, u.hostname), 10e3).unref(); });
+  s.on('error', e => { if (!dinle.soylendi) uyari('dinleyici bekliyor', e); dinle.soylendi = true; setTimeout(() => s.listen(+u.port, yer), 10e3).unref(); });
   s.on('listening', () => { dinle.soylendi = false; console.log('WhatsApp dinleyicisi hazır'); });
-  s.listen(+u.port, u.hostname); s.unref();
+  s.listen(+u.port, yer); s.unref();
 }
 
 // ---------- düzenli kontrol ----------
