@@ -1,15 +1,31 @@
 // Yönetici raporu: müşteri ve satış performansı, finansal durum, stok. Tarih aralığı seçilir; Excel'e aktarılır ya da yazdırılır.
-import { html, api, tarih } from '../cekirdek.js';
+import { html, api, tarih, durum, adSoyad } from '../cekirdek.js';
 import { bildir } from '../satis-dosya.js';
 import { para } from '../satis-ozet.js';
 
-let R = null, N = null, V = { on: 'bugun', bas: '', son: '' };
+let R = null, N = null, KR = null, V = { on: 'bugun', bas: '', son: '', kisi: '' };
 const gun = (n = 0) => new Date(Date.now() + 3 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
 const ARALIK = { bugun: ['Bugün', () => [gun(), gun()]], dun: ['Dün', () => [gun(-1), gun(-1)]], hafta: ['Son 7 gün', () => [gun(-6), gun()]], ay: ['Bu ay', () => [gun().slice(0, 8) + '01', gun()]], ozel: ['Özel aralık', () => [V.bas || gun(), V.son || gun()]] };
 const tutar = m => Object.entries(m || {}).map(([c, v]) => para(v, c)).join(' + ') || para(0, 'TRY');
 const kutu = (ad, deger, alt) => html`<div class="sts-oz-k"><dt>${ad}</dt><dd>${deger}</dd>${alt ? html`<small>${alt}</small>` : ''}</div>`;
 const liste = (bas, l, sut = ['', 'Adet']) => (l.length ? html`<div class="sts-kart sts-tablo"><table><thead><tr><th>${bas}</th>${sut.slice(1).map(s => html`<th>${s}</th>`)}</tr></thead><tbody>${l.map(x => html`<tr><td>${x.ad}</td><td>${x.n}</td>${x.ciro ? html`<td>${tutar(x.ciro)}</td>` : ''}</tr>`)}</tbody></table></div>` : html`<p class="sts-soluk">Kayıt yok.</p>`);
+// Tek kişinin ayrıntılı raporu
+function kisiIcerik() {
+  const K = KR, m = K.musteri, a = K.arama, r = K.randevu, s = K.satis, g = K.gorev, tek = K.bas === K.son, yz = v => (v == null ? '—' : '%' + v.toLocaleString('tr-TR'));
+  return html`<p class="sts-soluk"><b>${K.kisi.ad}</b>, ${tek ? tarih(K.bas) : `${tarih(K.bas)} – ${tarih(K.son)}`}. Arama, randevu ve satış sayıları seçilen aralığa; müşteri, görev ve gecikmiş alacak bugüne göredir.</p>
+    <h2 class="sts-h2">Müşteriler</h2><dl class="sts-oz-g yr">${kutu('Üzerindeki müşteri', m.toplam)}${kutu('Aralıkta gelen yeni müşteri', m.yeni)}${kutu('Hiç aranmayan yeni müşteri', m.aranmayan)}${kutu('Ortalama ilk arama', m.ilkAramaDk == null ? '—' : m.ilkAramaDk + ' dk')}</dl>
+    <div class="yr-iki"><section><h3>Müşterilerinin aşamaları (bugün)</h3>${liste('Aşama', m.asama)}</section><section><h3>Görevler</h3><dl class="sts-oz-g yr">${kutu('Açık görev', g.acik)}${kutu('Geciken görev', g.geciken)}${kutu('Aralıkta tamamlanan', g.tamamlanan)}</dl></section></div>
+    <h2 class="sts-h2">Aramalar</h2><dl class="sts-oz-g yr">${kutu('Arama sayısı', a.toplam)}${kutu('Aranan müşteri', a.aranan)}${kutu('Ulaşılan', a.ulasilan)}${kutu('Ulaşılamayan', a.ulasilamayan)}${kutu('Ulaşma oranı', yz(a.oran))}</dl>
+    <h2 class="sts-h2">Randevular</h2><dl class="sts-oz-g yr">${kutu('Oluşturulan', r.acilan)}${kutu('Gerçekleşen', r.gerceklesen)}${kutu('Gelmeyen', r.gelmeyen)}${kutu('Bekleyen (ileri tarihli)', r.bekleyen)}</dl>
+    <h2 class="sts-h2">Satış ve tahsilat</h2><dl class="sts-oz-g yr">${kutu('Rezervasyon', s.rezervasyon)}${kutu('Satış', s.adet)}${kutu('Ciro', tutar(s.ciro))}${kutu('Onay bekleyen satış', s.onayBekleyen)}${kutu('Müşteriden satışa dönüşüm', yz(s.donusum))}${kutu('Aralıktaki tahsilat', tutar(s.tahsilat))}${kutu('Satışlarında gecikmiş alacak', tutar(s.gecikmis))}</dl>`;
+}
+function kisiCsv() {
+  const K = KR, h = v => `"${String(v ?? '').replace(/"/g, '""')}"`, t = x => Object.entries(x || {}).map(([c, v]) => `${String(v).replace('.', ',')} ${c}`).join(' + ') || '0';
+  const sat = [['Kişi raporu', K.kisi.ad, `${K.bas} / ${K.son}`], [], ['MÜŞTERİ'], ['Üzerindeki müşteri', K.musteri.toplam], ['Yeni müşteri', K.musteri.yeni], ['Aranmayan yeni müşteri', K.musteri.aranmayan], ['Ortalama ilk arama (dk)', K.musteri.ilkAramaDk ?? ''], [], ['AŞAMA', 'Adet'], ...K.musteri.asama.map(x => [x.ad, x.n]), [], ['ARAMA'], ['Arama sayısı', K.arama.toplam], ['Aranan müşteri', K.arama.aranan], ['Ulaşılan', K.arama.ulasilan], ['Ulaşılamayan', K.arama.ulasilamayan], ['Ulaşma oranı (%)', K.arama.oran ?? ''], [], ['RANDEVU'], ['Oluşturulan', K.randevu.acilan], ['Gerçekleşen', K.randevu.gerceklesen], ['Gelmeyen', K.randevu.gelmeyen], ['Bekleyen', K.randevu.bekleyen], [], ['SATIŞ'], ['Rezervasyon', K.satis.rezervasyon], ['Satış', K.satis.adet], ['Ciro', t(K.satis.ciro)], ['Onay bekleyen', K.satis.onayBekleyen], ['Dönüşüm (%)', K.satis.donusum ?? ''], ['Tahsilat', t(K.satis.tahsilat)], ['Gecikmiş alacak', t(K.satis.gecikmis)], [], ['GÖREV'], ['Açık', K.gorev.acik], ['Geciken', K.gorev.geciken], ['Tamamlanan', K.gorev.tamamlanan]].map(r => r.map(h).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + sat], { type: 'text/csv;charset=utf-8' })); a.download = `kisi-raporu-${K.bas}_${K.son}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3);
+}
 function icerik() {
+  if (KR) return kisiIcerik();
   const m = R.musteri, f = R.finans, s = R.stok, tek = R.bas === R.son;
   return html`<p class="sts-soluk">${tek ? tarih(R.bas) : `${tarih(R.bas)} – ${tarih(R.son)}`}. Tahsilat ve müşteri sayıları seçilen aralığa, beklenen tahsilat ve stok bugüne göredir.</p>
     <h2 class="sts-h2">Müşteri ve satış performansı</h2><dl class="sts-oz-g yr">${kutu('Yeni müşteri', m.yeni)}${kutu('Aranan müşteri', m.aranan)}${kutu('Aranmayan yeni müşteri', m.aranmayan)}${kutu('Ulaşılamayan', m.ulasilamayan)}${kutu('Ortalama ilk arama', m.ilkAramaDk == null ? '—' : m.ilkAramaDk + ' dk')}${kutu('Oluşturulan randevu', m.randevuAcilan)}${kutu('Gerçekleşen randevu', m.randevuGerceklesen)}${kutu('Gelmeyen', m.gelmeyen)}${kutu('Rezervasyon', m.rezervasyon)}${kutu('Satış', m.satis)}${kutu('Satış cirosu', tutar(m.ciro))}${kutu('Müşteriden satışa dönüşüm', m.donusum == null ? '—' : '%' + m.donusum.toLocaleString('tr-TR'))}</dl>
@@ -19,7 +35,7 @@ function icerik() {
     <h2 class="sts-h2">Stok durumu</h2><dl class="sts-oz-g yr">${kutu('Toplam bağımsız bölüm', s.toplam)}${kutu('Satılan', s.satilan)}${kutu('Rezervasyonlu', s.rezerve)}${kutu('Satışa açık', s.acik)}${kutu('Kalan stokun liste değeri', tutar(s.listeDegeri))}</dl>
     ${s.projeler.length ? html`<div class="sts-kart sts-tablo"><table><thead><tr><th>Proje</th><th>Toplam</th><th>Satılan</th><th>Rezervasyonlu</th><th>Satışa açık</th><th>Satış yüzdesi</th></tr></thead><tbody>${s.projeler.map(p => html`<tr><td>${p.ad}</td><td>${p.toplam}</td><td>${p.satilan}</td><td>${p.rezerve}</td><td>${p.acik}</td><td>%${p.yuzde.toLocaleString('tr-TR')}</td></tr>`)}</tbody></table></div>` : ''}`;
 }
-const al = async () => { const [b, s] = ARALIK[V.on][1](); [R, N] = await Promise.all([api('/yonetim-raporu', { sorgu: { bas: b, son: s } }), N || api('/nakit-akisi', { sessiz: true }).catch(() => null)]); };
+const al = async () => { const [b, s] = ARALIK[V.on][1](); if (V.kisi) { KR = (await api('/yonetim-raporu', { sorgu: { bas: b, son: s, kisi: V.kisi } })).kisiRaporu; return; } KR = null; [R, N] = await Promise.all([api('/yonetim-raporu', { sorgu: { bas: b, son: s } }), N || api('/nakit-akisi', { sessiz: true }).catch(() => null)]); };
 const ayAd = a => new Date(a + '-01T00:00:00Z').toLocaleDateString('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' }), dolu = m => Object.keys(m || {}).length > 0;
 const nakitHtml = () => (!N ? '' : html`<h2 class="sts-h2">Nakit akışı</h2><p class="sts-soluk">Onaylı satışların ödeme planına göre. Geçmiş aylarda tahsil edilen ve hâlâ gecikmiş duran; bu ay ve sonrasında beklenen tutarlar.</p>
     <div class="sts-kart sts-tablo"><table><thead><tr><th>Ay</th><th>Tahsil edilen</th><th>Beklenen</th><th>Gecikmiş (hâlâ ödenmedi)</th></tr></thead><tbody>${dolu(N.oncesiGecikmis) ? html`<tr><td>Daha önce</td><td></td><td></td><td><b>${tutar(N.oncesiGecikmis)}</b></td></tr>` : ''}${N.aylar.filter(a => dolu(a.tahsil) || dolu(a.beklenen) || dolu(a.gecikmis) || a.ay === N.buAy).map(a => html`<tr class="${a.ay === N.buAy ? 'yr-bu' : ''}"><td>${ayAd(a.ay)}${a.ay === N.buAy ? ' (bu ay)' : ''}</td><td>${dolu(a.tahsil) ? tutar(a.tahsil) : ''}</td><td>${dolu(a.beklenen) ? tutar(a.beklenen) : ''}</td><td>${dolu(a.gecikmis) ? tutar(a.gecikmis) : ''}</td></tr>`)}${dolu(N.sonrasiBeklenen) ? html`<tr><td>12 aydan sonrası</td><td></td><td>${tutar(N.sonrasiBeklenen)}</td><td></td></tr>` : ''}</tbody></table></div>
@@ -34,13 +50,14 @@ function csv() {
 }
 export default {
   baslik: 'Yönetici raporu',
-  async ciz() { V = { on: 'bugun', bas: gun(), son: gun() }; await al(); return html`<div class="sts sts-sayfa yr-sayfa"><header class="sts-sayfa-bas"><div><h1>Yönetici raporu</h1><p>Müşteri, satış, tahsilat ve stok tek sayfada.</p></div><div class="sts-dg yr-gizle"><button type="button" class="dugme ikincil" data-yr="csv">Excel’e aktar</button><button type="button" class="dugme ikincil" data-yr="yazdir">Yazdır / PDF</button></div></header><div class="sts-arac yr-gizle"><nav class="sts-sekmeler" aria-label="Tarih aralığı">${Object.entries(ARALIK).map(([k, [ad]]) => html`<button type="button" data-yr-on="${k}" aria-pressed="${k === V.on}">${ad}</button>`)}</nav><span class="sts-dg yr-ozel" hidden><input class="alan" type="date" name="bas" value="${V.bas}" aria-label="Başlangıç"><input class="alan" type="date" name="son" value="${V.son}" aria-label="Bitiş"><button type="button" class="dugme ikincil" data-yr="getir">Getir</button></span></div><div data-ic>${icerik()}</div></div>`; },
+  async ciz() { V = { on: 'bugun', bas: gun(), son: gun(), kisi: '' }; KR = null; await al(); return html`<div class="sts sts-sayfa yr-sayfa"><header class="sts-sayfa-bas"><div><h1>Yönetici raporu</h1><p>Müşteri, satış, tahsilat ve stok tek sayfada.</p></div><div class="sts-dg yr-gizle"><button type="button" class="dugme ikincil" data-yr="csv">Excel’e aktar</button><button type="button" class="dugme ikincil" data-yr="yazdir">Yazdır / PDF</button></div></header><div class="sts-arac yr-gizle"><nav class="sts-sekmeler" aria-label="Tarih aralığı">${Object.entries(ARALIK).map(([k, [ad]]) => html`<button type="button" data-yr-on="${k}" aria-pressed="${k === V.on}">${ad}</button>`)}</nav><select class="alan yr-kisi" data-yr-kisi aria-label="Kişi"><option value="">Tüm ekip</option>${durum.kullanicilar.filter(u => u.is_active !== false).sort((a, b) => adSoyad(a).localeCompare(adSoyad(b), 'tr')).map(u => html`<option value="${u.id}">${adSoyad(u)}</option>`)}</select><span class="sts-dg yr-ozel" hidden><input class="alan" type="date" name="bas" value="${V.bas}" aria-label="Başlangıç"><input class="alan" type="date" name="son" value="${V.son}" aria-label="Bitiş"><button type="button" class="dugme ikincil" data-yr="getir">Getir</button></span></div><div data-ic>${icerik()}</div></div>`; },
   sonra(kok) {
     const ic = kok.querySelector('[data-ic]'), ozel = kok.querySelector('.yr-ozel'), yenile = async () => { try { await al(); ic.innerHTML = String(icerik()); } catch (e) { bildir(e.message, true); } };
+    kok.querySelector('[data-yr-kisi]').addEventListener('change', async e => { V.kisi = e.target.value; await yenile(); });
     kok.addEventListener('click', async e => {
       const o = e.target.closest('[data-yr-on]'), b = e.target.closest('[data-yr]');
       if (o) { V.on = o.dataset.yrOn; kok.querySelectorAll('[data-yr-on]').forEach(x => x.setAttribute('aria-pressed', String(x === o))); ozel.hidden = V.on !== 'ozel'; if (V.on !== 'ozel') await yenile(); return; }
-      if (!b) return; if (b.dataset.yr === 'csv') return csv(); if (b.dataset.yr === 'yazdir') return print(); if (b.dataset.yr === 'getir') { V.bas = ozel.querySelector('[name=bas]').value; V.son = ozel.querySelector('[name=son]').value; await yenile(); }
+      if (!b) return; if (b.dataset.yr === 'csv') return KR ? kisiCsv() : csv(); if (b.dataset.yr === 'yazdir') return print(); if (b.dataset.yr === 'getir') { V.bas = ozel.querySelector('[name=bas]').value; V.son = ozel.querySelector('[name=son]').value; await yenile(); }
     });
   },
 };

@@ -141,6 +141,17 @@ const IS = {
     }
   },
   // ---- satış sonrası ----
+  // ---- geciken ödeme: finans sorumlusuna "müşteriyi arayın" görevi ve bildirimi ----
+  async gecikmeFinans(a, an, y) {
+    if (!process.env.TK_MESAISIZ && y.getUTCHours() < 10) return; const kisiler = musait(a.kisiler); if (!kisiler.length) return; const hedef = gunStr(an, -a.sayi);
+    for (const r of D.hepsi("SELECT veri FROM payments WHERE status IN ('PENDING','OVERDUE') AND sale_id IS NOT NULL AND due_at>=? AND due_at<?", gunStr(Date.parse(hedef), -2), gunStr(Date.parse(hedef), 2))) {
+      const o = JSON.parse(r.veri); if (K().gun(o.due_at) !== hedef) continue; const s = D.al('sales', o.sale_id); if (!s || (s.approval_status && s.approval_status !== 'APPROVED') || s.payment_status === 'REFUNDED') continue;
+      const lead = D.al('leads', s.lead_id || '-'), m = ad({ first_name: s.customer_first_name || lead?.contact?.first_name, last_name: s.customer_last_name || lead?.contact?.last_name }), tutar = `${Number(o.amount).toLocaleString('tr-TR')} ${o.currency || 'TRY'}`, vade = hedef.split('-').reverse().join('.'), tel = lead?.contact?.gsm_normalized || '';
+      const kim = kisiler[(D.bir("SELECT COUNT(*) n FROM sms_is WHERE tur='gecikmeFinans' AND anahtar LIKE 'gecikmeFinansG:%'").n) % kisiler.length]; // birden çok kişi seçildiyse sırayla
+      if (lead) await gorev(`gecikmeFinansG:${o.id}`, 'gecikmeFinans', lead, kim.id, `Geciken ödeme: ${m}${s.flat_identity_no ? ', ' + s.flat_identity_no : ''}. ${vade} vadeli ${tutar} ödenmedi (${a.sayi} gün). Müşteriyi arayın.`);
+      bildir(`gecikmeFinans:${o.id}`, 'gecikmeFinans', [kim], 'Geciken ödeme: müşteriyi arayın', `${m}${tel ? ' (' + tel + ')' : ''}, ${s.flat_identity_no || ''}: ${tutar}, vade ${vade}, ${a.sayi} gün gecikti. Son işlem: ${sonIslem(s.lead_id)}`, '/sales/' + s.id, s.lead_id);
+    }
+  },
   gecikmeKademe(a, an, y) {
     if (y.getUTCHours() < 10) return; const bugun = gunStr(an);
     for (const [n, baslik, yol, kime] of [[7, 'Ödeme 7 gündür gecikmiş', null, satisYon()], [15, 'Ödeme 15 gündür gecikmiş', null, [...satisYon(), ...sahipler()]], [a.sayi, `Ödeme ${a.sayi} gündür gecikmiş: hukuka devredin`, '/hukuk', sahipler()]]) {
