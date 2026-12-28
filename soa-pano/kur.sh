@@ -3,6 +3,7 @@
 # Yeni dosyalar ekler; uygulamanın kendi dosyalarından yalnız app.js (iki adres) ve index.html (bir stil ve bir betik satırı, simge) değişir.
 # Müşteri kayıtlarına dokunmaz; yalnız veritabanına üç arama dizini ekler (api/05-hiz.js, --kaldir sonrası da zararsız kalır). Kart ek bilgileri ayrı bir tabloda durur ve --kaldir ile silinmez. Tekrar çalıştırılabilir.
 set -euo pipefail
+if systemctl is-enabled --quiet soa-yonlendir 2>/dev/null; then echo "HATA: SOA CRM bu sunucudan taşındı. Bu komutu yeni sunucuda çalıştırın. Hiçbir şey değiştirilmedi."; exit 1; fi
 HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6}"
 SERVIS="${SERVIS-anahtar-crm-v2}"

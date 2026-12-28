@@ -3,6 +3,7 @@
 # Kendi WhatsApp motorunu (ayrı kapsayıcılar, /opt/soa-whatsapp) açar; sunucudaki öbür WhatsApp kurulumuna dokunmaz.
 # Uygulamanın kendi dosyalarından yalnız index.html'e bir satır ekler. Tekrar çalıştırılabilir: bağlı hatlar ve yazışmalar korunur.
 set -euo pipefail
+if systemctl is-enabled --quiet soa-yonlendir 2>/dev/null; then echo "HATA: SOA CRM bu sunucudan taşındı. Bu komutu yeni sunucuda çalıştırın. Hiçbir şey değiştirilmedi."; exit 1; fi
 HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"
 MOTOR="${MOTOR:-/opt/soa-whatsapp}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/soa-whatsapp}"

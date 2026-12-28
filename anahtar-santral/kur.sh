@@ -4,6 +4,7 @@
 #   bash kur.sh            -> /opt/anahtar-crm/v2 içine kurar ve servisi yeniden başlatır
 #   HEDEF=/yol bash kur.sh -> başka bir v2 klasörüne kurar
 set -euo pipefail
+if systemctl is-enabled --quiet soa-yonlendir 2>/dev/null; then echo "HATA: SOA CRM bu sunucudan taşındı. Bu komutu yeni sunucuda çalıştırın. Hiçbir şey değiştirilmedi."; exit 1; fi
 HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/anahtar-santral}"
 DOSYALAR="api/40-santral.js public/js/sayfalar/santral.js public/css/santral.css public/santral.html public/js/santral-tek.js public/js/santral-ara.js public/js/santral-telefon.js public/js/santral-telefon-motoru.js yama.js"

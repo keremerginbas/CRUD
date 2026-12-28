@@ -2,6 +2,7 @@
 # SOA CRM giriş ekranı (kaydırdıkça dalan sahne). Root olarak: bash kur.sh   |   kaldırmak için: bash kur.sh --kaldir
 # app.js sonuna tek satır ekler; giriş formuna, veriye ve servise dokunmaz. Tekrar çalıştırılabilir.
 set -euo pipefail
+if systemctl is-enabled --quiet soa-yonlendir 2>/dev/null; then echo "HATA: SOA CRM bu sunucudan taşındı. Bu komutu yeni sunucuda çalıştırın. Hiçbir şey değiştirilmedi."; exit 1; fi
 HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/soa-giris}"
 APP="$HEDEF/public/js/app.js"
