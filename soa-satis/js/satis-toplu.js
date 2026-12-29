@@ -34,7 +34,7 @@ function cubukCiz() {
   c.innerHTML = String(calisiyor ? html`<b role="status">${ilerleme}</b><span class="soluk">Bitene kadar sayfayı kapatmayın.</span>` : html`<b role="status">${n} satış seçildi</b>
     ${sayfada === l.length && tumSayi > n ? html`<button type="button" class="tp-bag" data-tp="hepsi">Listedeki ${tumSayi} kaydın tümünü seç</button>` : ''}<button type="button" class="tp-bag" data-tp="temizle">Seçimi temizle</button>
     <span class="tp-islem">${onayla ? html`<button type="button" class="dugme hero" data-tp="onayla">Onayla</button><button type="button" class="dugme" data-tp="reddet">Reddet</button>` : ''}
-    ${yonet ? html`<button type="button" class="dugme" data-tp="satisci">Satışçı değiştir</button><button type="button" class="dugme" data-tp="asama">Aşama değiştir</button>` : ''}<button type="button" class="dugme" data-tp="excel">Seçilenleri Excel'e aktar</button></span>`);
+    ${yonet ? html`<button type="button" class="dugme" data-tp="satisci">Sorumlu kişiyi değiştir</button><button type="button" class="dugme" data-tp="asama">Aşama değiştir</button>` : ''}<button type="button" class="dugme" data-tp="excel">Seçilenleri Excel'e aktar</button></span>`);
 }
 
 /** Tekli "Satış Kaydını Düzenle" penceresinin gönderdiği gövde; yalnız istenen alan değişir, kalan değerler kaydın kendisinden gelir */
@@ -85,7 +85,7 @@ async function tik(e) {
       case 'excel': b.disabled = true; await excel(); return cubukCiz();
       case 'onayla': { const r = await onayIste(`${n} satışı onayla`, 'Onaylanan satışlar tahsilat, alacak ve finans akışlarına dahil olur; daireler satış aşamasına göre işaretlenir.', { dugme: `${n} satışı onayla`, notEtiket: 'Onay notu (opsiyonel)' }); if (r && bas === anahtar) await calistir('onaylandı', id => api(`/sales/${id}/approve`, { method: 'POST', body: r }), true); return; }
       case 'reddet': { const r = await onayIste(`${n} satışı reddet`, 'Reddedilen satışların ödemeleri iptal edilir ve daireleri serbest kalır. Gerekçe hepsine yazılır.', { dugme: `${n} satışı reddet`, tehlike: true, notEtiket: 'Ret gerekçesi', notZorunlu: true }); if (r && bas === anahtar) await calistir('reddedildi', id => api(`/sales/${id}/reject`, { method: 'POST', body: r }), true); return; }
-      case 'satisci': { const v = await secimIste('Satışçıyı değiştir', 'Yeni satışçı', (await satiscilar()).map(u => [u.id, adSoyad(u)]), `Seçilen ${n} satışın satışçısı değişecek.`); if (v && bas === anahtar) await calistir('güncellendi', id => guncelle(id, { salesperson_user_id: v })); return; }
+      case 'satisci': { const v = await secimIste('Sorumlu kişiyi değiştir', 'Yeni sorumlu kişi', (await satiscilar()).map(u => [u.id, adSoyad(u)]), `Seçilen ${n} satışın sorumlu kişisi değişecek.`); if (v && bas === anahtar) await calistir('güncellendi', id => guncelle(id, { salesperson_user_id: v })); return; }
       // Opsiyon, her satış için ayrı bitiş tarihi ister; tek tek düzenlenir
       case 'asama': { const v = await secimIste('Aşama değiştir', 'Aşama', ASAMA.filter(([k]) => k !== 'OPTIONED'), `Seçilen ${n} satışın aşaması değişecek; dairelerin durumu da buna göre işaretlenir.`); if (v && bas === anahtar) await calistir('güncellendi', id => guncelle(id, { stage: v })); }
     }
