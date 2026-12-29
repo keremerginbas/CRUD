@@ -50,7 +50,7 @@ const yaziyaBagla = (V, giris, ek) => { let son = ''; return l => { const y = l.
 // Yeni teklif: seçilen dairelerin adı teklife yazılır, liste fiyatları toplanır
 export function teklifDaire(m, V) {
   const f = m.form, bilgi = m.kok.querySelector('[data-dz-toplam]'); let yazilan = '';
-  daireSecici(m.kok.querySelector('[data-dz-daire]'), { proje: V.lead.project_id, ilgi: ilgiler(V), degisti: yaziyaBagla(V, f.unit_label, l => {
+  m.dzTeklif = daireSecici(m.kok.querySelector('[data-dz-daire]'), { proje: V.lead.project_id, ilgi: ilgiler(V), degisti: yaziyaBagla(V, f.unit_label, l => {
     const birim = [...new Set(l.map(x => x.list_price_currency || 'TRY'))], eksik = l.filter(x => !(Number(x.list_price) > 0)), olur = l.length && !eksik.length && birim.length === 1 && [...f.currency.options].some(o => o.value === birim[0]);
     if (olur) { yazilan = f.list_price.value = String(l.reduce((t, x) => t + Number(x.list_price), 0)); f.currency.value = birim[0]; } else if (f.list_price.value === yazilan) yazilan = f.list_price.value = '';
     bilgi.textContent = !l.length ? '' : olur ? `${l.length > 1 ? l.length + ' dairenin liste fiyatı toplamı' : 'Liste fiyatı'}: ${para(Number(yazilan), birim[0])}` : eksik.length ? `Fiyatı girilmemiş daire var (${eksik.map(daireAdi).join(', ')}). Liste fiyatını elle yazın.` : 'Seçilen dairelerin para birimleri farklı. Liste fiyatını elle yazın.';

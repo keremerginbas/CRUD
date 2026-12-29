@@ -2,8 +2,8 @@
 // Parçalardan biri bulunamazsa hiçbir dosyaya dokunmaz. Yeniden çalıştırılabilir. Kullanım: node yama.js <public klasörü> [--dene]
 'use strict';
 const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process'), os = require('node:os');
-const Y = [];
-const y = (dosya, ara, koy) => Y.push({ dosya, ara, koy });
+const Y = []; let surum = 1; // sürüm: önceki kurulumda yamalanmış dosyaya yalnız yeni sürümün değişiklikleri uygulanır
+const y = (dosya, ara, koy) => Y.push({ dosya, ara, koy, surum });
 
 // ---------- sol menü ----------
 const K = 'js/kabuk.js';
@@ -116,19 +116,35 @@ const O = 'js/sayfalar/satis-ortak.js';
 y(O, `musait: '1', dahil, limit: 10 }`, `musait: '1', dahil, limit: 500 }`);
 y(O, `const b = e.target.closest('[data-i]'); if (!b) return; e.preventDefault(); const r = sonuc`, `e.preventDefault(); const b = e.target.closest('[data-i]'); if (!b) return; const r = sonuc`);
 
+// ---------- 2. sürüm: tekliften sözleşmeye, envantere ve tapuya tek akış ----------
+surum = 2;
+y('js/sayfalar/kisi-karti-sekmeler.js', /(Geri çek<\/button><\/div>` : ''\})<\/li>`; \}\)\}<\/ul>`/, `$1</li><li class="dz-akis-satir" data-dz-akis="\${o.id}"></li>\`; })}</ul>\``);
+y(W, "`/leads/${V.lead.id}/offers`, { ...v, project_id: V.lead.project_id }", "`/leads/${V.lead.id}/offers`, { ...v, project_id: V.lead.project_id, daireler: m.dzTeklif?.secilen().map(f => f.id) || [] }");
+y(R, `location.hash === '#sozlesme' ? 'sozlesme' :`, `location.hash === '#sozlesme' ? 'teklifler' :`);
+y(R, 'Sözleşme sekmesinden daireyi bağlayın.', 'Teklifler sekmesinden sözleşmeye geçin.');
+y(R, `body: { unit_label: V.ilgiler[0]?.label || '',`, `body: { daireler: [V.ilgiler[0]?.flat_id].filter(Boolean), unit_label: V.ilgiler[0]?.label || '',`);
+y('js/sayfalar/satis-panosu.js', 'Sözleşme sekmesinden daireyi bağlayın.', 'Teklifler sekmesinden sözleşmeye geçin.');
+y(E, `['/odeme-plani', 'Ödeme planı oluştur',`, `['/tapu-kocan', 'Tapu / koçan', svg('<path d="M4 3h12l4 4v14H4z"/><path d="M15 3v5h5M8 12h8M8 16h4"/><circle cx="16" cy="17" r="2"/>')], ['/odeme-plani', 'Ödeme planı oluştur',`);
+y(E, `rota('/odeme-plani',`, `rota('/tapu-kocan', () => import('./sayfalar/tapu-kocan.js')); rota('/odeme-plani',`);
+const Z = 'js/sayfalar/satis-dosyalari.js';
+y(Z, `[['Daireyi müşteriye bağlayın', 'Satış bölümünde dairenin yanındaki “Müşteriye Bağla” ya da müşteri kartındaki “Daire bağla”.'], ['Tutarı ve ödeme planını yazın', 'Satış tutarı, kapora, peşinat ve taksitler.'],`, `[['Müşteri kartından teklif verin', 'Teklif kaydedildiği anda bu sayfadaki Teklifler bölümüne düşer.'], ['“Sözleşmeye geç” deyin', 'Daireler müşteriye bağlanır ve envantere işlenir; peşinat ve taksitler tekliften gelir.'],`);
+y(Z, `<div data-ic>`, `<div data-dz-teklifler></div><div data-ic>`);
+y(Z, `    kok.querySelector('[data-sd=sablonlar]')?.addEventListener(`, `    { const e = kok.querySelector('[data-dz-teklifler]'); import('../teklif-akis.js').then(m => m.sayfaKur(e, tazele)).catch(x => { e.textContent = 'Teklifler açılamadı: ' + x.message; }); }\n    kok.querySelector('[data-sd=sablonlar]')?.addEventListener(`);
+y('js/sayfalar/satis-envanter.js', `const f = detay.son; if (!f) return;\n`, `const f = detay.son; if (!f) return; import('../teklif-akis.js').then(m => m.envanter(kok, f)).catch(() => {});\n`);
+
 const kok = process.argv[2], dene = process.argv.includes('--dene'); if (!kok) { console.error('Kullanım: node yama.js <public klasörü> [--dene]'); process.exit(2); }
-const IZ = '/* soa-duzen */', dosyalar = new Map(), eksik = [];
-for (const [i, { dosya, ara, koy }] of Y.entries()) {
-  if (!dosyalar.has(dosya)) { const m = fs.readFileSync(path.join(kok, dosya), 'utf8'); dosyalar.set(dosya, { m, tam: m.includes(IZ) }); }
-  const d = dosyalar.get(dosya); if (d.tam) continue;
+const IZ = v => `/* soa-duzen${v > 1 ? '-' + v : ''} */`, dosyalar = new Map(), eksik = [];
+for (const [i, { dosya, ara, koy, surum: v }] of Y.entries()) {
+  if (!dosyalar.has(dosya)) { const m = fs.readFileSync(path.join(kok, dosya), 'utf8'); dosyalar.set(dosya, { m, var: new Set([1, 2].filter(x => m.includes(IZ(x)))), yeni: new Set() }); }
+  const d = dosyalar.get(dosya); if (d.var.has(v)) continue;
   const n = ara instanceof RegExp ? (d.m.match(new RegExp(ara.source, 'g')) || []).length : d.m.split(ara).length - 1;
   if (n !== 1) { eksik.push(`${dosya}, ${i + 1}. değişiklik (${n} yerde bulundu)`); continue; }
-  d.m = d.m.replace(ara, () => koy); d.degisti = true;
+  d.m = d.m.replace(ara, (...g) => koy.replace(/^\$1/, () => (typeof g[1] === 'string' ? g[1] : '$1'))); d.yeni.add(v);
 }
 if (eksik.length) { console.error('Dosyalar beklenenden farklı:\n  ' + eksik.join('\n  ')); process.exit(1); }
-const g = fs.mkdtempSync(path.join(os.tmpdir(), 'duzen-'));
+const g = fs.mkdtempSync(path.join(os.tmpdir(), 'duzen-')), degisen = [...dosyalar].filter(([, d]) => d.yeni.size);
 try {
-  let i = 0; for (const [ad, d] of dosyalar) if (d.degisti) { const t = path.join(g, i++ + '.mjs'); d.m = d.m.replace(/\n*$/, '\n' + IZ + '\n'); fs.writeFileSync(t, d.m); execFileSync(process.execPath, ['--check', t], { stdio: 'pipe' }); }
+  let i = 0; for (const [, d] of degisen) { const t = path.join(g, i++ + '.mjs'); d.m = d.m.replace(/\n*$/, '\n' + [...d.yeni].map(IZ).join('\n') + '\n'); fs.writeFileSync(t, d.m); execFileSync(process.execPath, ['--check', t], { stdio: 'pipe' }); }
 } catch (e) { console.error('Değişiklik denetimden geçmedi: ' + String(e.stderr || e.message).slice(0, 600)); process.exit(1); } finally { fs.rmSync(g, { recursive: true, force: true }); }
-if (!dene) for (const [ad, d] of dosyalar) if (d.degisti) fs.writeFileSync(path.join(kok, ad), d.m);
-console.log(`${dene ? 'Uygun' : 'Uygulandı'}: ${[...dosyalar.values()].filter(d => d.degisti).length} dosya değişti, ${[...dosyalar.values()].filter(d => d.tam).length} dosya zaten güncel.`);
+if (!dene) for (const [ad, d] of degisen) fs.writeFileSync(path.join(kok, ad), d.m);
+console.log(`${dene ? 'Uygun' : 'Uygulandı'}: ${degisen.length} dosya değişti, ${dosyalar.size - degisen.length} dosya zaten güncel.`);

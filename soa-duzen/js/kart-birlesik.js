@@ -8,11 +8,11 @@ const dizi = v => Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : [];
 const eskiKart = () => import('./sayfalar/kisi-karti.js');
 if (!document.querySelector('link[data-stil="soa-duzen"]')) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/soa-duzen.css', import.meta.url).href; l.dataset.stil = 'soa-duzen'; document.head.append(l); }
 
-export const SEKME = [['akis', 'Akış'], ['konusma', 'Konuşma'], ['daire', 'Daireler'], ['teklifler', 'Teklifler'], ['plan', 'Ödeme planı'], ['odemeler', 'Ödemeler'], ['sozlesme', 'Sözleşme'], ['dosyalar', 'Dosyalar'], ['arama', 'Aramalar'], ['detay', 'Müşteri detayı'], ['yolculuk', 'Yolculuk']];
+export const SEKME = [['akis', 'Akış'], ['konusma', 'Konuşma'], ['daire', 'Daireler'], ['teklifler', 'Teklifler'], ['plan', 'Ödeme planı'], ['odemeler', 'Ödemeler'], ['dosyalar', 'Dosyalar'], ['arama', 'Aramalar'], ['detay', 'Müşteri detayı'], ['yolculuk', 'Yolculuk']];
 const GOMULU = new Set(['konusma', 'teklifler', 'odemeler', 'dosyalar', 'detay', 'yolculuk']);
 export const gomuluMu = s => GOMULU.has(s);
 // Eski kartın sekme adları ve adresteki ?sekme= değerleri
-export const sekmeCevir = s => ({ daireler: 'daire', notlar: 'akis' })[s] || (SEKME.some(x => x[0] === s) ? s : null);
+export const sekmeCevir = s => ({ daireler: 'daire', notlar: 'akis', sozlesme: 'teklifler' })[s] || (SEKME.some(x => x[0] === s) ? s : null);
 
 // ---------- kişi özeti ----------
 const once = t => { const g = Math.floor((Date.now() - new Date(t)) / 864e5); return g < 1 ? 'bugün' : g === 1 ? 'dün' : g < 60 ? `${g} gün önce` : g < 730 ? `${Math.floor(g / 30.4)} ay önce` : `${Math.floor(g / 365)} yıl önce`; };
@@ -44,7 +44,7 @@ async function ozetKur(e, V) {
   V.dzOzet = { id, n, iht }; if (e.isConnected) e.innerHTML = String(ozetHtml(V, n, iht));
 }
 
-// ---------- Sözleşme sekmesindeki dosyalar ----------
+// ---------- Teklifler sekmesindeki dosyalar ----------
 const MB = 1048576, ENCOK = 15;
 const boy = d => { const b = Number(d.file_size || d.size_bytes || d.size); return b ? b < MB ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / MB).toFixed(1).replace('.', ',') + ' MB' : ''; };
 async function dosyaKur(e, V) {
@@ -76,13 +76,20 @@ async function dosyaKur(e, V) {
   ciz(); await al();
 }
 
+// Teklifler sekmesi: her teklifin altında sözleşme ve tapu/koçan adımları; en altta PDF ve dosyalar, varsa eski yöntemle hazırlanmış sözleşme dosyaları
+function teklifEk(g, V, a) {
+  const o = document.createElement('div'), d = document.createElement('div'), e = document.createElement('div'); o.className = 'dz-onceki'; d.className = 'dz-ekler'; g.after(o, d, e);
+  import('./teklif-akis.js').then(m => m.kartKur(g, o, V.lead, a.degisti, () => { a.sekme('teklifler'); a.degisti(); })).catch(x => { o.textContent = 'Sözleşme adımları açılamadı: ' + x.message; }); dosyaKur(d, V);
+  if (window.soaSatis) api('/satis-dosya/musteri/' + V.lead.id, { sessiz: true }).then(r => { if (!r?.items?.length || !e.isConnected) return; e.className = 'dz-eski-dosya'; window.soaSatis.musteri(e, { lead: V.lead, plan: null, degisti: () => a.degisti() }); }).catch(() => {});
+}
+
 // ---------- kart her çizildiğinde ----------
 // a: { sekme(ad), degisti(), kapat() }
 export function ekKur(kutu, V, a) {
   if (V.yeni) return; const o = kutu.querySelector('[data-dz-ozet]'), d = kutu.querySelector('[data-dz-dosya]'), g = kutu.querySelector('[data-dz-gomulu]');
   if (o && !o.dataset.kuruldu) { o.dataset.kuruldu = '1'; ozetKur(o, V); }
   if (d && !d.dataset.kuruldu) { d.dataset.kuruldu = '1'; dosyaKur(d, V); }
-  if (g && !g.dataset.kuruldu) { g.dataset.kuruldu = '1'; eskiKart().then(m => m.gomulu(g, V.lead.id, V.sekme, a)).catch(x => { if (g.isConnected) g.innerHTML = String(html`<p class="mk2-bos">Bölüm açılamadı: ${x.message}</p>`); }); }
+  if (g && !g.dataset.kuruldu) { g.dataset.kuruldu = '1'; if (V.sekme === 'teklifler') teklifEk(g, V, a); eskiKart().then(m => m.gomulu(g, V.lead.id, V.sekme, a)).catch(x => { if (g.isConnected) g.innerHTML = String(html`<p class="mk2-bos">Bölüm açılamadı: ${x.message}</p>`); }); }
 }
 export async function ekEylem(ad, dugme, id, a) {
   dugme.disabled = true;
