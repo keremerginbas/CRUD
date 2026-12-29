@@ -2,6 +2,7 @@
 // Uygulamanın dosyalarına dokunmaz; sayfa her çizildiğinde kendi parçalarını yerleştirir.
 import { html, ham, api, durum, yolAl, rota, BASE } from './cekirdek.js';
 import { musteri } from './satis-dosya.js';
+let topluSecim = null; import('./satis-toplu.js').then(m => { topluSecim = m.topluSecim; topluSecim(); }).catch(e => console.warn('Toplu seçim yüklenemedi:', e.message));
 
 rota('/sozlesmeler', () => import('./sayfalar/satis-dosyalari.js')); rota('/facebook-formlari', () => import('./sayfalar/facebook.js')); rota('/projeler', () => import('./sayfalar/proje-sayfalari.js')); rota('/projeler/:id', () => import('./sayfalar/proje-sayfalari.js')); rota('/otomasyonlar', () => import('./sayfalar/otomasyon.js')); rota('/dagitim', () => import('./sayfalar/dagitim.js')); rota('/is-ortaklari', () => import('./sayfalar/is-ortaklari.js')); rota('/bildirimler', () => import('./sayfalar/bildirimler.js')); rota('/yonetim-raporu', () => import('./sayfalar/yonetim-raporu.js'));
 rota('/asistan', () => Promise.resolve({ default: { baslik: 'Asistan', ciz: () => html`<div class="sts sts-sayfa"><header class="sts-sayfa-bas"><div><h1>Asistan</h1><p>CRM’inize sorun: müşteriler, randevular, aramalar, satışlar ve ödemeler. Yalnız sizin görebildiğiniz kayıtlara bakar.</p></div></header><div class="sta-sayfa"></div></div>`, sonra: kok => asistanAc(kok.querySelector('.sta-sayfa')) } }));
@@ -51,6 +52,7 @@ function yerlestir() {
     // Dış bağlantı: SMS paneli ayrı bir sitedir, kendi girişi vardır; yeni sekmede açılır
     if (!nav.querySelector('[data-sts-dis]')) { const a = document.createElement('a'); a.className = 'menu-oge'; a.href = 'https://sms.xresoftware.com.tr/'; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.dataset.stsDis = 'sms'; a.dataset.ipucu = 'SMS paneli'; a.innerHTML = String(html`${ham(svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>'))}<span>SMS paneli</span>`); once ? once.after(a) : nav.append(a); }
   }
+  topluSecim?.();
   // Ödeme pencerelerinde dekont herkes için zorunludur (sunucu da reddeder)
   for (const g of document.querySelectorAll('.modal input[type=file][name=dekont]:not([data-sts-z])')) { g.dataset.stsZ = '1'; const s = g.closest('label')?.querySelector('span'); if (s) s.textContent = 'Dekont (zorunlu)'; }
   for (const l of document.querySelectorAll('.sh-dock .sh-govde, .sh-sayfa .sh-liste')) if (!l.querySelector('.sta-satir') && !l.querySelector('.sh-konusma') && l.childElementCount) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sh-satir sta-satir'; b.innerHTML = String(html`<span class="sh-ikon">${ham(PARLA)}</span><span class="sh-satir-metin"><span class="sh-satir-ust"><b>CRM Asistanı</b></span><small>Müşteriler, randevular, ödemeler hakkında sorun</small></span>`); b.onclick = () => asistanAc(b.closest('.sh')); l.prepend(b); }

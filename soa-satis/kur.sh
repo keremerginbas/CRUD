@@ -9,7 +9,7 @@ KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wi
 SERVIS="${SERVIS-anahtar-crm-v2}"
 SAYFA="$HEDEF/public/index.html"
 API="00-00-satis-kural 62-crm-asistan 63-sozlesme 64-facebook 65-mesai 65-proje 66-otomasyon 65-ret 67-sms 68-alacak 69-takip 70-dagitim 71-plan-aktar 72-arama-analiz 73-rapor 74-sozlesme-uret 75-onay-talep 76-finans 77-teslimat 78-eposta 79-anlik 80-is-ortaklari"
-DOSYA="api/asistan/isci.js js/satis-ek.js js/satis-dosya.js js/satis-ozet.js js/sozlesme-uret.js js/onay-talep.js js/cari-ekstre.js js/teslimat.js js/anlik-bildirim.js js/arama-ozet.js js/proje-gezi.js js/sayfalar/satis-dosyalari.js js/sayfalar/facebook.js js/sayfalar/proje-sayfalari.js js/sayfalar/otomasyon.js js/sayfalar/dagitim.js js/sayfalar/bildirimler.js js/sayfalar/is-ortaklari.js js/sayfalar/yonetim-raporu.js css/satis-ek.css css/proje-gezi.css"
+DOSYA="api/asistan/isci.js js/satis-ek.js js/satis-dosya.js js/satis-ozet.js js/satis-toplu.js js/sozlesme-uret.js js/onay-talep.js js/cari-ekstre.js js/teslimat.js js/anlik-bildirim.js js/arama-ozet.js js/proje-gezi.js js/sayfalar/satis-dosyalari.js js/sayfalar/facebook.js js/sayfalar/proje-sayfalari.js js/sayfalar/otomasyon.js js/sayfalar/dagitim.js js/sayfalar/bildirimler.js js/sayfalar/is-ortaklari.js js/sayfalar/yonetim-raporu.js css/satis-ek.css css/proje-gezi.css"
 for a in $API; do DOSYA="$DOSYA api/$a.js"; done
 hata() { echo "HATA: $*"; exit 1; }
 yer() { case "$1" in api/*) echo "$HEDEF/$1";; *) echo "$HEDEF/public/$1";; esac; }
