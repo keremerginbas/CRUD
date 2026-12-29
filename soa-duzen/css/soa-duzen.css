@@ -77,3 +77,9 @@
 .dz-tapular { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px 16px; margin: 18px 0; align-items: start; } .dz-tapu-kim { display: block; margin-bottom: 6px; font-weight: 600; color: inherit; text-decoration: none; } .dz-tapu-kim:hover { text-decoration: underline; } .dz-envanter { display: grid; gap: 12px; margin-top: 16px; }
 @media (max-width: 700px) { .dz-teklif-bas { flex-wrap: wrap; gap: 0 14px; padding-bottom: 10px; } .dz-teklif-bas > button { flex-basis: 100%; grid-template-columns: 1fr auto; gap: 4px 12px; } .dz-teklif-bas .dz-rz { grid-column: 1 / -1; } .dz-tapular { grid-template-columns: 1fr; } .dz-foto { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); } .dz-buyuk header span { display: none; } .dz-ust .alan { flex: 1 1 100%; } }
 .dz-link { padding: 0; border: 0; background: none; color: var(--text); font: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--text-muted); cursor: pointer; } .dz-link:hover { text-decoration-color: currentColor; } .dz-hata { color: var(--danger); }
+
+/* Sol menü: ekrana sığmayan maddeler menünün içinde kayar, sayfa uzamaz */
+html .menu > nav.menu-gezinme { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--sidebar-muted) 45%, transparent) transparent; }
+html .menu > nav.menu-gezinme > * { flex-shrink: 0; } html .menu > :is(.menu-marka, .menu-alt, .menu-kisi) { flex-shrink: 0; }
+.kabuk.dar .menu-gezinme [data-ipucu]:is(:hover, :focus-visible)::after { position: fixed; left: var(--dz-x); top: var(--dz-y); }
+@media (min-width: 768px) { #icerik .pn { margin-bottom: -6px; } }

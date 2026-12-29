@@ -132,10 +132,14 @@ y(Z, `<div data-ic>`, `<div data-dz-teklifler></div><div data-ic>`);
 y(Z, `    kok.querySelector('[data-sd=sablonlar]')?.addEventListener(`, `    { const e = kok.querySelector('[data-dz-teklifler]'); import('../teklif-akis.js').then(m => m.sayfaKur(e, tazele)).catch(x => { e.textContent = 'Teklifler açılamadı: ' + x.message; }); }\n    kok.querySelector('[data-sd=sablonlar]')?.addEventListener(`);
 y('js/sayfalar/satis-envanter.js', `const f = detay.son; if (!f) return;\n`, `const f = detay.son; if (!f) return; import('../teklif-akis.js').then(m => m.envanter(kok, f)).catch(() => {});\n`);
 
+// ---------- 3. sürüm: uzun sol menü ----------
+surum = 3;
+y(E, `let topluSecim = null;`, `import('./menu-kaydir.js').catch(() => {}); let topluSecim = null;`);
+
 const kok = process.argv[2], dene = process.argv.includes('--dene'); if (!kok) { console.error('Kullanım: node yama.js <public klasörü> [--dene]'); process.exit(2); }
 const IZ = v => `/* soa-duzen${v > 1 ? '-' + v : ''} */`, dosyalar = new Map(), eksik = [];
 for (const [i, { dosya, ara, koy, surum: v }] of Y.entries()) {
-  if (!dosyalar.has(dosya)) { const m = fs.readFileSync(path.join(kok, dosya), 'utf8'); dosyalar.set(dosya, { m, var: new Set([1, 2].filter(x => m.includes(IZ(x)))), yeni: new Set() }); }
+  if (!dosyalar.has(dosya)) { const m = fs.readFileSync(path.join(kok, dosya), 'utf8'); dosyalar.set(dosya, { m, var: new Set([1, 2, 3].filter(x => m.includes(IZ(x)))), yeni: new Set() }); }
   const d = dosyalar.get(dosya); if (d.var.has(v)) continue;
   const n = ara instanceof RegExp ? (d.m.match(new RegExp(ara.source, 'g')) || []).length : d.m.split(ara).length - 1;
   if (n !== 1) { eksik.push(`${dosya}, ${i + 1}. değişiklik (${n} yerde bulundu)`); continue; }
