@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Düzen paketi. YENİ sunucuda root olarak: bash kur.sh   |   geri almak için: bash kur.sh --kaldir
-# Yeni dosyalarını koyar, beş dosyada küçük parçaları değiştirir (yama.js). Beklediği parçayı bulamazsa hiçbir şey değiştirmez.
+# Yeni dosyalarını koyar, yedi dosyada küçük parçaları değiştirir (yama.js). Beklediği parçayı bulamazsa hiçbir şey değiştirmez.
 set -euo pipefail
 hata() { echo "HATA: $*"; exit 1; }
 HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"; SERVIS="${SERVIS-anahtar-crm-v2}"; P="$HEDEF/public"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/soa-duzen}"
-YENI="js/kart-birlesik.js js/sayfalar/mukerrer.js js/sayfalar/odeme-plani-olustur.js css/soa-duzen.css"
-DEGISEN="js/kabuk.js js/satis-ek.js js/sayfalar/musteriler.js js/sayfalar/kisi-karti.js js/sayfalar/musteri-karti.js"
+YENI="js/kart-birlesik.js js/daire-secici.js js/sayfalar/mukerrer.js js/sayfalar/odeme-plani-olustur.js css/soa-duzen.css"
+DEGISEN="js/kabuk.js js/satis-ek.js js/sayfalar/musteriler.js js/sayfalar/kisi-karti.js js/sayfalar/musteri-karti.js js/sayfalar/kisi-karti-modallar.js js/sayfalar/satis-ortak.js"
 API=00-01-soa-duzen.js
 if systemctl is-enabled --quiet soa-yonlendir 2>/dev/null; then hata "SOA CRM bu sunucudan taşındı; yeni sunucuda çalıştırın. Hiçbir şey değiştirilmedi."; fi
 [ -f "$HEDEF/server.js" ] && [ -f "$P/js/sayfalar/musteri-karti.js" ] && [ -f "$P/js/odeme-plani.js" ] || hata "$HEDEF içinde SOA CRM bulunamadı. Hiçbir şey değiştirilmedi."
@@ -18,6 +18,7 @@ geri() { for f in $DEGISEN; do cp "$KASA/$f" "$P/$f"; chown "$SAHIP" "$P/$f"; do
 if [ "${1:-}" = "--kaldir" ]; then
   [ -f "$KASA/ozet.txt" ] || hata "kurulum yedeği yok; geri alınacak bir şey bulunamadı."
   (cd "$P" && sha256sum --quiet -c "$KASA/ozet.txt") || hata "yukarıdaki dosyalar kurulumdan sonra elle değiştirilmiş. O değişiklikler kaybolmasın diye geri alınmadı. Eski hâlleri: $KASA"
+  for f in $DEGISEN; do [ -f "$KASA/$f" ] || hata "yedek eksik: $f. Geri alınmadı."; done
   geri; rm -f "$KASA/ozet.txt"; baslat || hata "servis açılmadı: journalctl -u $SERVIS -n 30"; echo "TAMAM: düzen paketi kaldırıldı. Birleştirilmiş kayıtlar ayrılmaz."; exit 0
 fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$T/p"
@@ -31,11 +32,17 @@ if [ ! -f "$KASA/soa.db" ]; then
   node --no-warnings -e 'const {DatabaseSync}=require("node:sqlite"),[,a,b]=process.argv,d=new DatabaseSync(a);d.exec("PRAGMA busy_timeout=15000");d.prepare("VACUUM INTO ?").run(b);d.close();const k=new DatabaseSync(b,{readOnly:true});if(k.prepare("PRAGMA quick_check").get().quick_check!=="ok")process.exit(1)' "$VT" "$KASA/soa.db.yarim" || { rm -f "$KASA/soa.db.yarim"; hata "veritabanı kopyası alınamadı (disk dolu olabilir: df -h). Hiçbir şey değiştirilmedi."; }
   mv "$KASA/soa.db.yarim" "$KASA/soa.db"; chmod 600 "$KASA/soa.db"
 fi
+# Bir adım aksarsa bu çalıştırmadan önceki hâle dönülür (önceki kurulum silinmez)
+VARDI=""; for f in "api/$API" $(printf 'public/%s ' $YENI $DEGISEN); do [ -f "$HEDEF/$f" ] && VARDI="$VARDI $f"; done; tar -C "$HEDEF" -cf "$T/once.tar" $VARDI
+oncesine() { rm -f "$HEDEF/api/$API"; for f in $YENI; do rm -f "$P/$f"; done; tar -C "$HEDEF" -xf "$T/once.tar"; }
+# Kurulumdan sonra elle değiştirilmiş dosyalar: eski özeti korunur ki --kaldir onları ezmesin
+ELLE=""; [ ! -f "$KASA/ozet.txt" ] || ELLE=$(cd "$P" && sha256sum -c "$KASA/ozet.txt" 2>/dev/null | sed -n 's/: FAILED.*//p' || true)
 for f in $DEGISEN; do grep -q '/\* soa-duzen \*/' "$P/$f" || { mkdir -p "$KASA/$(dirname "$f")"; cp "$P/$f" "$KASA/$f"; }; done
 install -m 644 "$T/api/$API" "$HEDEF/api/$API"; chown "$SAHIP" "$HEDEF/api/$API"
 for f in $YENI; do install -m 644 "$T/$f" "$P/$f"; chown "$SAHIP" "$P/$f"; done
-node "$T/yama.js" "$P" || { geri; hata "değişiklik yazılamadı, eski hâline döndürüldü."; }
+node "$T/yama.js" "$P" || { oncesine; hata "değişiklik yazılamadı, eski hâline döndürüldü."; }
 for f in $DEGISEN; do chown "$SAHIP" "$P/$f"; done
-baslat || { geri; baslat || true; hata "servis açılmadı, dosyalar eski hâline döndürüldü. Gönderin: journalctl -u $SERVIS -n 30"; }
-(cd "$P" && sha256sum $DEGISEN) > "$KASA/ozet.txt"
+baslat || { oncesine; baslat || true; hata "servis açılmadı, dosyalar eski hâline döndürüldü. Gönderin: journalctl -u $SERVIS -n 30"; }
+(cd "$P" && sha256sum $DEGISEN) > "$T/ozet.txt"
+for f in $ELLE; do E=$(grep "  $f\$" "$KASA/ozet.txt"); sed -i "s#^.*  $f\$#$E#" "$T/ozet.txt"; done; cp "$T/ozet.txt" "$KASA/ozet.txt"
 echo "TAMAM: düzen paketi kuruldu. CRM'i yenileyin (Ctrl+F5). Kurulum öncesi kopya: $KASA"

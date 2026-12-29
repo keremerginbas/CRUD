@@ -93,6 +93,29 @@ y(R, `  await yukleCiz();\n  return { kirliMi: () => kirli };`, `  await yukleCi
 y(R, `const eskiMi = q => ['sekme', 'panel', 'duzenle'].some(k => q.has(k));`, `const eskiMi = q => q.get('eski') === '1'; // tek kart: eski kartın bölümleri artık bu kartın sekmeleridir`);
 y(R, `kur(kutu, { id: ctx.p.id, sayfa: true })`, `kur(kutu, { id: ctx.p.id, sayfa: true, sekme: sekmeCevir(ctx.q.get('sekme')), panel: ctx.q.get('panel') === 'action' ? ctx.q.get('from') || '' : null })`);
 
+// ---------- karttaki pencereler: bütün dairelerin geldiği, çoklu seçilen açılır liste ----------
+const W = 'js/sayfalar/kisi-karti-modallar.js', DS = `<div class="kk-alan tam"><span>Daireler</span><div data-dz-daire></div></div>`;
+y(W, `import { belgeAc } from './satis-ortak.js';`, `import { belgeAc } from './satis-ortak.js';\nimport { teklifDaire, sunumDaire, ilgiDaire, ilgiKaydet } from '../daire-secici.js';`);
+y(W, /formModal\('Daire bağla', html`\n\s*\$\{alan\('Proje'[^\n]*\n\s*<div class="kk-alan tam"><span>Daire<\/span><select[^\n]*\n\s*(?=<div class="kk-iki">)/, `formModal('Daire ekle', html\`
+    ${DS}<input type="hidden" name="project_id" value="\${V.lead.project_id || ''}">
+    <p class="soluk kucuk-yazi tam">Daire listede yoksa bilgisini yazın:</p>
+    `);
+y(W, `gecerli: f => !!(f.flat_id.value || f.label.value.trim()),`, `gecerli: (f, mm) => !!(mm.dzDaire?.secilen().length || f.label.value.trim()),`);
+y(W, "kaydet: async v => { const r = await yaz(`/leads/${V.lead.id}/interests`, v); if (!r) return false; bildir('Daire bağlandı'); V.tazele(); return true; } });", `kaydet: (v, f, mm) => ilgiKaydet(mm, V, v, yaz, bildir) });\n  ilgiDaire(m.modal, V);`);
+y(W, /\n  const yukleDaire = async \(\) => \{[\s\S]*?\n  \};\n[^\n]*yukleDaire\(\);\n/, '\n');
+y(W, `  return { ...m, form };`, `  return { ...m, form, modal: m };`);
+y(W, /\$\{alan\('Daire', html`<input class="alan" name="unit_label"[^\n]*\n/, `${DS}
+    \${alan('Teklifte yazacak daire bilgisi', html\`<input class="alan" name="unit_label" placeholder="ör. A Blok 12 · 2+1">\`, { tam: true })}<p class="kucuk-yazi soluk tam" data-dz-toplam role="status"></p>\n`);
+y(W, /  const daireler = \[\.\.\.V\.ilgiler\.map\(i => i\.label\)\.filter\(Boolean\)\];\n/, '');
+y(W, `  m.form.addEventListener('input', () => {\n    const lp = Number(m.form.list_price.value)`, `  teklifDaire(m, V);\n  m.form.addEventListener('input', () => {\n    const lp = Number(m.form.list_price.value)`);
+y(W, /  formModal\('Sunum sonucu', html`/, "  const m = formModal('Sunum sonucu', html`");
+y(W, /\$\{alan\('Beğendiği daire', html`<input class="alan" name="liked_unit"[^\n]*\n/, `${DS.replace('Daireler', 'Beğendiği daireler')}\${alan('Kaydedilecek daire bilgisi', html\`<input class="alan" name="liked_unit">\`, { tam: true })}\n`);
+y(W, "bildir('Sunum sonucu kaydedildi'); V.tazele(); return true; } });", "bildir('Sunum sonucu kaydedildi'); V.tazele(); return true; } });\n  sunumDaire(m, V);");
+// Satışa bağlama penceresindeki arama: ilk 10 yerine bütün uygun daireler; kaydırma çubuğuna basınca liste kapanmaz
+const O = 'js/sayfalar/satis-ortak.js';
+y(O, `musait: '1', dahil, limit: 10 }`, `musait: '1', dahil, limit: 500 }`);
+y(O, `const b = e.target.closest('[data-i]'); if (!b) return; e.preventDefault(); const r = sonuc`, `e.preventDefault(); const b = e.target.closest('[data-i]'); if (!b) return; const r = sonuc`);
+
 const kok = process.argv[2], dene = process.argv.includes('--dene'); if (!kok) { console.error('Kullanım: node yama.js <public klasörü> [--dene]'); process.exit(2); }
 const IZ = '/* soa-duzen */', dosyalar = new Map(), eksik = [];
 for (const [i, { dosya, ara, koy }] of Y.entries()) {

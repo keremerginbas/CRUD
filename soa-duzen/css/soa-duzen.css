@@ -36,3 +36,17 @@
 .dz-sayfa { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 20px 0; } .dz-bos { padding: 48px 0; text-align: center; } .dz-onay { display: flex; gap: 10px; align-items: center; margin: 14px 0; } .modal progress { width: 100%; accent-color: var(--hero); }
 
 @media (max-width: 900px) { .mk2-eylem > * { flex: 1 1 30%; } .dz-ozet dl { grid-template-columns: 1fr 1fr; } .dz-iki { grid-template-columns: 1fr; } .mk2 .kk-gomulu .kk-sohbet { height: 70vh; } .mk2 .mk2-sekmeler { flex-wrap: nowrap; overflow-x: auto; } }
+
+/* Açılır daire listesi */
+.dz-daire { display: grid; gap: 8px; min-width: 0; } .dz-daire [hidden] { display: none !important; }
+.dz-daire .dz-daire-ac { height: 40px; padding: 0 12px; border: 1px solid var(--input, var(--border)); border-radius: 6px; background: var(--card); color: var(--text); font: inherit; display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left; cursor: pointer; } .dz-daire-ac svg { width: 16px; height: 16px; flex: none; color: var(--text-muted); transition: transform .15s; } .dz-daire-ac[aria-expanded="true"] svg { transform: rotate(180deg); }
+.dz-daire-panel { border: 1px solid var(--border); border-radius: var(--r8, 8px); background: var(--popover, var(--card)); overflow: hidden; }
+.dz-daire-ust { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px; border-bottom: 1px solid var(--border); }
+.dz-daire-liste { max-height: min(320px, 42vh); overflow-y: auto; overscroll-behavior: contain; } .dz-daire-liste > p { margin: 0; padding: 20px 12px; color: var(--text-muted); }
+.dz-daire-liste fieldset { margin: 0; padding: 0; border: 0; min-width: 0; } .dz-daire-liste legend { position: sticky; top: 0; z-index: 1; box-sizing: border-box; width: 100%; padding: 7px 12px; background: var(--card); color: var(--text-muted); font-size: 13px; font-weight: 500; }
+.dz-daire-liste label { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--border); cursor: pointer; } .dz-daire-liste label:hover { background: var(--accent); } .dz-daire-liste label:has(:checked) { background: color-mix(in srgb, var(--hero) 12%, transparent); }
+.dz-daire-liste input[type=checkbox] { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--hero); } .dz-daire-liste label > span { flex: 1; min-width: 0; } .dz-daire-liste b { display: block; font-size: 14px; font-weight: 500; } .dz-daire-liste small { font-size: 13px; color: var(--text-muted); }
+.dz-daire-liste em { flex: none; max-width: 42%; font-style: normal; font-size: 12.5px; text-align: right; color: var(--text-muted); } .dz-daire-liste em.dolu { color: var(--text); } .dz-daire-liste .kapali { opacity: .55; cursor: not-allowed; }
+.dz-daire-alt { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-top: 1px solid var(--border); font-size: 13px; color: var(--text-muted); }
+.dz-daire-secilen { display: flex; flex-wrap: wrap; gap: 6px; } .dz-daire-secilen:empty { display: none; } .dz-daire-secilen > span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 6px; background: var(--accent); font-size: 13px; } .dz-daire-secilen button { width: 24px; height: 24px; border: 0; background: none; color: inherit; font-size: 16px; cursor: pointer; }
+@media (max-width: 600px) { .dz-daire-ust { grid-template-columns: 1fr; } .dz-daire-liste label { padding: 11px 12px; } }
