@@ -9,7 +9,7 @@ KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wi
 SERVIS="${SERVIS-anahtar-crm-v2}"
 SAYFA="$HEDEF/public/index.html"
 API="00-00-satis-kural 62-crm-asistan 63-sozlesme 64-facebook 65-mesai 65-proje 66-otomasyon 65-ret 67-sms 68-alacak 69-takip 70-dagitim 71-plan-aktar 72-arama-analiz 73-rapor 74-sozlesme-uret 75-onay-talep 76-finans 77-teslimat 78-eposta 79-anlik 80-is-ortaklari"
-DOSYA="api/asistan/isci.js js/satis-ek.js js/satis-dosya.js js/satis-ozet.js js/satis-toplu.js js/sozlesme-uret.js js/onay-talep.js js/cari-ekstre.js js/teslimat.js js/anlik-bildirim.js js/arama-ozet.js js/proje-gezi.js js/sayfalar/satis-dosyalari.js js/sayfalar/facebook.js js/sayfalar/proje-sayfalari.js js/sayfalar/otomasyon.js js/sayfalar/dagitim.js js/sayfalar/bildirimler.js js/sayfalar/is-ortaklari.js js/sayfalar/yonetim-raporu.js css/satis-ek.css css/proje-gezi.css"
+DOSYA="api/asistan/isci.js js/satis-ek.js js/satis-dosya.js js/satis-ozet.js js/satis-toplu.js js/sozlesme-uret.js js/onay-talep.js js/cari-ekstre.js js/teslimat.js js/anlik-bildirim.js js/arama-ozet.js js/proje-gezi.js js/sayfalar/satis-dosyalari.js js/sayfalar/facebook.js js/sayfalar/proje-sayfalari.js js/sayfalar/otomasyon.js js/sayfalar/dagitim.js js/sayfalar/bildirimler.js js/sayfalar/is-ortaklari.js js/sayfalar/yonetim-raporu.js css/satis-ek.css css/satis-toplu.css css/proje-gezi.css"
 for a in $API; do DOSYA="$DOSYA api/$a.js"; done
 hata() { echo "HATA: $*"; exit 1; }
 yer() { case "$1" in api/*) echo "$HEDEF/$1";; *) echo "$HEDEF/public/$1";; esac; }
@@ -21,6 +21,8 @@ if [ "${1:-}" = "--kaldir" ]; then sok; baslat || hata "servis açılmadı: jour
 grep -q 'export function rota' "$HEDEF/public/js/cekirdek.js" || hata "uygulamanın çekirdeği beklenenden farklı. Hiçbir şey değiştirilmedi."
 grep -q sistemAsamalari "$HEDEF/api/50-musteri-karti.js" 2>/dev/null || hata "önce satış ekranının (soa-pano) yeni sürümü kurulmalı. Hiçbir şey değiştirilmedi."
 
+# Yeni sunucuda bu paketin dosyaları yerinde geliştirildi (tahsilat ekranı, iş ortakları...); eski kopya üstlerine yazılmasın
+[ ! -f "$HEDEF/public/js/tahsilat-gir.js" ] || [ "${UZERINE_YAZ:-}" = 1 ] || hata "bu sunucuda paketin dosyaları sonradan geliştirilmiş (tahsilat-gir.js var); bu kurulum onların üstüne yazardı. Hiçbir şey değiştirilmedi."
 echo "1/2 Dosyalar indiriliyor..."
 GECICI=$(mktemp -d); trap 'rm -rf "$GECICI"' EXIT
 for d in $DOSYA; do mkdir -p "$GECICI/$(dirname "$d")"; if [ -d "$KAYNAK" ]; then cp "$KAYNAK/$d" "$GECICI/$d"; else curl -fsSL --retry 3 "$KAYNAK/$d" -o "$GECICI/$d"; fi; done

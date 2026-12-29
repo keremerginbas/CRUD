@@ -1,6 +1,6 @@
 // Satış Kayıtları (/sales) listesinde toplu seçim: satır kutuları, tümünü seç ve seçilenlere işlem çubuğu.
 // Her kayıt uygulamanın kendi satış uçlarıyla tek tek işlenir; yetki, onay kuralları ve otomasyonlar tekli işlemdekiyle aynıdır.
-import { html, api, izin, git, yolAl, adSoyad } from './cekirdek.js';
+import { html, api, izin, git, yolAl, adSoyad, BASE } from './cekirdek.js';
 import { modal } from './bilesen.js';
 import { ASAMA, ODEME_BILGI, etiketBul, tapuKod, tapuEtiket, cepheEtiket, envanterAd, musteriAd, satisciAd, projeAd, bildir, onayIste, satiscilar, csvIndir, yerelZaman, yerelTarih, tarihT } from './sayfalar/satis-ortak.js';
 
@@ -92,8 +92,8 @@ async function tik(e) {
   } catch (x) { bildir(x.message || 'Hata'); cubukCiz(); }
 }
 
-/** satis-ek.js sayfa her çizildiğinde çağırır */
-export function topluSecim() {
+/** Sayfa her çizildiğinde kutuları yerleştirir */
+function topluSecim() {
   if (yolAl() !== '/sales') { if (!calisiyor && secili.size) secili.clear(); return; }
   const t = tabloBul(), tr = t?.querySelector('thead tr'); if (!tr || t.dataset.tpHazir) return; t.dataset.tpHazir = '1';
   const y = suzgec(); if (y !== anahtar) { anahtar = y; if (!calisiyor) secili.clear(); }
@@ -115,3 +115,5 @@ export function topluSecim() {
   th.querySelector('input').addEventListener('change', e => { for (const s of satirlar) e.target.checked ? secili.set(s.dataset.satis, s.querySelector('td a')?.textContent.trim() || 'Satış') : secili.delete(s.dataset.satis); cubukCiz(); });
   cubukCiz();
 }
+const stil = document.createElement('link'); stil.rel = 'stylesheet'; stil.href = `${BASE}/css/satis-toplu.css`; stil.dataset.stil = 'satis-toplu'; document.head.append(stil);
+let bek = 0; new MutationObserver(() => { if (!bek) bek = requestAnimationFrame(() => { bek = 0; topluSecim(); }); }).observe(document.body, { childList: true, subtree: true }); topluSecim();
