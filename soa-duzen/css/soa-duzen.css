@@ -1,0 +1,38 @@
+/* Düzen paketi: kişi özeti, birleşik kart sekmeleri, dosya bölümü, ödeme planı ve mükerrer kayıtlar sayfaları */
+.dz-ozet { margin: 0 0 14px; border: 1px solid var(--border); border-radius: var(--r8, 8px); background: var(--card); overflow: hidden; }
+.dz-nereden { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 13px 16px; border-left: 4px solid var(--hero); background: color-mix(in srgb, var(--hero) 9%, var(--card)); }
+.dz-nereden.bos { border-color: var(--border); background: none; }
+.dz-nereden > span { font-size: 13px; color: var(--text-muted); } .dz-nereden b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; } .dz-nereden small { flex: 1 0 100%; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+.dz-ozet dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px 16px; margin: 0; padding: 14px 16px; }
+.dz-ozet dt { font-size: 13px; color: var(--text-muted); } .dz-ozet dt::first-letter { text-transform: uppercase; } .dz-ozet dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; }
+[data-dz-ozet]:empty { min-height: 132px; }
+
+.mk2 .mk2-sekmeler { flex-wrap: wrap; gap: 0 20px; } .mk2 .mk2-sekmeler button { flex: none; height: 38px; white-space: nowrap; }
+.mk2 .mk2-ad { flex-wrap: wrap; } .mk2 .mk2-eylem { order: 3; flex: 1 0 100%; flex-wrap: wrap; }
+.kk-gomulu { min-width: 0; } .kk-gomulu .kk-serit { margin-bottom: 10px; } .kk-gomulu .kk-gom-detay { display: grid; gap: 14px; }
+.kk-gomulu .kk-sohbet { height: max(400px, calc(100vh - 430px)); } .mk2-yan .kk-gomulu .kk-sohbet { height: max(400px, calc(100vh - 270px)); } .kk-gomulu .kk-sohbet-kim a { display: none; }
+.kk-gomulu #kk-ms > .dugme { width: fit-content; }
+.mk2 .kk-gomulu :is(input[type=checkbox], input[type=radio]) { width: auto; height: auto; }
+
+.dz-birak { display: flex; align-items: center; gap: 14px; padding: 16px; margin-bottom: 10px; border: 1.5px dashed var(--input, var(--border)); border-radius: var(--r8, 8px); background: var(--card); cursor: pointer; }
+.dz-birak:is(:hover, .ustunde) { border-color: var(--hero); background: color-mix(in srgb, var(--hero) 6%, var(--card)); } .dz-birak:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.dz-birak svg { width: 24px; height: 24px; flex: none; color: var(--hero); } .dz-birak b { display: block; font-weight: 500; overflow-wrap: anywhere; } .dz-birak small { font-size: 13px; color: var(--text-muted); } .dz-yukleniyor .dz-birak { pointer-events: none; opacity: .7; }
+
+.mk2.dz-plan { display: block; background: none; max-width: 980px; } .dz-plan header, .dz-mu header { margin-bottom: 18px; } .dz-plan h1, .dz-mu h1 { margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.02em; } .dz-plan header p, .dz-mu header p { margin: 4px 0 0; color: var(--text-muted); max-width: 70ch; }
+.dz-kutu { padding: 16px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--r8, 8px); background: var(--card); } .dz-kutu h2 { margin: 0 0 12px; font-size: 14px; font-weight: 600; } .dz-kutu [data-op-kisi] { display: grid; gap: 12px; }
+.dz-iki { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .dz-iki .mk2-alan { grid-column: auto; }
+.dz-secili { display: flex; align-items: center; gap: 16px; } .dz-secili > div { margin-right: auto; min-width: 0; } .dz-secili b { display: block; font-size: 16px; font-weight: 600; } .dz-secili span { font-size: 13px; color: var(--text-muted); }
+.dz-sonuc { display: grid; } .dz-sonuc:empty { display: none; } .dz-sonuc button { display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: space-between; padding: 10px 12px; border: 0; border-top: 1px solid var(--border); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .dz-sonuc button:is(:hover, :focus-visible) { background: var(--accent); } .dz-sonuc b { font-weight: 500; } .dz-sonuc span { color: var(--text-muted); font-size: 13px; }
+.dz-plan [hidden] { display: none !important; }
+
+.dz-ozetler { display: flex; flex-wrap: wrap; gap: 10px 40px; margin-bottom: 20px; } .dz-ozetler b { display: block; font-size: 26px; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .dz-ozetler span { color: var(--text-muted); font-size: 13.5px; }
+.dz-sek { display: flex; gap: 22px; border-bottom: 1px solid var(--border); } .dz-sek button { height: 42px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font: inherit; cursor: pointer; } .dz-sek button[aria-selected="true"] { color: var(--text); font-weight: 500; border-color: var(--hero); }
+.dz-acik { margin: 14px 0; max-width: 80ch; color: var(--text-muted); } .dz-toplu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; } .dz-toplu span { font-size: 13.5px; color: var(--text-muted); }
+.dz-gruplar { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; } .dz-grup { border: 1px solid var(--border); border-radius: var(--r8, 8px); background: var(--card); overflow-x: auto; }
+.dz-grup header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0; padding: 12px 16px; } .dz-grup header b { font-variant-numeric: tabular-nums; } .dz-grup header span { color: var(--text-muted); font-size: 13.5px; } .dz-grup em { font-style: normal; font-size: 12.5px; padding: 1px 8px; border-radius: 4px; background: color-mix(in srgb, #c98a1b 20%, var(--card)); white-space: nowrap; }
+.dz-grup table { width: 100%; min-width: 860px; border-collapse: collapse; } .dz-grup :is(th, td) { padding: 8px 16px; text-align: left; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; } .dz-grup th { font-size: 13px; font-weight: 500; color: var(--text-muted); white-space: nowrap; } .dz-grup a { text-decoration: underline; text-underline-offset: 3px; }
+.dz-grup tr:has(input[type=radio]:checked) { background: color-mix(in srgb, var(--hero) 7%, var(--card)); } .dz-grup tr:has(input[type=radio]:checked) input[type=checkbox] { visibility: hidden; }
+.dz-grup footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 16px; border-top: 1px solid var(--border); } .dz-grup footer p { margin: 0; color: var(--danger); }
+.dz-sayfa { display: flex; align-items: center; justify-content: center; gap: 16px; margin: 20px 0; } .dz-bos { padding: 48px 0; text-align: center; } .dz-onay { display: flex; gap: 10px; align-items: center; margin: 14px 0; } .modal progress { width: 100%; accent-color: var(--hero); }
+
+@media (max-width: 900px) { .mk2-eylem > * { flex: 1 1 30%; } .dz-ozet dl { grid-template-columns: 1fr 1fr; } .dz-iki { grid-template-columns: 1fr; } .mk2 .kk-gomulu .kk-sohbet { height: 70vh; } .mk2 .mk2-sekmeler { flex-wrap: nowrap; overflow-x: auto; } }

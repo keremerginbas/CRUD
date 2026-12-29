@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Düzen paketi. YENİ sunucuda root olarak: bash kur.sh   |   geri almak için: bash kur.sh --kaldir
+# Yeni dosyalarını koyar, beş dosyada küçük parçaları değiştirir (yama.js). Beklediği parçayı bulamazsa hiçbir şey değiştirmez.
+set -euo pipefail
+hata() { echo "HATA: $*"; exit 1; }
+HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"; SERVIS="${SERVIS-anahtar-crm-v2}"; P="$HEDEF/public"
+KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/soa-duzen}"
+YENI="js/kart-birlesik.js js/sayfalar/mukerrer.js js/sayfalar/odeme-plani-olustur.js css/soa-duzen.css"
+DEGISEN="js/kabuk.js js/satis-ek.js js/sayfalar/musteriler.js js/sayfalar/kisi-karti.js js/sayfalar/musteri-karti.js"
+API=00-01-soa-duzen.js
+if systemctl is-enabled --quiet soa-yonlendir 2>/dev/null; then hata "SOA CRM bu sunucudan taşındı; yeni sunucuda çalıştırın. Hiçbir şey değiştirilmedi."; fi
+[ -f "$HEDEF/server.js" ] && [ -f "$P/js/sayfalar/musteri-karti.js" ] && [ -f "$P/js/odeme-plani.js" ] || hata "$HEDEF içinde SOA CRM bulunamadı. Hiçbir şey değiştirilmedi."
+VT="${SOA_DB:-}"; [ -n "$VT" ] || [ -z "$SERVIS" ] || VT=$(systemctl show "$SERVIS" -p Environment 2>/dev/null | tr ' ' '\n' | sed -n 's/^\(Environment=\)\?SOA_DB=//p' | head -1)
+VT="${VT:-$(dirname "$HEDEF")/data/soa.db}"; [ -f "$VT" ] || hata "veritabanı bulunamadı ($VT). Hiçbir şey değiştirilmedi."
+KASA="$(dirname "$(dirname "$VT")")/yedek/duzen-oncesi"; SAHIP=$(stat -c '%U:%G' "$HEDEF/server.js")
+baslat() { [ -z "$SERVIS" ] && return 0; systemctl restart "$SERVIS" || return 1; sleep 4; systemctl is-active --quiet "$SERVIS"; }
+geri() { for f in $DEGISEN; do cp "$KASA/$f" "$P/$f"; chown "$SAHIP" "$P/$f"; done; rm -f "$HEDEF/api/$API"; for f in $YENI; do rm -f "$P/$f"; done; }
+if [ "${1:-}" = "--kaldir" ]; then
+  [ -f "$KASA/ozet.txt" ] || hata "kurulum yedeği yok; geri alınacak bir şey bulunamadı."
+  (cd "$P" && sha256sum --quiet -c "$KASA/ozet.txt") || hata "yukarıdaki dosyalar kurulumdan sonra elle değiştirilmiş. O değişiklikler kaybolmasın diye geri alınmadı. Eski hâlleri: $KASA"
+  geri; rm -f "$KASA/ozet.txt"; baslat || hata "servis açılmadı: journalctl -u $SERVIS -n 30"; echo "TAMAM: düzen paketi kaldırıldı. Birleştirilmiş kayıtlar ayrılmaz."; exit 0
+fi
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir -p "$T/p"
+for f in yama.js "api/$API" $YENI; do mkdir -p "$T/$(dirname "$f")"; if [ -d "$KAYNAK" ]; then cp "$KAYNAK/$f" "$T/$f"; else curl -fsSL --retry 3 "$KAYNAK/$f" -o "$T/$f"; fi; done
+node --check "$T/api/$API" && node --check "$T/yama.js" || hata "dosya eksik indi. Hiçbir şey değiştirilmedi."
+for f in $YENI; do case "$f" in *.js) cp "$T/$f" "$T/denetim.mjs"; node --check "$T/denetim.mjs" || hata "dosya eksik indi. Hiçbir şey değiştirilmedi.";; esac; done
+node "$T/yama.js" "$P" --dene || hata "Hiçbir şey değiştirilmedi. Yukarıdaki satırları gönderin."
+# Birleştirme geri alınamadığı için veritabanının bir kopyası saklanır (yalnız ilk kurulumda)
+if [ ! -f "$KASA/soa.db" ]; then
+  mkdir -p "$KASA"; chmod 700 "$KASA"; rm -f "$KASA/soa.db.yarim"
+  node --no-warnings -e 'const {DatabaseSync}=require("node:sqlite"),[,a,b]=process.argv,d=new DatabaseSync(a);d.exec("PRAGMA busy_timeout=15000");d.prepare("VACUUM INTO ?").run(b);d.close();const k=new DatabaseSync(b,{readOnly:true});if(k.prepare("PRAGMA quick_check").get().quick_check!=="ok")process.exit(1)' "$VT" "$KASA/soa.db.yarim" || { rm -f "$KASA/soa.db.yarim"; hata "veritabanı kopyası alınamadı (disk dolu olabilir: df -h). Hiçbir şey değiştirilmedi."; }
+  mv "$KASA/soa.db.yarim" "$KASA/soa.db"; chmod 600 "$KASA/soa.db"
+fi
+for f in $DEGISEN; do grep -q '/\* soa-duzen \*/' "$P/$f" || { mkdir -p "$KASA/$(dirname "$f")"; cp "$P/$f" "$KASA/$f"; }; done
+install -m 644 "$T/api/$API" "$HEDEF/api/$API"; chown "$SAHIP" "$HEDEF/api/$API"
+for f in $YENI; do install -m 644 "$T/$f" "$P/$f"; chown "$SAHIP" "$P/$f"; done
+node "$T/yama.js" "$P" || { geri; hata "değişiklik yazılamadı, eski hâline döndürüldü."; }
+for f in $DEGISEN; do chown "$SAHIP" "$P/$f"; done
+baslat || { geri; baslat || true; hata "servis açılmadı, dosyalar eski hâline döndürüldü. Gönderin: journalctl -u $SERVIS -n 30"; }
+(cd "$P" && sha256sum $DEGISEN) > "$KASA/ozet.txt"
+echo "TAMAM: düzen paketi kuruldu. CRM'i yenileyin (Ctrl+F5). Kurulum öncesi kopya: $KASA"
