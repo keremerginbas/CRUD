@@ -3,10 +3,10 @@
 import sys, os
 P = {
     'ad': 'Haydar ALBAYRAK',
-    'unvan': '[Unvan]',
-    'telefon': '[+90 (312) xxx xx xx]',
-    'mobil': '[+90 (5xx) xxx xx xx]',
-    'eposta': '[haydar@akbayraksavunma.com.tr]',
+    'unvan': '',
+    'telefon': '',
+    'mobil': '',
+    'eposta': 'haydaralbayrak@akbayraksavunma.com.tr',
     'linkedin_kisi': 'https://www.linkedin.com/in/haydar-albayrak-262945453/',
 }
 if len(sys.argv) > 1:
@@ -33,7 +33,7 @@ html_sig = f'''<table cellpadding="0" cellspacing="0" border="0" style="border-c
 <tr>
 <td style="padding:0 0 12px 12px;vertical-align:middle;">
 <div style="{F}font-size:20px;font-weight:bold;color:#111111;line-height:24px;">{P['ad']}</div>
-<div style="{F}font-size:14px;font-style:italic;font-weight:bold;color:#333333;line-height:20px;">{P['unvan']}</div>
+{f'<div style="{F}font-size:14px;font-style:italic;font-weight:bold;color:#333333;line-height:20px;">{P["unvan"]}</div>' if P['unvan'] else ''}
 </td>
 <td style="padding:0 12px 12px 0;vertical-align:middle;text-align:right;">
 <a href="{WEB}" style="text-decoration:none;"><img src="{IMG}akbayrak-imza-logo.png" width="220" height="66" alt="Akbayrak Savunma Sanayi A.Ş." style="display:block;border:0;width:220px;height:66px;margin-left:auto;"></a>
@@ -42,9 +42,9 @@ html_sig = f'''<table cellpadding="0" cellspacing="0" border="0" style="border-c
 <tr>
 <td colspan="2" style="background:#1f2328;border-left:4px solid {RED};padding:10px 12px;">
 <table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
-{row('Telefon', P['telefon'], tel(P['telefon']) if not P['telefon'].startswith('[') else None)}
-{row('Mobil', P['mobil'], tel(P['mobil']) if not P['mobil'].startswith('[') else None)}
-{row('E-Posta', P['eposta'], 'mailto:' + P['eposta'].strip('[]'))}
+{row('Telefon', P['telefon'], tel(P['telefon'])) if P['telefon'] else ''}
+{row('Mobil', P['mobil'], tel(P['mobil'])) if P['mobil'] else ''}
+{row('E-Posta', P['eposta'], 'mailto:' + P['eposta'])}
 {row('Website', 'www.akbayraksavunma.com.tr', WEB)}
 {row('Adres', ADRES)}
 </table>
