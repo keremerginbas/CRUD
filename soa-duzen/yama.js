@@ -159,10 +159,15 @@ y(P, `aria-label="Dönem" \${S.q ||`, `aria-label="Dönem" \${S.q || donemsiz(S.
 y(P, `const benim = ++V.sira, g = S.gorunum;`, `const benim = ++V.sira, g = S.gorunum; if (['kanban', 'liste'].includes(g)) cipSay($('#pn-gor'), is => { const e = S.is; S.is = is; try { return suzgec(); } finally { S.is = e; } });`);
 y(P, `        case 'gorunum': S.gorunum`, `        case 'is': S.is = S.is === b.dataset.k ? '' : b.dataset.k; S.sayfa = 1; yaz('#pn-gor', sekmeler()); yaz('#pn-arac', arac()); $(\`[data-pn=is][data-k=\${b.dataset.k}]\`)?.focus(); return yenile();\n        case 'gorunum': S.gorunum`);
 
+// ---------- 6. sürüm: eski görevler sayfası ----------
+surum = 6;
+y(E, `['/mukerrer', 'Mükerrer kayıtlar',`, `['/eski-gorevler', 'Eski görevler', svg('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M9 15.5l2 2 4-4"/>'), true], ['/mukerrer', 'Mükerrer kayıtlar',`);
+y(E, `rota('/mukerrer',`, `rota('/eski-gorevler', () => import('./sayfalar/eski-gorevler.js')); rota('/mukerrer',`);
+
 const kok = process.argv[2], dene = process.argv.includes('--dene'); if (!kok) { console.error('Kullanım: node yama.js <public klasörü> [--dene]'); process.exit(2); }
 const IZ = v => `/* soa-duzen${v > 1 ? '-' + v : ''} */`, dosyalar = new Map(), eksik = [];
 for (const [i, { dosya, ara, koy, surum: v }] of Y.entries()) {
-  if (!dosyalar.has(dosya)) { const m = fs.readFileSync(path.join(kok, dosya), 'utf8'); dosyalar.set(dosya, { m, var: new Set([1, 2, 3, 4, 5].filter(x => m.includes(IZ(x)))), yeni: new Set() }); }
+  if (!dosyalar.has(dosya)) { const m = fs.readFileSync(path.join(kok, dosya), 'utf8'); dosyalar.set(dosya, { m, var: new Set([1, 2, 3, 4, 5, 6].filter(x => m.includes(IZ(x)))), yeni: new Set() }); }
   const d = dosyalar.get(dosya); if (d.var.has(v)) continue;
   const n = ara instanceof RegExp ? (d.m.match(new RegExp(ara.source, 'g')) || []).length : d.m.split(ara).length - 1;
   if (n !== 1) { eksik.push(`${dosya}, ${i + 1}. değişiklik (${n} yerde bulundu)`); continue; }

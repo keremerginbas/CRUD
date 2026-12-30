@@ -1,5 +1,5 @@
 // Satış motoru: kartlarda sıradaki iş ve üstteki Geciken / Bugün / Sıradaki adımı yok süzgeçleri.
-import { html, api, sayi } from './cekirdek.js';
+import { html, api, sayi, durum } from './cekirdek.js';
 import { ikon } from './ikon.js';
 import { gunAnahtar } from './pano-ortak.js';
 
@@ -21,7 +21,7 @@ export function isSatiri(id, a) {
   const [s, y] = ne(x.t); return html`<p class="dz-is ${s}" title="${x.ad}">${ikon(x.tur === 'randevu' ? 'takvim' : 'saat')}<span>${x.ad}</span><b>${y}</b>${x.sayi > 1 ? html`<em title="${x.sayi} açık iş">+${x.sayi - 1} iş</em>` : ''}</p>`;
 }
 const sayiHtml = k => sayilar[k] == null ? '' : sayi(sayilar[k]);
-export const cipler = secili => html`<div class="dz-cip" role="group" aria-label="Sıradaki işe göre süz">${CIP.map(([k, ad]) => html`<button type="button" class="${k}" data-pn="is" data-k="${k}" aria-pressed="${secili === k}">${ad}<b data-cip="${k}">${sayiHtml(k)}</b></button>`)}</div>`;
+export const cipler = secili => html`<div class="dz-cip" role="group" aria-label="Sıradaki işe göre süz">${CIP.map(([k, ad]) => html`<button type="button" class="${k}" data-pn="is" data-k="${k}" aria-pressed="${secili === k}">${ad}<b data-cip="${k}">${sayiHtml(k)}</b></button>`)}${secili === 'geciken' && ['OWNER', 'ADMIN'].includes(durum.kullanici?.role) ? html`<a class="dz-eski" href="/eski-gorevler">Eskileri topluca kapat</a>` : ''}</div>`;
 export async function cipSay(kutu, sorgu) {
   const benim = ++no; await Promise.all(['geciken', 'bugun'].map(async k => { try { const r = await api('/leads', { sorgu: { ...sorgu(k), limit: 1, offset: 0 }, sessiz: true }); if (benim === no) sayilar[k] = r.total; } catch { /* sayı gösterilmez */ } }));
   if (benim === no) kutu?.querySelectorAll('[data-cip]').forEach(e => { e.textContent = String(sayiHtml(e.dataset.cip)); });
