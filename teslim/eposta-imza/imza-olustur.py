@@ -8,6 +8,7 @@ P = {
     'mobil': '',
     'eposta': 'haydaralbayrak@akbayraksavunma.com.tr',
     'linkedin_kisi': 'https://www.linkedin.com/in/haydar-albayrak-262945453/',
+    'facebook_kisi': 'https://www.facebook.com/haydaralbyrk',
 }
 if len(sys.argv) > 1:
     import json; P.update(json.load(open(sys.argv[1], encoding='utf-8')))
@@ -49,7 +50,7 @@ html_sig = f'''<table cellpadding="0" cellspacing="0" border="0" style="border-c
 {row('Adres', ADRES)}
 </table>
 <div style="padding-top:8px;line-height:28px;">
-{social(P['linkedin_kisi'], 'linkedin.png', 'LinkedIn')}{social('https://x.com/akbayraksavunma', 'x.png', 'X')}{social('https://www.youtube.com/@akbayraksavunma', 'youtube.png', 'YouTube')}{social(WEB, 'web.png', 'Web')}
+{social(P['facebook_kisi'], 'facebook.png', 'Facebook') if P.get('facebook_kisi') else ''}{social(P['linkedin_kisi'], 'linkedin.png', 'LinkedIn')}{social('https://x.com/akbayraksavunma', 'x.png', 'X')}{social('https://www.youtube.com/@akbayraksavunma', 'youtube.png', 'YouTube')}{social(WEB, 'web.png', 'Web')}
 </div>
 </td>
 </tr>
