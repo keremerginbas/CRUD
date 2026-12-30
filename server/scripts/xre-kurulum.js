@@ -12,6 +12,13 @@ const SITE = 'xreproject.com';
 const TEL = '444 24 53';
 const DAYS = [1, 3, 5, 10, 15, 30];
 
+// Proje başvuru formları (olan projeler).
+const FORM = {
+  westPoint: 'https://form.xre.com.tr/west-point-form/',
+  ankaport: 'https://form.xre.com.tr/ankaport/',
+  izRoyal: 'https://form.xre.com.tr/iz-royal-basvuru-formu/',
+};
+
 // Ortak takip mesajları (10, 15, 30. gün).
 const visit = (p, where = '') => `Merhaba, ${p} projesini yerinde gormek ister misiniz?${where} Size uygun bir gun icin randevu planlayalim. ${TEL} - XRE Project`;
 const still = (p, offer) => `Merhaba, ${p} projesini hala degerlendiriyor musunuz? ${offer} icin sorularinizi yanitlayalim. ${TEL} - XRE`;
@@ -24,12 +31,12 @@ const PROJECTS = [
     // REKLAM GELEN, POTANSİYEL, ARANDI, TEKRAR ARANICAK, ULAŞILAMAYANLAR
     stages: ['UC_3CG0TQ', 'UC_NHY7YX', 'UC_X6FF7P', 'UC_MHOK9H', 'UC_KUMN2T'],
     messages: [
-      `Merhaba, XRE Project West Point'e ilginiz icin tesekkurler. Eskisehir Yolu'nda 1+1 daireler 1.890.000 TL'den baslayan fiyatlarla. Bilgi: ${TEL}`,
-      `Merhaba, West Point: Cankaya Universitesi'ne 900 m, 35 m bulvar cephesi, yesil alanlar ve trafikten arinmis ic avlu. Detaylar: ${SITE}`,
-      `Merhaba, West Point 1+1 dairelerde fiyatlar 1.890.000 TL'den basliyor. Size uygun odeme planini birlikte belirleyelim. ${TEL} - XRE Project`,
-      visit('West Point', ' Etimesgut Yukariyurtcu\'da'),
-      still('West Point', '1.890.000 TL\'den baslayan 1+1 daireler'),
-      final('West Point'),
+      `Merhaba, XRE Project West Point'e ilginiz icin tesekkurler. 1+1 daireler 1.890.000 TL'den baslayan fiyatlarla. Basvuru: ${FORM.westPoint}`,
+      `Merhaba, West Point: Cankaya Universitesi'ne 900 m, 35 m bulvar cephesi, yesil alan ve ic avlu. Bilgi icin: ${FORM.westPoint}`,
+      `Merhaba, West Point 1+1 dairelerde fiyatlar 1.890.000 TL'den basliyor. Odeme planinizi birlikte belirleyelim: ${FORM.westPoint}`,
+      `Merhaba, West Point'i yerinde gormek ister misiniz? Randevu icin formu doldurun: ${FORM.westPoint} veya ${TEL}`,
+      `Merhaba, West Point'i hala degerlendiriyor musunuz? 1.890.000 TL'den baslayan 1+1 daireler icin: ${FORM.westPoint}`,
+      `Merhaba, West Point ile ilgili kararinizi verdiniz mi? Sorulariniz icin: ${FORM.westPoint} veya ${TEL} - XRE Project`,
     ],
   },
   {
@@ -51,12 +58,12 @@ const PROJECTS = [
     // ankaport reklam, HİSSE POTANSİYEL, HİSSE ARANIYOR, HİSSE TEKRAR ARANACAK, HİSSE ULAŞILAMADI
     stages: ['UC_0RQEPM', 'UC_91EBLI', 'UC_0T194T', 'UC_NSZY9X', 'UC_36TBZ8'],
     messages: [
-      `Merhaba, XRE Project AnkaPort Saray'a ilginiz icin tesekkurler. Protokol Yolu'nda 5 m2 AVM hissesi 750.000 yerine 675.000 TL. Bilgi: ${TEL}`,
-      `Merhaba, AnkaPort Saray 5 m2 AVM hissesinde %10 indirim: 750.000 TL yerine 675.000 TL. Detaylar: ${SITE}/projeDetay/ankaport-saray`,
-      `Merhaba, AnkaPort Saray ile Ankara Protokol Yolu'nda AVM ortagi olabilirsiniz. 5 m2 hisse 675.000 TL. Bilgi icin ${TEL} - XRE Project`,
-      `Merhaba, AnkaPort Saray projesi hakkinda detayli sunum ister misiniz? Size uygun bir gun icin randevu planlayalim. ${TEL} - XRE Project`,
-      still('AnkaPort Saray', '675.000 TL\'lik 5 m2 AVM hissesi'),
-      final('AnkaPort Saray'),
+      `Merhaba, XRE Project AnkaPort Saray'a ilginiz icin tesekkurler. 5 m2 AVM hissesi 750.000 yerine 675.000 TL. Basvuru: ${FORM.ankaport}`,
+      `Merhaba, AnkaPort Saray 5 m2 AVM hissesinde %10 indirim: 750.000 TL yerine 675.000 TL. Basvuru formu: ${FORM.ankaport}`,
+      `Merhaba, AnkaPort Saray ile Protokol Yolu'nda AVM ortagi olabilirsiniz. 5 m2 hisse 675.000 TL. Bilgi icin: ${FORM.ankaport}`,
+      `Merhaba, AnkaPort Saray hakkinda detayli sunum ister misiniz? Randevu icin formu doldurun: ${FORM.ankaport} veya ${TEL}`,
+      `Merhaba, AnkaPort Saray 5 m2 AVM hissesini hala degerlendiriyor musunuz? 675.000 TL fiyat icin: ${FORM.ankaport}`,
+      `Merhaba, AnkaPort Saray ile ilgili kararinizi verdiniz mi? Sorulariniz icin: ${FORM.ankaport} veya ${TEL} - XRE Project`,
     ],
   },
   {
@@ -64,12 +71,12 @@ const PROJECTS = [
     project: 'IZ Royal',
     stages: ['UC_CVFJAW', 'UC_NCEGFH', 'UC_1UESQL', 'UC_SZGO0N'], // İZ ROYAL, POTANSİYEL, ARANDI, AÇMAYANLAR
     messages: [
-      `Merhaba, XRE Project IZ Royal'e ilginiz icin tesekkurler. Incek'te 1+1'den 4+1'e daireler 3.000.000 TL'den baslayan fiyatlarla. ${TEL}`,
-      `Merhaba, IZ Royal: 4 blok, 32 kat; kapali yuzme havuzu, spor salonu, SPA, kapali otopark ve 7/24 guvenlik. Detaylar: ${SITE}`,
-      `Merhaba, IZ Royal'de 1+1, 2+1, 3+1 ve 4+1 daireler 3.000.000 TL'den basliyor. Size uygun daireyi birlikte secelim. ${TEL} - XRE`,
-      visit('IZ Royal', ' Incek\'te'),
-      still('IZ Royal', '3.000.000 TL\'den baslayan daireler'),
-      final('IZ Royal'),
+      `Merhaba, XRE Project IZ Royal'e ilginiz icin tesekkurler. Incek'te daireler 3.000.000 TL'den. Basvuru: ${FORM.izRoyal}`,
+      `Merhaba, IZ Royal: kapali havuz, spor salonu, SPA, kapali otopark, 7/24 guvenlik. Basvuru: ${FORM.izRoyal}`,
+      `Merhaba, IZ Royal'de 1+1'den 4+1'e daireler 3.000.000 TL'den basliyor. Size uygun daire icin: ${FORM.izRoyal}`,
+      `Merhaba, IZ Royal'i yerinde gormek ister misiniz? Randevu icin: ${FORM.izRoyal} veya ${TEL}`,
+      `Merhaba, IZ Royal'i hala degerlendiriyor musunuz? 3.000.000 TL'den baslayan daireler icin: ${FORM.izRoyal}`,
+      `Merhaba, IZ Royal ile ilgili kararinizi verdiniz mi? Sorulariniz icin: ${FORM.izRoyal} veya ${TEL}`,
     ],
   },
   {
@@ -221,4 +228,4 @@ function run(db = openDb(), log = console.log) {
 }
 
 if (require.main === module) run();
-module.exports = { run, steps, PROJECTS, RETIRED, STOP_STAGES, DAYS };
+module.exports = { run, steps, PROJECTS, RETIRED, STOP_STAGES, DAYS, FORM };

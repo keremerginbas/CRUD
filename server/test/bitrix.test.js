@@ -226,6 +226,15 @@ test('XRE kurulumu: 8 proje, 1-3-5-10-15-30, eski projeleri kapatır, gönderilm
 
   const stop = JSON.parse(db.prepare(`SELECT value FROM settings WHERE key = 'bitrix_stop_stages'`).get().value);
   assert.ok(stop.includes('ELLE') && stop.includes('UC_5THYGJ') && stop.includes('UC_PTDA4Y'));
+  // Formu olan projelerin her mesajında kendi formu var; diğerlerinde form linki yok.
+  const { FORM } = require('../scripts/xre-kurulum');
+  const formOf = { 'West Point': FORM.westPoint, 'AnkaPort Saray': FORM.ankaport, 'IZ Royal': FORM.izRoyal };
+  for (const p of PROJECTS) {
+    for (const m of p.messages) {
+      if (formOf[p.project]) assert.ok(m.includes(formOf[p.project]), `${p.project}: ${m}`);
+      else assert.ok(!m.includes('form.xre.com.tr'), `${p.project}: ${m}`);
+    }
+  }
   // Hiçbir projenin tetikleyici statüsü durdurma listesinde olmamalı.
   for (const p of PROJECTS) assert.ok(p.stages.every((st) => !stop.includes(st)), p.project);
 });
