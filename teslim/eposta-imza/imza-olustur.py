@@ -3,7 +3,7 @@
 import sys, os
 P = {
     'ad': 'Haydar ALBAYRAK',
-    'unvan': '',
+    'unvan': 'Kurucu &amp; Yönetim Kurulu Başkanı',
     'telefon': '',
     'mobil': '+90 (532) 169 87 71',
     'eposta': 'haydaralbayrak@akbayraksavunma.com.tr',
