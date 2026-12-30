@@ -1,5 +1,6 @@
 // Sol menü ekrana sığmayınca sayfayı uzatmaz, kendi içinde kayar. Uygulama menüyü her sayfada yeniden çizdiği için kaydırma yeri burada saklanır.
 import { stil } from './cekirdek.js';
+import './menu-grup.js';
 stil('soa-duzen');
 let yer = null, nav = null, bitis = 0;
 const gorunur = n => { const a = n.querySelector('.menu-oge.aktif'); if (!a) return; const r = a.getBoundingClientRect(), k = n.getBoundingClientRect(); if (r.bottom > k.bottom) n.scrollTop += r.bottom - k.bottom + 12; else if (r.top < k.top) n.scrollTop -= k.top - r.top + 12; };

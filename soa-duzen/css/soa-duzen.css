@@ -129,3 +129,13 @@ html .mk2-yan { width: min(1440px, 97vw); } .mk2 { --dz-govde: color-mix(in srgb
 .dz-cip { display: flex; flex-wrap: wrap; gap: 6px; margin-left: 14px; } .pn .dz-cip button { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 15px; background: var(--card); font-size: 12.5px; } .pn .dz-cip button:hover { background: var(--accent); } .pn .dz-cip button[aria-pressed="true"] { border-color: var(--hero); background: var(--hero); color: #fff; }
 .dz-cip b { font-weight: 600; font-variant-numeric: tabular-nums; } .dz-cip b:empty { display: none; } .dz-cip .geciken:not([aria-pressed="true"]) b { color: var(--danger); }
 @media (max-width: 767px) { .dz-cip { width: 100%; margin: 0; } .pn .dz-cip button { height: 38px; border-radius: 19px; } }
+
+/* Sol menü: ana başlıklar (js/menu-grup.js) */
+.dz-grup { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; margin-top: 10px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--sidebar-muted); font: inherit; font-size: 12px; font-weight: 500; text-align: left; cursor: pointer; } .dz-grup:first-child { margin-top: 0; }
+.dz-grup:hover, .dz-grup.icinde { color: var(--sidebar-foreground); } .dz-grup:hover { background: var(--sidebar-accent); } .dz-grup:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.dz-grup span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dz-grup svg { flex: none; width: 14px; height: 14px; } .dz-grup[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.dz-grup em { min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--danger); color: #fff; font-size: 11px; font-style: normal; line-height: 18px; text-align: center; } .dz-grup em[hidden] { display: none; }
+.kabuk:not(.dar) .menu-oge.dz-kapali { display: none; }
+.kabuk.dar .dz-grup { height: 1px; width: 24px; margin: 6px 0; padding: 0; background: var(--sidebar-border); pointer-events: none; visibility: visible; } .kabuk.dar .dz-grup > * { display: none; } .kabuk.dar .dz-grup:first-child { display: none; }
+@media (max-width: 767px) { .dz-grup { height: 40px; font-size: 13px; } }
+html .menu-alt { padding-top: 8px; border-top: 1px solid var(--sidebar-border); }
