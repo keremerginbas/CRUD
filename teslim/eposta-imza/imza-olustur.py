@@ -5,7 +5,7 @@ P = {
     'ad': 'Haydar ALBAYRAK',
     'unvan': '',
     'telefon': '',
-    'mobil': '',
+    'mobil': '+90 (532) 169 87 71',
     'eposta': 'haydaralbayrak@akbayraksavunma.com.tr',
     'linkedin_kisi': 'https://www.linkedin.com/in/haydar-albayrak-262945453/',
     'facebook_kisi': 'https://www.facebook.com/haydaralbyrk',
