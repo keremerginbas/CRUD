@@ -2,7 +2,8 @@
 // Eski kartın kendi kodu kartın içine kurulur; ikinci bir kart ya da ikinci bir kural yoktur.
 import { html, api, durum, adSoyad, tarih, yolAl, izin } from './cekirdek.js';
 import { ikon } from './ikon.js';
-import { bildir, projeAdi } from './pano-ortak.js';
+import { bildir } from './pano-ortak.js';
+import { kartKur } from './kart-akis.js';
 
 const dizi = v => Array.isArray(v) ? v : Array.isArray(v?.items) ? v.items : [];
 const eskiKart = () => import('./sayfalar/kisi-karti.js');
@@ -30,9 +31,9 @@ async function ihtiyac(id) {
 function ozetHtml(V, n, iht) {
   const l = V.lead, g = sonGorusme(V), ar = V.olaylar.filter(e => /^CALL_(REACHED|NOT_REACHED|ATTEMPTED)$/.test(e.event_type)).length;
   const ana = n.form ? `${n.form} formu` : n.kaynak || (n.tavsiye ? 'Tavsiye' : n.kampanya || n.kanal), alt = [n.form && n.kaynak, n.tavsiye && 'Tavsiye eden: ' + n.tavsiye, ana !== n.kampanya && n.kampanya && 'Kampanya: ' + n.kampanya, n.reklam && 'Reklam: ' + n.reklam, ana !== n.kanal && n.kanal].filter(Boolean);
-  const sorumlu = adSoyad(durum.kullanicilar.find(u => u.id === l.sales_assigned_user_id) || l.sales_assigned_user);
-  const s = [['İlk geliş', gun(l.created_at)], ['İlgilendiği proje', projeAdi(l.project_id) || 'Seçilmedi'], ['Sorumlu', sorumlu || 'Atanmamış'], ['Son görüşme', g ? `${g.ad}, ${once(g.t)}` : 'Henüz görüşülmedi'], ['Arama', ar ? `${ar} kez arandı` : 'Hiç aranmadı'],
-    ...(V.ilgiler.length ? [['İlgilendiği daire', V.ilgiler.slice(0, 3).map(i => i.label || i.flat?.name || 'Daire').join(', ')]] : []), ...(l.contact?.city ? [['Şehir', l.contact.city]] : []), ...(l.contact?.occupation ? [['Meslek', l.contact.occupation]] : []), ...iht, ...n.cevaplar];
+  // Proje, sorumlu ve şehir solda yazdığı için burada yinelenmez
+  const s = [['İlk geliş', gun(l.created_at)], ['Son görüşme', g ? `${g.ad}, ${once(g.t)}` : 'Henüz görüşülmedi'], ['Arama', ar ? `${ar} kez arandı` : 'Hiç aranmadı'],
+    ...(V.ilgiler.length ? [['İlgilendiği daire', V.ilgiler.slice(0, 3).map(i => i.label || i.flat?.name || 'Daire').join(', ')]] : []), ...(l.contact?.occupation ? [['Meslek', l.contact.occupation]] : []), ...iht, ...n.cevaplar];
   return html`<section class="dz-ozet" aria-label="Kişi özeti"><div class="dz-nereden ${ana ? '' : 'bos'}"><span>Nereden geldi</span><b>${ana || 'Kaynağı yazılmamış'}</b>${alt.length ? html`<small>${alt.join(', ')}</small>` : ''}${!ana && izin('lead.update') ? html`<button type="button" class="mk2-link" data-dz="duzenle">Kaynağı yazın</button>` : ''}</div>
     <dl>${s.map(([a, d]) => html`<div><dt>${a}</dt><dd>${d}</dd></div>`)}</dl></section>`;
 }
@@ -86,6 +87,7 @@ function teklifEk(g, V, a) {
 // ---------- kart her çizildiğinde ----------
 // a: { sekme(ad), degisti(), kapat() }
 export function ekKur(kutu, V, a) {
+  kartKur(kutu, V, a);
   if (V.yeni) return; const o = kutu.querySelector('[data-dz-ozet]'), d = kutu.querySelector('[data-dz-dosya]'), g = kutu.querySelector('[data-dz-gomulu]');
   if (o && !o.dataset.kuruldu) { o.dataset.kuruldu = '1'; ozetKur(o, V); }
   if (d && !d.dataset.kuruldu) { d.dataset.kuruldu = '1'; dosyaKur(d, V); }

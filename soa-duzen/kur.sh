@@ -5,7 +5,7 @@ set -euo pipefail
 hata() { echo "HATA: $*"; exit 1; }
 HEDEF="${HEDEF:-/opt/anahtar-crm/v2}"; SERVIS="${SERVIS-anahtar-crm-v2}"; P="$HEDEF/public"
 KAYNAK="${KAYNAK:-https://raw.githubusercontent.com/keremerginbas/CRUD/claude/wizardly-hawking-u26qk6/soa-duzen}"
-YENI="js/kart-birlesik.js js/daire-secici.js js/teklif-akis.js js/menu-kaydir.js js/sayfalar/tapu-kocan.js js/sayfalar/mukerrer.js js/sayfalar/odeme-plani-olustur.js css/soa-duzen.css"
+YENI="js/kart-akis.js js/kart-birlesik.js js/daire-secici.js js/teklif-akis.js js/menu-kaydir.js js/sayfalar/tapu-kocan.js js/sayfalar/mukerrer.js js/sayfalar/odeme-plani-olustur.js css/soa-duzen.css"
 DEGISEN="js/kabuk.js js/satis-ek.js js/sayfalar/musteriler.js js/sayfalar/kisi-karti.js js/sayfalar/musteri-karti.js js/sayfalar/kisi-karti-modallar.js js/sayfalar/satis-ortak.js js/sayfalar/kisi-karti-sekmeler.js js/sayfalar/satis-panosu.js js/sayfalar/satis-dosyalari.js js/sayfalar/satis-envanter.js"
 API="00-01-soa-duzen.js 00-02-teklif-akis.js"
 if systemctl is-enabled --quiet soa-yonlendir 2>/dev/null; then hata "SOA CRM bu sunucudan taşındı; yeni sunucuda çalıştırın. Hiçbir şey değiştirilmedi."; fi

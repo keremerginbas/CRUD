@@ -136,10 +136,19 @@ y('js/sayfalar/satis-envanter.js', `const f = detay.son; if (!f) return;\n`, `co
 surum = 3;
 y(E, `let topluSecim = null;`, `import('./menu-kaydir.js').catch(() => {}); let topluSecim = null;`);
 
+// ---------- 4. sürüm: kartın içi (okunur bilgiler, yapılacaklar ve gün gün akış) ----------
+surum = 4;
+y(R, `import { SEKME, gomuluMu,`, `import { akisCiz, isCiz } from '../kart-akis.js';\nimport { SEKME, gomuluMu,`);
+y(R, `tur: 'yorum', ic: 'kalem',`, `tur: 'yorum', id: n.id, kisi: n.created_by_id, ic: 'kalem',`);
+y(R, `tur: /^CALL/.test(e.event_type) ? 'arama' : 'sistem',`, `tur: /^CALL/.test(e.event_type) ? 'arama' : 'sistem', olay: e.event_type, yon: p.direction,`);
+y(R, `function gecmisHtml(V) {\n`, `function gecmisHtml(V) {\n  return akisCiz(V, gecmis(V)); // js/kart-akis.js\n`);
+y(R, `function yapilacak(V) {\n`, `function yapilacak(V) {\n  return isCiz(V); // js/kart-akis.js\n`);
+y(R, `const ekAyar = () => ({ sekme: sekmeGec,`, `const ekAyar = () => ({ vazgec: () => { kirli = false; hata(''); $('.mk2-kay').innerHTML = String(form(V)); }, sekme: sekmeGec,`);
+
 const kok = process.argv[2], dene = process.argv.includes('--dene'); if (!kok) { console.error('Kullanım: node yama.js <public klasörü> [--dene]'); process.exit(2); }
 const IZ = v => `/* soa-duzen${v > 1 ? '-' + v : ''} */`, dosyalar = new Map(), eksik = [];
 for (const [i, { dosya, ara, koy, surum: v }] of Y.entries()) {
-  if (!dosyalar.has(dosya)) { const m = fs.readFileSync(path.join(kok, dosya), 'utf8'); dosyalar.set(dosya, { m, var: new Set([1, 2, 3].filter(x => m.includes(IZ(x)))), yeni: new Set() }); }
+  if (!dosyalar.has(dosya)) { const m = fs.readFileSync(path.join(kok, dosya), 'utf8'); dosyalar.set(dosya, { m, var: new Set([1, 2, 3, 4].filter(x => m.includes(IZ(x)))), yeni: new Set() }); }
   const d = dosyalar.get(dosya); if (d.var.has(v)) continue;
   const n = ara instanceof RegExp ? (d.m.match(new RegExp(ara.source, 'g')) || []).length : d.m.split(ara).length - 1;
   if (n !== 1) { eksik.push(`${dosya}, ${i + 1}. değişiklik (${n} yerde bulundu)`); continue; }
