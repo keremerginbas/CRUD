@@ -36,14 +36,15 @@ function smsInfo(text) {
 // ---------------- Kampanyalar ----------------
 
 // Yeni kampanyada hazır gelen teşvik serisi; köşeli parantezli yerler doldurulmalı.
-// Yeni kampanyada hazır gelen teşvik serisi (0. gün mesajı ayrı otomasyonla gidiyor).
+// Yeni kampanyada hazır gelen 1-3-5-10-15-30. gün şablonu (0. gün mesajı ayrı otomasyonla gidiyor).
 // Köşeli parantezli yerler doldurulmadan kampanya aktif edilemez.
 const SAMPLE_STEPS = [
-  [3, '10:30', 'Merhaba {ad}, {proje} projemizi hâlâ değerlendiriyor musunuz? Size özel sunum için randevu planlayabiliriz.'],
-  [5, '10:30', '{ad}, {proje} güncel fiyat ve ödeme seçenekleri: [FİYAT]. Detaylı bilgi için bize ulaşın.'],
-  [10, '10:30', '{ad}, {proje} projemizde sınırlı sayıda daire kaldı. Yerinde görmek ister misiniz? [LİNK]'],
-  [14, '10:30', '{ad}, {proje} için bu aya özel fırsat: [KAMPANYA]. Bilgi almak için bize yazın.'],
-  [30, '10:30', 'Merhaba {ad}, {proje} ile ilgili kararınızı verdiniz mi? Yardımcı olabileceğimiz bir konu var mı?'],
+  [1, '10:30', 'Merhaba, XRE Project [PROJE] projesine ilginiz icin tesekkurler. Daireler [FIYAT] TL\'den baslayan fiyatlarla. Bilgi: 444 24 53'],
+  [3, '10:30', 'Merhaba, [PROJE]: [OZELLIKLER]. Detaylar: xreproject.com'],
+  [5, '10:30', 'Merhaba, [PROJE] projesinde fiyatlar [FIYAT] TL\'den basliyor. Size uygun odeme planini birlikte belirleyelim. 444 24 53 - XRE'],
+  [10, '10:30', 'Merhaba, [PROJE] projesini yerinde gormek ister misiniz? Size uygun bir gun icin randevu planlayalim. 444 24 53 - XRE Project'],
+  [15, '10:30', 'Merhaba, [PROJE] projesini hala degerlendiriyor musunuz? Sorularinizi yanitlayalim. 444 24 53 - XRE'],
+  [30, '10:30', 'Merhaba, [PROJE] ile ilgili kararinizi verdiniz mi? Sorulariniz icin XRE Project danismanlari her zaman yaninizda. 444 24 53'],
 ];
 
 const emptyCampaign = () => ({

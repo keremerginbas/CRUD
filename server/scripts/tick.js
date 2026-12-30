@@ -16,6 +16,11 @@ async function main() {
   if (bitrix) {
     const b = await withLock(db, 'backfill_lock', 5 * 60 * 1000, () => bitrix.processBackfill());
     if (b.processed) console.log(new Date().toISOString(), 'toplu ekleme:', b);
+    if (process.env.BITRIX_POLL !== 'false') {
+      const p = await withLock(db, 'poll_lock', 5 * 60 * 1000, () => bitrix.pollRecent())
+        .catch((e) => { console.error('Yedek senkron hatası:', e.message || e); return {}; });
+      if (p.synced || p.errors) console.log(new Date().toISOString(), 'yedek senkron:', p);
+    }
   }
   const s = await createScheduler({ db, provider: createProviderFromEnv() }).tick();
   if (s.busy || s.sent || s.failed || s.skipped) console.log(new Date().toISOString(), s);

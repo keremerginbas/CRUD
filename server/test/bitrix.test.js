@@ -9,6 +9,7 @@ function fakeBitrix() {
   const deals = {};
   const leads = {};
   const listCalls = [];
+  const pollCalls = [];
   const contacts = {
     7: { ID: '7', NAME: 'Mehmet', LAST_NAME: 'Kaya', PHONE: [{ VALUE: '0312 444 55 66' }, { VALUE: '+90 533 444 55 66' }], UF_IYS: 'Y' },
   };
@@ -16,6 +17,13 @@ function fakeBitrix() {
     async call(method, params) {
       if (method === 'crm.deal.get') return { result: deals[params.id] };
       if (method === 'crm.lead.get') return { result: leads[params.id] };
+      if (method === 'crm.lead.list') {
+        pollCalls.push(params.filter);
+        const rows = Object.values(leads)
+          .filter((l) => params.filter.STATUS_ID.includes(l.STATUS_ID) && l.DATE_MODIFY >= params.filter['>=DATE_MODIFY'])
+          .sort((x, y) => x.DATE_MODIFY.localeCompare(y.DATE_MODIFY));
+        return { result: rows.slice(0, 50).map((l) => ({ ID: l.ID, STATUS_ID: l.STATUS_ID, DATE_MODIFY: l.DATE_MODIFY })) };
+      }
       if (method === 'crm.contact.get') return { result: contacts[params.id] };
       if (method === 'crm.category.list') return { result: { categories: [{ id: 0, name: 'Genel' }, { id: 1, name: 'Ankaport' }] } };
       if (method === 'crm.deal.fields') return { result: { UF_PROJE: { type: 'enumeration', items: [{ ID: '45', VALUE: 'Ankaport Saray' }, { ID: '46', VALUE: 'West Point' }] } } };
@@ -35,7 +43,7 @@ function fakeBitrix() {
       ];
     },
   };
-  return { client, deals, leads, contacts, listCalls };
+  return { client, deals, leads, contacts, listCalls, pollCalls };
 }
 
 function setup() {
@@ -177,33 +185,49 @@ test('doldurulmamış [ALAN] içeren kampanya aktif edilemez', async (t) => {
   assert.strictEqual((await env.json('PUT', `/campaigns/${draft.body.id}`, { active: true })).status, 400);
 });
 
-test('XRE kurulumu pasif kampanyaları ve durdurma statülerini oluşturur, tekrar çalışınca çoğaltmaz', () => {
-  const { run, PROJECTS, GENERIC } = require('../scripts/xre-kurulum');
+test('XRE kurulumu: 8 proje, 1-3-5-10-15-30, eski projeleri kapatır, gönderilmiş mesajlar tekrar gitmez', async () => {
+  const { run, PROJECTS, RETIRED, DAYS } = require('../scripts/xre-kurulum');
   const db = openDb(':memory:');
-  run(db, () => {});
-  // Önceki sürümle kurulmuş kampanya (3-5-10, elle düzenlenmiş 3. gün, eski 14. gün, elle eklenmiş 7. gün):
-  // tekrar çalıştırınca 15-20-30 eklenir, 14 silinir, elle yapılanlar korunur.
-  db.exec(`DELETE FROM campaign_steps WHERE campaign_id = 1 AND day_offset IN (15, 20, 30);
-    UPDATE campaign_steps SET message = 'elle duzenlendi' WHERE campaign_id = 1 AND day_offset = 3;
-    INSERT INTO campaign_steps (campaign_id, day_offset, send_time, message) VALUES (1, 14, '10:30', 'eski'), (1, 7, '10:30', 'elle')`);
+  // Önceki sürümden kalmış durum: aktif West Point (3-5-10-15-20-30, 3. gün gönderilmiş) ve aktif Eskişehir serisi.
+  db.exec(`INSERT INTO campaigns (id, name, project, active, bitrix_entity, bitrix_stages) VALUES
+      (1, 'West Point - Teşvik serisi', 'West Point', 1, 'lead', '["UC_3CG0TQ"]'),
+      (9, 'Eskisehir - Teşvik serisi', 'Eskisehir', 1, 'lead', '["UC_1216EB"]');
+    INSERT INTO campaign_steps (campaign_id, day_offset, send_time, message) VALUES
+      (1, 3, '10:30', 'eski 3'), (1, 5, '10:30', 'eski 5'), (1, 20, '10:30', 'eski 20'), (9, 3, '10:30', 'x');
+    INSERT INTO customers (id, name, phone, consent) VALUES (1, 'A', '5321112233', 1);
+    INSERT INTO enrollments (id, customer_id, campaign_id, start_date) VALUES (1, 1, 1, '2026-12-25'), (2, 1, 9, '2026-12-25');
+    INSERT INTO messages (enrollment_id, step_id, phone, body, due_at, status, attempts, updated_at)
+      VALUES (1, 1, '5321112233', 'eski 3', '2026-12-28T07:30:00Z', 'sent', 1, '2026-12-28T07:30:00Z');
+    INSERT INTO settings (key, value) VALUES ('bitrix_stop_stages', '["UC_4WD4HQ","ELLE"]');`);
   const logs = [];
   run(db, (m) => logs.push(m));
-  assert.deepStrictEqual(db.prepare('SELECT day_offset FROM campaign_steps WHERE campaign_id = 1 ORDER BY day_offset').all().map((r) => r.day_offset), [3, 5, 7, 10, 15, 20, 30]);
-  assert.strictEqual(db.prepare('SELECT message FROM campaign_steps WHERE campaign_id = 1 AND day_offset = 3').get().message, 'elle duzenlendi');
-  assert.ok(logs.some((l) => l.includes('15, 20, 30. gün eklendi; 14. gün kaldırıldı')));
-  db.exec('DELETE FROM campaign_steps WHERE campaign_id = 1 AND day_offset = 7');
-  const rows = db.prepare('SELECT * FROM campaigns').all();
-  assert.strictEqual(rows.length, PROJECTS.length + GENERIC.length);
-  assert.ok(rows.every((r) => r.active === 0 && r.bitrix_entity === 'lead'));
-  const msgs = db.prepare('SELECT message FROM campaign_steps').all().map((r) => r.message);
-  assert.ok(msgs.every((m) => !/\[[^\]]+\]/.test(m)), 'doldurulmamış alan kalmamalı');
-  const days = db.prepare('SELECT day_offset FROM campaign_steps WHERE campaign_id = ? ORDER BY day_offset').all(rows[0].id).map((r) => r.day_offset);
-  assert.deepStrictEqual(days, [3, 5, 10, 15, 20, 30]);
-  const generic = rows.find((r) => r.name === 'Reklamdan Gelen - Genel seri');
-  assert.strictEqual(generic.bitrix_stages, '["UC_I0U6EY"]');
-  const gmsgs = db.prepare('SELECT message FROM campaign_steps WHERE campaign_id = ?').all(generic.id).map((r) => r.message);
-  assert.ok(gmsgs.every((m) => !m.includes('{proje}') && m.length <= 160), 'genel seri proje adı içermemeli, 1 SMS olmalı');
-  assert.ok(db.prepare(`SELECT value FROM settings WHERE key = 'bitrix_stop_stages'`).get().value.includes('UC_I8G5YP'));
+  run(db, () => {}); // tekrar çalıştırmak çoğaltmaz
+
+  const camps = db.prepare('SELECT * FROM campaigns ORDER BY id').all();
+  assert.strictEqual(camps.length, PROJECTS.length + 1);
+  const wp = camps.find((c) => c.id === 1);
+  assert.strictEqual(wp.active, 1); // aktif kampanyanın durumu korunur
+  assert.deepStrictEqual(JSON.parse(wp.bitrix_stages), PROJECTS[0].stages);
+  assert.ok(camps.filter((c) => c.id > 9).every((c) => c.active === 0)); // yeni projeler pasif
+  assert.strictEqual(camps.find((c) => c.id === 9).active, 0); // Eskişehir kapatıldı
+  assert.strictEqual(db.prepare('SELECT status FROM enrollments WHERE id = 2').get().status, 'cancelled');
+  assert.ok(RETIRED.includes('Eskisehir - Teşvik serisi'));
+
+  for (const c of camps.filter((c) => c.id !== 9)) {
+    const rows = db.prepare('SELECT * FROM campaign_steps WHERE campaign_id = ? ORDER BY day_offset').all(c.id);
+    assert.deepStrictEqual(rows.map((r) => r.day_offset), DAYS, c.name);
+    assert.ok(rows.every((r) => r.message.length <= 160 && !/[çğıöşüÇĞİÖŞÜ]/.test(r.message) && !/\[[^\]]+\]/.test(r.message)), c.name);
+  }
+  // 3. gün adımı yerinde güncellendi: gönderim kaydı duruyor, yani o mesaj tekrar gitmez.
+  const step3 = db.prepare('SELECT id, message FROM campaign_steps WHERE campaign_id = 1 AND day_offset = 3').get();
+  assert.strictEqual(step3.id, 1);
+  assert.notStrictEqual(step3.message, 'eski 3');
+  assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM messages WHERE step_id = 1').get().n, 1);
+
+  const stop = JSON.parse(db.prepare(`SELECT value FROM settings WHERE key = 'bitrix_stop_stages'`).get().value);
+  assert.ok(stop.includes('ELLE') && stop.includes('UC_5THYGJ') && stop.includes('UC_PTDA4Y'));
+  // Hiçbir projenin tetikleyici statüsü durdurma listesinde olmamalı.
+  for (const p of PROJECTS) assert.ok(p.stages.every((st) => !stop.includes(st)), p.project);
 });
 
 test('eski lead\'ler: önizleme, kuyruğa alma (tekrarsız), cron ile işleme', async (t) => {
@@ -235,4 +259,76 @@ test('eski lead\'ler: önizleme, kuyruğa alma (tekrarsız), cron ile işleme', 
   assert.deepStrictEqual([st.pending, st.done, st.enrolled, st.skipped], [0, 2, 1, 1]);
   const enr = (await env.json('GET', '/enrollments')).body;
   assert.deepStrictEqual(enr.map((e) => [e.phone, e.status]), [['5334445566', 'active']]);
+});
+
+test('seri bir kez gider: tamamlanınca statüye tekrar girse de yeniden başlamaz; iptalden dönen kaldığı yerden devam eder', async (t) => {
+  const env = setup();
+  t.after(env.close);
+  await env.json('PUT', '/settings', { bitrix_stop_stages: ['C1:LOSE'] });
+  await env.json('POST', '/campaigns', { name: 'A', project: 'Ankaport', bitrix_entity: 'deal', bitrix_stages: ['C1:NEW'],
+    steps: [1, 3, 30].map((d) => ({ day_offset: d, send_time: '10:30', message: `gün ${d}` })) });
+  env.fb.deals[10] = { ID: '10', STAGE_ID: 'C1:NEW', CONTACT_ID: '7' };
+  await env.hook('ONCRMDEALADD', 10); // 14 Ekim
+  const runDays = async (from, days) => {
+    for (let h = 0; h < days * 24; h += 1) {
+      env.clock.now = new Date(Date.parse(from) + h * 3600 * 1000);
+      await env.scheduler.tick();
+    }
+  };
+  // İptal (2. günde olumsuz) ve geri dönüş (2. gün): seri baştan başlamaz, 3. gün mesajıyla devam eder.
+  await runDays('2026-10-14T09:00:00Z', 2);
+  assert.deepStrictEqual(env.sent.map((s) => s.body), ['gün 1']);
+  env.fb.deals[10].STAGE_ID = 'C1:LOSE';
+  assert.strictEqual((await env.hook('ONCRMDEALUPDATE', 10)).body.action, 'stopped');
+  env.fb.deals[10].STAGE_ID = 'C1:NEW';
+  await env.hook('ONCRMDEALUPDATE', 10);
+  await runDays('2026-10-16T09:00:00Z', 30);
+  assert.deepStrictEqual(env.sent.map((s) => s.body), ['gün 1', 'gün 3', 'gün 30']);
+  assert.strictEqual((await env.json('GET', '/enrollments')).body[0].status, 'completed');
+
+  // 2. ay: statüden çıkıp tekrar girse ve aynı numarayla yeni lead gelse de seri tekrar gitmez.
+  env.fb.deals[10].STAGE_ID = 'C1:CALLING';
+  await env.hook('ONCRMDEALUPDATE', 10);
+  env.fb.deals[10].STAGE_ID = 'C1:NEW';
+  await env.hook('ONCRMDEALUPDATE', 10);
+  env.fb.deals[11] = { ID: '11', STAGE_ID: 'C1:NEW', CONTACT_ID: '7' };
+  await env.hook('ONCRMDEALADD', 11);
+  await runDays('2026-11-15T09:00:00Z', 31);
+  assert.strictEqual(env.sent.length, 3);
+  assert.strictEqual((await env.json('GET', '/enrollments')).body[0].status, 'completed');
+});
+
+test('yedek senkron: webhook gelmese de statüye giren lead seriye girer, durdurma statüsünde seri durur', async (t) => {
+  const { createBitrixSync } = require('../src/bitrix');
+  const { createServices } = require('../src/services');
+  const env = setup();
+  t.after(env.close);
+  await env.json('PUT', '/settings', { bitrix_stop_stages: ['UC_4WD4HQ'] });
+  await env.json('POST', '/campaigns', { name: 'Gokdemir', project: 'Gokdemir Deniz', bitrix_entity: 'lead', bitrix_stages: ['UC_9E3Z63'], steps: steps('x') });
+  await env.json('POST', '/campaigns', { name: 'Kapali', active: false, bitrix_entity: 'lead', bitrix_stages: ['UC_KAPALI'], steps: steps('y') });
+  const sync = createBitrixSync({ db: env.db, client: env.fb.client, config: env.config, ...createServices({ db: env.db, now: () => env.clock.now }), log: () => {} });
+
+  // İlk çalışma sadece başlangıç noktasını kaydeder; eski kayıtlara dokunmaz.
+  env.fb.leads[1] = { ID: '1', STATUS_ID: 'UC_9E3Z63', NAME: 'Eski', PHONE: [{ VALUE: '05550000001' }], DATE_MODIFY: '2000-01-01T00:00:00+03:00' };
+  assert.deepStrictEqual(await sync.pollRecent({ throttleMs: 0 }), { checked: 0, synced: 0, errors: 0 });
+  assert.strictEqual(env.fb.pollCalls.length, 0);
+
+  // Webhook gelmeden Gökdemir statüsüne giren yeni lead.
+  env.fb.leads[2] = { ID: '2', STATUS_ID: 'UC_9E3Z63', NAME: 'Yeni', PHONE: [{ VALUE: '05550000002' }], DATE_MODIFY: '2099-01-01T10:00:00+03:00' };
+  let r = await sync.pollRecent({ throttleMs: 0 });
+  assert.deepStrictEqual([r.checked, r.synced], [1, 1]);
+  assert.deepStrictEqual(env.fb.pollCalls.at(-1).STATUS_ID.sort(), ['UC_4WD4HQ', 'UC_9E3Z63']); // pasif kampanya sorgulanmaz
+  let enr = (await env.json('GET', '/enrollments')).body;
+  assert.deepStrictEqual(enr.map((e) => [e.phone, e.status]), [['5550000002', 'active']]);
+
+  // Değişmeyen kayıt tekrar senkronlanmaz.
+  r = await sync.pollRecent({ throttleMs: 0 });
+  assert.deepStrictEqual([r.checked, r.synced], [1, 0]);
+
+  // OLUMSUZ'a çekildi (webhook yok): seri durur.
+  Object.assign(env.fb.leads[2], { STATUS_ID: 'UC_4WD4HQ', DATE_MODIFY: '2099-01-01T11:00:00+03:00' });
+  r = await sync.pollRecent({ throttleMs: 0 });
+  assert.strictEqual(r.synced, 1);
+  enr = (await env.json('GET', '/enrollments')).body;
+  assert.strictEqual(enr[0].status, 'cancelled');
 });

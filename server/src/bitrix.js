@@ -206,7 +206,59 @@ function createBitrixSync({ db, client, config, upsertCustomer, enroll, transact
     `).all();
   }
 
-  return { sync, handleEvent, stages, projectOptions, queueBackfill, processBackfill, backfillStatus };
+  // ---------- Yedek senkronizasyon (webhook kaçarsa) ----------
+  // Cron her dakika çağırır: son kontrolden beri değişen ve kampanya ya da durdurma statüsündeki kayıtları
+  // senkronlar. Böylece giden webhook gelmese de müşteri en geç bir dakika içinde seriye girer veya serisi durur.
+  const nowInTurkey = () => `${new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 19)}+03:00`;
+  const addSecond = (ts) => {
+    const d = new Date(Date.parse(ts) + 1000);
+    return `${new Date(d.getTime() + 3 * 3600 * 1000).toISOString().slice(0, 19)}+03:00`;
+  };
+
+  async function pollRecent({ limit = 40, throttleMs = 300 } = {}) {
+    const stop = getStopStages(db);
+    const byType = {};
+    for (const c of db.prepare('SELECT bitrix_entity, bitrix_stages FROM campaigns WHERE active = 1 AND bitrix_entity IS NOT NULL').all()) {
+      (byType[c.bitrix_entity] ||= new Set());
+      for (const st of JSON.parse(c.bitrix_stages || '[]')) byType[c.bitrix_entity].add(st);
+    }
+    const stats = { checked: 0, synced: 0, errors: 0 };
+    for (const [type, set] of Object.entries(byType)) {
+      const key = `bitrix_poll_cursor_${type}`;
+      const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key);
+      const saveCursor = (v) => db.prepare(`INSERT INTO settings (key, value) VALUES (?, ?)
+        ON CONFLICT (key) DO UPDATE SET value = excluded.value`).run(key, v);
+      if (!row) { saveCursor(nowInTurkey()); continue; } // ilk çalışma: bundan sonrasını izle
+      const stageField = type === 'deal' ? 'STAGE_ID' : 'STATUS_ID';
+      const { result = [] } = await client.call(`crm.${type}.list`, {
+        filter: { '>=DATE_MODIFY': row.value, [stageField]: [...set, ...stop] },
+        select: ['ID', stageField, 'DATE_MODIFY'],
+        order: { DATE_MODIFY: 'ASC' },
+      });
+      for (const r of result.slice(0, limit)) {
+        stats.checked += 1;
+        const prev = db.prepare('SELECT stage FROM bitrix_state WHERE entity = ?').get(`${type}:${r.ID}`);
+        if (prev && prev.stage === r[stageField]) continue; // statü değişmemiş
+        try {
+          await sync(type, r.ID);
+          stats.synced += 1;
+        } catch (err) {
+          stats.errors += 1;
+          log(`Yedek senkron ${type}:${r.ID} hata: ${err.message || err}`);
+        }
+        if (throttleMs) await new Promise((res) => setTimeout(res, throttleMs));
+      }
+      const processed = result.slice(0, limit);
+      if (processed.length) {
+        const last = processed[processed.length - 1].DATE_MODIFY;
+        // Aynı saniyede limitten çok kayıt varsa takılmamak için bir saniye ilerlet.
+        saveCursor(processed.length >= limit && last === row.value ? addSecond(last) : last);
+      }
+    }
+    return stats;
+  }
+
+  return { sync, handleEvent, stages, projectOptions, queueBackfill, processBackfill, backfillStatus, pollRecent };
 }
 
 function getStopStages(db) {

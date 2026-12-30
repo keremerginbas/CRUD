@@ -24,7 +24,9 @@ const app = createApp({ db, scheduler, bitrix, provider });
 
 const backfill = createBitrixSyncFromEnv(db);
 const runTick = () => (backfill ? withLock(db, 'backfill_lock', 5 * 60 * 1000, () => backfill.processBackfill()) : Promise.resolve())
-  .catch((e) => console.error('Toplu ekleme hatası:', e))
+  .then(() => (backfill && process.env.BITRIX_POLL !== 'false'
+    ? withLock(db, 'poll_lock', 5 * 60 * 1000, () => backfill.pollRecent()) : null))
+  .catch((e) => console.error('Toplu ekleme / yedek senkron hatası:', e))
   .then(() => scheduler.tick())
   .then((s) => { if (s.sent || s.failed || s.skipped) console.log('Zamanlayıcı:', s); })
   .catch((e) => console.error('Zamanlayıcı hatası:', e));

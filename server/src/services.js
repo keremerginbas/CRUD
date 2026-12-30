@@ -56,11 +56,11 @@ function createServices({ db, now = () => new Date() }) {
         if (source && existing.source !== source) db.prepare('UPDATE enrollments SET source = ? WHERE id = ?').run(source, existing.id);
         return db.prepare('SELECT * FROM enrollments WHERE id = ?').get(existing.id);
       }
-      // Tamamlanmış/iptal kaydı yeniden başlatılıyor: eski mesaj geçmişi sıfırlanır.
-      transaction(() => {
-        db.prepare('DELETE FROM messages WHERE enrollment_id = ?').run(existing.id);
-        db.prepare(`UPDATE enrollments SET start_date = ?, status = 'active', source = ? WHERE id = ?`).run(start, source, existing.id);
-      });
+      // Bir müşteri bir kampanyanın serisini yalnızca bir kez alır: tamamlanan seri bir daha başlamaz.
+      if (existing.status === 'completed') return existing;
+      // İptal edilmiş seri (ör. olumsuzdan geri dönen) baştan başlamaz; aynı başlangıç tarihiyle kaldığı yerden
+      // devam eder. Gönderilmiş mesajlar tekrar gitmez, zamanı 24 saatten fazla geçmiş olanlar atlanır.
+      db.prepare(`UPDATE enrollments SET status = 'active', source = COALESCE(?, source) WHERE id = ?`).run(source, existing.id);
       return db.prepare('SELECT * FROM enrollments WHERE id = ?').get(existing.id);
     }
     const { lastInsertRowid } = db.prepare('INSERT INTO enrollments (customer_id, campaign_id, start_date, source) VALUES (?, ?, ?, ?)')
