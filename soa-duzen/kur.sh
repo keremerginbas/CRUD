@@ -13,6 +13,10 @@ if systemctl is-enabled --quiet soa-yonlendir 2>/dev/null; then hata "SOA CRM bu
 VT="${SOA_DB:-}"; [ -n "$VT" ] || [ -z "$SERVIS" ] || VT=$(systemctl show "$SERVIS" -p Environment 2>/dev/null | tr ' ' '\n' | sed -n 's/^\(Environment=\)\?SOA_DB=//p' | head -1)
 VT="${VT:-$(dirname "$HEDEF")/data/soa.db}"; [ -f "$VT" ] || hata "veritabanı bulunamadı ($VT). Hiçbir şey değiştirilmedi."
 KASA="$(dirname "$(dirname "$VT")")/yedek/duzen-oncesi"; SAHIP=$(stat -c '%U:%G' "$HEDEF/server.js")
+# Bizim koyduğumuz ama sonradan başkasının geliştirdiği dosyalara dokunulmaz (soa-daire: ödeme planındaki daire seçimi)
+KALAN=""; for f in $YENI; do
+  if [ -f "$P/$f" ] && { grep -q 'soa-daire' "$P/$f" || { E=$(sed -n "s#  $f\$##p" "$KASA/yeni.txt" 2>/dev/null); [ -n "$E" ] && [ "$E" != "$(sha256sum < "$P/$f" | cut -d' ' -f1)" ]; }; }; then echo "Dokunulmadı (sonradan geliştirilmiş): $f"; else KALAN="$KALAN $f"; fi
+done; YENI="$KALAN"
 baslat() { [ -z "$SERVIS" ] && return 0; systemctl restart "$SERVIS" || return 1; sleep 4; systemctl is-active --quiet "$SERVIS"; }
 geri() { for f in $DEGISEN; do cp "$KASA/$f" "$P/$f"; chown "$SAHIP" "$P/$f"; done; for f in $API; do rm -f "$HEDEF/api/$f"; done; for f in $YENI; do rm -f "$P/$f"; done; }
 if [ "${1:-}" = "--kaldir" ]; then
@@ -46,4 +50,5 @@ for f in $DEGISEN; do chown "$SAHIP" "$P/$f"; done
 baslat || { oncesine; baslat || true; hata "servis açılmadı, dosyalar eski hâline döndürüldü. Gönderin: journalctl -u $SERVIS -n 30"; }
 (cd "$P" && sha256sum $DEGISEN) > "$T/ozet.txt"
 for f in $ELLE; do E=$(grep "  $f\$" "$KASA/ozet.txt"); sed -i "s#^.*  $f\$#$E#" "$T/ozet.txt"; done; cp "$T/ozet.txt" "$KASA/ozet.txt"
+touch "$KASA/yeni.txt"; for f in $YENI; do sed -i "\\#  $f\$#d" "$KASA/yeni.txt"; done; (cd "$P" && sha256sum $YENI) >> "$KASA/yeni.txt"
 echo "TAMAM: düzen paketi kuruldu. CRM'i yenileyin (Ctrl+F5). Kurulum öncesi kopya: $KASA"
