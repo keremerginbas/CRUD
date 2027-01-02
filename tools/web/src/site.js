@@ -391,6 +391,32 @@
         if (wanted && topicSel.querySelector('option[value="' + wanted + '"]')) topicSel.value = wanted;
     }
 
+    /* Blog: kategori filtresi */
+    var filterBtns = $$("[data-filter]");
+    if (filterBtns.length) {
+        filterBtns.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                var cat = btn.getAttribute("data-filter");
+                filterBtns.forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+                $$("[data-category]").forEach(function (card) {
+                    var show = cat === "all" || card.getAttribute("data-category") === cat;
+                    card.hidden = !show;
+                    if (show) card.classList.add("is-in");
+                });
+            });
+        });
+    }
+
+    /* Blog: bağlantıyı kopyala */
+    $$("[data-copy-link]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var url = btn.getAttribute("data-copy-link"), label = btn.textContent;
+            var ok = function () { btn.textContent = btn.getAttribute("data-copied"); setTimeout(function () { btn.textContent = label; }, 1800); };
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, function () { window.prompt("", url); });
+            else window.prompt("", url);
+        });
+    });
+
     /* ---------- Koyu / açık tema ---------- */
     $$(".theme-toggle").forEach(function (btn) {
         var sync = function () { btn.setAttribute("aria-pressed", root.dataset.theme === "dark" ? "true" : "false"); };

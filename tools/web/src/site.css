@@ -260,6 +260,9 @@
 .no-3d [data-story] > section:not(:first-child) { min-height: 0; }
 .no-3d [data-capsules] { display: none; }
 
+/* Blog: süzgeçte gizlenen kartlar (grid'in display değerini ezer) */
+[data-category][hidden] { display: none !important; }
+
 /* Yukarı çık */
 .to-top { opacity: 0; visibility: hidden; transform: translateY(12px); transition: opacity .3s ease, transform .3s ease, visibility .3s, border-color .2s ease; }
 .to-top.show { opacity: 1; visibility: visible; transform: none; }

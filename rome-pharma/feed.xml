@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Rome Pharma Blog</title>
+    <link>https://romepharma.com/blog.html</link>
+    <atom:link href="https://romepharma.com/feed.xml" rel="self" type="application/rss+xml"/>
+    <description>Türkiye'de kamu ilaç ihaleleri, pazara giriş, fiyatlandırma ve geri ödeme üzerine Rome Pharma yazıları.</description>
+    <language>tr-TR</language>
+    <lastBuildDate>Sat, 02 Jan 2027 09:00:00 +0300</lastBuildDate>
+    <item>
+      <title>Türkiye'de Bir İlacın Pazar Fırsatı Nasıl Değerlendirilir?</title>
+      <link>https://romepharma.com/blog-turkiyede-ilac-pazar-firsati-degerlendirmesi.html</link>
+      <guid isPermaLink="true">https://romepharma.com/blog-turkiyede-ilac-pazar-firsati-degerlendirmesi.html</guid>
+      <pubDate>Sat, 02 Jan 2027 09:00:00 +0300</pubDate>
+      <category>Danışmanlık ve Yerel Temsil</category>
+      <description>Türkiye'de bir ilacın pazar fırsatı: karşılanmamış ihtiyaç, ruhsat yolu, fiyat ve geri ödeme, kanallar, rekabet, yerel ortak ve yol haritası.</description>
+      <enclosure url="https://romepharma.com/assets/images/og/market-opportunity-assessment-turkiye-tr.jpg" type="image/jpeg" length="0"/>
+    </item>
+    <item>
+      <title>Türkiye Pazarında Ürün Bulunabilirliği ve Tedarik Planlaması</title>
+      <link>https://romepharma.com/blog-turkiye-pazarinda-urun-bulunabilirligi-ve-tedarik-planlamasi.html</link>
+      <guid isPermaLink="true">https://romepharma.com/blog-turkiye-pazarinda-urun-bulunabilirligi-ve-tedarik-planlamasi.html</guid>
+      <pubDate>Sat, 02 Jan 2027 09:00:00 +0300</pubDate>
+      <category>İlaç Tedariki</category>
+      <description>Türkiye'de ilaç tedarik planlaması: ihale ve isimli hasta talepleri, güvenlik stoku, ithalat süreleri, raf ömrü, soğuk zincir ve olasılık planı.</description>
+      <enclosure url="https://romepharma.com/assets/images/og/supply-planning-availability-turkiye-tr.jpg" type="image/jpeg" length="0"/>
+    </item>
+    <item>
+      <title>Uluslararası İlaç Firmaları için Türkiye'de Dağıtım Modeli Seçimi</title>
+      <link>https://romepharma.com/blog-turkiyede-dogru-ilac-dagitim-modelini-secmek.html</link>
+      <guid isPermaLink="true">https://romepharma.com/blog-turkiyede-dogru-ilac-dagitim-modelini-secmek.html</guid>
+      <pubDate>Sat, 26 Dec 2026 09:00:00 +0300</pubDate>
+      <category>Danışmanlık ve Yerel Temsil</category>
+      <description>Türkiye'de ilaç dağıtım modelleri: kurumsal tedarik, ecza depoları, yerel temsilci ve isimli hasta tedariki; seçim kriterleri ve riskler.</description>
+      <enclosure url="https://romepharma.com/assets/images/og/distribution-model-turkiye-tr.jpg" type="image/jpeg" length="0"/>
+    </item>
+    <item>
+      <title>Türkiye'de Özel İlaçlar için Soğuk Zincir ve İyi Dağıtım Uygulamaları</title>
+      <link>https://romepharma.com/blog-turkiyede-soguk-zincir-ve-iyi-dagitim-uygulamalari.html</link>
+      <guid isPermaLink="true">https://romepharma.com/blog-turkiyede-soguk-zincir-ve-iyi-dagitim-uygulamalari.html</guid>
+      <pubDate>Sat, 26 Dec 2026 09:00:00 +0300</pubDate>
+      <category>İlaç Tedariki</category>
+      <description>Türkiye'de özel ilaçlar için soğuk zincir, İyi Dağıtım Uygulamaları, sıcaklık izleme, belgeler, İTS ve sapma yönetimine dair temel bilgiler.</description>
+      <enclosure url="https://romepharma.com/assets/images/og/cold-chain-gdp-turkiye-tr.jpg" type="image/jpeg" length="0"/>
+    </item>
+    <item>
+      <title>Türkiye'de Yerel Paydaşlarla Uyumlu ve Etik Çalışma Rehberi</title>
+      <link>https://romepharma.com/blog-turkiyede-yerel-paydaslarla-uyumlu-calisma.html</link>
+      <guid isPermaLink="true">https://romepharma.com/blog-turkiyede-yerel-paydaslarla-uyumlu-calisma.html</guid>
+      <pubDate>Thu, 10 Dec 2026 09:00:00 +0300</pubDate>
+      <category>Danışmanlık ve Yerel Temsil</category>
+      <description>Türkiye'de ilaç firmaları için yerel paydaşlar, etik ve şeffaf iş birliği ilkeleri, yerel temsilin rolü ve uzun vadeli ilişkiler.</description>
+      <enclosure url="https://romepharma.com/assets/images/og/local-stakeholder-engagement-turkiye-tr.jpg" type="image/jpeg" length="0"/>
+    </item>
+    <item>
+      <title>Türkiye İlaç Pazarının Yapısı: Uluslararası Firmalar İçin Genel Bakış</title>
+      <link>https://romepharma.com/blog-turkiye-ilac-pazarinin-yapisi.html</link>
+      <guid isPermaLink="true">https://romepharma.com/blog-turkiye-ilac-pazarinin-yapisi.html</guid>
+      <pubDate>Thu, 10 Dec 2026 09:00:00 +0300</pubDate>
+      <category>Danışmanlık ve Yerel Temsil</category>
+      <description>Türkiye ilaç pazarının yapısı: TİTCK, SGK, hastaneler, eczaneler, ecza depoları, kamu alımları ve pazara giriş planlamasına etkileri.</description>
+      <enclosure url="https://romepharma.com/assets/images/og/turkish-pharma-market-structure-tr.jpg" type="image/jpeg" length="0"/>
+    </item>
+    <item>
+      <title>Yurt Dışı İlaç Programında Tedarik Koordinasyonu: Uygulama Rehberi</title>
+      <link>https://romepharma.com/blog-isimli-hasta-programi-ilac-tedarik-koordinasyonu.html</link>
+      <guid isPermaLink="true">https://romepharma.com/blog-isimli-hasta-programi-ilac-tedarik-koordinasyonu.html</guid>
+      <pubDate>Thu, 10 Dec 2026 09:00:00 +0300</pubDate>
+      <category>İlaç Tedariki</category>
+      <description>Yurt Dışı İlaç Programı kapsamında isimli hasta tedariki: talep, belgeler, ithalat, soğuk zincir ve süreklilik planlaması.</description>
+      <enclosure url="https://romepharma.com/assets/images/og/named-patient-supply-coordination-tr.jpg" type="image/jpeg" length="0"/>
+    </item>
+    <item>
+      <title>Türkiye'de İlaç Fiyatlandırması ve Geri Ödeme Nasıl İşler?</title>
+      <link>https://romepharma.com/blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html</link>
+      <guid isPermaLink="true">https://romepharma.com/blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html</guid>
+      <pubDate>Fri, 04 Dec 2026 09:00:00 +0300</pubDate>
+      <category>Danışmanlık ve Yerel Temsil</category>
+      <description>Türkiye'de ilaç fiyatlandırması ve SGK geri ödemesinin genel işleyişi ile uluslararası ilaç firmaları için temel planlama önerileri.</description>
+      <enclosure url="https://romepharma.com/assets/images/og/pricing-reimbursement-turkiye-tr.jpg" type="image/jpeg" length="0"/>
+    </item>
+    <item>
+      <title>Türkiye İlaç Pazarına Giriş: Adım Adım Yol Haritası</title>
+      <link>https://romepharma.com/blog-turkiye-ilac-pazarina-giris-yol-haritasi.html</link>
+      <guid isPermaLink="true">https://romepharma.com/blog-turkiye-ilac-pazarina-giris-yol-haritasi.html</guid>
+      <pubDate>Fri, 04 Dec 2026 09:00:00 +0300</pubDate>
+      <category>Danışmanlık ve Yerel Temsil</category>
+      <description>Türkiye ilaç pazarına girişte fırsat değerlendirmesi, ruhsat, fiyatlandırma, yerel iş ortaklığı ve lansman adımlarını anlatan yol haritası.</description>
+      <enclosure url="https://romepharma.com/assets/images/og/market-entry-roadmap-turkiye-tr.jpg" type="image/jpeg" length="0"/>
+    </item>
+    <item>
+      <title>Türkiye'de Kamu İlaç İhaleleri: Uluslararası Tedarikçiler İçin Rehber</title>
+      <link>https://romepharma.com/blog-turkiyede-kamu-ilac-ihaleleri.html</link>
+      <guid isPermaLink="true">https://romepharma.com/blog-turkiyede-kamu-ilac-ihaleleri.html</guid>
+      <pubDate>Fri, 04 Dec 2026 09:00:00 +0300</pubDate>
+      <category>İlaç Tedariki</category>
+      <description>Türkiye'de kamu ilaç ihalelerinin işleyişi, gerekli belgeler, teklif hazırlığı ve ihale sonrası tedarik planlaması için uluslararası rehber.</description>
+      <enclosure url="https://romepharma.com/assets/images/og/public-tenders-turkiye-tr.jpg" type="image/jpeg" length="0"/>
+    </item>
+  </channel>
+</rss>

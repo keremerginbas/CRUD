@@ -33,7 +33,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="assets/images/fav-icon.png">
 <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/schibsted-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=ee10a948">
+<link rel="stylesheet" href="assets/css/site.css?v=65863b7b">
+<link rel="alternate" type="application/rss+xml" title="Rome Pharma Blog (Türkçe)" href="feed.xml">
 <script>document.documentElement.classList.add("js");try{if(localStorage.getItem("theme")==="dark")document.documentElement.dataset.theme="dark"}catch(e){}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Ana Sayfa","item":"https://romepharma.com/"},{"@type":"ListItem","position":2,"name":"Blog: Türkiye İlaç Pazarı","item":"https://romepharma.com/blog.html"}]},{"@type":"Blog","@id":"https://romepharma.com/blog.html#blog","name":"Rome Pharma Blog","url":"https://romepharma.com/blog.html","inLanguage":"tr-TR","publisher":{"@type":"Organization","@id":"https://romepharma.com/#organization","name":"Rome Pharma","url":"https://romepharma.com/","logo":{"@type":"ImageObject","url":"https://romepharma.com/assets/images/rome-logo.png"}},"blogPost":[{"@type":"BlogPosting","headline":"Türkiye'de Bir İlacın Pazar Fırsatı Nasıl Değerlendirilir?","url":"https://romepharma.com/blog-turkiyede-ilac-pazar-firsati-degerlendirmesi.html","datePublished":"2027-01-02"},{"@type":"BlogPosting","headline":"Türkiye Pazarında Ürün Bulunabilirliği ve Tedarik Planlaması","url":"https://romepharma.com/blog-turkiye-pazarinda-urun-bulunabilirligi-ve-tedarik-planlamasi.html","datePublished":"2027-01-02"},{"@type":"BlogPosting","headline":"Uluslararası İlaç Firmaları için Türkiye'de Dağıtım Modeli Seçimi","url":"https://romepharma.com/blog-turkiyede-dogru-ilac-dagitim-modelini-secmek.html","datePublished":"2026-12-26"},{"@type":"BlogPosting","headline":"Türkiye'de Özel İlaçlar için Soğuk Zincir ve İyi Dağıtım Uygulamaları","url":"https://romepharma.com/blog-turkiyede-soguk-zincir-ve-iyi-dagitim-uygulamalari.html","datePublished":"2026-12-26"},{"@type":"BlogPosting","headline":"Türkiye'de Yerel Paydaşlarla Uyumlu ve Etik Çalışma Rehberi","url":"https://romepharma.com/blog-turkiyede-yerel-paydaslarla-uyumlu-calisma.html","datePublished":"2026-12-10"},{"@type":"BlogPosting","headline":"Türkiye İlaç Pazarının Yapısı: Uluslararası Firmalar İçin Genel Bakış","url":"https://romepharma.com/blog-turkiye-ilac-pazarinin-yapisi.html","datePublished":"2026-12-10"},{"@type":"BlogPosting","headline":"Yurt Dışı İlaç Programında Tedarik Koordinasyonu: Uygulama Rehberi","url":"https://romepharma.com/blog-isimli-hasta-programi-ilac-tedarik-koordinasyonu.html","datePublished":"2026-12-10"},{"@type":"BlogPosting","headline":"Türkiye'de İlaç Fiyatlandırması ve Geri Ödeme Nasıl İşler?","url":"https://romepharma.com/blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html","datePublished":"2026-12-04"},{"@type":"BlogPosting","headline":"Türkiye İlaç Pazarına Giriş: Adım Adım Yol Haritası","url":"https://romepharma.com/blog-turkiye-ilac-pazarina-giris-yol-haritasi.html","datePublished":"2026-12-04"},{"@type":"BlogPosting","headline":"Türkiye'de Kamu İlaç İhaleleri: Uluslararası Tedarikçiler İçin Rehber","url":"https://romepharma.com/blog-turkiyede-kamu-ilac-ihaleleri.html","datePublished":"2026-12-04"}]}]}</script>
 </head>
@@ -69,67 +70,104 @@
   </div>
 </section>
 <section class="section">
-  <div class="wrap grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="1">
+  <div class="wrap">
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Kategoriye göre süz"><button class="rounded-full border border-line px-4 py-2 text-[15px] font-semibold text-ink transition hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white" type="button" data-filter="all" aria-pressed="true">Tümü</button><button class="rounded-full border border-line px-4 py-2 text-[15px] font-semibold text-ink transition hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white" type="button" data-filter="consulting-local-representation" aria-pressed="false">Danışmanlık ve Yerel Temsil</button><button class="rounded-full border border-line px-4 py-2 text-[15px] font-semibold text-ink transition hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white" type="button" data-filter="pharmaceutical-supply" aria-pressed="false">İlaç Tedariki</button></div>
+      <a class="text-[15px] font-semibold text-muted no-underline hover:text-ink" href="feed.xml"><svg class="mr-1.5 inline h-4 w-4 align-[-2px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></svg>RSS beslemesi</a>
+    </div>
+    <article class="group relative mb-10 grid overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:border-accent/50 lg:grid-cols-[7fr_5fr]" data-reveal data-category="consulting-local-representation">
+      <div class="grid place-items-center bg-ink-deep"><img class="h-auto w-full" src="assets/images/og/market-opportunity-assessment-turkiye-tr.jpg" alt="Türkiye&#x27;de Bir İlacın Pazar Fırsatı Nasıl Değerlendirilir?" width="1200" height="630" fetchpriority="high" decoding="async"></div>
+      <div class="flex flex-col justify-center p-7 md:p-10">
+        <p class="mb-4 w-fit rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-accent-ink">Öne çıkan</p>
         <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2027-01-02">2 Ocak 2027</time><span aria-hidden="true">·</span><span>4 dk okuma</span></p>
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-ilac-pazar-firsati-degerlendirmesi.html">Türkiye&#x27;de Bir İlacın Pazar Fırsatı Nasıl Değerlendirilir?</a></h2>
+        <h2 class="mb-3 mt-4 text-[clamp(24px,2.4vw,32px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-ilac-pazar-firsati-degerlendirmesi.html">Türkiye&#x27;de Bir İlacın Pazar Fırsatı Nasıl Değerlendirilir?</a></h2>
         <p class="m-0 text-base text-muted">Türkiye&#x27;de bir ilacın pazar fırsatı: karşılanmamış ihtiyaç, ruhsat yolu, fiyat ve geri ödeme, kanallar, rekabet, yerel ortak ve yol haritası.</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+        <p class="mt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+      </div>
+    </article>
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-blog-grid>
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50" data-reveal data-reveal-delay="1" data-category="pharmaceutical-supply">
+        <img class="aspect-[1200/630] w-full object-cover" src="assets/images/og/supply-planning-availability-turkiye-tr.jpg" alt="Türkiye Pazarında Ürün Bulunabilirliği ve Tedarik Planlaması" width="1200" height="630" loading="lazy" decoding="async">
+        <div class="flex flex-1 flex-col p-6 md:p-7">
+          <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">İlaç Tedariki</span><span aria-hidden="true">·</span><time datetime="2027-01-02">2 Ocak 2027</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
+          <h2 class="mb-3 mt-4 text-[clamp(20px,1.8vw,24px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiye-pazarinda-urun-bulunabilirligi-ve-tedarik-planlamasi.html">Türkiye Pazarında Ürün Bulunabilirliği ve Tedarik Planlaması</a></h2>
+          <p class="m-0 text-base text-muted">Türkiye&#x27;de ilaç tedarik planlaması: ihale ve isimli hasta talepleri, güvenlik stoku, ithalat süreleri, raf ömrü, soğuk zincir ve olasılık planı.</p>
+          <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+        </div>
       </article>
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="2">
-        <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">İlaç Tedariki</span><span aria-hidden="true">·</span><time datetime="2027-01-02">2 Ocak 2027</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiye-pazarinda-urun-bulunabilirligi-ve-tedarik-planlamasi.html">Türkiye Pazarında Ürün Bulunabilirliği ve Tedarik Planlaması</a></h2>
-        <p class="m-0 text-base text-muted">Türkiye&#x27;de ilaç tedarik planlaması: ihale ve isimli hasta talepleri, güvenlik stoku, ithalat süreleri, raf ömrü, soğuk zincir ve olasılık planı.</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50" data-reveal data-reveal-delay="2" data-category="consulting-local-representation">
+        <img class="aspect-[1200/630] w-full object-cover" src="assets/images/og/distribution-model-turkiye-tr.jpg" alt="Uluslararası İlaç Firmaları için Türkiye&#x27;de Dağıtım Modeli Seçimi" width="1200" height="630" loading="lazy" decoding="async">
+        <div class="flex flex-1 flex-col p-6 md:p-7">
+          <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2026-12-26">26 Aralık 2026</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
+          <h2 class="mb-3 mt-4 text-[clamp(20px,1.8vw,24px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-dogru-ilac-dagitim-modelini-secmek.html">Uluslararası İlaç Firmaları için Türkiye&#x27;de Dağıtım Modeli Seçimi</a></h2>
+          <p class="m-0 text-base text-muted">Türkiye&#x27;de ilaç dağıtım modelleri: kurumsal tedarik, ecza depoları, yerel temsilci ve isimli hasta tedariki; seçim kriterleri ve riskler.</p>
+          <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+        </div>
       </article>
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="3">
-        <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2026-12-26">26 Aralık 2026</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-dogru-ilac-dagitim-modelini-secmek.html">Uluslararası İlaç Firmaları için Türkiye&#x27;de Dağıtım Modeli Seçimi</a></h2>
-        <p class="m-0 text-base text-muted">Türkiye&#x27;de ilaç dağıtım modelleri: kurumsal tedarik, ecza depoları, yerel temsilci ve isimli hasta tedariki; seçim kriterleri ve riskler.</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50" data-reveal data-reveal-delay="3" data-category="pharmaceutical-supply">
+        <img class="aspect-[1200/630] w-full object-cover" src="assets/images/og/cold-chain-gdp-turkiye-tr.jpg" alt="Türkiye&#x27;de Özel İlaçlar için Soğuk Zincir ve İyi Dağıtım Uygulamaları" width="1200" height="630" loading="lazy" decoding="async">
+        <div class="flex flex-1 flex-col p-6 md:p-7">
+          <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">İlaç Tedariki</span><span aria-hidden="true">·</span><time datetime="2026-12-26">26 Aralık 2026</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
+          <h2 class="mb-3 mt-4 text-[clamp(20px,1.8vw,24px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-soguk-zincir-ve-iyi-dagitim-uygulamalari.html">Türkiye&#x27;de Özel İlaçlar için Soğuk Zincir ve İyi Dağıtım Uygulamaları</a></h2>
+          <p class="m-0 text-base text-muted">Türkiye&#x27;de özel ilaçlar için soğuk zincir, İyi Dağıtım Uygulamaları, sıcaklık izleme, belgeler, İTS ve sapma yönetimine dair temel bilgiler.</p>
+          <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+        </div>
       </article>
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="1">
-        <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">İlaç Tedariki</span><span aria-hidden="true">·</span><time datetime="2026-12-26">26 Aralık 2026</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-soguk-zincir-ve-iyi-dagitim-uygulamalari.html">Türkiye&#x27;de Özel İlaçlar için Soğuk Zincir ve İyi Dağıtım Uygulamaları</a></h2>
-        <p class="m-0 text-base text-muted">Türkiye&#x27;de özel ilaçlar için soğuk zincir, İyi Dağıtım Uygulamaları, sıcaklık izleme, belgeler, İTS ve sapma yönetimine dair temel bilgiler.</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50" data-reveal data-reveal-delay="1" data-category="consulting-local-representation">
+        <img class="aspect-[1200/630] w-full object-cover" src="assets/images/og/local-stakeholder-engagement-turkiye-tr.jpg" alt="Türkiye&#x27;de Yerel Paydaşlarla Uyumlu ve Etik Çalışma Rehberi" width="1200" height="630" loading="lazy" decoding="async">
+        <div class="flex flex-1 flex-col p-6 md:p-7">
+          <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2026-12-10">10 Aralık 2026</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
+          <h2 class="mb-3 mt-4 text-[clamp(20px,1.8vw,24px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-yerel-paydaslarla-uyumlu-calisma.html">Türkiye&#x27;de Yerel Paydaşlarla Uyumlu ve Etik Çalışma Rehberi</a></h2>
+          <p class="m-0 text-base text-muted">Türkiye&#x27;de ilaç firmaları için yerel paydaşlar, etik ve şeffaf iş birliği ilkeleri, yerel temsilin rolü ve uzun vadeli ilişkiler.</p>
+          <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+        </div>
       </article>
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="2">
-        <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2026-12-10">10 Aralık 2026</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-yerel-paydaslarla-uyumlu-calisma.html">Türkiye&#x27;de Yerel Paydaşlarla Uyumlu ve Etik Çalışma Rehberi</a></h2>
-        <p class="m-0 text-base text-muted">Türkiye&#x27;de ilaç firmaları için yerel paydaşlar, etik ve şeffaf iş birliği ilkeleri, yerel temsilin rolü ve uzun vadeli ilişkiler.</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50" data-reveal data-reveal-delay="2" data-category="consulting-local-representation">
+        <img class="aspect-[1200/630] w-full object-cover" src="assets/images/og/turkish-pharma-market-structure-tr.jpg" alt="Türkiye İlaç Pazarının Yapısı: Uluslararası Firmalar İçin Genel Bakış" width="1200" height="630" loading="lazy" decoding="async">
+        <div class="flex flex-1 flex-col p-6 md:p-7">
+          <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2026-12-10">10 Aralık 2026</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
+          <h2 class="mb-3 mt-4 text-[clamp(20px,1.8vw,24px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiye-ilac-pazarinin-yapisi.html">Türkiye İlaç Pazarının Yapısı: Uluslararası Firmalar İçin Genel Bakış</a></h2>
+          <p class="m-0 text-base text-muted">Türkiye ilaç pazarının yapısı: TİTCK, SGK, hastaneler, eczaneler, ecza depoları, kamu alımları ve pazara giriş planlamasına etkileri.</p>
+          <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+        </div>
       </article>
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="3">
-        <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2026-12-10">10 Aralık 2026</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiye-ilac-pazarinin-yapisi.html">Türkiye İlaç Pazarının Yapısı: Uluslararası Firmalar İçin Genel Bakış</a></h2>
-        <p class="m-0 text-base text-muted">Türkiye ilaç pazarının yapısı: TİTCK, SGK, hastaneler, eczaneler, ecza depoları, kamu alımları ve pazara giriş planlamasına etkileri.</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50" data-reveal data-reveal-delay="3" data-category="pharmaceutical-supply">
+        <img class="aspect-[1200/630] w-full object-cover" src="assets/images/og/named-patient-supply-coordination-tr.jpg" alt="Yurt Dışı İlaç Programında Tedarik Koordinasyonu: Uygulama Rehberi" width="1200" height="630" loading="lazy" decoding="async">
+        <div class="flex flex-1 flex-col p-6 md:p-7">
+          <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">İlaç Tedariki</span><span aria-hidden="true">·</span><time datetime="2026-12-10">10 Aralık 2026</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
+          <h2 class="mb-3 mt-4 text-[clamp(20px,1.8vw,24px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-isimli-hasta-programi-ilac-tedarik-koordinasyonu.html">Yurt Dışı İlaç Programında Tedarik Koordinasyonu: Uygulama Rehberi</a></h2>
+          <p class="m-0 text-base text-muted">Yurt Dışı İlaç Programı kapsamında isimli hasta tedariki: talep, belgeler, ithalat, soğuk zincir ve süreklilik planlaması.</p>
+          <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+        </div>
       </article>
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="1">
-        <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">İlaç Tedariki</span><span aria-hidden="true">·</span><time datetime="2026-12-10">10 Aralık 2026</time><span aria-hidden="true">·</span><span>5 dk okuma</span></p>
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-isimli-hasta-programi-ilac-tedarik-koordinasyonu.html">Yurt Dışı İlaç Programında Tedarik Koordinasyonu: Uygulama Rehberi</a></h2>
-        <p class="m-0 text-base text-muted">Yurt Dışı İlaç Programı kapsamında isimli hasta tedariki: talep, belgeler, ithalat, soğuk zincir ve süreklilik planlaması.</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50" data-reveal data-reveal-delay="1" data-category="consulting-local-representation">
+        <img class="aspect-[1200/630] w-full object-cover" src="assets/images/og/pricing-reimbursement-turkiye-tr.jpg" alt="Türkiye&#x27;de İlaç Fiyatlandırması ve Geri Ödeme Nasıl İşler?" width="1200" height="630" loading="lazy" decoding="async">
+        <div class="flex flex-1 flex-col p-6 md:p-7">
+          <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2026-12-04">4 Aralık 2026</time><span aria-hidden="true">·</span><span>4 dk okuma</span></p>
+          <h2 class="mb-3 mt-4 text-[clamp(20px,1.8vw,24px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html">Türkiye&#x27;de İlaç Fiyatlandırması ve Geri Ödeme Nasıl İşler?</a></h2>
+          <p class="m-0 text-base text-muted">Türkiye&#x27;de ilaç fiyatlandırması ve SGK geri ödemesinin genel işleyişi ile uluslararası ilaç firmaları için temel planlama önerileri.</p>
+          <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+        </div>
       </article>
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="2">
-        <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2026-12-04">4 Aralık 2026</time><span aria-hidden="true">·</span><span>4 dk okuma</span></p>
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-ilac-fiyatlandirma-ve-geri-odeme.html">Türkiye&#x27;de İlaç Fiyatlandırması ve Geri Ödeme Nasıl İşler?</a></h2>
-        <p class="m-0 text-base text-muted">Türkiye&#x27;de ilaç fiyatlandırması ve SGK geri ödemesinin genel işleyişi ile uluslararası ilaç firmaları için temel planlama önerileri.</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50" data-reveal data-reveal-delay="2" data-category="consulting-local-representation">
+        <img class="aspect-[1200/630] w-full object-cover" src="assets/images/og/market-entry-roadmap-turkiye-tr.jpg" alt="Türkiye İlaç Pazarına Giriş: Adım Adım Yol Haritası" width="1200" height="630" loading="lazy" decoding="async">
+        <div class="flex flex-1 flex-col p-6 md:p-7">
+          <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2026-12-04">4 Aralık 2026</time><span aria-hidden="true">·</span><span>4 dk okuma</span></p>
+          <h2 class="mb-3 mt-4 text-[clamp(20px,1.8vw,24px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiye-ilac-pazarina-giris-yol-haritasi.html">Türkiye İlaç Pazarına Giriş: Adım Adım Yol Haritası</a></h2>
+          <p class="m-0 text-base text-muted">Türkiye ilaç pazarına girişte fırsat değerlendirmesi, ruhsat, fiyatlandırma, yerel iş ortaklığı ve lansman adımlarını anlatan yol haritası.</p>
+          <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+        </div>
       </article>
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="3">
-        <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">Danışmanlık ve Yerel Temsil</span><span aria-hidden="true">·</span><time datetime="2026-12-04">4 Aralık 2026</time><span aria-hidden="true">·</span><span>4 dk okuma</span></p>
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiye-ilac-pazarina-giris-yol-haritasi.html">Türkiye İlaç Pazarına Giriş: Adım Adım Yol Haritası</a></h2>
-        <p class="m-0 text-base text-muted">Türkiye ilaç pazarına girişte fırsat değerlendirmesi, ruhsat, fiyatlandırma, yerel iş ortaklığı ve lansman adımlarını anlatan yol haritası.</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50" data-reveal data-reveal-delay="3" data-category="pharmaceutical-supply">
+        <img class="aspect-[1200/630] w-full object-cover" src="assets/images/og/public-tenders-turkiye-tr.jpg" alt="Türkiye&#x27;de Kamu İlaç İhaleleri: Uluslararası Tedarikçiler İçin Rehber" width="1200" height="630" loading="lazy" decoding="async">
+        <div class="flex flex-1 flex-col p-6 md:p-7">
+          <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">İlaç Tedariki</span><span aria-hidden="true">·</span><time datetime="2026-12-04">4 Aralık 2026</time><span aria-hidden="true">·</span><span>4 dk okuma</span></p>
+          <h2 class="mb-3 mt-4 text-[clamp(20px,1.8vw,24px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-kamu-ilac-ihaleleri.html">Türkiye&#x27;de Kamu İlaç İhaleleri: Uluslararası Tedarikçiler İçin Rehber</a></h2>
+          <p class="m-0 text-base text-muted">Türkiye&#x27;de kamu ilaç ihalelerinin işleyişi, gerekli belgeler, teklif hazırlığı ve ihale sonrası tedarik planlaması için uluslararası rehber.</p>
+          <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
+        </div>
       </article>
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="1">
-        <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted"><span class="font-semibold text-accent-ink">İlaç Tedariki</span><span aria-hidden="true">·</span><time datetime="2026-12-04">4 Aralık 2026</time><span aria-hidden="true">·</span><span>4 dk okuma</span></p>
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="blog-turkiyede-kamu-ilac-ihaleleri.html">Türkiye&#x27;de Kamu İlaç İhaleleri: Uluslararası Tedarikçiler İçin Rehber</a></h2>
-        <p class="m-0 text-base text-muted">Türkiye&#x27;de kamu ilaç ihalelerinin işleyişi, gerekli belgeler, teklif hazırlığı ve ihale sonrası tedarik planlaması için uluslararası rehber.</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">Devamını oku →</p>
-      </article>
+    </div>
   </div>
 </section>
 </main>
@@ -179,6 +217,6 @@
   <p class="mb-3 text-body">Bu sitede yalnızca dil ve çerez tercihinizi hatırlamak için tarayıcınızda zorunlu kayıtlar tutulur. İzin verirseniz ziyaret istatistikleri için analitik çerezler de kullanılır. Ayrıntılar: <a class="underline" href="kvkk.html#cerezler">KVKK ve Çerez Politikası</a>.</p>
   <div class="flex gap-2"><button class="accept min-h-[38px] flex-1 whitespace-nowrap rounded-md bg-ink px-4 font-semibold text-white" type="button">Kabul et</button><button class="reject min-h-[38px] flex-1 whitespace-nowrap rounded-md border border-ink px-3 font-semibold text-ink" type="button">Yalnızca zorunlu</button></div>
 </div>
-<script type="module" src="assets/js/site.js?v=293256f4"></script>
+<script type="module" src="assets/js/site.js?v=ea941163"></script>
 </body>
 </html>

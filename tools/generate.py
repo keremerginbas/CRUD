@@ -125,6 +125,9 @@ UI = {
         "blog": "Blog", "read_more": "Devamını oku", "summary": "Kısaca", "related": "İlgili yazılar",
         "toc": "Bu yazıda", "min_read": "dk okuma", "published": "Yayın tarihi", "all_posts": "Tüm yazılar",
         "blog_cta": "Ürününüz için Türkiye'deki seçenekleri birlikte değerlendirelim.", "blog_cta_btn": "Bize ulaşın",
+        "latest_posts": "Blogdan son yazılar", "latest_posts_p": "Türkiye'de ilaç erişimi ve pazara giriş üzerine uzmanlığımızı paylaşıyoruz.",
+        "all_cat": "Tümü", "featured": "Öne çıkan", "share": "Bu yazıyı paylaşın", "copy_link": "Bağlantıyı kopyala",
+        "copied": "Kopyalandı", "rss": "RSS beslemesi",
     },
     "en": {
         "home": "Home", "company": "Company", "about": "About Us", "chairman": "Chairman's Message",
@@ -145,6 +148,9 @@ UI = {
         "blog": "Blog", "read_more": "Read more", "summary": "Key takeaways", "related": "Related articles",
         "toc": "In this article", "min_read": "min read", "published": "Published", "all_posts": "All articles",
         "blog_cta": "Let's assess the options for your product in Türkiye together.", "blog_cta_btn": "Contact us",
+        "latest_posts": "Latest from our blog", "latest_posts_p": "We share our expertise on medicine access and market entry in Türkiye.",
+        "all_cat": "All", "featured": "Featured", "share": "Share this article", "copy_link": "Copy link",
+        "copied": "Copied", "rss": "RSS feed",
     },
 }
 if BRAND_KEY == "rome":
@@ -192,6 +198,7 @@ ICON_PATHS = {
                    '<path d="M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"/><path d="M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>'),
     "droplet": '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
     "wind": '<path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>',
+    "rss": '<path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/>',
     "shield": '<path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1Z"/><path d="m9 12 2 2 4-4"/>',
     "check": '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
     "eye": '<path d="M2.1 12.3a1 1 0 0 1 0-.6 10.8 10.8 0 0 1 19.8 0 1 1 0 0 1 0 .6 10.8 10.8 0 0 1-19.8 0"/><circle cx="12" cy="12" r="3"/>',
@@ -602,7 +609,7 @@ def head(page, lang, title, desc, extra=""):
 <link rel="icon" type="image/png" sizes="192x192" href="assets/images/fav-icon.png">
 <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/schibsted-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css?v=__HASH_SITE_CSS__">
+<link rel="stylesheet" href="assets/css/site.css?v=__HASH_SITE_CSS__">{rss_link(lang)}
 <script>{JS_CLASS}</script>{globe_js}{extra}
 </head>"""
 
@@ -1252,6 +1259,7 @@ def orphion_home(lang):
     <div class="relative -mx-6 sm:mx-auto sm:w-[86%] lg:-mr-24 lg:w-[115%]" data-reveal>{globe(lang)}</div>
   </div>
 </section>
+{latest_posts(lang)}
 {cta_band(lang, h['cta_h'], dark=False)}
 </div>"""
 
@@ -1864,6 +1872,7 @@ def rome_home(lang):
     {offices_html(lang)}
   </div>
 </section>
+{latest_posts(lang)}
 {faq_section(lang, " bg-mist")}
 {video_cta(lang, R['cta_h'], 'pills-stethoscope')}"""
 
@@ -2103,21 +2112,153 @@ def post_meta_line(p, lang, light=False):
             f'<span>{read_minutes(p, lang)} {UI[lang]["min_read"]}</span></p>')
 
 
+FEEDS = {"tr": "feed.xml", "en": "feed-en.xml"}
+
+
+def rss_link(lang):
+    if not BLOG:
+        return ""
+    title = f"{C['name']} Blog" + (" (Türkçe)" if lang == "tr" else " (English)")
+    return f'\n<link rel="alternate" type="application/rss+xml" title="{esc(title)}" href="{FEEDS[lang]}">'
+
+
+def cover_path(p, lang):
+    rel = f"assets/images/og/{p['id']}-{lang}.jpg"
+    return rel if (ROOT / rel).exists() else None
+
+
+def post_cover(p, lang, cls, eager=False):
+    rel = cover_path(p, lang)
+    if not rel:
+        return ""
+    load = ' fetchpriority="high"' if eager else ' loading="lazy"'
+    return f'<img class="{cls}" src="{rel}" alt="{esc(p["title"][lang])}" width="1200" height="630"{load} decoding="async">'
+
+
+def post_card(p, lang, tag="h3", i=0):
+    """Blog kartı (kapak görselli). tag: liste sayfasında h2, ana sayfada h3."""
+    u = UI[lang]
+    return f"""
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50" data-reveal data-reveal-delay="{i % 3 + 1}" data-category="{heading_id(p['category']['en'])}">
+        {post_cover(p, lang, "aspect-[1200/630] w-full object-cover")}
+        <div class="flex flex-1 flex-col p-6 md:p-7">
+          {post_meta_line(p, lang)}
+          <{tag} class="mb-3 mt-4 text-[clamp(20px,1.8vw,24px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="{href('post-' + p['id'], lang)}">{esc(p['title'][lang])}</a></{tag}>
+          <p class="m-0 text-base text-muted">{esc(p['description'][lang])}</p>
+          <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">{u['read_more']} →</p>
+        </div>
+      </article>"""
+
+
+def latest_posts(lang):
+    """Ana sayfada en yeni 3 yazı."""
+    if not BLOG:
+        return ""
+    u = UI[lang]
+    cards = "".join(post_card(p, lang, "h3", i) for i, p in enumerate(BLOG[:3]))
+    return f"""
+<section class="section">
+  <div class="wrap">
+    {section_head(u['latest_posts'], f'<p class="m-0">{esc(u["latest_posts_p"])}</p><p class="mb-0 mt-3"><a class="link" href="{href("blog", lang)}">{u["all_posts"]}</a></p>')}
+    <div class="grid gap-6 md:grid-cols-3">{cards}
+    </div>
+  </div>
+</section>"""
+
+
+def share_links(p, lang):
+    """Takip kodu yüklemeyen sade paylaşım bağlantıları."""
+    u = UI[lang]
+    url = page_url("post-" + p["id"], lang)
+    title = p["title"][lang]
+    q = lambda x: quote(x, safe="")
+    links = [
+        ("LinkedIn", f"https://www.linkedin.com/sharing/share-offsite/?url={q(url)}"),
+        ("WhatsApp", f"https://wa.me/?text={q(title + ' ' + url)}"),
+        ("X", f"https://x.com/intent/post?url={q(url)}&amp;text={q(title)}"),
+        ("E-posta" if lang == "tr" else "Email", f"mailto:?subject={q(title)}&amp;body={q(url)}"),
+    ]
+    items = "".join(
+        f'<a class="rounded-full border border-line px-4 py-2 text-[15px] font-semibold text-ink no-underline transition hover:border-ink" href="{h}" target="_blank" rel="noopener">{n}</a>'
+        for n, h in links)
+    return f"""
+      <div class="mt-14 border-t border-line pt-8 font-sans">
+        <p class="mb-4 text-sm font-bold uppercase tracking-[0.12em] text-muted">{u['share']}</p>
+        <div class="flex flex-wrap gap-2">{items}<button class="rounded-full border border-line px-4 py-2 text-[15px] font-semibold text-ink transition hover:border-ink" type="button" data-copy-link="{url}" data-copied="{u['copied']}">{u['copy_link']}</button></div>
+      </div>"""
+
+
+def rss_feed(lang):
+    """Dil başına RSS 2.0 beslemesi (en yeni yazı önce)."""
+    def x(t):
+        return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    from email.utils import format_datetime
+    from datetime import datetime, timezone, timedelta
+    tz = timezone(timedelta(hours=3))
+    items = []
+    for p in BLOG:
+        url = page_url("post-" + p["id"], lang)
+        d = datetime.fromisoformat(p["date"]).replace(hour=9, tzinfo=tz)
+        cover = cover_path(p, lang)
+        enc = f'\n      <enclosure url="{s.SITE_URL}{cover}" type="image/jpeg" length="0"/>' if cover else ""
+        items.append(f"""    <item>
+      <title>{x(p['title'][lang])}</title>
+      <link>{url}</link>
+      <guid isPermaLink="true">{url}</guid>
+      <pubDate>{format_datetime(d)}</pubDate>
+      <category>{x(p['category'][lang])}</category>
+      <description>{x(p['description'][lang])}</description>{enc}
+    </item>""")
+    last = format_datetime(datetime.fromisoformat(BLOG[0]["date"]).replace(hour=9, tzinfo=tz))
+    return f"""<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>{x(C['name'])} Blog</title>
+    <link>{page_url('blog', lang)}</link>
+    <atom:link href="{s.SITE_URL}{FEEDS[lang]}" rel="self" type="application/rss+xml"/>
+    <description>{x(DESCRIPTIONS['blog'][lang])}</description>
+    <language>{'tr-TR' if lang == 'tr' else 'en-US'}</language>
+    <lastBuildDate>{last}</lastBuildDate>
+{chr(10).join(items)}
+  </channel>
+</rss>
+"""
+
+
 def blog_index(lang):
     u = UI[lang]
     tr = lang == "tr"
     lead = ("Türkiye'de ilaç erişimi, tedarik ve pazara giriş üzerine uzmanlığımızı paylaştığımız yazılar."
             if tr else "Articles sharing our expertise on medicine access, supply and market entry in Türkiye.")
-    cards = "".join(f"""
-      <article class="group relative flex flex-col rounded-2xl border border-line bg-white p-7 shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:-translate-y-1 hover:border-accent/50 md:p-8" data-reveal data-reveal-delay="{i % 3 + 1}">
-        {post_meta_line(p, lang)}
-        <h2 class="mb-3 mt-4 text-[clamp(22px,2vw,26px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="{href('post-' + p['id'], lang)}">{esc(p['title'][lang])}</a></h2>
-        <p class="m-0 text-base text-muted">{esc(p['description'][lang])}</p>
-        <p class="mt-auto pt-6 text-[15px] font-semibold text-accent-ink">{u['read_more']} →</p>
-      </article>""" for i, p in enumerate(BLOG))
+    first, rest = BLOG[0], BLOG[1:]
+    cats = []
+    for p in BLOG:
+        if p["category"][lang] not in [c[1] for c in cats]:
+            cats.append((heading_id(p["category"]["en"]), p["category"][lang]))
+    buttons = "".join(
+        f'<button class="rounded-full border border-line px-4 py-2 text-[15px] font-semibold text-ink transition hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white" type="button" data-filter="{k}" aria-pressed="{"true" if k == "all" else "false"}">{esc(l)}</button>'
+        for k, l in [("all", u["all_cat"])] + cats)
+    featured = f"""
+    <article class="group relative mb-10 grid overflow-hidden rounded-2xl border border-line bg-white shadow-[0_14px_40px_-28px_rgb(var(--ink)/.45)] transition duration-300 hover:border-accent/50 lg:grid-cols-[7fr_5fr]" data-reveal data-category="{heading_id(first['category']['en'])}">
+      <div class="grid place-items-center bg-ink-deep">{post_cover(first, lang, "h-auto w-full", eager=True)}</div>
+      <div class="flex flex-col justify-center p-7 md:p-10">
+        <p class="mb-4 w-fit rounded-full bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-accent-ink">{u['featured']}</p>
+        {post_meta_line(first, lang)}
+        <h2 class="mb-3 mt-4 text-[clamp(24px,2.4vw,32px)] leading-snug"><a class="text-ink no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-accent-ink" href="{href('post-' + first['id'], lang)}">{esc(first['title'][lang])}</a></h2>
+        <p class="m-0 text-base text-muted">{esc(first['description'][lang])}</p>
+        <p class="mt-6 text-[15px] font-semibold text-accent-ink">{u['read_more']} →</p>
+      </div>
+    </article>"""
+    cards = "".join(post_card(p, lang, "h2", i) for i, p in enumerate(rest))
     return page_hero(lang, u["blog"], esc(lead)) + f"""
 <section class="section">
-  <div class="wrap grid gap-6 md:grid-cols-2 lg:grid-cols-3">{cards}
+  <div class="wrap">
+    <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="{'Kategoriye göre süz' if tr else 'Filter by category'}">{buttons}</div>
+      <a class="text-[15px] font-semibold text-muted no-underline hover:text-ink" href="{FEEDS[lang]}">{icon('rss', 'mr-1.5 inline h-4 w-4 align-[-2px]')}{u['rss']}</a>
+    </div>{featured}
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3" data-blog-grid>{cards}
+    </div>
   </div>
 </section>"""
 
@@ -2140,20 +2281,23 @@ def blog_post(p, lang):
     others = sorted((o for o in BLOG if o["id"] != p["id"]),
                     key=lambda o: o["category"]["en"] != p["category"]["en"])[:3]
     related = "".join(f"""
-        <li><a class="group block h-full rounded-2xl border border-line bg-white p-6 no-underline transition duration-300 hover:-translate-y-1 hover:border-accent/50" href="{href('post-' + o['id'], lang)}">
-          {post_meta_line(o, lang)}
-          <p class="mb-0 mt-3 text-lg font-bold leading-snug text-ink group-hover:text-accent-ink">{esc(o['title'][lang])}</p>
+        <li><a class="group block h-full overflow-hidden rounded-2xl border border-line bg-white no-underline transition duration-300 hover:-translate-y-1 hover:border-accent/50" href="{href('post-' + o['id'], lang)}">
+          {post_cover(o, lang, "aspect-[1200/630] w-full object-cover")}
+          <span class="block p-6">{post_meta_line(o, lang)}
+          <span class="mt-3 block text-lg font-bold leading-snug text-ink group-hover:text-accent-ink">{esc(o['title'][lang])}</span></span>
         </a></li>""" for o in others)
     return page_hero(lang, p["title"][lang], esc(p["description"][lang]), [(href("blog", lang), u["blog"])],
                      '<div class="mt-6">' + post_meta_line(p, lang, light=True) + "</div>") + f"""
 <section class="section">
   <div class="wrap grid items-start gap-12 lg:grid-cols-[minmax(0,8fr)_4fr] lg:gap-16">
     <article class="blog-article prose-serif max-w-[70ch]">
+      {post_cover(p, lang, "mb-10 aspect-[1200/630] w-full rounded-2xl border border-line object-cover", eager=True)}
       <div class="mb-10 rounded-2xl border border-line bg-mist p-6 font-sans text-base md:p-7">
         <p class="mb-3 text-sm font-bold uppercase tracking-[0.12em] text-accent-ink">{u['summary']}</p>
         <ul class="m-0 grid gap-2.5 text-ink">{summary}</ul>
       </div>
       {body}
+      {share_links(p, lang)}
     </article>
     <aside class="grid gap-6 font-sans lg:sticky lg:top-28">
       <nav class="rounded-2xl border border-line p-6" aria-label="{u['toc']}">
@@ -2222,6 +2366,9 @@ def main():
             (ROOT / filename).write_text(render(key, lang, BODIES[key](lang)), encoding="utf-8")
     (ROOT / "404.html").write_text(not_found_page(), encoding="utf-8")
     (ROOT / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
+    if BLOG:
+        for _l in LANGS:
+            (ROOT / FEEDS[_l]).write_text(rss_feed(_l), encoding="utf-8")
     (ROOT / "llms.txt").write_text(llms_txt(), encoding="utf-8")
     (ROOT / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\nDisallow: /contact.php\n\nSitemap: {s.SITE_URL}sitemap.xml\n", encoding="utf-8")
