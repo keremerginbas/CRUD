@@ -80,6 +80,7 @@ import "./design/comms.css";
 import "./design/mobile-fixes.css";
 import "./design/kanban-float.css";
 import LeadDrawer from "./components/LeadDrawer";
+import { SidebarGroup, useSidebarGroups } from "./components/SidebarGroup";
 import { PREVIEW, WORKSPACE_SLUG, currentPath, withBase } from "./nav";
 import InviteAccept from "./components/InviteAccept";
 import { InboxList, useInbox } from "./components/InboxNotifications";
@@ -124,7 +125,8 @@ const Workspaces = lazy(() => import("./pages/Workspaces"));
 const Fleet = lazy(() => import("./pages/Fleet"));
 const navGroups = [
   {
-    label: "ÇALIŞMA ALANI",
+    id: "work",
+    label: "Çalışma alanı",
     items: [
       ["/", "Genel bakış", LayoutDashboard],
       ["/kanban", "CRM", Columns3],
@@ -137,7 +139,8 @@ const navGroups = [
     ],
   },
   {
-    label: "SATIŞ",
+    id: "sales",
+    label: "Satış",
     items: [
       ["/projects", "Projeler", Building],
       ["/quotes", "Teklifler", FileSignature],
@@ -147,7 +150,8 @@ const navGroups = [
     ],
   },
   {
-    label: "İLETİŞİM MERKEZİ",
+    id: "comms",
+    label: "İletişim merkezi",
     items: [
       ["/whatsapp", "WhatsApp", MessageCircle],
       ["/calls", "Aramalar & Yapay Zekâ", Phone],
@@ -155,7 +159,8 @@ const navGroups = [
     ],
   },
   {
-    label: "EKİP",
+    id: "team",
+    label: "Ekip",
     items: [
       ["/worktime", "XRE Mesai", Clock],
       ["/employees", "Çalışanlar", Users],
@@ -163,7 +168,8 @@ const navGroups = [
     ],
   },
   {
-    label: "RAPORLAR",
+    id: "reports",
+    label: "Raporlar",
     items: [
       ["/reports", "CRM analitiği", BarChart3],
       ["/data-quality", "Veri kalitesi", ShieldCheck],
@@ -171,14 +177,16 @@ const navGroups = [
     ],
   },
   {
-    label: "İŞ AKIŞLARI",
+    id: "flows",
+    label: "İş akışları",
     items: [
       ["/automations", "Otomasyonlar", Workflow],
       ["/integrations", "Entegrasyonlar", Link2],
     ],
   },
   {
-    label: "YÖNETİM",
+    id: "admin",
+    label: "Yönetim",
     items: [
       ["/access", "Erişim izinleri", ShieldCheck],
       ["/audit", "Denetim günlüğü", History],
@@ -188,6 +196,8 @@ const navGroups = [
     ],
   },
 ] as const;
+// İlk açılışta açık gelen menü grupları; kullanıcı değiştirince tercihi saklanır.
+const OPEN_GROUPS = ["work", "sales", "comms"];
 // Kenar çubuğunda tek bağlantı altında toplanan sayfalar: sayfanın üstünde sekme olarak görünür.
 const pageTabs: Record<string, [string, string][]> = {
   "/integrations": [["/integrations", "Entegrasyonlar"], ["/n8n", "n8n iş akışları"], ["/webhooks", "Webhooklar"]],
@@ -277,6 +287,19 @@ function Workspace() {
   const branding = useBranding();
   // Firmaya özel (tek firmalı) kurulumda "Firmalar" bağlantısı gösterilmez.
   const inSidebar = (url: string) => permitted(url) && !(url === "/workspaces" && branding.name);
+  const isActive = (url: string) =>
+    url === "/kanban" ? ["/kanban", "/leads", "/activities", "/calendar"].includes(path) : path === url || tabParent[path] === url;
+  const activeGroup = navGroups.find((g) => g.items.some(([url]) => isActive(url)))?.id;
+  const groups = useSidebarGroups(OPEN_GROUPS, activeGroup);
+  // Menüde bağlantının yanında görünen sayılar; 0 da gösterilen bağlantılar null dönmez.
+  const navCount = (url: string): number | null =>
+    url === "/whatsapp"
+      ? data.messages.filter((m) => m.direction === "inbound").length
+      : url === "/tasks"
+        ? data.tasks.filter((t) => t.status !== "done").length
+        : url === "/quotes" && pendingQuotes.pending > 0
+          ? pendingQuotes.pending
+          : null;
   // Telefonda menü açıkken arkadaki sayfa kaymasın (CSS'te kök :has() yerine sınıf kullanılır).
   useEffect(() => {
     document.documentElement.classList.toggle("xre-drawer-open", sidebar);
@@ -531,42 +554,36 @@ function Workspace() {
             <ChevronDown size={15} />
           </button>
           <nav aria-label="Çalışma alanı menüsü">
-            {navGroups.filter((g) => g.items.some(([url]) => inSidebar(url))).map((g) => (
-              <div className="nav-group" key={g.label}>
-                <div className="nav-label">{g.label}</div>
-                {g.items
-                  .filter(([url]) => inSidebar(url))
-                  .map(([url, label, Icon]) => (
-                    <button
-                      key={url}
-                      className={`nav-item ${(url === "/kanban" ? ["/kanban", "/leads", "/activities", "/calendar"].includes(path) : path === url || tabParent[path] === url) ? "active" : ""}`}
-                      onClick={() => navigate(url)}
-                    >
-                      <Icon size={18} />
-                      <span>{branding.name ? label.replace(/^XRE /, "") : label}</span>
-                      {url === "/whatsapp" && (
-                        <b className="nav-count">
-                          {
-                            data.messages.filter(
-                              (m) => m.direction === "inbound",
-                            ).length
-                          }
-                        </b>
-                      )}
-                      {url === "/quotes" && pendingQuotes.pending > 0 && (
-                        <b className="nav-count" title={pendingQuotes.manager ? "Onay bekleyen teklifler" : "Onay bekleyen teklifleriniz"}>
-                          {pendingQuotes.pending}
-                        </b>
-                      )}
-                      {url === "/tasks" && (
-                        <b className="nav-count">
-                          {data.tasks.filter((t) => t.status !== "done").length}
-                        </b>
-                      )}
-                    </button>
-                  ))}
-              </div>
-            ))}
+            {navGroups.map((g) => {
+              const items = g.items.filter(([url]) => inSidebar(url));
+              if (!items.length) return null;
+              return (
+                <SidebarGroup
+                  key={g.id}
+                  id={g.id}
+                  label={g.label}
+                  open={groups.open.has(g.id)}
+                  active={g.id === activeGroup}
+                  count={items.reduce((total, [url]) => total + (navCount(url) || 0), 0)}
+                  onToggle={() => groups.toggle(g.id)}
+                >
+                  {items.map(([url, label, Icon]) => {
+                    const count = navCount(url);
+                    return (
+                      <button key={url} className={`nav-item ${isActive(url) ? "active" : ""}`} onClick={() => navigate(url)}>
+                        <Icon size={18} />
+                        <span>{branding.name ? label.replace(/^XRE /, "") : label}</span>
+                        {count !== null && (
+                          <b className="nav-count" title={url === "/quotes" ? (pendingQuotes.manager ? "Onay bekleyen teklifler" : "Onay bekleyen teklifleriniz") : undefined}>
+                            {count}
+                          </b>
+                        )}
+                      </button>
+                    );
+                  })}
+                </SidebarGroup>
+              );
+            })}
           </nav>
           <div className="sidebar-bottom">
             <div className="sidebar-status">

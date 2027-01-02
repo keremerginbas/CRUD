@@ -241,17 +241,70 @@ html .app-shell .sidebar .nav-group {
   margin: 0;
 }
 html .app-shell .sidebar .nav-group + .nav-group {
-  margin-top: var(--ds-space-4);
+  margin-top: var(--ds-space-2);
 }
+/* Grup başlığı düğmedir: basınca altındaki bağlantılar açılır / kapanır */
 html .app-shell .sidebar .nav-label {
-  margin: 0;
-  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  margin: 0 0 2px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--ds-radius-md);
+  background: transparent;
   color: var(--xre-sidebar-muted);
-  font-size: var(--ds-text-xs);
+  font: inherit;
+  font-size: var(--ds-text-sm);
   font-weight: 600;
-  line-height: var(--ds-leading-xs);
-  letter-spacing: var(--ds-tracking-caps);
-  opacity: 0.86;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+  transition:
+    background-color var(--ds-duration-fast) var(--ds-ease),
+    color var(--ds-duration-fast) var(--ds-ease);
+}
+html .app-shell .sidebar .nav-label > span {
+  flex: 1;
+  min-width: 0;
+}
+html .app-shell .sidebar .nav-label > svg {
+  flex: none;
+  transition: rotate 0.2s var(--ds-ease);
+}
+html .app-shell .sidebar .nav-group.is-closed .nav-label > svg {
+  rotate: -90deg;
+}
+html .app-shell .sidebar .nav-label:hover {
+  background: var(--shell-side-hover);
+  color: var(--xre-sidebar-text);
+}
+/* Açık sayfa kapalı grubun içindeyse başlık belirgindir */
+html .app-shell .sidebar .nav-label.has-active {
+  color: var(--xre-sidebar-text);
+  background: var(--shell-side-active);
+}
+html .app-shell .sidebar .nav-group-items {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.22s var(--ds-ease), visibility 0.22s;
+}
+html .app-shell .sidebar .nav-group-items > div {
+  min-height: 0;
+}
+html .app-shell .sidebar .nav-group.is-closed .nav-group-items {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+/* Yalnız kapanırken kırpılır; açıkken etkin sayfa işareti menünün kenarına taşar */
+html .app-shell .sidebar .nav-group.is-closed .nav-group-items > div {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  html .app-shell .sidebar :is(.nav-group-items, .nav-label > svg) { transition: none; }
 }
 
 html .app-shell .sidebar .nav-item {
@@ -342,7 +395,7 @@ html .app-shell .sidebar nav .nav-item.active:has(~ .nav-item.active):hover {
 html .app-shell .sidebar nav .nav-item.active:has(~ .nav-item.active)::before {
   content: none;
 }
-html .app-shell .sidebar :is(.nav-item, .workspace-switch, .user-profile, .sidebar-close):focus-visible {
+html .app-shell .sidebar :is(.nav-item, .nav-label, .workspace-switch, .user-profile, .sidebar-close):focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 2px var(--shell-side-accent);
 }
