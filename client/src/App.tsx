@@ -36,11 +36,33 @@ const AdminMessages = lazy(() => import("./pages/admin/AdminMessages"));
 const AdminBlog = lazy(() => import("./pages/admin/AdminBlog"));
 
 /** Sayfa değişince en üste anında dön (global yumuşak kaydırma burada devre dışı). */
+// Kaynak (Google, doğrudan vb.) sekme başına bir kez bildirilir; sayfa yenilemek yeni giriş sayılmaz.
+let firstView = (() => {
+  try {
+    if (sessionStorage.getItem("brandan:pv")) return false;
+    sessionStorage.setItem("brandan:pv", "1");
+  } catch {
+    // Depolama kapalıysa her yükleme giriş sayılır.
+  }
+  return true;
+})();
+
+/** Ziyaret sayacına sayfa yolunu bildirir; çerez veya kişisel veri gönderilmez. */
+function reportPageView(pathname: string) {
+  if (pathname.startsWith("/yonetim")) return;
+  const body = JSON.stringify({ p: pathname, r: firstView ? document.referrer : "", first: firstView });
+  firstView = false;
+  fetch("/api/pv", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(
+    () => undefined
+  );
+}
+
 function ScrollToTop() {
   const [pathname] = useLocation();
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    reportPageView(pathname);
   }, [pathname]);
 
   return null;

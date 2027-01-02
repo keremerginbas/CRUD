@@ -1,12 +1,19 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import PageLayout from "@/components/PageLayout";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { CalendarDays, Clock, BookOpen, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { formatBlogDate } from "@/lib/orderStatus";
+
+const PAGE_SIZE = 6;
 
 export default function Blog() {
   const { data: blogPosts = [], isLoading, isError } = trpc.blog.list.useQuery();
+  const [visible, setVisible] = useState(PAGE_SIZE);
+  const shown = blogPosts.slice(0, visible);
 
   return (
     <PageLayout className="pb-16 pt-28">
@@ -35,8 +42,9 @@ export default function Blog() {
         ) : blogPosts.length === 0 ? (
           <p className="py-12 text-center text-muted-foreground">Henüz yayınlanmış bir yazı yok.</p>
         ) : (
+          <>
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {blogPosts.map((post) => (
+            {shown.map((post, index) => (
               <Link key={post.slug} href={`/blog/${post.slug}`} className="group block h-full rounded-xl">
                 <Card className="industrial-card h-full transition-all duration-300 group-hover:border-primary/50">
                   <CardContent className="flex h-full flex-col px-6">
@@ -44,7 +52,9 @@ export default function Blog() {
                       <img
                         src={post.imageUrl}
                         alt=""
-                        loading="lazy"
+                        loading={index === 0 ? "eager" : "lazy"}
+                        fetchPriority={index === 0 ? "high" : "auto"}
+                        decoding="async"
                         width={1536}
                         height={864}
                         className="mb-5 aspect-video w-full rounded-xl border border-border object-cover"
@@ -55,7 +65,8 @@ export default function Blog() {
                     <div className="mb-3 flex gap-3 text-xs text-muted-foreground">
                       {post.date && (
                         <span className="flex items-center gap-1">
-                          <CalendarDays className="h-3 w-3" aria-hidden="true" /> {post.date}
+                          <CalendarDays className="h-3 w-3" aria-hidden="true" />{" "}
+                          <time dateTime={post.date}>{formatBlogDate(post.date)}</time>
                         </span>
                       )}
                       {post.readTime && (
@@ -77,6 +88,14 @@ export default function Blog() {
               </Link>
             ))}
           </div>
+          {visible < blogPosts.length && (
+            <div className="mt-10 text-center">
+              <Button variant="outline" size="lg" onClick={() => setVisible((count) => count + PAGE_SIZE)}>
+                Daha Fazla Yazı Göster ({blogPosts.length - visible})
+              </Button>
+            </div>
+          )}
+          </>
         )}
       </div>
     </PageLayout>

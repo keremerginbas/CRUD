@@ -7,6 +7,8 @@ import { createServer } from "http";
 import path from "path";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { maybeGenerateScheduledPost, startBlogScheduler } from "../blog/auto";
+import { SITE_URL } from "../../shared/site";
+import { classifyReferrer, cleanPath, detectBot, recordBot, recordView, visitorHash } from "../stats";
 import { registerPayTRCallbackRoutes } from "../paytrCallback";
 import { appRouter } from "../routers";
 import { renderLlmsTxt, renderRobots, renderSitemap } from "../seo";
@@ -62,7 +64,8 @@ export async function createApp() {
       res.status(404).end();
       return;
     }
-    res.setHeader("X-Robots-Tag", "noindex");
+    // Blog kapak görselleri arama motorlarında çıkabilir; müşteri tasarımları çıkmaz.
+    if (!req.path.startsWith("/blog/")) res.setHeader("X-Robots-Tag", "noindex");
     next();
   });
   app.use("/uploads", express.static(UPLOADS_DIR, { index: false, dotfiles: "deny", maxAge: "30d" }));
@@ -96,8 +99,29 @@ export async function createApp() {
       },
     })
   );
+  // Ziyaret sayacı: tarayıcı her sayfa geçişinde yolu bildirir. Çerez ve IP saklanmaz.
+  app.post("/api/pv", (req: Request, res: Response) => {
+    res.status(204).end();
+    const userAgent = String(req.headers["user-agent"] ?? "");
+    const pagePath = cleanPath(req.body?.p);
+    if (!pagePath || detectBot(userAgent)) return;
+    if (!takeToken(`pv:${clientIp(req)}`, 60, 60_000)) return;
+    const referrer = typeof req.body?.r === "string" ? req.body.r.slice(0, 500) : "";
+    const source = req.body?.first === true ? classifyReferrer(referrer, new URL(SITE_URL).hostname) : "";
+    void recordView(pagePath, source, visitorHash(clientIp(req), userAgent, new Date().toISOString().slice(0, 10)));
+  });
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Not found" });
+  });
+
+  // Arama motoru ve yapay zeka robotlarının sayfa ziyaretleri (görünürlük göstergesi).
+  app.use((req: Request, _res: Response, next: NextFunction) => {
+    if (req.method === "GET" && !/\.[a-z0-9]{2,5}$/i.test(req.path)) {
+      const bot = detectBot(String(req.headers["user-agent"] ?? ""));
+      const pagePath = bot ? cleanPath(req.path) : null;
+      if (bot && pagePath) void recordBot(pagePath, bot);
+    }
+    next();
   });
 
   app.get("/robots.txt", (_req, res) => {

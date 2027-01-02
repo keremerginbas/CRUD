@@ -69,3 +69,9 @@ export function formatSize(width: unknown, height: unknown) {
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return "";
   return `${w.toLocaleString("tr-TR")} × ${h.toLocaleString("tr-TR")} m`;
 }
+
+/** "2026-12-30" biçimindeki blog tarihini "30 Aralık 2026" olarak yazar. */
+export function formatBlogDate(value: string | null | undefined) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return value ?? "";
+  return new Date(`${value}T12:00:00Z`).toLocaleDateString("tr-TR", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
+}

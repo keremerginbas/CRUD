@@ -1,3 +1,4 @@
+import { formatBlogDate } from "@/lib/orderStatus";
 import { Link } from "wouter";
 import { useMemo, useState } from "react";
 import DescribeBox from "@/components/DescribeBox";
@@ -128,7 +129,7 @@ function BlogSection() {
                   <div className="mb-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                     {post.date && (
                       <span className="flex items-center gap-1">
-                        <CalendarDays className="h-3 w-3" aria-hidden="true" /> {post.date}
+                        <CalendarDays className="h-3 w-3" aria-hidden="true" /> {formatBlogDate(post.date)}
                       </span>
                     )}
                     {post.readTime && <span>{post.readTime} okuma</span>}

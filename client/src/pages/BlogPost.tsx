@@ -5,12 +5,20 @@ import { Button } from "@/components/ui/button";
 import { CalendarDays, Clock, ArrowLeft, PenTool } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { usePageSeo } from "@/hooks/usePageSeo";
+import { formatBlogDate } from "@/lib/orderStatus";
 import { parseBlogContent, type BlogInline } from "@shared/blogContent";
 
 export default function BlogPost() {
   const { slug } = useParams<{ slug: string }>();
 
   const { data: post, isLoading, isError } = trpc.blog.bySlug.useQuery({ slug: slug || "" }, { enabled: !!slug });
+  const { data: allPosts = [] } = trpc.blog.list.useQuery(undefined, { enabled: !!post });
+  // Önce aynı kategoriden, sonra en yeni yazılardan üç öneri.
+  const others = allPosts.filter((item) => item.slug !== slug);
+  const related = [
+    ...others.filter((item) => post?.category && item.category === post.category),
+    ...others.filter((item) => !post?.category || item.category !== post.category),
+  ].slice(0, 3);
 
   // Yüklenirken undefined, bulunamadıysa null, bulunduysa yazının verisi.
   const settled = !isLoading && !isError;
@@ -78,7 +86,7 @@ export default function BlogPost() {
             {post.date && (
               <span className="flex items-center gap-2">
                 <CalendarDays className="h-4 w-4" aria-hidden="true" />
-                <time dateTime={post.date}>{post.date}</time>
+                <time dateTime={post.date}>{formatBlogDate(post.date)}</time>
               </span>
             )}
             {post.readTime && (
@@ -134,6 +142,40 @@ export default function BlogPost() {
             </div>
           )}
         </article>
+
+        {related.length > 0 && (
+          <nav aria-labelledby="diger-yazilar" className="mt-12">
+            <h2 id="diger-yazilar" className="display-font text-2xl font-bold">
+              Bunlar da ilginizi çekebilir
+            </h2>
+            <ul className="mt-5 grid gap-4 sm:grid-cols-3">
+              {related.map((item) => (
+                <li key={item.slug}>
+                  <Link
+                    href={`/blog/${item.slug}`}
+                    className="group block h-full rounded-2xl border border-border bg-card p-3 transition hover:border-primary/50"
+                  >
+                    {item.imageUrl?.startsWith("/uploads/") && (
+                      <img
+                        src={item.imageUrl}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        width={1536}
+                        height={864}
+                        className="mb-3 aspect-video w-full rounded-xl object-cover"
+                      />
+                    )}
+                    <span className="block text-sm font-bold leading-5 transition-colors group-hover:text-primary">
+                      {item.title}
+                    </span>
+                    <span className="mt-1 block text-xs text-muted-foreground">{formatBlogDate(item.date)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
 
         <aside className="industrial-card mt-12 rounded-3xl p-6">
           <h2 className="display-font text-xl font-bold">Brandanızı şimdi tasarlayın</h2>

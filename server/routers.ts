@@ -2,6 +2,7 @@ import crypto from "crypto";
 import path from "path";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { getTrafficStats } from "./stats";
 import { calculateCardPrice, CARD_ORDERS_OPEN, CARD_PRODUCT, describeCardOptions, sanitizeCardDesign } from "@shared/cards";
 import { calculateUnitPrice, getProductBySlug, isSizeAllowed, products } from "@shared/catalog";
 import { endAdminSession, startAdminSession, verifyAdminPassword } from "./_core/auth";
@@ -539,6 +540,9 @@ export const appRouter = router({
 
   admin: router({
     stats: adminProcedure.query(() => getOrderStats()),
+    traffic: adminProcedure
+      .input(z.object({ days: z.number().int().min(1).max(365).default(30) }).optional())
+      .query(({ input }) => getTrafficStats(input?.days ?? 30)),
     allOrders: adminProcedure.query(() => getAllOrders()),
     recentOrders: adminProcedure.query(async () => (await getAllOrders()).slice(0, 10)),
 

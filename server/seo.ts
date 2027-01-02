@@ -199,12 +199,14 @@ export function renderRobots(): string {
   return [
     "User-agent: *",
     "Allow: /",
+    "Allow: /uploads/blog/",
     ...disallow.map(path => `Disallow: ${path}`),
     "",
     "# Yapay zeka arama motorları ve asistanları siteyi okuyabilir.",
     ...["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-User", "PerplexityBot", "Google-Extended", "Bingbot"].flatMap(agent => [
       `User-agent: ${agent}`,
       "Allow: /",
+      "Allow: /uploads/blog/",
       ...disallow.map(path => `Disallow: ${path}`),
       "",
     ]),
