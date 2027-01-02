@@ -242,7 +242,7 @@
   </url>
   <url>
     <loc>https://orphionpharma.com/blog.html</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-en.html"/>
@@ -250,11 +250,43 @@
   </url>
   <url>
     <loc>https://orphionpharma.com/blog-en.html</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2027-01-02</lastmod>
     <priority>0.8</priority>
     <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog.html"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-en.html"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-biyoteknoloji-sirketleri-icin-turkiye-pazarina-giris.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-biyoteknoloji-sirketleri-icin-turkiye-pazarina-giris.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-biotech-companies-entering-turkish-market-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-biotech-companies-entering-turkish-market-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-biotech-companies-entering-turkish-market-en.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-biyoteknoloji-sirketleri-icin-turkiye-pazarina-giris.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-biotech-companies-entering-turkish-market-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-biotech-companies-entering-turkish-market-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-turkiyede-pazar-erisimi-ve-geri-odeme-stratejisi.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-pazar-erisimi-ve-geri-odeme-stratejisi.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-market-access-reimbursement-strategy-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-market-access-reimbursement-strategy-turkiye-en.html"/>
+  </url>
+  <url>
+    <loc>https://orphionpharma.com/blog-market-access-reimbursement-strategy-turkiye-en.html</loc>
+    <lastmod>2027-01-02</lastmod>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://orphionpharma.com/blog-turkiyede-pazar-erisimi-ve-geri-odeme-stratejisi.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orphionpharma.com/blog-market-access-reimbursement-strategy-turkiye-en.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://orphionpharma.com/blog-market-access-reimbursement-strategy-turkiye-en.html"/>
   </url>
   <url>
     <loc>https://orphionpharma.com/blog-turkiyede-kistik-fibrozis-ve-pulmonoloji-tedavilerine-erisim.html</loc>
