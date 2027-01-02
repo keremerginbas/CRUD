@@ -747,6 +747,7 @@ export class MemoryStore implements Store {
  */
 export class FileStore extends MemoryStore {
   private timer: NodeJS.Timeout | null = null;
+  private writing = false;
   private loaded = false;
   constructor(private readonly file: string) {
     super();
@@ -785,10 +786,16 @@ export class FileStore extends MemoryStore {
     if (this.timer) return;
     this.timer = setTimeout(() => {
       this.timer = null;
+      // Önceki yazım sürerken ikincisi başlamaz: ikisi aynı geçici dosyayı kullanır.
+      if (this.writing) return this.schedule();
+      this.writing = true;
       const tmp = `${this.file}.tmp`;
       fs.writeFile(tmp, this.snapshot(), { mode: 0o600 })
         .then(() => fs.rename(tmp, this.file))
-        .catch((error) => console.error("Yerel veritabanı yazılamadı:", error));
+        .catch((error) => console.error("Yerel veritabanı yazılamadı:", error))
+        .finally(() => {
+          this.writing = false;
+        });
       // Dosyanın tamamı yazıldığı için art arda kayıtlar (toplu içe aktarma) tek yazımda toplanır.
     }, 1000);
   }
@@ -796,7 +803,8 @@ export class FileStore extends MemoryStore {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
     if (!this.loaded) return;
-    const tmp = `${this.file}.tmp`;
+    // Süren bir yazımla çakışmasın diye kapanış ayrı geçici dosya kullanır.
+    const tmp = `${this.file}.kapanis.tmp`;
     fsSync.writeFileSync(tmp, this.snapshot(), { mode: 0o600 });
     fsSync.renameSync(tmp, this.file);
   }

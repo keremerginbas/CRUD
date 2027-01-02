@@ -342,6 +342,21 @@ export function stripMediaPayload<T>(data: T): T {
   return copy;
 }
 
+/**
+ * İşlenmiş webhook gövdesindeki ham dosya içeriğini (base64) çıkarır. Dosya ayrıca
+ * data/media altında durduğundan olay kaydında tutmak veritabanını yalnızca şişirir.
+ */
+export function slimWebhookBody<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((item) => slimWebhookBody(item)) as T;
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      key,
+      key === "base64" && typeof item === "string" && item.length > 1000 ? "[kaydedildi]" : slimWebhookBody(item),
+    ]),
+  ) as T;
+}
+
 // ---------------------------------------------------------------------------
 // Rotalar
 // ---------------------------------------------------------------------------

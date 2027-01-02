@@ -145,6 +145,7 @@ import {
   captureMetaMedia,
   registerMediaBodyParser,
   registerMediaRoutes,
+  slimWebhookBody,
   stripMediaPayload,
 } from "./whatsapp-media.js";
 import { runInboundAction } from "./webhook-hub.js";
@@ -1367,7 +1368,7 @@ export async function processOutboxOnce(store: Store): Promise<number> {
         status: "completed",
         nextAttemptAt: null,
         lastError: null,
-        payload: { ...event.payload, result },
+        payload: { ...slimWebhookBody(event.payload), result },
       });
     } catch (error) {
       if (isUncertainProviderError(error)) {
@@ -1734,6 +1735,7 @@ export function createApp(
           await processEvolutionWebhook(store, owner, req.body);
           await store.updateEvent(saved.event.id, owner, {
             status: "completed",
+            payload: { type: "webhook", provider: "evolution", payload: slimWebhookBody(req.body) },
           });
         }
         return res.status(200).json({ received: true });
