@@ -2159,6 +2159,546 @@
      ]
     }
    ]
+  },
+  {
+   "id": "market-access-reimbursement-strategy-turkiye",
+   "date": "2027-01-02",
+   "slug": {
+    "tr": "turkiyede-pazar-erisimi-ve-geri-odeme-stratejisi",
+    "en": "market-access-reimbursement-strategy-turkiye"
+   },
+   "category": {
+    "tr": "Pazar Erişimi",
+    "en": "Market Access"
+   },
+   "title": {
+    "tr": "Türkiye'de Yenilikçi İlaçlarda Pazar Erişimi ve Geri Ödeme Stratejisi",
+    "en": "Innovative Medicines in Türkiye: Market Access and Reimbursement"
+   },
+   "seo_title": {
+    "tr": "Türkiye'de Geri Ödeme Stratejisi | Orphion",
+    "en": "Market Access Strategy in Türkiye | Orphion"
+   },
+   "description": {
+    "tr": "Yenilikçi ilaçlar için Türkiye'de pazar erişimi ve geri ödeme stratejisi nasıl kurulur? Erken planlama, kanıt, fiyatlandırma ve paydaş diyaloğu.",
+    "en": "How to build a market access and reimbursement strategy for innovative medicines in Türkiye: early planning, evidence, pricing and payer dialogue."
+   },
+   "keywords": {
+    "tr": [
+     "pazar erişimi Türkiye",
+     "geri ödeme stratejisi",
+     "SGK geri ödeme",
+     "ilaç fiyatlandırması",
+     "SUT",
+     "yenilikçi ilaçlar",
+     "Orphion Pharma"
+    ],
+    "en": [
+     "market access Türkiye",
+     "reimbursement strategy",
+     "SGK reimbursement",
+     "medicine pricing Türkiye",
+     "SUT",
+     "innovative medicines",
+     "Orphion Pharma"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Pazar erişimi ve geri ödeme planlaması, ruhsat sonrasında değil, ürünün Türkiye stratejisi şekillenirken başlatıldığında daha sağlıklı ilerler.",
+     "Klinik kanıtın ve ürünün sunduğu değerin Türkiye bağlamına uygun şekilde anlatılması, fiyatlandırma ve geri ödeme değerlendirmelerinin temelini oluşturur.",
+     "İsimli hasta ve erken erişim deneyimi, ödeyici ve paydaşlarla yapılan diyalog ve yerel bir partnerin desteği, stratejiyi birbirini tamamlayan parçalar olarak güçlendirir."
+    ],
+    "en": [
+     "Market access and reimbursement planning works best when it starts while the product's Türkiye strategy is taking shape, not after authorisation.",
+     "Communicating clinical evidence and the product's value in a way that fits the Turkish context forms the basis of pricing and reimbursement assessments.",
+     "Named patient and early access experience, dialogue with payers and stakeholders and the support of a local partner strengthen the strategy as complementary elements."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Türkiye'de yenilikçi bir ilacın hastalara sürdürülebilir şekilde ulaşması, ruhsatın yanı sıra fiyatlandırma ve geri ödeme süreçlerinin de başarıyla yönetilmesine bağlıdır. Bu nedenle pazar erişimi stratejisinin erken kurgulanması, kanıtın ve ürün değerinin yerel bağlama uygun biçimde hazırlanması ve ödeyicilerle yapıcı bir diyalog yürütülmesi gerekir. İyi planlanmış bir strateji, ruhsat öncesi erişim yollarından kalıcı geri ödemeye uzanan süreci daha öngörülebilir hâle getirebilir.",
+     "Orphion Pharma olarak uluslararası ilaç ve biyoteknoloji şirketlerinin yenilikçi, özel ve nadir hastalık ilaçlarını Türkiye'deki hastalara ulaştırmasına destek oluyoruz. Bu yazıda pazar erişimi ve geri ödeme stratejisinin temel bileşenlerini, fiyatlandırma ve geri ödeme adımlarını genel hatlarıyla ve üreticinin bakış açısıyla ele alıyoruz. Ruhsat sürecine ilişkin genel çerçeve için [ilaç ruhsatı rehberimizi](post:marketing-authorisation-turkiye) de inceleyebilirsiniz."
+    ],
+    "en": [
+     "In Türkiye, an innovative medicine reaches patients sustainably only when pricing and reimbursement are managed successfully alongside marketing authorisation. That is why the market access strategy needs to be designed early, evidence and product value need to be prepared in a way that fits the local context, and a constructive dialogue with payers needs to be maintained. A well-planned strategy can make the path from pre-authorisation access routes to lasting reimbursement more predictable.",
+     "At Orphion Pharma, we help international pharmaceutical and biotechnology companies bring innovative, specialty and rare-disease medicines to patients in Türkiye. In this article we look at the core components of a market access and reimbursement strategy and outline the pricing and reimbursement steps at a high level, from the manufacturer's perspective. For a general overview of the authorisation process, see also our [marketing authorisation guide](post:marketing-authorisation-turkiye)."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Pazar erişimi stratejisini neden erken planlamalı?",
+      "en": "Why plan the market access strategy early?"
+     },
+     "intro": {
+      "tr": "Pazar erişimi çoğu zaman ruhsat sonrasında ele alınacak bir konu olarak görülür. Oysa Türkiye'de fiyatlandırma ve geri ödeme süreçlerine hazırlık, ürünün yerel stratejisi belirlenirken başladığında çok daha verimli ilerler.",
+      "en": "Market access is often seen as something to address after authorisation. In Türkiye, however, preparation for pricing and reimbursement works far better when it begins while the product's local strategy is being defined."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Ruhsat ile geri ödeme arasındaki boşluğu azaltmak",
+        "en": "Narrowing the gap between authorisation and reimbursement"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat, bir ilacın Türkiye'de kullanılabilmesinin ön koşuludur; ancak hastaların tedaviye geniş ölçekte ve sürdürülebilir biçimde erişmesi büyük ölçüde geri ödeme kapsamına bağlıdır. Ruhsat dosyası hazırlanırken fiyatlandırma ve geri ödeme için gerekecek bilgilerin de aynı anda planlanması, iki süreç arasında oluşabilecek boşluğu daraltmaya yardımcı olabilir. Böylece ürün ruhsat aldığında, değerlendirme için gereken belgeler ve kanıtlar büyük ölçüde hazır olur ve zaman kaybı azaltılabilir."
+        ],
+        "en": [
+         "Authorisation is the precondition for a medicine to be used in Türkiye, but broad and sustainable patient access depends largely on reimbursement coverage. Planning the information needed for pricing and reimbursement at the same time as the authorisation dossier is prepared can help narrow the gap between the two processes. That way, when the product is authorised, much of the documentation and evidence required for assessment is already in place and delays can be reduced."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Türkiye'yi küresel lansman planına doğru yerleştirmek",
+        "en": "Positioning Türkiye correctly in the global launch plan"
+       },
+       "paras": {
+        "tr": [
+         "Küresel lansman planlarında Türkiye bazen ikinci dalga pazarlar arasında ve sınırlı kaynakla ele alınır. Oysa Türkiye'de uygulanan dış referans fiyatlandırma sistemi, bazı Avrupa referans ülkelerindeki fiyatları dikkate aldığı için, ürünün diğer ülkelerdeki fiyatlandırma ve lansman sırası Türkiye stratejisini doğrudan etkileyebilir. Bu etkileşimin erken görülmesi, şirketin Türkiye'yi küresel planına daha bilinçli yerleştirmesini ve beklentilerini gerçekçi biçimde belirlemesini sağlar. Stratejinin bu aşamada yerel bilgiyle desteklenmesi önemlidir."
+        ],
+        "en": [
+         "In global launch plans, Türkiye is sometimes treated as a second-wave market with limited resources. Yet because the external reference pricing system applied in Türkiye takes into account prices in certain European reference countries, the product's pricing and launch sequence elsewhere can directly affect the Türkiye strategy. Seeing this interaction early allows a company to position Türkiye in its global plan more deliberately and set realistic expectations. Supporting the strategy with local knowledge at this stage is important."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Hedef hasta grubunu ve klinik ihtiyacı tanımlamak",
+        "en": "Defining the target patient group and clinical need"
+       },
+       "paras": {
+        "tr": [
+         "Etkili bir pazar erişimi stratejisi, ürünün Türkiye'de hangi hasta grubuna, hangi klinik ihtiyaca yanıt vereceğinin net biçimde tanımlanmasıyla başlar. Mevcut tedavi seçenekleri, hastaların hangi merkezlerde takip edildiği ve tedavi kararlarının nasıl verildiği gibi konuların anlaşılması, ödeyicilere sunulacak değer önerisinin de temelini oluşturur. Özellikle nadir hastalıklarda hasta sayısı ve bakımın organizasyonu hakkında gerçekçi bir tablo çizmek, sonraki adımların daha sağlam bir zemine oturmasına yardımcı olur."
+        ],
+        "en": [
+         "An effective market access strategy begins with a clear definition of which patient group and which clinical need the product will address in Türkiye. Understanding the existing treatment options, the centres where patients are followed and how treatment decisions are made also forms the basis of the value proposition presented to payers. In rare diseases in particular, building a realistic picture of patient numbers and how care is organised helps place the next steps on firmer ground."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Kanıt ve değer iletişimi: ödeyicilere ne anlatılmalı?",
+      "en": "Evidence and value communication: what payers need to hear"
+     },
+     "intro": {
+      "tr": "Fiyatlandırma ve geri ödeme değerlendirmeleri, ürünün klinik değerinin ve sağlık sistemine etkisinin ne kadar açık ortaya konduğuna bağlıdır. Bu nedenle kanıtın Türkiye bağlamına uygun şekilde derlenmesi ve anlatılması stratejinin merkezinde yer alır.",
+      "en": "Pricing and reimbursement assessments depend on how clearly the product's clinical value and its impact on the health system are set out. Compiling and communicating evidence in a way that fits the Turkish context is therefore at the heart of the strategy."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Klinik kanıtın yerel bağlama uyarlanması",
+        "en": "Adapting clinical evidence to the local context"
+       },
+       "paras": {
+        "tr": [
+         "Küresel klinik çalışmalarda elde edilen veriler, geri ödeme değerlendirmelerinin temelini oluşturur. Ancak bu verilerin Türkiye'deki tedavi uygulamaları, mevcut alternatifler ve hasta profili ile ilişkilendirilerek sunulması, değerlendirmeyi yapan kurumlar için çok daha anlamlı olabilir. Karşılaştırmalı veriler, uzun dönem sonuçlar ve hasta açısından önem taşıyan klinik sonlanım noktaları bu anlatının önemli parçalarıdır. Verilerin sınırlı olduğu durumlarda bu sınırlılıkların açıkça belirtilmesi de güvenilirliği destekler."
+        ],
+        "en": [
+         "Data from global clinical studies form the basis of reimbursement assessments. However, presenting these data in relation to treatment practice in Türkiye, the available alternatives and the patient profile can make them far more meaningful for the institutions carrying out the assessment. Comparative data, long-term outcomes and clinical endpoints that matter to patients are important parts of this narrative. Where data are limited, stating those limitations openly also supports credibility."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Bütçe etkisi ve sağlık sistemine katkı",
+        "en": "Budget impact and contribution to the health system"
+       },
+       "paras": {
+        "tr": [
+         "Kamu ödeyicileri, yenilikçi bir ilacın klinik değerinin yanında sağlık bütçesi üzerindeki etkisini de değerlendirir. Hedef hasta sayısına ilişkin gerçekçi tahminler, tedavinin hastane yatışları veya diğer sağlık hizmetleri üzerindeki olası etkileri ve uzun vadeli sonuçlar, bu değerlendirmede dikkate alınabilecek başlıca unsurlardır. Bütçe etkisi analizinin şeffaf varsayımlara dayanması ve yerel verilerle desteklenmesi, ödeyicilerle yürütülecek görüşmelerde daha yapıcı bir zemin oluşturulmasına katkı sağlar."
+        ],
+        "en": [
+         "Public payers assess not only an innovative medicine's clinical value but also its impact on the health budget. Realistic estimates of the target patient population, the therapy's possible effects on hospital admissions or other healthcare services and long-term outcomes are among the main elements that may be considered. Basing the budget impact analysis on transparent assumptions and supporting it with local data helps create more constructive ground for discussions with payers."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Tutarlı ve dengeli bir değer anlatısı",
+        "en": "A consistent and balanced value narrative"
+       },
+       "paras": {
+        "tr": [
+         "Değer anlatısı; ruhsat dosyasında, fiyat başvurusunda, geri ödeme değerlendirmesinde ve hekimlerle yapılan bilimsel paylaşımlarda tutarlı olmalıdır. Farklı kanallarda farklı mesajlar verilmesi, güven kaybına yol açabilir. Abartılı ifadelerden kaçınan, verilerin güçlü ve sınırlı yönlerini dengeli biçimde ortaya koyan bir anlatı, değerlendirmeyi yapan kurumlar açısından daha ikna edici olabilir. Bu anlatının yerel uzmanlarla birlikte gözden geçirilmesi de Türkiye'deki beklentilere uyumunu artırır."
+        ],
+        "en": [
+         "The value narrative should be consistent across the authorisation dossier, the pricing application, the reimbursement assessment and scientific exchange with physicians. Giving different messages through different channels can lead to a loss of trust. A narrative that avoids overstatement and presents the strengths and limitations of the data in a balanced way can be more persuasive for the assessing institutions. Reviewing it with local experts also improves its fit with expectations in Türkiye."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Fiyatlandırma ve geri ödeme adımlarına genel bakış",
+      "en": "An overview of the pricing and reimbursement steps"
+     },
+     "intro": {
+      "tr": "Türkiye'de fiyatlandırma ve geri ödeme birbiriyle bağlantılı ancak farklı kurumların sorumluluğundaki süreçlerdir. Ayrıntılar ürüne ve güncel mevzuata göre değişebileceğinden burada çerçeveyi genel hatlarıyla ele alıyoruz.",
+      "en": "In Türkiye, pricing and reimbursement are connected processes that fall under the responsibility of different institutions. Because details can vary by product and with current regulations, we outline the framework here in general terms."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "TİTCK tarafından fiyatlandırma",
+        "en": "Pricing by TİTCK"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ilaçların fiyatlandırılmasından, ruhsatlandırmada olduğu gibi Türkiye İlaç ve Tıbbi Cihaz Kurumu (TİTCK) sorumludur. Fiyatlandırmada, belirli Avrupa ülkelerindeki fiyatları referans alan bir dış referans fiyatlandırma sistemi uygulanır. Bu nedenle ürünün referans ülkelerdeki fiyat durumu, Türkiye'deki fiyat başvurusunun hazırlanmasında belirleyici olabilir. Fiyat başvurusu için gereken belgelerin ve referans fiyat bilgilerinin önceden derlenmesi, sürecin daha düzenli yürütülmesine yardımcı olur. Güncel kuralların her başvuru öncesinde TİTCK kaynaklarından kontrol edilmesi gerekir."
+        ],
+        "en": [
+         "In Türkiye, the Turkish Medicines and Medical Devices Agency (TİTCK) is responsible for the pricing of medicines, as it is for their authorisation. Pricing follows an external reference pricing system based on prices in certain European countries. The product's price status in the reference countries can therefore be decisive in preparing the pricing application in Türkiye. Compiling the required documents and reference price information in advance helps the process run in a more orderly way. Current rules should be checked against TİTCK sources before each application."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "SGK ve SUT kapsamında geri ödeme",
+        "en": "Reimbursement by SGK under the SUT"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de ana kamu ödeyicisi Sosyal Güvenlik Kurumu'dur (SGK). Geri ödeme kapsamındaki ilaçların listesi ve kullanım koşulları Sağlık Uygulama Tebliği (SUT) çerçevesinde belirlenir; bu koşullar endikasyon, reçete yetkisi veya kullanım şartları gibi unsurları içerebilir. Bunun yanında, belirli durumlarda alternatif geri ödeme düzenlemeleri de gündeme gelebilir. Hangi yolun uygun olduğu ürüne ve güncel mevzuata göre değişir. Bu değerlendirmeleri [pazar erişimi ve geri ödeme hizmetimiz](page:services#market-access) kapsamında üreticiyle birlikte ele alıyoruz."
+        ],
+        "en": [
+         "The Social Security Institution (SGK) is the main public payer in Türkiye. The list of reimbursed medicines and the conditions of use are defined under the Health Implementation Communiqué (SUT); these conditions may cover elements such as indication, prescribing authority or terms of use. In certain cases, alternative reimbursement arrangements may also come into play. Which route is appropriate depends on the product and on current regulations. We address these questions together with manufacturers through our [market access and reimbursement service](page:services#market-access)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, üreticilerin Türkiye'de pazar erişimi stratejisi kurarken sıklıkla sorduğu; ruhsat öncesi erişim yolları, paydaş diyaloğu ve yerel partnerin rolüne ilişkin soruları kısaca yanıtlıyoruz.",
+      "en": "Below we briefly answer some of the questions manufacturers most often ask when building a market access strategy in Türkiye, covering pre-authorisation access routes, stakeholder dialogue and the role of a local partner."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "İsimli hasta ve erken erişim stratejiye nasıl katkı sağlar?",
+        "en": "How do named patient and early access contribute to the strategy?"
+       },
+       "paras": {
+        "tr": [
+         "Ruhsat öncesinde isimli hasta erişimi veya koşulları uygunsa TİTCK rehberliğindeki erken erişim programları, ihtiyaç duyan hastaların tedaviye ulaşmasına olanak tanıyabilir. Bu süreçler aynı zamanda hekimlerin ürünle deneyim kazanmasına ve Türkiye'deki klinik ihtiyacın daha iyi anlaşılmasına katkı sağlar. Ancak bu yolların kalıcı geri ödemenin yerini tutmadığını, onu tamamladığını akılda tutmak gerekir. İki yol arasındaki farkları [erken erişim ve isimli hasta erişimi yazımızda](post:early-access-vs-named-patient-turkiye) ayrıntılı olarak ele alıyoruz."
+        ],
+        "en": [
+         "Before authorisation, named patient access or, where conditions allow, early access programs under TİTCK guidance can enable patients in need to reach treatment. These processes also help physicians gain experience with the product and contribute to a better understanding of clinical need in Türkiye. It is important to remember, however, that these routes complement lasting reimbursement rather than replace it. We discuss the differences between the two routes in detail in our article on [early access programs and named patient access](post:early-access-vs-named-patient-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ödeyiciler ve paydaşlarla diyalog nasıl yürütülmeli?",
+        "en": "How should dialogue with payers and stakeholders be conducted?"
+       },
+       "paras": {
+        "tr": [
+         "Pazar erişimi yalnızca resmi başvurulardan ibaret değildir. Kamu kurumları, uzman hekimler, hastaneler ve uygun olduğu durumlarda hasta dernekleriyle şeffaf ve mevzuata uygun bir diyalog, ürünün değerinin ve hastaların ihtiyaçlarının doğru anlaşılmasına yardımcı olur. Bu diyaloğun bilimsel temele dayanması, dengeli bir dil kullanması ve uzun vadeli bir ilişki anlayışıyla yürütülmesi önemlidir. Kamu kurumlarına yönelik tedarik süreçleri için [kurumsal tedarik hizmetimiz](page:services#institutional) de destek sunabilir."
+        ],
+        "en": [
+         "Market access is not limited to formal applications. Transparent and compliant dialogue with public institutions, specialist physicians, hospitals and, where appropriate, patient associations helps ensure the product's value and patients' needs are properly understood. It is important that this dialogue rests on a scientific basis, uses balanced language and is conducted with a long-term relationship in mind. For supply processes involving public institutions, our [government and institutional supply service](page:services#institutional) can also help."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Orphion Pharma pazar erişimi stratejisinde nasıl destek olabilir?",
+        "en": "How can Orphion Pharma support a market access strategy?"
+       },
+       "paras": {
+        "tr": [
+         "Yerel bir partner; mevzuatı, kurumların beklentilerini ve sağlık sisteminin işleyişini yakından tanıdığı için stratejinin Türkiye'ye uyarlanmasında önemli bir rol üstlenebilir. Orphion Pharma olarak ürününüzün ruhsat durumu, kanıt paketi ve hedef hasta grubu üzerinden uygun erişim yollarını birlikte değerlendirebiliriz. Görüşme planlamak için [iletişim sayfamızdan](page:contact) bize ulaşabilirsiniz. Mevzuatın zaman içinde değişebileceğini unutmamak gerekir; her adımda güncel düzenlemelerin kontrol edilmesini ve gerektiğinde ilgili otoriteye danışılmasını öneriyoruz."
+        ],
+        "en": [
+         "Because a local partner knows the regulations, the expectations of institutions and the workings of the health system closely, it can play an important role in adapting the strategy to Türkiye. At Orphion Pharma, we can assess suitable access routes together, based on your product's authorisation status, evidence package and target patient group. To arrange a conversation, please reach us through our [contact page](page:contact). Rules can change over time, so we recommend checking current regulations at every step and consulting the relevant authority where needed."
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "biotech-companies-entering-turkiye",
+   "date": "2027-01-02",
+   "slug": {
+    "tr": "biyoteknoloji-sirketleri-icin-turkiye-pazarina-giris",
+    "en": "biotech-companies-entering-turkish-market"
+   },
+   "category": {
+    "tr": "Lisanslama ve Pazara Giriş",
+    "en": "Licensing & Market Entry"
+   },
+   "title": {
+    "tr": "Küçük ve Orta Ölçekli Biyoteknoloji Şirketleri için Türkiye'ye Giriş",
+    "en": "How Small and Mid-Sized Biotech Companies Can Enter Türkiye"
+   },
+   "seo_title": {
+    "tr": "Biyoteknoloji Şirketleri için Türkiye | Orphion",
+    "en": "Biotech Market Entry in Türkiye | Orphion"
+   },
+   "description": {
+    "tr": "Küçük ve orta ölçekli biyoteknoloji şirketleri Türkiye pazarına nasıl girebilir? Aşamalı yaklaşım, partner modeli, regülasyon ve ilk adımlar.",
+    "en": "How small and mid-sized biotech companies can approach Türkiye: a phased approach, partner models, regulatory duties and practical first steps."
+   },
+   "keywords": {
+    "tr": [
+     "biyoteknoloji şirketleri Türkiye",
+     "Türkiye pazarına giriş",
+     "isimli hasta erişimi",
+     "lisanslama",
+     "yerel partner",
+     "farmakovijilans",
+     "Orphion Pharma"
+    ],
+    "en": [
+     "biotech companies Türkiye",
+     "market entry Türkiye",
+     "named patient access",
+     "licensing",
+     "local partner",
+     "pharmacovigilance",
+     "Orphion Pharma"
+    ]
+   },
+   "summary": {
+    "tr": [
+     "Küçük ve orta ölçekli biyoteknoloji şirketleri Türkiye'ye girerken sınırlı yerel kaynak ve odaklı portföy gibi kısıtlarla karşılaşabilir; bu kısıtlar doğru bir modelle yönetilebilir.",
+     "İsimli hasta erişimiyle başlayıp ruhsat ve lisanslama ile devam eden aşamalı bir yaklaşım, riskleri ve yatırımı kademeli olarak yönetmeye yardımcı olabilir.",
+     "Uygun partner modelinin seçilmesi ve regülasyon ile farmakovijilans sorumluluklarının baştan net biçimde paylaştırılması, sürdürülebilir bir pazar girişinin temelini oluşturur."
+    ],
+    "en": [
+     "Small and mid-sized biotech companies entering Türkiye may face constraints such as limited local resources and focused portfolios; these can be managed with the right model.",
+     "A phased approach that starts with named patient access and continues with authorisation and licensing can help manage risk and investment step by step.",
+     "Choosing a suitable partner model and allocating regulatory and pharmacovigilance responsibilities clearly from the outset form the basis of a sustainable market entry."
+    ]
+   },
+   "intro": {
+    "tr": [
+     "Küçük ve orta ölçekli biyoteknoloji şirketleri Türkiye pazarına genellikle aşamalı bir yaklaşımla ve yerel bir partnerle çalışarak girer. Çoğu zaman ilk adım, ruhsat öncesinde isimli hasta erişimiyle ihtiyaç duyan hastalara ulaşmak; sonraki adım ise ürünün durumuna göre ruhsatlandırma ve lisanslama sürecini planlamaktır. Bu yaklaşım, sınırlı kaynaklarla çalışan şirketlerin yatırımlarını ve risklerini kademeli olarak yönetmesine yardımcı olabilir.",
+     "Orphion Pharma olarak uluslararası ilaç ve biyoteknoloji şirketlerinin yenilikçi, özel ve nadir hastalık ilaçlarını Türkiye'deki hastalara ulaştırmasına destek oluyoruz. Bu yazıda küçük ve orta ölçekli biyoteknoloji şirketlerinin karşılaştığı tipik kısıtları, aşamalı pazar girişi yaklaşımını, partner modeli seçimini ve regülasyon sorumluluklarını ele alıyoruz. Yerel partner seçimine ilişkin daha ayrıntılı bir değerlendirme için [lisanslama ve yerel partner yazımızı](post:licensing-local-partner-turkiye) da okuyabilirsiniz."
+    ],
+    "en": [
+     "Small and mid-sized biotechnology companies usually enter the Turkish market through a phased approach, working with a local partner. Often the first step is to reach patients in need through named patient access before authorisation, and the next is to plan authorisation and licensing depending on the product's status. This approach can help companies with limited resources manage their investment and risk step by step.",
+     "At Orphion Pharma, we help international pharmaceutical and biotechnology companies bring innovative, specialty and rare-disease medicines to patients in Türkiye. In this article we look at the typical constraints small and mid-sized biotech companies face, a phased approach to market entry, choosing a partner model and handling regulatory responsibilities. For a more detailed look at choosing a local partner, see also our article on [licensing and local partners](post:licensing-local-partner-turkiye)."
+    ]
+   },
+   "sections": [
+    {
+     "h2": {
+      "tr": "Küçük ve orta ölçekli biyoteknoloji şirketlerinin karşılaştığı kısıtlar",
+      "en": "Constraints facing small and mid-sized biotech companies"
+     },
+     "intro": {
+      "tr": "Büyük ilaç şirketlerinin aksine, küçük ve orta ölçekli biyoteknoloji şirketleri çoğu zaman yeni bir pazara girerken sınırlı ekip ve bütçeyle hareket eder. Bu kısıtları baştan tanımak, Türkiye için gerçekçi bir plan yapmanın ilk adımıdır.",
+      "en": "Unlike large pharmaceutical companies, small and mid-sized biotech companies often enter a new market with a limited team and budget. Recognising these constraints from the outset is the first step towards a realistic plan for Türkiye."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Sınırlı yerel kaynak ve organizasyon",
+        "en": "Limited local resources and organisation"
+       },
+       "paras": {
+        "tr": [
+         "Birçok biyoteknoloji şirketi, yönetim ve ticari ekiplerini öncelikli birkaç büyük pazara odaklar. Türkiye gibi bir pazarda yerel bir ofis kurmak, regülasyon, tedarik ve medikal iletişim ekiplerini oluşturmak, bu şirketler için önemli bir yatırım ve yönetim yükü anlamına gelebilir. Üstelik ürün ilk aşamada görece az sayıda hastaya ulaşacaksa, tam kapsamlı bir yerel organizasyon ekonomik açıdan anlamlı olmayabilir. Bu durumda yerel uzmanlığa bir partner aracılığıyla erişmek, daha esnek bir seçenek olarak öne çıkar."
+        ],
+        "en": [
+         "Many biotech companies focus their management and commercial teams on a few priority markets. In a market such as Türkiye, setting up a local office and building regulatory, supply and medical communication teams can represent a significant investment and management burden for these companies. Moreover, if the product will reach relatively few patients at first, a full local organisation may not make economic sense. In that case, accessing local expertise through a partner stands out as a more flexible option."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Odaklı portföy ve nadir hastalık ürünleri",
+        "en": "Focused portfolios and rare disease products"
+       },
+       "paras": {
+        "tr": [
+         "Küçük ve orta ölçekli biyoteknoloji şirketlerinin portföyü genellikle bir ya da birkaç üründen oluşur ve bu ürünler çoğunlukla nadir hastalıklar, onkoloji veya hematoloji gibi uzmanlık gerektiren alanlardadır. Odaklı bir portföy, her ürünün pazar stratejisinin ayrı ve dikkatle kurgulanmasını gerektirir. Nadir hastalıklarda hasta sayısının sınırlı olması ve tedavinin az sayıda uzman merkezde yürütülmesi, erişim planlamasını da farklılaştırır. Bu konudaki genel çerçeve için [nadir hastalık ilaçlarına erişim yazımıza](post:rare-disease-access-turkiye) göz atabilirsiniz."
+        ],
+        "en": [
+         "The portfolios of small and mid-sized biotech companies usually consist of one or a few products, often in specialised areas such as rare diseases, oncology or haematology. A focused portfolio requires each product's market strategy to be designed separately and carefully. In rare diseases, limited patient numbers and care delivered in a small number of specialist centres also shape access planning differently. For a general overview, see our article on [access to rare disease medicines](post:rare-disease-access-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Yerel mevzuat ve sağlık sistemine yabancılık",
+        "en": "Unfamiliarity with local regulations and the health system"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'nin kendine özgü bir ruhsatlandırma, fiyatlandırma ve geri ödeme yapısı vardır. İlaçların ruhsatlandırılması ve fiyatlandırılmasından TİTCK, geri ödemeden ise ana kamu ödeyicisi olan SGK sorumludur. Bu kurumların beklentilerini, başvuru süreçlerini ve belge gerekliliklerini bilmeyen bir şirket, planlamada zaman kaybedebilir veya gerçekçi olmayan beklentiler oluşturabilir. Bu nedenle pazar girişinin en başında yerel mevzuat ve sağlık sistemi hakkında güvenilir bilgiye erişmek büyük önem taşır."
+        ],
+        "en": [
+         "Türkiye has its own distinctive authorisation, pricing and reimbursement structure. TİTCK is responsible for the authorisation and pricing of medicines, while SGK, the main public payer, is responsible for reimbursement. A company unfamiliar with these institutions' expectations, application processes and documentation requirements may lose time in planning or form unrealistic expectations. Access to reliable information about local regulations and the health system at the very start of market entry is therefore very important."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Aşamalı yaklaşım: isimli hasta erişiminden ruhsata",
+      "en": "A phased approach: from named patient access to authorisation"
+     },
+     "intro": {
+      "tr": "Aşamalı bir pazar girişi, şirketin Türkiye'ye yönelik yatırımını ürünün durumuna ve pazardan edindiği deneyime göre adım adım artırmasına olanak tanır. Aşağıda bu yaklaşımın tipik aşamalarını ele alıyoruz.",
+      "en": "A phased market entry allows a company to increase its investment in Türkiye step by step, in line with the product's status and the experience it gains in the market. Below we look at the typical stages of this approach."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "İlk adım olarak isimli hasta erişimi",
+        "en": "Named patient access as a first step"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de henüz ruhsatı bulunmayan bir ilaç, hekimin gerekçeli talebi ve yetkili otoritenin onayıyla belirli bir hasta için yurt dışından temin edilebilir. Vaka bazlı işleyen bu mekanizma, biyoteknoloji şirketlerinin ruhsat öncesinde ihtiyaç duyan hastalara ulaşmasına olanak tanıyabilir. Aynı zamanda şirket, Türkiye'deki klinik ihtiyacı, hekimlerin beklentilerini ve tedarik süreçlerini bu aşamada tanıma fırsatı bulur. [İsimli hasta erişimi hizmetimiz](page:services#named-patient) bu süreci üreticiyle birlikte planlamak üzere kurgulanmıştır."
+        ],
+        "en": [
+         "A medicine not yet authorised in Türkiye may be imported for a specific patient on the basis of a justified physician request and approval from the competent authority. This case-by-case mechanism can allow biotech companies to reach patients in need before authorisation. At the same time, it gives the company an opportunity to learn about clinical need, physician expectations and supply processes in Türkiye. Our [named patient access service](page:services#named-patient) is designed to plan this process together with the manufacturer."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Pazar deneyimini değerlendirip karar vermek",
+        "en": "Assessing market experience and making decisions"
+       },
+       "paras": {
+        "tr": [
+         "İsimli hasta erişimi süresince elde edilen deneyim, şirketin Türkiye'deki sonraki adımlarını planlaması için değerli bir kaynak olabilir. Hangi merkezlerden talep geldiği, tedarik ve belge süreçlerinin nasıl işlediği ve hekimlerin ürüne ilişkin geri bildirimleri, ruhsat başvurusu ve pazar erişimi stratejisi için önemli girdiler sağlar. Koşullar uygunsa TİTCK rehberliğindeki erken erişim programları da değerlendirilebilir. İki yol arasındaki farklar için [erken erişim ve isimli hasta erişimi yazımızı](post:early-access-vs-named-patient-turkiye) inceleyebilirsiniz."
+        ],
+        "en": [
+         "The experience gained during named patient access can be a valuable resource for planning the company's next steps in Türkiye. Which centres requests come from, how supply and documentation processes work and physicians' feedback on the product all provide important input for the authorisation application and market access strategy. Where conditions allow, early access programs under TİTCK guidance may also be considered. For the differences between the two routes, see our article on [early access programs and named patient access](post:early-access-vs-named-patient-turkiye)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ruhsatlandırma ve lisanslamaya geçiş",
+        "en": "Moving to authorisation and licensing"
+       },
+       "paras": {
+        "tr": [
+         "Daha geniş hasta gruplarına sürdürülebilir şekilde ulaşmak için ürünün Türkiye'de ruhsatlandırılması gerekir. Bu aşamada şirket, ruhsat başvurusunun kim tarafından yapılacağına ve ürünün Türkiye'de nasıl temsil edileceğine karar verir. Lisanslama veya münhasır dağıtım gibi modeller, yerel bir partnerin ruhsat ve ticari süreçlerde daha geniş sorumluluk üstlenmesine olanak tanıyabilir. Ruhsat sürecinin genel çerçevesi için [ilaç ruhsatı rehberimize](post:marketing-authorisation-turkiye) göz atabilirsiniz."
+        ],
+        "en": [
+         "Reaching broader patient groups sustainably requires the product to be authorised in Türkiye. At this stage, the company decides who will submit the authorisation application and how the product will be represented in Türkiye. Models such as licensing or exclusive distribution can allow a local partner to take on broader responsibility in authorisation and commercial processes. For a general overview of the authorisation process, see our [marketing authorisation guide](post:marketing-authorisation-turkiye)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Partner modeli ve regülasyon sorumlulukları",
+      "en": "Partner models and regulatory responsibilities"
+     },
+     "intro": {
+      "tr": "Doğru partner modeli, şirketin Türkiye'deki hedefleri, kaynakları ve ürünün aşamasıyla uyumlu olmalıdır. Model ne olursa olsun, regülasyon ve farmakovijilans sorumluluklarının net biçimde paylaştırılması vazgeçilmezdir.",
+      "en": "The right partner model should match the company's goals in Türkiye, its resources and the product's stage. Whatever the model, a clear allocation of regulatory and pharmacovigilance responsibilities is essential."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Uygun partner modelini seçmek",
+        "en": "Choosing a suitable partner model"
+       },
+       "paras": {
+        "tr": [
+         "Biyoteknoloji şirketleri için Türkiye'de farklı iş birliği modelleri değerlendirilebilir: isimli hasta erişimine odaklanan bir hizmet ilişkisi, münhasır dağıtım ve yerel temsil ya da ruhsatın partner tarafından yönetildiği bir lisanslama anlaşması bunlardan bazılarıdır. Seçim; ürünün ruhsat durumuna, şirketin ne ölçüde kontrol sahibi olmak istediğine ve uzun vadeli planlarına göre şekillenir. [Lisanslama ve pazara giriş hizmetimiz](page:services#licensing) kapsamında bu seçenekleri üreticiyle birlikte değerlendiriyoruz; iş birliği yaklaşımımız için [partnerler sayfamızı](page:partners) da ziyaret edebilirsiniz."
+        ],
+        "en": [
+         "Biotech companies can consider different collaboration models in Türkiye: a service relationship focused on named patient access, exclusive distribution and local representation, or a licensing agreement in which the partner manages the authorisation are some of them. The choice depends on the product's authorisation status, how much control the company wants to retain and its long-term plans. We assess these options with manufacturers through our [licensing and market entry service](page:services#licensing); for our approach to collaboration, you can also visit our [partners page](page:partners)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Regülasyon ve farmakovijilans sorumluluklarını yönetmek",
+        "en": "Managing regulatory and pharmacovigilance responsibilities"
+       },
+       "paras": {
+        "tr": [
+         "Türkiye'de bir ürünün ruhsat sahipliği, değişiklik başvuruları ve güncel ürün bilgilerinin takibi gibi regülasyon sorumlulukları sürekli dikkat gerektirir. Farmakovijilans da bu sorumlulukların ayrılmaz bir parçasıdır; advers etkilerin bildirilmesi ve güvenlilik bilgilerinin izlenmesi Türkiye'de TÜFAM ile koordinasyon içinde yürütülür. Bu görevlerin üretici ile yerel partner arasında nasıl paylaşılacağının sözleşmede açıkça tanımlanması önemlidir. Ayrıntılar için [farmakovijilans yükümlülükleri yazımızı](post:pharmacovigilance-turkiye) okuyabilirsiniz."
+        ],
+        "en": [
+         "In Türkiye, regulatory responsibilities such as holding the authorisation, submitting variations and keeping product information up to date require ongoing attention. Pharmacovigilance is also an integral part of these responsibilities; reporting adverse events and monitoring safety information are carried out in Türkiye in coordination with TÜFAM. It is important that the contract clearly defines how these tasks are shared between the manufacturer and the local partner. For details, see our article on [pharmacovigilance obligations](post:pharmacovigilance-turkiye)."
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "h2": {
+      "tr": "Sık sorulan sorular",
+      "en": "Frequently asked questions"
+     },
+     "intro": {
+      "tr": "Aşağıda, küçük ve orta ölçekli biyoteknoloji şirketlerinin Türkiye pazarına giriş sürecinde sıklıkla sorduğu soruları kısaca yanıtlıyoruz.",
+      "en": "Below we briefly answer some of the questions small and mid-sized biotech companies most often ask about entering the Turkish market."
+     },
+     "subs": [
+      {
+       "h3": {
+        "tr": "Türkiye'ye girmek için yerel bir ofis kurmak gerekli mi?",
+        "en": "Is it necessary to set up a local office to enter Türkiye?"
+       },
+       "paras": {
+        "tr": [
+         "Her durumda gerekli değildir. Özellikle ilk aşamada, isimli hasta erişimi veya dağıtım ve yerel temsil gibi süreçler yerel bir partner aracılığıyla yürütülebilir. Ruhsatlandırma aşamasında ise ruhsat sahipliği ve temsil gibi konular, seçilen iş birliği modeline göre yapılandırılır. Şirketin Türkiye'deki hedefleri netleştikçe doğrudan yapılanma seçeneği de ayrıca değerlendirilebilir. Önemli olan, modelin şirketin kaynaklarıyla ve ürünün ihtiyaçlarıyla uyumlu olmasıdır."
+        ],
+        "en": [
+         "Not in every case. Particularly in the early stage, processes such as named patient access or distribution and local representation can be handled through a local partner. At the authorisation stage, matters such as holding the authorisation and representation are structured according to the chosen collaboration model. As the company's goals in Türkiye become clearer, establishing a direct presence can also be considered separately. What matters is that the model fits the company's resources and the product's needs."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Ürün başka ülkelerde henüz ruhsatlı değilse ne yapılabilir?",
+        "en": "What can be done if the product is not yet authorised in other countries?"
+       },
+       "paras": {
+        "tr": [
+         "Bu durumda uygun erişim yolu, ürünün geliştirme aşamasına ve mevcut verilere bağlıdır. İsimli hasta erişimi, ürünün Türkiye'de ruhsatı bulunmayan ancak başka ülkelerde kullanılan ilaçlar için öngörülmüş bir mekanizmadır; ruhsat durumu daha erken olan ürünler için farklı yollar gündeme gelebilir. Her ürünün durumu ayrı değerlendirilmelidir. Güncel koşulların ilgili otoriteden teyit edilmesi ve [regülasyon desteği hizmetimiz](page:services#regulatory) kapsamında birlikte ele alınması önerilir."
+        ],
+        "en": [
+         "In this case, the appropriate access route depends on the product's development stage and the available data. Named patient access is a mechanism intended for medicines not authorised in Türkiye but used in other countries; for products at an earlier authorisation stage, different routes may come into play. Each product's situation should be assessed individually. We recommend confirming current conditions with the relevant authority and reviewing them together through our [regulatory pathway support service](page:services#regulatory)."
+        ]
+       }
+      },
+      {
+       "h3": {
+        "tr": "Orphion Pharma ile ilk adımları nasıl atabiliriz?",
+        "en": "How can we take the first steps with Orphion Pharma?"
+       },
+       "paras": {
+        "tr": [
+         "Ürününüzün endikasyonu, küresel ruhsat durumu, tedarik koşulları ve Türkiye'deki hedef hasta grubu, ilk değerlendirme için iyi bir başlangıç noktasıdır. Bu bilgiler üzerinden aşamalı bir pazar girişi planını ve uygun iş birliği modelini birlikte ele alabiliriz. Görüşme planlamak için [iletişim sayfamızdan](page:contact) bize ulaşabilirsiniz. Mevzuatın zaman içinde değişebileceğini unutmamak gerekir; her adımda güncel düzenlemelerin kontrol edilmesini ve gerektiğinde ilgili otoriteye danışılmasını öneriyoruz."
+        ],
+        "en": [
+         "Your product's indication, global authorisation status, supply conditions and target patient group in Türkiye are a good starting point for an initial assessment. From there, we can look together at a phased market entry plan and a suitable collaboration model. To arrange a conversation, please reach us through our [contact page](page:contact). Rules can change over time, so we recommend checking current regulations at every step and consulting the relevant authority where needed."
+        ]
+       }
+      }
+     ]
+    }
+   ]
   }
  ]
 }
