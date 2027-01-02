@@ -7,6 +7,7 @@ import { normalizePhone, toLocalFormat, TRUNK_NAME_RE } from './phone.js';
 import { decideInboundRoute, isOfficeOpen } from './routing.js';
 import { sendPush } from './push.js';
 import { syncCallToBitrix } from './bitrix.js';
+import { crmCallPayload, matchCrmOwner } from './xrecrm.js';
 import { DEFAULT_SMS_TEMPLATES, createSmsClient, fillTemplate } from './sms.js';
 import { registerModules } from './modules/index.js';
 import { cleanRegions, parseRegions } from './modules/market.js';
@@ -65,7 +66,7 @@ function signupRegions(raw) {
 }
 const sha = (s) => createHash('sha256').update(String(s)).digest('hex');
 
-export function createApp({ db, provider, config, notify = sendPush, bitrix = null, sms = createSmsClient(config.sms) }) {
+export function createApp({ db, provider, config, notify = sendPush, bitrix = null, crm = null, sms = createSmsClient(config.sms) }) {
   const app = express();
   const keepRaw = (req, _res, buf) => { req.rawBody = buf; };
   // Pazar verisi aktarımı (İlan5 eklentisi 500'lük paketler gönderir): bu yol için gövde sınırı daha yüksek
@@ -518,7 +519,7 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
 
   // ---- Santral webhook'ları ----
   // Gelen çağrı: santral hangi hedefe aktaracağını sorar
-  app.post('/webhooks/pbx/route', webhook, (req, res) => {
+  app.post('/webhooks/pbx/route', webhook, async (req, res) => {
     const { callerPhone: rawCaller, dialedNumber, providerCallId, trunk, extension } = provider.parseRouteRequest(req.body);
     const callerPhone = normalizePhone(rawCaller);
     const number = findNumber(dialedNumber);
@@ -528,8 +529,20 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
       db.prepare('UPDATE numbers SET trunk = ? WHERE did = ? AND trunk IS NULL').run(trunk, number.did);
     }
     const user = number?.user_id ? q.userById.get(number.user_id) : null;
-    const contact = q.contactByPhone.get(callerPhone) ?? null;
-    const owner = contact?.owner_id ? q.userById.get(contact.owner_id) : null;
+    let contact = q.contactByPhone.get(callerPhone) ?? null;
+    let owner = contact?.owner_id ? q.userById.get(contact.owner_id) : null;
+    // Müşterinin sorumlusu CRM'de tutulur: CRM müşteriyi tanıyorsa onun dediği geçerlidir.
+    // CRM'e ulaşılamazsa ya da müşteri CRM'de yoksa yerel kişi listesiyle devam edilir (arama kaybolmaz).
+    if (crm && number && callerPhone) {
+      const lead = await crm.route(callerPhone).catch((err) => {
+        console.error('CRM yönlendirme sorgusu başarısız:', err.message);
+        return null;
+      });
+      if (lead?.leadId) {
+        owner = matchCrmOwner(db.prepare('SELECT * FROM users').all(), lead);
+        contact = { id: contact?.id ?? null, type: contact?.type ?? 'ALICI', name: lead.leadName || contact?.name || callerPhone, owner_id: owner?.id ?? null };
+      }
+    }
     // Karşılama hattında (444, 0850) arayanın IVR'da tuşladığı danışman dahilisi
     const ext = String(extension ?? '');
     const extensionUser = number?.type === 'hunt' && /^\d{2,6}$/.test(ext) ? q.userByExtension.get(ext) ?? null : null;
@@ -612,6 +625,7 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
       .run(ev.status, ev.durationSec || 0, ev.status === 'missed' ? null : ev.recordingRef, ended ? 1 : 0, call.id);
 
     if (ended && bitrix) syncToBitrix(call.id);
+    if (ended && crm) syncToCrm(call.id);
 
     if (ev.status === 'missed' && call.direction === 'inbound' && call.user_id) {
       const user = q.userById.get(call.user_id);
@@ -620,6 +634,16 @@ export function createApp({ db, provider, config, notify = sendPush, bitrix = nu
     }
     res.json({ ok: true });
   });
+
+  // Biten çağrıyı CRM'deki müşteri kartına yazar (arka planda; hata çağrıyı etkilemez)
+  async function syncToCrm(callId) {
+    const call = q.callById.get(callId);
+    try {
+      await crm.logCall(crmCallPayload(call, call.user_id ? q.userById.get(call.user_id) : null));
+    } catch (err) {
+      console.error('CRM aktarımı başarısız:', err.message);
+    }
+  }
 
   // Santral webhook'unu bekletmemek için arka planda çalışır; hata çağrıyı etkilemez
   async function syncToBitrix(callId) {

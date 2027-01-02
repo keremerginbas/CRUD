@@ -34,6 +34,11 @@ export const config = {
     // Danışmanı Bitrix'te eşleşmeyen çağrılar bu kullanıcıya yazılır (boşsa yazılmaz)
     defaultUserId: env.BITRIX_DEFAULT_USER_ID ? Number(env.BITRIX_DEFAULT_USER_ID) : null,
   },
+  // XRE CRM: müşterinin sorumlusu CRM'den sorulur, biten aramalar CRM'e yazılır (boşsa kapalı)
+  crm: {
+    hookUrl: env.CRM_HOOK_URL ?? '',
+    timeoutMs: Number(env.CRM_TIMEOUT_MS ?? 2000),
+  },
   pbx: {
     provider: env.PBX_PROVIDER ?? 'mock',
     webhookSecret: env.PBX_WEBHOOK_SECRET ?? 'dev-webhook-secret',
