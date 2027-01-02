@@ -1,0 +1,236 @@
+/* Kanban: yüzen parçalar, yumuşak köşeler ve akıcı taşıma.
+   Köşe ve gölgeler aşağıdaki değişkenlerden gelir; tek yerden değiştirilir.
+   Seçiciler :not(#_):not(#_) ile güçlendirilmiştir (önceki katmanlar tek :not(#_) kullanır). */
+:root {
+  --kanban-r-column: 18px;
+  --kanban-r-card: 13px;
+  --kanban-r-inner: 9px;
+  --kanban-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --kanban-rest: 0 1px 2px rgb(8 20 34 / 0.07), 0 2px 8px rgb(8 20 34 / 0.05);
+  --kanban-lift: 0 2px 4px rgb(8 20 34 / 0.08), 0 12px 26px rgb(8 20 34 / 0.15);
+  --kanban-fly: 0 6px 12px rgb(8 20 34 / 0.14), 0 26px 52px rgb(8 20 34 / 0.3);
+}
+html[data-xre-theme="night"] {
+  --kanban-rest: 0 1px 2px rgb(0 0 0 / 0.3);
+  --kanban-lift: 0 12px 28px rgb(0 0 0 / 0.42);
+  --kanban-fly: 0 26px 56px rgb(0 0 0 / 0.6);
+}
+
+/* --- Sütun ve kart --- */
+html .app-shell .b24-kanban .kanban-column:not(#_):not(#_) {
+  border-radius: var(--kanban-r-column);
+  box-shadow: var(--kanban-rest);
+  transition: border-color 0.18s, box-shadow 0.18s, background-color 0.18s;
+}
+html .app-shell .b24-kanban .kanban-column > header:not(#_):not(#_) { padding: 11px 12px 9px; border-radius: 0; }
+html .app-shell .b24-kanban .kanban-cards:not(#_):not(#_) { gap: 8px; padding: 8px; }
+html .app-shell .b24-kanban .add-card:not(#_):not(#_) { border-radius: var(--kanban-r-card); }
+html .app-shell .b24-kanban .lead-card.b24-deal-card:not(#_):not(#_) {
+  border-radius: var(--kanban-r-card);
+  border-color: color-mix(in srgb, var(--xre-border) 75%, transparent);
+  box-shadow: var(--kanban-rest);
+  transition: transform 0.2s var(--kanban-ease), box-shadow 0.2s var(--kanban-ease), border-color 0.2s, opacity 0.18s;
+}
+html .app-shell .b24-kanban .lead-card.b24-deal-card:not(#_):not(#_)::before { top: 12px; bottom: 12px; border-radius: 0 4px 4px 0; }
+@media (hover: hover) {
+  html .app-shell .b24-kanban:not(.is-sorting) .lead-card.b24-deal-card:not(#_):not(#_):hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--stage) 45%, var(--xre-border));
+    box-shadow: var(--kanban-lift);
+  }
+}
+html .app-shell .kanban-page .crm-toolbar.b24-filter-bar:not(#_):not(#_) { border-radius: 16px 16px 0 0; }
+html .app-shell .kanban-page .crm-personalization:not(#_):not(#_) { border-radius: 0 0 16px 16px; }
+
+/* --- Taşıma: hedefte yer açılır --- */
+html .app-shell .b24-kanban.is-sorting .kanban-column.drag-over:not(#_):not(#_) {
+  border-color: color-mix(in srgb, var(--stage) 70%, transparent);
+  background-color: color-mix(in srgb, var(--stage) 10%, var(--xre-surface-muted));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--stage) 18%, transparent), var(--kanban-rest);
+}
+html .app-shell .b24-kanban.is-sorting .lead-card.b24-deal-card:not(#_):not(#_) {
+  transition: margin-top 0.2s var(--kanban-ease), opacity 0.18s;
+}
+html .app-shell .b24-kanban .lead-card.b24-deal-card.is-dragging:not(#_):not(#_) { opacity: 0.32; box-shadow: none; }
+html .app-shell .b24-kanban .lead-card.b24-deal-card.drop-before:not(#_):not(#_) { margin-top: calc(var(--kanban-gap, 90px) + 8px); }
+html .app-shell .b24-kanban .lead-card.b24-deal-card.drop-before:not(#_):not(#_)::after,
+html .app-shell .b24-kanban .kanban-slot:not(#_):not(#_) {
+  box-sizing: border-box;
+  border: 1.5px dashed color-mix(in srgb, var(--stage) 60%, transparent);
+  border-radius: var(--kanban-r-card);
+  background: color-mix(in srgb, var(--stage) 13%, transparent);
+}
+html .app-shell .b24-kanban .lead-card.b24-deal-card.drop-before:not(#_):not(#_)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 calc(100% + 8px);
+  height: var(--kanban-gap, 90px);
+  pointer-events: none;
+}
+html .app-shell .b24-kanban .kanban-slot:not(#_):not(#_) { flex: none; height: 0; margin-bottom: -8px; border-width: 0; opacity: 0; }
+html .app-shell .b24-kanban.is-sorting .kanban-slot:not(#_):not(#_) { transition: height 0.2s var(--kanban-ease), margin-bottom 0.2s var(--kanban-ease), opacity 0.14s; }
+html .app-shell .b24-kanban .kanban-slot.is-open:not(#_):not(#_) { height: var(--kanban-gap, 90px); margin-bottom: 0; border-width: 1.5px; opacity: 1; }
+
+/* İmleci izleyen kart: kartın kopyası, hafif eğik */
+html .app-shell .kanban-ghost:not(#_):not(#_) { cursor: grabbing; }
+html .app-shell .kanban-ghost .lead-card.b24-deal-card:not(#_):not(#_) {
+  margin: 0;
+  opacity: 1;
+  pointer-events: none;
+  box-shadow: var(--kanban-fly);
+  border-color: color-mix(in srgb, var(--stage) 55%, var(--xre-border));
+  transform: rotate(3deg) scale(1.02);
+  transform-origin: 50% 20%;
+  animation: kanban-lift 0.18s var(--kanban-ease);
+}
+html .app-shell .is-landing .kanban-ghost .lead-card.b24-deal-card:not(#_):not(#_) { transform: none; box-shadow: var(--kanban-rest); animation: none; transition: transform 0.2s var(--kanban-ease), box-shadow 0.2s; }
+@keyframes kanban-lift { from { transform: none; box-shadow: var(--kanban-rest); } }
+
+/* --- Yüzen bırakma çubuğu --- */
+.kanban-dropbar {
+  position: fixed;
+  z-index: 60;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  gap: 8px;
+  width: min(560px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--xre-border);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--xre-surface) 90%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--kanban-fly);
+  translate: -50% 0;
+  animation: kanban-rise 0.22s var(--kanban-ease);
+}
+@keyframes kanban-rise { from { opacity: 0; } }
+.kanban-dropbar-item {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border: 1.5px dashed color-mix(in srgb, var(--stage) 65%, transparent);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--stage) 15%, transparent);
+  color: var(--xre-text);
+  font-size: 14px;
+  font-weight: 650;
+  transition: background-color 0.15s;
+}
+.kanban-dropbar-item > span { transition: transform 0.18s var(--kanban-ease); }
+.kanban-dropbar-item.is-over { border-style: solid; background: color-mix(in srgb, var(--stage) 48%, transparent); }
+.kanban-dropbar-item.is-over > span { transform: scale(1.07); }
+
+/* --- Seçim çubuğu: geniş ekranda altta ortada yüzer (telefonda zaten alta sabittir) --- */
+@media (min-width: 1025px) {
+  html .app-shell .kanban-page .b24-bulk:not(#_):not(#_) {
+    position: fixed;
+    z-index: 40;
+    top: auto;
+    bottom: 22px;
+    left: calc(50% + var(--shell-sidebar-w, 0px) / 2);
+    display: flex;
+    flex-wrap: nowrap;
+    width: max-content;
+    max-width: calc(100vw - var(--shell-sidebar-w, 0px) - 48px);
+    margin: 0;
+    padding: 9px 12px 9px 18px;
+    border-radius: 20px;
+    box-shadow: var(--kanban-fly);
+    translate: -50% 0;
+    animation: kanban-rise 0.22s var(--kanban-ease);
+  }
+  html .app-shell .kanban-page .b24-bulk:not(#_):not(#_) :is(select, .btn) { border-radius: 11px; }
+  html .app-shell .kanban-page:has(> .b24-bulk):not(#_) { padding-bottom: 110px; }
+}
+
+/* Kenar okları */
+html .app-shell .kanban-edge button:not(#_):not(#_) { width: 40px; height: 40px; border-radius: 50%; box-shadow: var(--kanban-lift); }
+
+@media (prefers-reduced-motion: reduce) {
+  html .app-shell .b24-kanban :is(.lead-card, .kanban-slot, .kanban-column):not(#_):not(#_):not(#_) { transition: none; }
+  html .app-shell .kanban-ghost .lead-card.b24-deal-card:not(#_):not(#_) { transform: none; animation: none; }
+  .kanban-dropbar, html .app-shell .kanban-page .b24-bulk:not(#_):not(#_) { animation: none; }
+}
+
+/* --- Etkinlikler: aynı taşıma davranışı, tarih sütunları --- */
+html .app-shell .crm-activity-board:not(#_):not(#_) { gap: 10px; padding: 4px 4px 14px; scroll-padding: 4px; }
+html .app-shell .crm-activity-board.is-sorting:not(#_):not(#_) { scroll-snap-type: none; }
+html .app-shell .crm-activity-board .crm-activity-group:not(#_):not(#_) {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 180px;
+  padding: 6px;
+  border: 1px solid transparent;
+  border-radius: var(--kanban-r-column);
+  transition: background-color 0.18s, border-color 0.18s, opacity 0.18s;
+}
+/* Başlık: renkli zemin üstünde yazı, nokta ve sayı beyaz */
+html .app-shell .crm-activity-board .crm-activity-group > header:not(#_):not(#_) { height: 34px; margin: 0 0 10px; }
+html .app-shell .crm-activity-board .crm-activity-group:first-child > header:not(#_):not(#_) { border-radius: 12px 0 0 12px; }
+html .app-shell .crm-activity-board .crm-activity-group > header h3:not(#_):not(#_) { color: #fff; font-size: 13px; }
+html .app-shell .crm-activity-board .crm-activity-group > header h3:not(#_):not(#_)::before { border-color: #fff; background: #fff; }
+html .app-shell .crm-activity-board .crm-activity-group.none > header h3:not(#_):not(#_)::before { background: transparent; }
+html .app-shell .crm-activity-board .crm-activity-group > header span:not(#_):not(#_) { background: rgb(255 255 255 / 0.24); color: #fff; opacity: 1; }
+
+html .app-shell .crm-activity-board .crm-activity-cards:not(#_):not(#_) { gap: 10px; }
+html .app-shell .crm-activity-drag:not(#_):not(#_) { position: relative; min-width: 0; border-radius: 16px; cursor: grab; touch-action: manipulation; transition: opacity 0.18s; }
+html .app-shell .crm-activities-view .crm-contact-card:not(#_):not(#_) {
+  border-radius: 16px;
+  border-color: color-mix(in srgb, var(--xre-border) 75%, transparent);
+  box-shadow: var(--kanban-rest);
+  transition: transform 0.2s var(--kanban-ease), box-shadow 0.2s var(--kanban-ease), border-color 0.2s;
+}
+@media (hover: hover) {
+  html .app-shell .crm-activity-board:not(.is-sorting) .crm-contact-card:not(#_):not(#_):hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--stage) 45%, var(--xre-border));
+    box-shadow: var(--kanban-lift);
+  }
+}
+/* En yakın kayıt, altındaki listenin ilk satırıdır: iki kez yazılmaz. */
+html .app-shell .crm-activities-view .crm-contact-card:has(.crm-activity-card-records):not(#_) > .crm-contact-record { display: none; }
+html .app-shell .crm-activities-view time.is-late:not(#_):not(#_) { color: var(--ds-danger); font-weight: 600; }
+
+html .app-shell .crm-activity-board .crm-activity-drag.is-dragging:not(#_):not(#_) { opacity: 0.32; }
+html .app-shell .crm-activity-board.is-sorting .crm-activity-group.no-drop:not(#_):not(#_) { opacity: 0.5; }
+html .app-shell .crm-activity-board.is-sorting .crm-activity-group.drag-over:not(#_):not(#_) {
+  border-color: color-mix(in srgb, var(--stage) 65%, transparent);
+  background: color-mix(in srgb, var(--stage) 12%, transparent);
+}
+html .app-shell .crm-activity-board .kanban-slot:not(#_):not(#_) {
+  box-sizing: border-box;
+  height: 0;
+  margin-bottom: -10px;
+  border: 0 dashed color-mix(in srgb, var(--stage) 60%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--stage) 16%, transparent);
+  opacity: 0;
+}
+html .app-shell .crm-activity-board.is-sorting .kanban-slot:not(#_):not(#_) { transition: height 0.2s var(--kanban-ease), margin-bottom 0.2s var(--kanban-ease), opacity 0.14s; }
+html .app-shell .crm-activity-board .kanban-slot.is-open:not(#_):not(#_) { height: min(var(--kanban-gap, 120px), 150px); margin-bottom: 0; border-width: 1.5px; opacity: 1; }
+html .app-shell .kanban-ghost .crm-activity-drag:not(#_):not(#_) { pointer-events: none; }
+html .app-shell .kanban-ghost .crm-contact-card:not(#_):not(#_) {
+  border-color: color-mix(in srgb, var(--stage) 55%, var(--xre-border));
+  box-shadow: var(--kanban-fly);
+  transform: rotate(3deg) scale(1.02);
+  transform-origin: 50% 20%;
+  animation: kanban-lift 0.18s var(--kanban-ease);
+}
+html .app-shell .is-landing .kanban-ghost .crm-contact-card:not(#_):not(#_) { transform: none; box-shadow: var(--kanban-rest); animation: none; transition: transform 0.2s var(--kanban-ease), box-shadow 0.2s; }
+@media (prefers-reduced-motion: reduce) {
+  html .app-shell .crm-activities-view :is(.crm-contact-card, .kanban-slot, .crm-activity-group):not(#_):not(#_):not(#_) { transition: none; }
+  html .app-shell .kanban-ghost .crm-contact-card:not(#_):not(#_) { transform: none; animation: none; }
+}
+
+/* --- Kart seçimi: işaret kutusu dolu görünür, müşteri adının üstüne binmez --- */
+html .app-shell .b24-kanban .lead-card.b24-deal-card:not(#_):not(#_) .lead-card-top > input[type="checkbox"]:checked {
+  border-color: var(--xre-accent);
+  background-color: var(--xre-accent);
+}
+html .app-shell .b24-kanban .lead-card.b24-deal-card:not(.crm-card-profile-detailed):not(#_):not(#_):has(.lead-card-top > input:checked) .b24-deal-title { padding-left: 14px; }
+/* Bildirimler seçim çubuğunun üstünde durur */
+@media (min-width: 1025px) {
+  html body:has(.kanban-page > .b24-bulk) [data-sonner-toaster][data-y-position="bottom"] { bottom: 96px !important; }
+}

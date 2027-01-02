@@ -89,9 +89,8 @@ function emptyActivity(
   date = new Date(),
 ): Activity {
   const start = new Date(date);
-  start.setHours(10, 0, 0, 0);
-  const end = new Date(start);
-  end.setHours(11, 0, 0, 0);
+  if (!start.getHours() && !start.getMinutes()) start.setHours(10, 0, 0, 0);
+  const end = new Date(start.getTime() + 3600000);
   const now = nowIso();
   return {
     id: uuid(),
@@ -364,8 +363,8 @@ export function ActivityEditor({
             user?.name || data.members[0]?.name || "",
             date || new Date(),
           ),
-          startAt: "",
-          endAt: "",
+          // Tarih seçilerek açıldıysa (takvim günü, Etkinlikler sütunu) o gün dolu gelir.
+          ...(date ? {} : { startAt: "", endAt: "" }),
         },
   );
   const [saving, setSaving] = useState(false);

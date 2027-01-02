@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import {
   activityBucket,
+  dateForBucket,
   next,
   openCount,
   type CrmOpenRecord,
@@ -53,6 +54,40 @@ describe("CRM v6 activity helpers", () => {
     });
     expect(activityBucket(make("2026-10-19T08:00:00.000Z"), now)).toBe("next-week");
     expect(activityBucket(make("2026-10-26T08:00:00.000Z"), now)).toBe("two-weeks");
+  });
+});
+
+describe("Etkinlikler: karti tarih sutununa birakma", () => {
+  const now = new Date("2026-10-13T10:00:00.000Z"); // salı 13:00
+  const bucketAfter = (date: string, at = now) =>
+    activityBucket({ id: "x", leadId: "l", title: "", date, kind: "task", record: { id: "x" } }, at);
+
+  it("kaydın saati korunur ve kart bırakıldığı sütuna düşer", () => {
+    const old = "2026-10-01T12:30:00.000Z"; // 15:30
+    expect(dateForBucket("today", old, now)).toBe("2026-10-13T12:30:00.000Z");
+    expect(dateForBucket("this-week", old, now)).toBe("2026-10-14T12:30:00.000Z");
+    expect(dateForBucket("next-week", old, now)).toBe("2026-10-19T12:30:00.000Z");
+    expect(dateForBucket("later", old, now)).toBe("2026-10-26T12:30:00.000Z");
+    for (const bucket of ["today", "this-week", "next-week"] as const)
+      expect(bucketAfter(dateForBucket(bucket, old, now)!)).toBe(bucket);
+  });
+
+  it("bugün için saat geçmişse sıradaki yarım saat seçilir, gün değişmez", () => {
+    expect(dateForBucket("today", "2026-10-01T06:00:00.000Z", now)).toBe("2026-10-13T10:30:00.000Z");
+    const late = new Date("2026-10-13T20:50:00.000Z"); // 23:50
+    expect(dateForBucket("today", undefined, late)).toBe("2026-10-13T20:59:00.000Z");
+  });
+
+  it("gece yarısı sonrası saat doğru güne yazılır", () => {
+    expect(dateForBucket("next-week", "2026-10-01T22:15:00.000Z", now)).toBe("2026-10-18T22:15:00.000Z"); // pazartesi 01:15
+  });
+
+  it("Geciken, Boş ve pazar günü bu hafta hedef değildir", () => {
+    expect(dateForBucket("overdue", undefined, now)).toBeNull();
+    expect(dateForBucket("none", undefined, now)).toBeNull();
+    const sunday = new Date("2026-10-18T09:00:00.000Z");
+    expect(dateForBucket("this-week", undefined, sunday)).toBeNull();
+    expect(bucketAfter(dateForBucket("next-week", undefined, sunday)!, sunday)).toBe("next-week");
   });
 });
 

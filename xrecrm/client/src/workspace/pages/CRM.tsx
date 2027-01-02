@@ -36,11 +36,11 @@ import { toast } from "sonner";
 import { Modal } from "../components/ui";
 import { useStore } from "../store";
 import { Lead, Stage, money } from "../data";
-import { KanbanBoard, KanbanCard, KanbanColumn } from "../components/KanbanDnd";
+import { KanbanBoard, KanbanCard, KanbanColumn, KanbanSlot } from "../components/KanbanDnd";
 import { useInventory } from "../projects";
-import { MAX_PIPELINE_STAGES, isBuiltInStage, newStageId } from "../../../../shared/stages";
+import { MAX_PIPELINE_STAGES, isBuiltInStage, isClosedStage, newStageId } from "../../../../shared/stages";
 import { cleanPhoneInput, phoneProblem } from "../../../../shared/phone";
-import { KANBAN_SORTS, rankForDrop, sortLeads, type KanbanSort } from "../../../../shared/kanban-order";
+import { KANBAN_SORTS, effectiveRank, rankForDrop, sortLeads, type KanbanSort } from "../../../../shared/kanban-order";
 import {
   availablePipelines,
   getPipelineStages,
@@ -389,6 +389,21 @@ export default function CRM({
       action: navigate ? { label: "Kurallara git", onClick: () => navigate("/automations") } : undefined,
     });
   }, [data.leads]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Taşımadan sonra kartta başka bir şey değişmiş olabilir: yalnız aşama, sıra ve randevu geri alınır.
+  const latest = useRef({ leads: data.leads, saveLead });
+  latest.current = { leads: data.leads, saveLead };
+  const undoMove = async (old: Lead, movedTo: Stage) => {
+    const now = latest.current.leads.find((l) => l.id === old.id);
+    if (!now) return;
+    if (now.stage !== movedTo) return void toast.info("Müşteri bu arada başka bir aşamaya taşınmış; geri alınmadı.");
+    movedByMe.current = null;
+    try {
+      await latest.current.saveLead({ ...now, stage: old.stage, rank: effectiveRank(old), appointmentAt: old.appointmentAt, lastActivity: new Date().toISOString() });
+      toast.success(`${old.name} eski aşamasına döndü.`);
+    } catch (e) {
+      toast.error((e as Error).message);
+    }
+  };
   const move = async (id: string, s: Stage, beforeId: string | null = null) => {
     const lead = data.leads.find((l) => l.id === id);
     if (!lead) return;
@@ -397,7 +412,11 @@ export default function CRM({
       const rank = sortMode === "manual" ? rankForDrop((byStage.get(s) || []).filter((l) => l.id !== id), beforeId) : undefined;
       await moveLead(id, s, rank);
       if (lead.stage !== s) {
-        toast.success("Müşteri aşaması güncellendi.");
+        const label = stages.find((x) => x.id === s)?.label || s;
+        toast.success(`${lead.name} “${label}” aşamasına taşındı.`, {
+          duration: 7000,
+          action: { label: "Geri al", onClick: () => void undoMove(lead, s) },
+        });
         movedByMe.current = { id, stage: s, name: lead.name, at: Date.now() };
       }
     } catch (e) {
@@ -838,15 +857,9 @@ export default function CRM({
             setDragId(null);
             if (stage) void move(id, stage as Stage, beforeId);
           }}
-          overlay={
-            dragLead && (
-              <article className={`lead-card b24-deal-card kanban-drag-ghost crm-card-profile-${appearance.cardProfile}`}>
-                <strong>{dragLead.name}</strong>
-                <span>{[dragLead.company, dragLead.phone].filter(Boolean).join(" · ") || dragLead.source}</span>
-                <b>{money(dragLead.value)}</b>
-              </article>
-            )
-          }
+          activeStage={dragLead?.stage}
+          manual={sortMode === "manual"}
+          barTargets={stages.filter((s) => isClosedStage(s.id))}
         >
           {stages.map((s) => {
             const items = byStage.get(s.id) || [];
@@ -946,6 +959,7 @@ export default function CRM({
                       </div>
                     </form>
                   )}
+                  {sortMode !== "manual" && <KanbanSlot stage={s.id} />}
                   {items.slice(0, columnLimit[s.id] || COLUMN_PAGE).map((l) => {
                     const upcoming = next(l);
                     const overdue = upcoming && isOverdue(upcoming.date);
@@ -1120,6 +1134,7 @@ export default function CRM({
                       </KanbanCard>
                     );
                   })}
+                  {sortMode === "manual" && <KanbanSlot stage={s.id} />}
                   {items.length > (columnLimit[s.id] || COLUMN_PAGE) && (
                     <button
                       type="button"

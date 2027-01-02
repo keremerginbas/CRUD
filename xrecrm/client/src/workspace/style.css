@@ -3486,41 +3486,6 @@ td:first-child {
   outline: 2px solid var(--xre-accent, #0e7490);
   outline-offset: 2px;
 }
-.kanban-column.drag-over {
-  outline: 2px dashed var(--stage, var(--xre-accent, #0e7490));
-  outline-offset: -3px;
-  background-image: linear-gradient(color-mix(in srgb, var(--stage, #0e7490) 9%, transparent), transparent 70%);
-}
-.lead-card.kanban-drag-ghost {
-  display: grid;
-  gap: 4px;
-  width: 260px;
-  padding: 12px 14px;
-  cursor: grabbing;
-  transform: rotate(2deg);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
-}
-.lead-card.kanban-drag-ghost span {
-  font-size: 12px;
-  opacity: 0.75;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-@media (prefers-reduced-motion: reduce) {
-  .lead-card.kanban-drag-ghost {
-    transform: none;
-  }
-}
-
-/* Kartın bırakılacağı yer: hedef kartın üstünde boşluk açılır ve çizgi görünür */
-.kanban-board .lead-card {
-  transition: margin-top 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
-}
-.kanban-board .lead-card.drop-before {
-  margin-top: 46px;
-  box-shadow: 0 -26px 0 -22px var(--stage, var(--xre-accent, #0e7490));
-}
 .kanban-sort {
   display: inline-flex;
   align-items: center;

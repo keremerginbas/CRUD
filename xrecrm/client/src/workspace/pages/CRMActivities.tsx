@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Check, Edit3, Plus, Square } from "lucide-react";
 import { toast } from "sonner";
 import {
   openCount,
   next,
   activityBucket,
+  dateForBucket,
   openRecordsForLead,
   type CrmActivityBucket,
   type CrmOpenRecord,
@@ -15,6 +16,7 @@ import type { Activity, Task } from "../suite";
 import { useStore } from "../store";
 import { ActivityEditor, TaskEditor } from "./Work";
 import { CRMContactCard } from "../components/CRMViews";
+import { KanbanBoard, KanbanCard, KanbanColumn, KanbanSlot } from "../components/KanbanDnd";
 import { Empty } from "../components/ui";
 
 // Bitrix24'teki sütun sırası: geciken, bugün, bu hafta, gelecek hafta, boş, iki haftadan sonra.
@@ -26,6 +28,16 @@ const BOARD_LABELS: Record<string, string> = {
   "next-week": "Gelecek hafta",
   none: "Boş",
   later: "Son tarihi iki haftadan sonra",
+};
+
+// Sürüklerken sütunun vurgu rengi (başlık renkleriyle aynı, crm-views.css).
+const BUCKET_COLOR: Record<string, string> = {
+  overdue: "#d13835",
+  today: "#47800d",
+  "this-week": "#0a78a6",
+  "next-week": "#127a88",
+  none: "#65707c",
+  later: "#2f68a8",
 };
 
 type EditorState = {
@@ -77,7 +89,7 @@ export default function CRMActivities({
   onEditActivity,
   onEditTask,
 }: CRMActivitiesProps) {
-  const { data, saveRecord } = useStore();
+  const { data, saveRecord, saveLead } = useStore();
   const [editor, setEditor] = useState<EditorState | null>(null);
   const leads = useMemo(
     () =>
@@ -100,8 +112,8 @@ export default function CRMActivities({
   const activitiesFor = (id: string) => byLead.activities.get(id) || NONE_A;
   const BUCKET_PAGE = 60;
   const [bucketLimit, setBucketLimit] = useState<Record<string, number>>({});
-  const addActivity = (leadId?: string) =>
-    onActivity ? onActivity(leadId) : setEditor({ leadId });
+  const addActivity = (leadId?: string, date?: Date) =>
+    onActivity ? onActivity(leadId, date) : setEditor({ leadId, date });
   const editRecord = (record: CrmOpenRecord) => {
     if (record.kind === "activity") {
       if (onEditActivity) onEditActivity(record.record as unknown as Activity);
@@ -154,6 +166,60 @@ export default function CRMActivities({
     );
     return grouped;
   }, [byLead, leads]);
+  // Kartı tarih sütununa bırakmak, müşterinin en yakın kaydını o güne alır.
+  const [dragId, setDragId] = useState<string | null>(null);
+  const bucketOf = (leadId: string) => bucketOrder.find((bucket) => groups.get(bucket)!.some((lead) => lead.id === leadId));
+  const latest = useRef({ data, saveRecord, saveLead });
+  latest.current = { data, saveRecord, saveLead };
+  const reschedule = async (record: CrmOpenRecord, date: string) => {
+    const { data: current, saveRecord: save, saveLead: saveCustomer } = latest.current;
+    const updatedAt = new Date().toISOString();
+    if (record.kind === "task") {
+      const task = current.tasks.find((item) => item.id === record.id);
+      if (!task) throw new Error("Görev bulunamadı; silinmiş olabilir.");
+      return save("tasks", { ...task, dueAt: date, updatedAt });
+    }
+    const activity = current.activities.find((item) => item.id === record.id);
+    if (!activity) throw new Error("Etkinlik bulunamadı; silinmiş olabilir.");
+    const length = Date.parse(activity.endAt) - Date.parse(activity.startAt);
+    // Randevu aşamasının etkinliği müşterinin randevu saatinden gelir: saat müşteride değişir, ikisi birlikte güncellenir.
+    const lead = activity.appointmentLinked ? current.leads.find((item) => item.id === activity.leadId) : undefined;
+    if (lead?.appointmentAt) await saveCustomer({ ...lead, appointmentAt: date, lastActivity: updatedAt });
+    return save("activities", { ...activity, startAt: date, endAt: new Date(Date.parse(date) + (length > 0 ? length : 3600000)).toISOString(), updatedAt });
+  };
+  const moveTo = async (leadId: string, bucket: CrmActivityBucket) => {
+    setDragId(null);
+    const lead = leads.find((item) => item.id === leadId);
+    if (!lead || bucketOf(leadId) === bucket) return;
+    const record = next(leadId, tasksFor(leadId), activitiesFor(leadId));
+    const date = dateForBucket(bucket, record?.date);
+    if (!date) return;
+    // Tarihli kaydı yoksa o güne yeni etkinlik planlama penceresi açılır.
+    if (!record) return addActivity(leadId, new Date(date));
+    if (record.kind === "activity" && (record.record as unknown as Activity).googleEventId) {
+      toast.info("Bu toplantı Google Takvim'e bağlı; tarihini buradan düzenleyin.");
+      return editRecord(record);
+    }
+    try {
+      await reschedule(record, date);
+    } catch (error) {
+      return void toast.error((error as Error).message);
+    }
+    const others = openRecordsForLead(leadId, tasksFor(leadId), activitiesFor(leadId)).filter((item) => item.id !== record.id);
+    const stays = others.some((item) => Date.parse(item.date) < Date.parse(date));
+    toast.success(`${lead.name}: “${record.title}” ${istanbulDateTimeLabel(date)} tarihine alındı.`, {
+      duration: 7000,
+      description: stays ? "Daha erken tarihli başka kaydı olduğu için kart o kaydın sütununda görünür." : undefined,
+      action: {
+        label: "Geri al",
+        onClick: () =>
+          void reschedule(record, record.date).then(
+            () => toast.success("Eski tarihine alındı."),
+            (error) => toast.error((error as Error).message),
+          ),
+      },
+    });
+  };
   const totalOpen = leads.reduce(
     (total, lead) => total + openCount(lead.id, tasksFor(lead.id), activitiesFor(lead.id)),
     0,
@@ -176,11 +242,26 @@ export default function CRMActivities({
           description="Filtreleri temizleyin veya yeni bir müşteri ekleyin."
         />
       )}
-      <div className="crm-activity-board">
+      <KanbanBoard
+        className="crm-activity-board"
+        activeId={dragId}
+        activeStage={dragId ? bucketOf(dragId) : undefined}
+        manual={false}
+        onStart={setDragId}
+        onCancel={() => setDragId(null)}
+        onMove={(id, bucket) => void moveTo(id, bucket as CrmActivityBucket)}
+      >
       {bucketOrder.map((bucket) => {
         const items = groups.get(bucket)!;
+        const closed = !dateForBucket(bucket);
         return (
-          <section className={`crm-activity-group ${bucket}`} key={bucket}>
+          <KanbanColumn
+            id={bucket}
+            key={bucket}
+            disabled={closed}
+            className={`crm-activity-group ${bucket} ${closed ? "no-drop" : ""}`}
+            style={{ ["--stage" as string]: BUCKET_COLOR[bucket] }}
+          >
             <header>
               <div>
                 <h3>{BOARD_LABELS[bucket]}</h3>
@@ -188,13 +269,14 @@ export default function CRMActivities({
               </div>
             </header>
             <div className="crm-activity-cards">
+              <KanbanSlot stage={bucket} />
               {items.slice(0, bucketLimit[bucket] || BUCKET_PAGE).map((lead) => {
                 const record = next(lead.id, tasksFor(lead.id), activitiesFor(lead.id));
                 const records = openRecordsForLead(lead.id, tasksFor(lead.id), activitiesFor(lead.id));
                 const count = openCount(lead.id, tasksFor(lead.id), activitiesFor(lead.id));
                 return (
+                  <KanbanCard key={lead.id} id={lead.id} stage={bucket} dropDisabled={closed} className="crm-activity-drag">
                   <CRMContactCard
-                    key={lead.id}
                     lead={lead}
                     nextRecord={record}
                     openCount={count}
@@ -267,7 +349,7 @@ export default function CRMActivities({
                                 <small>
                                   {entry.kind === "task" ? "Görev" : "Etkinlik"}{" "}
                                   ·{" "}
-                                  {new Date(entry.date).toLocaleString("tr-TR")}
+                                  <time className={Date.parse(entry.date) < Date.now() ? "is-late" : ""}>{istanbulDateTimeLabel(entry.date)}</time>
                                 </small>
                               </span>
                               <Edit3 size={14} />
@@ -285,6 +367,7 @@ export default function CRMActivities({
                       </button>
                     )}
                   </CRMContactCard>
+                  </KanbanCard>
                 );
               })}
               {items.length > (bucketLimit[bucket] || BUCKET_PAGE) && (
@@ -297,10 +380,10 @@ export default function CRMActivities({
                 </button>
               )}
             </div>
-          </section>
+          </KanbanColumn>
         );
       })}
-      </div>
+      </KanbanBoard>
       {editor?.activity && (
         <ActivityEditor
           requireLead

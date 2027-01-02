@@ -234,6 +234,43 @@ export function activityBucket(
   return "later";
 }
 
+/**
+ * Etkinlikler panosunda kart bir tarih sütununa bırakılınca kaydın yeni zamanı.
+ * Saat korunur; bugüne taşırken saat geçmişse sıradaki yarım saate alınır.
+ * Sütunun karşılığı yoksa (Geciken, Boş, pazar günü "bu hafta") null döner.
+ */
+export function dateForBucket(
+  bucket: CrmActivityBucket,
+  current?: string | null,
+  now: Date = new Date(),
+): string | null {
+  const today = dayNumber(istanbulDateKey(now));
+  const weekday = new Date(today * 86400000).getUTCDay();
+  const nextMonday = weekday === 0 ? 1 : 8 - weekday;
+  const offsets: Partial<Record<CrmActivityBucket, number>> = {
+    today: 0,
+    ...(nextMonday > 1 ? { "this-week": 1 } : {}),
+    "next-week": nextMonday,
+    "two-weeks": nextMonday + 7,
+    later: nextMonday + 7,
+  };
+  const offset = offsets[bucket];
+  if (offset === undefined) return null;
+  const old = dateOf(current);
+  const time = old ? partsFor(old) : { hour: 10, minute: 0 };
+  // Türkiye yıl boyu UTC+3.
+  const at = (day: number, minutes: number) => day * 86400000 + (minutes - 180) * 60000;
+  let result = at(today + offset, time.hour * 60 + time.minute);
+  if (offset === 0 && result <= now.getTime()) {
+    const half = 30 * 60000;
+    result = Math.ceil((now.getTime() + 5 * 60000) / half) * half;
+    const last = at(today, 23 * 60 + 59);
+    if (result > last) result = last;
+    if (result <= now.getTime()) return null;
+  }
+  return new Date(result).toISOString();
+}
+
 export function bucketForLead(
   leadId: string,
   tasks: readonly CrmTaskRecord[],

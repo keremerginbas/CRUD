@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Clock, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Modal } from "./ui";
@@ -19,6 +19,21 @@ export default function AppointmentPrompt({
   const parts = appointmentParts(initial);
   const [day, setDay] = useState(parts.day);
   const [time, setTime] = useState(parts.time);
+  // Kart sürüklenerek açıldığında odak kartta kalır: pencereye alınır ve Esc vazgeçer.
+  const dayInput = useRef<HTMLInputElement>(null);
+  const resolve = useRef(onResolve);
+  resolve.current = onResolve;
+  useEffect(() => {
+    const focus = window.setTimeout(() => dayInput.current?.focus(), 0);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") resolve.current(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(focus);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, []);
   return (
     <Modal
       title="Randevu tarih ve saatini seçin"
@@ -51,6 +66,7 @@ export default function AppointmentPrompt({
             Randevu günü
             <input
               required
+              ref={dayInput}
               type="date"
               value={day}
               onChange={(e) => setDay(e.target.value)}
