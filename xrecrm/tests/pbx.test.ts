@@ -314,17 +314,18 @@ describe("Gelen arama yönlendirme (tek hat)", () => {
 
     expect(await route("+90 555 300 00 07")).toMatchObject({ leadId: "lead-pbx", leadName: "Arayan Müşteri", ext: "104", target: "104", matched: true });
     expect(await text("05553000007")).toBe("104");
+    expect(await route("05553000007")).toMatchObject({ ownerName: "Ali", ownerEmail: "ali@xre.test" });
 
     // Müşteri sahibe devredilince (ad büyük/küçük harf farkıyla) onun dahilisi çalar.
     const lead = (await store.get<any>("lead", "lead-pbx", owner))!.payload;
     await store.put("lead", "lead-pbx", { ...lead, owner: "SANTRAL SAHİBİ" }, owner);
-    expect(await route("05553000007")).toMatchObject({ ext: "101", matched: true });
+    expect(await route("05553000007")).toMatchObject({ ext: "101", matched: true, ownerName: "Santral Sahibi", ownerEmail: "pbx@xre.test" });
 
     // Pasif çalışana yönlendirilmez; yedek hedef devreye girer.
     await store.put("lead", "lead-pbx", { ...lead, owner: "Ali" }, owner);
     await store.put("employee", "emp-ali", { id: "emp-ali", name: "Ali", email: "ali@xre.test", openId: "local:ali", departmentId: "", roleId: "", active: false, title: "", phone: "" }, owner);
     process.env.PBX_ROUTE_FALLBACK = "600";
-    expect(await route("05553000007")).toMatchObject({ ext: "", target: "600", matched: false });
+    expect(await route("05553000007")).toMatchObject({ ext: "", target: "600", matched: false, ownerEmail: null });
 
     // Kayıtlı olmayan numara yedek hedefe gider; yeni müşteri açılmaz.
     expect(await route("05321112233")).toMatchObject({ leadId: null, target: "600", matched: false });

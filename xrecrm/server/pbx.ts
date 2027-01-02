@@ -531,6 +531,23 @@ function sipPasswordOf(record: ExtensionRecord | undefined): string {
   }
 }
 
+/**
+ * Müşteri sorumlusunun adını ve e-postasını çözer. Ayrı bir santral uygulaması
+ * (kendi kullanıcı listesiyle) sorumluyu bu e-postayla eşleştirir.
+ */
+export async function resolveLeadOwner(store: Store, owner: string, leadOwner: unknown): Promise<{ name: string; email: string } | null> {
+  const target = foldName(leadOwner);
+  if (!target) return null;
+  const raw = rawStoreOf(store);
+  const employees = (await raw.list<{ id: string; name: string; email: string; openId: string; active?: boolean }>("employee", owner)).map((r) => r.payload);
+  const employee = employees.find((e) => [e.openId, e.id, e.name, e.email].some((v) => foldName(v) === target));
+  if (employee) return employee.active === false ? null : { name: employee.name, email: employee.email || "" };
+  const accounts = (await raw.list<{ openId: string; name: string; email: string; active?: boolean }>("local-account", owner)).map((r) => r.payload);
+  const account = accounts.find((a) => [a.openId, a.name, a.email].some((v) => foldName(v) === target));
+  if (account) return account.active === false ? null : { name: account.name, email: account.email || "" };
+  return null;
+}
+
 // ---------------------------------------------------------------------------
 // HTTP rotaları (requireAuth sonrasında)
 // ---------------------------------------------------------------------------

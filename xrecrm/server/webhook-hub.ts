@@ -15,7 +15,7 @@ import {
 } from "./security.js";
 import { ActivitySchema, TaskSchema } from "./suite.js";
 import { lines } from "../shared/lines.js";
-import { announceRinging, extensionForOwner } from "./pbx.js";
+import { announceRinging, extensionForOwner, resolveLeadOwner } from "./pbx.js";
 import {
   INBOUND_ACTIONS,
   OUTBOUND_EVENTS,
@@ -736,12 +736,16 @@ export async function runInboundAction(
       if (!phone) throw statusError(400, "Arayan numara (phone) gerekli.");
       const lead = await findLeadBy(store, owner, { phone });
       const ext = lead ? await extensionForOwner(store, owner, lead.owner) : "";
+      const person = lead ? await resolveLeadOwner(store, owner, lead.owner) : null;
       const fallback = (process.env.PBX_ROUTE_FALLBACK || "").replace(/[^\d*#]/g, "").slice(0, 12);
       return {
         phone,
         leadId: lead?.id || null,
         leadName: lead?.name || null,
         owner: lead?.owner || null,
+        // Kendi kullanıcı listesi olan santral, sorumluyu bu e-posta/adla eşleştirir.
+        ownerName: person?.name || null,
+        ownerEmail: person?.email || null,
         ext,
         // Santral doğrudan bunu arar: sorumlunun dahilisi, yoksa yedek hedef.
         target: ext || fallback,

@@ -1,5 +1,9 @@
 # Tek hat üzerinden arama (bütün ekip aynı numaradan)
 
+> **Not:** Mevcut kurulumda Asterisk'i ayrı bir Santral uygulaması yönetiyor. O kurulum için
+> bu belge değil [santral-crm-baglantisi.md](santral-crm-baglantisi.md) geçerlidir. Aşağıdaki
+> anlatım, CRM'in Asterisk'e doğrudan bağlandığı (araya uygulama girmeyen) kurulumlar içindir.
+
 Bütün danışmanlar tek bir numaradan arar; müşteri o numarayı geri aradığında
 telefon, müşterinin **CRM'deki sorumlusunda** çalar.
 
