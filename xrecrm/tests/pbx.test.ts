@@ -292,3 +292,48 @@ describe("Tarayıcı telefonu (webphone)", () => {
     expect(await get("/api/pbx/webphone")).toEqual({ enabled: false, reason: "no-credentials" });
   });
 });
+
+describe("Gelen arama yönlendirme (tek hat)", () => {
+  it("geri arayan müşteriyi CRM'deki sorumlusunun dahilisine yönlendirir", async () => {
+    delete process.env.PBX_ROUTE_FALLBACK;
+    const { store, base, headers } = await startApp();
+    const owner = (await store.resolveOwner())!;
+    const hook = await (await fetch(`${base}/api/webhook-hub/inbound`, { method: "POST", headers, body: JSON.stringify({ name: "Santral", actions: ["call.route"] }) })).json();
+    const url = `${base}/api/hooks/in/${hook.hook.id}/${hook.token}/call.route`;
+    const route = async (phone: string) => (await (await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ phone }) })).json()).result;
+    const text = async (phone: string) => (await fetch(`${url}?format=text&phone=${encodeURIComponent(phone)}`)).text();
+
+    // Sorumlunun (Ali) henüz dahilisi yok: eşleşme yok, yedek hedef de tanımsız.
+    expect(await route("0555 300 00 07")).toMatchObject({ leadId: "lead-pbx", owner: "Ali", ext: "", target: "", matched: false });
+
+    // Ali bir çalışan; dahilisini kendi hesabıyla kaydetmiş.
+    await store.put("employee", "emp-ali", { id: "emp-ali", name: "Ali", email: "ali@xre.test", openId: "local:ali", departmentId: "", roleId: "", active: true, title: "", phone: "" }, owner);
+    await store.put("pbx-extension", "local:ali", { ext: "104", openId: "local:ali" }, owner);
+    // Sahibin de dahilisi var; yanlış kişiye düşmemeli.
+    await fetch(`${base}/api/pbx/me`, { method: "PUT", headers, body: JSON.stringify({ extension: "101" }) });
+
+    expect(await route("+90 555 300 00 07")).toMatchObject({ leadId: "lead-pbx", leadName: "Arayan Müşteri", ext: "104", target: "104", matched: true });
+    expect(await text("05553000007")).toBe("104");
+
+    // Müşteri sahibe devredilince (ad büyük/küçük harf farkıyla) onun dahilisi çalar.
+    const lead = (await store.get<any>("lead", "lead-pbx", owner))!.payload;
+    await store.put("lead", "lead-pbx", { ...lead, owner: "SANTRAL SAHİBİ" }, owner);
+    expect(await route("05553000007")).toMatchObject({ ext: "101", matched: true });
+
+    // Pasif çalışana yönlendirilmez; yedek hedef devreye girer.
+    await store.put("lead", "lead-pbx", { ...lead, owner: "Ali" }, owner);
+    await store.put("employee", "emp-ali", { id: "emp-ali", name: "Ali", email: "ali@xre.test", openId: "local:ali", departmentId: "", roleId: "", active: false, title: "", phone: "" }, owner);
+    process.env.PBX_ROUTE_FALLBACK = "600";
+    expect(await route("05553000007")).toMatchObject({ ext: "", target: "600", matched: false });
+
+    // Kayıtlı olmayan numara yedek hedefe gider; yeni müşteri açılmaz.
+    expect(await route("05321112233")).toMatchObject({ leadId: null, target: "600", matched: false });
+    expect(await text("05321112233")).toBe("600");
+    expect((await (await fetch(`${base}/api/state`, { headers })).json()).leads).toHaveLength(1);
+
+    // Yetki ve yöntem denetimleri.
+    expect((await fetch(`${base}/api/hooks/in/${hook.hook.id}/yanlis/call.route?phone=05553000007`)).status).toBe(401);
+    expect((await fetch(`${base}/api/hooks/in/${hook.hook.id}/${hook.token}/lead.find?phone=05553000007`)).status).toBe(405);
+    expect((await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status).toBe(400);
+  });
+});

@@ -454,6 +454,33 @@ interface ExtensionRecord {
   /** Santraldeki SIP kullanıcı adı dahiliden farklıysa (ör. Netgsm 850xxxxxxx-101). */
   sipUser?: string;
   sipPasswordEnc?: string;
+  /** Hesabın görünen adları; müşteri sorumlusu adından dahiliye ulaşmak için. */
+  names?: string[];
+}
+
+const foldName = (value: unknown) => String(value ?? "").trim().toLocaleLowerCase("tr-TR");
+
+/**
+ * Müşterinin CRM'deki sorumlusunun dahilisini bulur. Sorumlu alanı ad, çalışan
+ * kimliği veya hesap kimliği olabilir; pasif çalışanlara yönlendirilmez.
+ */
+export async function extensionForOwner(store: Store, owner: string, leadOwner: unknown): Promise<string> {
+  const target = foldName(leadOwner);
+  if (!target) return "";
+  const raw = rawStoreOf(store);
+  const records = (await raw.list<ExtensionRecord>(EXT_KIND, owner)).filter((r) => r.payload?.ext);
+  if (!records.length) return "";
+  const employees = (await raw.list<{ id: string; name: string; openId: string; active?: boolean }>("employee", owner)).map((r) => r.payload);
+  const inactive = new Set(employees.filter((e) => e.active === false).map((e) => e.openId));
+  const openIds = new Set<string>();
+  for (const e of employees)
+    if (e.openId && [e.openId, e.id, e.name].some((v) => foldName(v) === target)) openIds.add(e.openId);
+  const match = records.find((r) => {
+    const openId = r.payload.openId || r.id;
+    if (inactive.has(openId)) return false;
+    return openIds.has(openId) || foldName(openId) === target || (r.payload.names || []).some((n) => foldName(n) === target);
+  });
+  return match?.payload.ext || "";
 }
 
 const splitList = (value: string) => value.split(/[\s,]+/).map((v) => v.trim()).filter(Boolean);
@@ -515,9 +542,18 @@ export function registerPbxRoutes(app: Express, store: Store) {
     (await raw.get<ExtensionRecord>(EXT_KIND, auth.user.openId, auth.ownerOpenId))?.payload;
   const extensionOf = async (auth: AuthContext) => (await recordOf(auth))?.ext || "";
 
+  const namesOf = (auth: AuthContext) =>
+    [...new Set([auth.displayName, auth.user.name].filter(Boolean).map((n) => String(n).trim().slice(0, 120)))];
+
   app.get("/api/pbx/me", async (req, res) => {
     const auth = authOf(req);
-    const record = await recordOf(auth);
+    let record = await recordOf(auth);
+    // Adı sonradan değişen hesabın yönlendirme eşleşmesi güncel kalsın.
+    const names = namesOf(auth);
+    if (record?.ext && JSON.stringify(record.names || []) !== JSON.stringify(names)) {
+      record = { ...record, names };
+      await raw.put(EXT_KIND, auth.user.openId, record, auth.ownerOpenId);
+    }
     res.json({
       driver: pbxDriver(),
       extension: record?.ext || "",
@@ -575,7 +611,7 @@ export function registerPbxRoutes(app: Express, store: Store) {
     await raw.put(
       EXT_KIND,
       auth.user.openId,
-      { ext, sipUser: sipUser || undefined, sipPasswordEnc, openId: auth.user.openId, updatedAt: new Date().toISOString() },
+      { ext, sipUser: sipUser || undefined, sipPasswordEnc, names: namesOf(auth), openId: auth.user.openId, updatedAt: new Date().toISOString() },
       auth.ownerOpenId,
     );
     res.json({ extension: ext, webphone: { configured: Boolean(webphoneServer()), sipUser, hasPassword: Boolean(sipPasswordEnc) } });

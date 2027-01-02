@@ -15,7 +15,7 @@ import {
 } from "./security.js";
 import { ActivitySchema, TaskSchema } from "./suite.js";
 import { lines } from "../shared/lines.js";
-import { announceRinging } from "./pbx.js";
+import { announceRinging, extensionForOwner } from "./pbx.js";
 import {
   INBOUND_ACTIONS,
   OUTBOUND_EVENTS,
@@ -731,6 +731,23 @@ export async function runInboundAction(
       });
       return { ...result, phone };
     }
+    case "call.route": {
+      const phone = normalizePhone(input.phone || input.from || input.caller);
+      if (!phone) throw statusError(400, "Arayan numara (phone) gerekli.");
+      const lead = await findLeadBy(store, owner, { phone });
+      const ext = lead ? await extensionForOwner(store, owner, lead.owner) : "";
+      const fallback = (process.env.PBX_ROUTE_FALLBACK || "").replace(/[^\d*#]/g, "").slice(0, 12);
+      return {
+        phone,
+        leadId: lead?.id || null,
+        leadName: lead?.name || null,
+        owner: lead?.owner || null,
+        ext,
+        // Santral doğrudan bunu arar: sorumlunun dahilisi, yoksa yedek hedef.
+        target: ext || fallback,
+        matched: Boolean(ext),
+      };
+    }
     case "message.log": {
       const phone = normalizePhone(input.phone || input.from || input.to);
       const text = String(input.text || input.body || "").trim();
@@ -873,10 +890,14 @@ function publicOrigin(req: Request): string {
 /** Kimlik doğrulamasından ÖNCE bağlanmalıdır: dış sistemler token ile çağırır. */
 export function registerHookInboundRoute(app: Express, store: Store, deps: WebhookHubDeps) {
   const raw = rawStoreOf(store);
-  app.post(
+  app.all(
     ["/api/hooks/in/:hookId/:token", "/api/hooks/in/:hookId/:token/:action"],
     express.json({ limit: "1mb" }),
     async (req: Request, res: Response) => {
+      // Santraller (Asterisk CURL) sorgu işlemlerini GET ile de çağırabilir.
+      const queryOnly = String(req.params.action || "") === "call.route";
+      if (req.method !== "POST" && !(req.method === "GET" && queryOnly))
+        return res.status(405).json({ error: "METHOD_NOT_ALLOWED", message: "POST kullanın." });
       let owner = "";
       let hook: InboundHookRecord | undefined;
       try {
@@ -897,9 +918,10 @@ export function registerHookInboundRoute(app: Express, store: Store, deps: Webho
           });
         if (!hook.actions.includes(action))
           return res.status(403).json({ error: "SCOPE", message: `Bu webhook ${action} işlemine yetkili değil.` });
-        const input = (body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : body) as Record<string, unknown>;
+        const posted = (body.data && typeof body.data === "object" && !Array.isArray(body.data) ? body.data : body) as Record<string, unknown>;
+        const input = queryOnly && typeof req.query.phone === "string" ? { phone: req.query.phone, ...posted } : posted;
         const idempotency = String(req.get("x-idempotency-key") || body.eventId || "").slice(0, 120);
-        const readOnly = action === "lead.find" || action === "call.ringing";
+        const readOnly = action === "lead.find" || action === "call.ringing" || action === "call.route";
         let logged: Awaited<ReturnType<Store["appendEvent"]>> | undefined;
         if (!readOnly) {
           logged = await raw.appendEvent(
@@ -928,6 +950,9 @@ export function registerHookInboundRoute(app: Express, store: Store, deps: Webho
             payload: { ...logged.event.payload, leadId: (result as any).leadId || null, result: { ...result, lead: undefined, completed: true } },
           });
         await raw.put(IN_KIND, hook.id, { ...hook, lastUsedAt: now(), useCount: hook.useCount + 1, lastError: undefined }, owner);
+        // ?format=text: santral dialplan'ı yalnız aranacak dahiliyi okur.
+        if (action === "call.route" && req.query.format === "text")
+          return res.type("text/plain").send(String((result as { target?: string }).target || ""));
         return res.json({ ok: true, action, result });
       } catch (error) {
         if (hook && owner)

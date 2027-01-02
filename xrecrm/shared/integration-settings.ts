@@ -43,6 +43,7 @@ export const SETTING_GROUPS: SettingGroup[] = [
       { key: "AMI_CHANNEL_TEMPLATE", label: "Dahili kanal şablonu", placeholder: "PJSIP/{ext}", help: "{ext} çalışanın dahili numarasıyla değiştirilir." },
       { key: "PBX_CLICK_TO_CALL_URL", label: "Tıkla-ara URL şablonu (http)", placeholder: "https://santral/api/call?ext={ext}&number={number}", help: "{ext}, {number} ve {line} yer tutucuları kullanılabilir." },
       { key: "PBX_CLICK_TO_CALL_TOKEN", label: "Tıkla-ara anahtarı (http)", secret: true, help: "Authorization: Bearer başlığı olarak gönderilir." },
+      { key: "PBX_ROUTE_FALLBACK", label: "Gelen arama yedek hedefi", placeholder: "600", help: "Arayan kayıtlı değilse ya da sorumlusunun dahilisi yoksa santralin arayacağı dahili/grup numarası." },
       { key: "PBX_GATEWAY_URL", label: "PBX ağ geçidi URL", placeholder: "https://pbx.example.com" },
       { key: "PBX_GATEWAY_TOKEN", label: "PBX ağ geçidi anahtarı", secret: true },
     ],

@@ -51,6 +51,12 @@ export const INBOUND_ACTIONS = [
       "Santral çalarken gönderir; ilgili dahilinin ekranında müşteri kartı açılır (ext opsiyonel).",
   },
   {
+    id: "call.route",
+    label: "Gelen arama yönlendirme",
+    description:
+      "Santral arayan numarayı sorar; müşterinin CRM'deki sorumlusunun dahilisini döndürür (salt okunur).",
+  },
+  {
     id: "message.log",
     label: "Mesaj kaydı",
     description: "Harici kanaldan (SMS, WhatsApp, e-posta) gelen/giden mesaj.",
